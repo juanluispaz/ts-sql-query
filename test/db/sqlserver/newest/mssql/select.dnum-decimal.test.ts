@@ -5,35 +5,50 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { withSqlDataType, type Dnum, type DnumDecimalType, type FilterOf, type OrderByForModel, Table, TsSqlError, type DynamicCondition, type DynamicConditionForModel } from '#ts-sql-query'
+import {
+    withSqlDataType,
+    type Dnum,
+    type DnumDecimalType,
+    type FilterOf,
+    type OrderByForModel,
+    Table,
+    TsSqlError,
+    type DynamicCondition,
+    type DynamicConditionForModel,
+} from '#ts-sql-query'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 import * as dn from 'dnum'
 
-
-const tExactAmount = new class TExactAmount extends Table<DBConnection, 'TExactAmount'> {
-    id     = this.primaryKey('id', 'int')
+const tExactAmount = new (class TExactAmount extends Table<DBConnection, 'TExactAmount'> {
+    id = this.primaryKey('id', 'int')
     amount = this.optionalColumn('amount', 'dnumDecimal')
-    price  = this.optionalColumn('price', 'dnumDecimal')
+    price = this.optionalColumn('price', 'dnumDecimal')
     hundreds = this.optionalColumn('hundreds', 'dnumDecimal')
-    constructor() { super('exact_amount') }
-}()
+    constructor() {
+        super('exact_amount')
+    }
+})()
 
 // The same table, declaring the SQL data type of its columns with 2 decimals for amount and 3 for price, and the scale
 // -2 for hundreds
-const tDeclaredExactAmount = new class TDeclaredExactAmount extends Table<DBConnection, 'TDeclaredExactAmount'> {
-    id        = this.primaryKey('id', 'int')
-    amount    = this.optionalColumn('amount', 'dnumDecimal', withSqlDataType({ family: 'exact numeric', precision: 38, scale: 2 }))
-    price     = this.optionalColumn('price', 'dnumDecimal', withSqlDataType({ family: 'exact numeric', precision: 10, scale: 3 }))
+const tDeclaredExactAmount = new (class TDeclaredExactAmount extends Table<DBConnection, 'TDeclaredExactAmount'> {
+    id = this.primaryKey('id', 'int')
+    amount = this.optionalColumn('amount', 'dnumDecimal', withSqlDataType({ family: 'exact numeric', precision: 38, scale: 2 }))
+    price = this.optionalColumn('price', 'dnumDecimal', withSqlDataType({ family: 'exact numeric', precision: 10, scale: 3 }))
     priceText = this.optionalColumn('price', 'stringDecimal', withSqlDataType({ family: 'exact numeric', precision: 10, scale: 3 }))
-    hundreds  = this.optionalColumn('hundreds', 'dnumDecimal', withSqlDataType({ family: 'exact numeric', precision: 7, scale: -2 }))
-    constructor() { super('exact_amount') }
-}()
+    hundreds = this.optionalColumn('hundreds', 'dnumDecimal', withSqlDataType({ family: 'exact numeric', precision: 7, scale: -2 }))
+    constructor() {
+        super('exact_amount')
+    }
+})()
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('dnum-decimal/reads-every-digit-and-the-decimals', async () => {
         ctx.mockNext([
@@ -43,7 +58,8 @@ describe(ctx.label, () => {
             { id: 4, amount: null, price: null },
             { id: 5, amount: '98765432109876543210.9876543210', price: '1234.56' },
         ])
-        const rows = await ctx.conn.selectFrom(tExactAmount)
+        const rows = await ctx.conn
+            .selectFrom(tExactAmount)
             .select({
                 id: tExactAmount.id,
                 amount: tExactAmount.amount,
@@ -51,7 +67,9 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, convert(nvarchar(41), amount) as amount, convert(nvarchar(41), price) as price from exact_amount order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, convert(nvarchar(41), amount) as amount, convert(nvarchar(41), price) as price from exact_amount order by id"`,
+        )
         assertType<Exact<typeof rows, { id: number; amount?: Dnum; price?: Dnum }[]>>()
         expect(rows).toEqual([
             { id: 1, amount: [123456789012345678901234567891n, 10], price: [150n, 2] },
@@ -67,7 +85,8 @@ describe(ctx.label, () => {
         assertType<Exact<Dnum, dn.Dnum>>()
         ctx.mockNext([1])
         ctx.mockNext({ amount: '12345678901234567890.1234567891', price: '1.50' })
-        const ids = await ctx.conn.selectFrom(tExactAmount)
+        const ids = await ctx.conn
+            .selectFrom(tExactAmount)
             .where(tExactAmount.price.equals(dn.from('1.5')))
             .selectOneColumn(tExactAmount.id)
             .executeSelectMany()
@@ -77,7 +96,8 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ids).toEqual([1])
-        const row = await ctx.conn.selectFrom(tExactAmount)
+        const row = await ctx.conn
+            .selectFrom(tExactAmount)
             .where(tExactAmount.id.equals(1))
             .select({ amount: tExactAmount.amount, price: tExactAmount.price })
             .executeSelectOne()
@@ -92,7 +112,8 @@ describe(ctx.label, () => {
         // [15n, 1] is 1.5, the price of row 1, kept as 1.50
         ctx.mockNext([1])
         ctx.mockNext([1])
-        const ids = await ctx.conn.selectFrom(tExactAmount)
+        const ids = await ctx.conn
+            .selectFrom(tExactAmount)
             .where(tExactAmount.price.equals([15n, 1]))
             .selectOneColumn(tExactAmount.id)
             .executeSelectMany()
@@ -103,7 +124,8 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ids).toEqual([1])
-        const exactIds = await ctx.conn.selectFrom(tExactAmount)
+        const exactIds = await ctx.conn
+            .selectFrom(tExactAmount)
             .where(tExactAmount.amount.equals([123456789012345678901234567891n, 10]))
             .selectOneColumn(tExactAmount.id)
             .executeSelectMany()
@@ -121,7 +143,8 @@ describe(ctx.label, () => {
         ctx.mockNext([1])
         ctx.mockNext({ hundreds: '12300' })
         ctx.mockNext({ hundreds: '12300' })
-        const ids = await ctx.conn.selectFrom(tExactAmount)
+        const ids = await ctx.conn
+            .selectFrom(tExactAmount)
             .where(tExactAmount.hundreds.equals([12300n, 0]))
             .selectOneColumn(tExactAmount.id)
             .executeSelectMany()
@@ -131,11 +154,9 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ids).toEqual([1])
-        const row = await ctx.conn.selectFrom(tExactAmount)
-            .where(tExactAmount.id.equals(1))
-            .select({ hundreds: tExactAmount.hundreds })
-            .executeSelectOne()
-        const declared = await ctx.conn.selectFrom(tDeclaredExactAmount)
+        const row = await ctx.conn.selectFrom(tExactAmount).where(tExactAmount.id.equals(1)).select({ hundreds: tExactAmount.hundreds }).executeSelectOne()
+        const declared = await ctx.conn
+            .selectFrom(tDeclaredExactAmount)
             .where(tDeclaredExactAmount.id.equals(1))
             .select({ hundreds: tDeclaredExactAmount.hundreds })
             .executeSelectOne()
@@ -147,23 +168,34 @@ describe(ctx.label, () => {
         // The amount of row 1 ends in 891: a value that ends in 890 is another value
         ctx.mockNext([])
         ctx.mockNext([2, 3])
-        const inIds = await ctx.conn.selectFrom(tExactAmount)
-            .where(tExactAmount.amount.in([[123456789012345678901234567890n, 10], [1n, 0]]))
+        const inIds = await ctx.conn
+            .selectFrom(tExactAmount)
+            .where(
+                tExactAmount.amount.in([
+                    [123456789012345678901234567890n, 10],
+                    [1n, 0],
+                ]),
+            )
             .selectOneColumn(tExactAmount.id)
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as result from exact_amount where amount in (cast(@0 as decimal(30, 10)), cast(@1 as decimal(1, 0)))"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as result from exact_amount where amount in (cast(@0 as decimal(30, 10)), cast(@1 as decimal(1, 0)))"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "12345678901234567890.1234567890",
             "1",
           ]
         `)
-        const betweenIds = await ctx.conn.selectFrom(tExactAmount)
+        const betweenIds = await ctx.conn
+            .selectFrom(tExactAmount)
             .where(tExactAmount.price.between([-25n, 2], [0n, 0]))
             .selectOneColumn(tExactAmount.id)
             .orderBy('result')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as result from exact_amount where price between cast(@0 as decimal(3, 2)) and cast(@1 as decimal(1, 0)) order by result"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as result from exact_amount where price between cast(@0 as decimal(3, 2)) and cast(@1 as decimal(1, 0)) order by result"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "-0.25",
@@ -177,14 +209,17 @@ describe(ctx.label, () => {
     test('dnum-decimal/adds-multiplies-and-sums-exactly', async () => {
         ctx.mockNext({ next: '12345678901234567890.1234567892', double: '3.00' })
         ctx.mockNext({ total: '111111111011111111100.8611111101', prices: '1235.81' })
-        const row = await ctx.conn.selectFrom(tExactAmount)
+        const row = await ctx.conn
+            .selectFrom(tExactAmount)
             .where(tExactAmount.id.equals(1))
             .select({
                 next: tExactAmount.amount.add([1n, 10]),
                 double: tExactAmount.price.multiply([2n, 0]),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select convert(nvarchar(41), amount + cast(@0 as decimal(11, 10))) as next, convert(nvarchar(41), price * cast(@1 as decimal(1, 0))) as [double] from exact_amount where id = @2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select convert(nvarchar(41), amount + cast(@0 as decimal(11, 10))) as next, convert(nvarchar(41), price * cast(@1 as decimal(1, 0))) as [double] from exact_amount where id = @2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "0.0000000001",
@@ -194,20 +229,24 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof row, { next?: Dnum; double?: Dnum }>>()
         expect(row).toEqual({ next: [123456789012345678901234567892n, 10], double: [300n, 2] })
-        const sums = await ctx.conn.selectFrom(tExactAmount)
+        const sums = await ctx.conn
+            .selectFrom(tExactAmount)
             .select({
                 total: ctx.conn.sum(tExactAmount.amount),
                 prices: ctx.conn.sum(tExactAmount.price),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select convert(nvarchar(41), sum(amount)) as total, convert(nvarchar(41), sum(price)) as prices from exact_amount"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select convert(nvarchar(41), sum(amount)) as total, convert(nvarchar(41), sum(price)) as prices from exact_amount"`,
+        )
         assertType<Exact<typeof sums, { total?: Dnum; prices?: Dnum }>>()
         expect(sums).toEqual({ total: [1111111110111111111008611111101n, 10], prices: [123581n, 2] })
     })
 
     test('dnum-decimal/an-array-aggregate-reads-the-dnums-from-the-json', async () => {
         ctx.mockNext([{ id: 1, amounts: '[12345678901234567890.1234567891]' }])
-        const rows = await ctx.conn.selectFrom(tExactAmount)
+        const rows = await ctx.conn
+            .selectFrom(tExactAmount)
             .where(tExactAmount.id.equals(1))
             .select({
                 id: tExactAmount.id,
@@ -215,7 +254,9 @@ describe(ctx.label, () => {
             })
             .groupBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, json_arrayagg(amount null on null) as amounts from exact_amount where id = @0 group by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, json_arrayagg(amount null on null) as amounts from exact_amount where id = @0 group by id"`,
+        )
         assertType<Exact<typeof rows, { id: number; amounts: Dnum[] }[]>>()
         expect(rows).toEqual([{ id: 1, amounts: [[123456789012345678901234567891n, 10]] }])
     })
@@ -224,7 +265,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         ctx.mockNext({ amount: '-98765432109876543210.0000000001', price: '0.10' })
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tExactAmount)
+            const inserted = await ctx.conn
+                .insertInto(tExactAmount)
                 .set({ id: 6, amount: [-987654321098765432100000000001n, 10], price: [1n, 1] })
                 .executeInsert()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into exact_amount (id, amount, price) values (@0, @1, @2)"`)
@@ -238,7 +280,8 @@ describe(ctx.label, () => {
             expect(inserted).toBe(1)
 
             // The price was sent as 0.1 and the column keeps it with its 2 decimals
-            const row = await ctx.conn.selectFrom(tExactAmount)
+            const row = await ctx.conn
+                .selectFrom(tExactAmount)
                 .where(tExactAmount.id.equals(6))
                 .select({ amount: tExactAmount.amount, price: tExactAmount.price })
                 .executeSelectOne()
@@ -253,7 +296,8 @@ describe(ctx.label, () => {
             { id: 1, amount: '12345678901234567890.1234567891', price: '1.50', priceText: '1.50' },
             { id: 3, amount: '0.0000000000', price: '0.00', priceText: '0.00' },
         ])
-        const rows = await ctx.conn.selectFrom(tDeclaredExactAmount)
+        const rows = await ctx.conn
+            .selectFrom(tDeclaredExactAmount)
             .where(tDeclaredExactAmount.id.in([1, 3]))
             .select({
                 id: tDeclaredExactAmount.id,
@@ -263,7 +307,9 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, convert(nvarchar(41), amount) as amount, convert(nvarchar(41), price) as price, convert(nvarchar(41), price) as priceText from exact_amount where id in (@0, @1) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, convert(nvarchar(41), amount) as amount, convert(nvarchar(41), price) as price, convert(nvarchar(41), price) as priceText from exact_amount where id in (@0, @1) order by id"`,
+        )
         assertType<Exact<typeof rows, { id: number; amount?: Dnum; price?: Dnum; priceText?: string }[]>>()
         expect(rows).toEqual([
             { id: 1, amount: [123456789012345678901234567891n, 10], price: [150n, 2], priceText: '1.50' },
@@ -275,12 +321,15 @@ describe(ctx.label, () => {
         // The price is sent as 1.7 and kept by the column with its 2 decimals, which the database gives
         ctx.mockNext({ price: '1.70', priceText: '1.70' })
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.update(tDeclaredExactAmount)
+            const row = await ctx.conn
+                .update(tDeclaredExactAmount)
                 .set({ price: [17n, 1] })
                 .where(tDeclaredExactAmount.id.equals(1))
                 .returning({ price: tDeclaredExactAmount.price, priceText: tDeclaredExactAmount.priceText })
                 .executeUpdateOne()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update exact_amount set price = @0 output convert(nvarchar(41), inserted.price) as price, convert(nvarchar(41), inserted.price) as priceText where id = @1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update exact_amount set price = @0 output convert(nvarchar(41), inserted.price) as price, convert(nvarchar(41), inserted.price) as priceText where id = @1"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "1.7",
@@ -295,7 +344,8 @@ describe(ctx.label, () => {
     test('dnum-decimal/an-array-aggregate-has-the-decimals-of-the-database-or-of-the-sql-data-type', async () => {
         // The JSON has the price with the 2 decimals of its column
         ctx.mockNext([{ id: 1, prices: '[1.50]' }])
-        const rows = await ctx.conn.selectFrom(tDeclaredExactAmount)
+        const rows = await ctx.conn
+            .selectFrom(tDeclaredExactAmount)
             .where(tDeclaredExactAmount.id.equals(1))
             .select({
                 id: tDeclaredExactAmount.id,
@@ -314,25 +364,29 @@ describe(ctx.label, () => {
         type Condition = DynamicCondition<{ price: 'dnumDecimal' }>
         assertType<Exact<NonNullable<Condition['price']>, FilterOf<DnumDecimalType>>>()
         // A dnum in a model is a value, filtered and ordered by
-        type ModelCondition = DynamicConditionForModel<{ id: number, price: Dnum }>
+        type ModelCondition = DynamicConditionForModel<{ id: number; price: Dnum }>
         assertType<Exact<NonNullable<ModelCondition['price']>, FilterOf<DnumDecimalType>>>()
-        assertType<Exact<'price desc' extends OrderByForModel<{ id: number, price: Dnum }> ? true : false, true>>()
+        assertType<Exact<'price desc' extends OrderByForModel<{ id: number; price: Dnum }> ? true : false, true>>()
         const filter: Condition = { price: { greaterOrEqual: [150n, 2], lessThan: [2n, 0] } }
-        const dynamicIds = await ctx.conn.selectFrom(tExactAmount)
+        const dynamicIds = await ctx.conn
+            .selectFrom(tExactAmount)
             .where(ctx.conn.dynamicConditionFor({ price: tExactAmount.price }).withValues(filter))
             .selectOneColumn(tExactAmount.id)
             .orderBy('result')
             .executeSelectMany()
         const dynamicSql = ctx.lastSql
         const dynamicParams = ctx.lastParams
-        const ids = await ctx.conn.selectFrom(tExactAmount)
+        const ids = await ctx.conn
+            .selectFrom(tExactAmount)
             .where(tExactAmount.price.greaterOrEqual([150n, 2]).and(tExactAmount.price.lessThan([2n, 0])))
             .selectOneColumn(tExactAmount.id)
             .orderBy('result')
             .executeSelectMany()
         expect(dynamicSql).toBe(ctx.lastSql)
         expect(dynamicParams).toEqual(ctx.lastParams)
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as result from exact_amount where price >= cast(@0 as decimal(3, 2)) and price < cast(@1 as decimal(1, 0)) order by result"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as result from exact_amount where price >= cast(@0 as decimal(3, 2)) and price < cast(@1 as decimal(1, 0)) order by result"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "1.50",
@@ -347,7 +401,8 @@ describe(ctx.label, () => {
         // A negative number of decimals, as the functions of dnum, and a fraction
         let negative: unknown
         try {
-            await ctx.conn.selectFrom(tExactAmount)
+            await ctx.conn
+                .selectFrom(tExactAmount)
                 .where(tExactAmount.price.equals([15n, -1]))
                 .selectOneColumn(tExactAmount.id)
                 .executeSelectMany()
@@ -356,15 +411,26 @@ describe(ctx.label, () => {
         }
         let fraction: unknown
         try {
-            await ctx.conn.selectFrom(tExactAmount)
+            await ctx.conn
+                .selectFrom(tExactAmount)
                 .where(tExactAmount.price.equals([15n, 0.5]))
                 .selectOneColumn(tExactAmount.id)
                 .executeSelectMany()
         } catch (e) {
             fraction = e
         }
-        expect(negative instanceof TsSqlError ? negative.errorReason : undefined).toEqual({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: [15n, -1], typeName: 'dnumDecimal', paramIndex: 0 })
-        expect(fraction instanceof TsSqlError ? fraction.errorReason : undefined).toEqual({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: [15n, 0.5], typeName: 'dnumDecimal', paramIndex: 0 })
+        expect(negative instanceof TsSqlError ? negative.errorReason : undefined).toEqual({
+            reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE',
+            value: [15n, -1],
+            typeName: 'dnumDecimal',
+            paramIndex: 0,
+        })
+        expect(fraction instanceof TsSqlError ? fraction.errorReason : undefined).toEqual({
+            reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE',
+            value: [15n, 0.5],
+            typeName: 'dnumDecimal',
+            paramIndex: 0,
+        })
     })
 
     test('dnum-decimal/a-value-from-the-database-that-is-not-a-plain-decimal-is-rejected', async () => {
@@ -373,16 +439,23 @@ describe(ctx.label, () => {
         ctx.mockNext({ value: '1.5' })
         let withExponent: unknown
         try {
-            await ctx.conn.selectFromNoTable()
+            await ctx.conn
+                .selectFromNoTable()
                 .select({ value: ctx.conn.fragmentWithType('dnumDecimal', 'required').sql`'1e3'` })
                 .executeSelectOne()
         } catch (e) {
             withExponent = e
         }
-        const aNumber = await ctx.conn.selectFromNoTable()
+        const aNumber = await ctx.conn
+            .selectFromNoTable()
             .select({ value: ctx.conn.fragmentWithType('dnumDecimal', 'required').sql`1.5e0` })
             .executeSelectOne()
-        expect(withExponent instanceof TsSqlError ? withExponent.errorReason : undefined).toEqual({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value: '1e3', typeName: 'dnumDecimal', columnPath: 'value' })
+        expect(withExponent instanceof TsSqlError ? withExponent.errorReason : undefined).toEqual({
+            reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE',
+            value: '1e3',
+            typeName: 'dnumDecimal',
+            columnPath: 'value',
+        })
         expect(aNumber).toEqual({ value: [15n, 1] })
     })
 })

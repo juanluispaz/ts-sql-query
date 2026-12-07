@@ -17,12 +17,16 @@ import { ctx } from './setup.js'
 import { LocalDatesType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class ReleaseDayType extends LocalDatesType<Date, 'ReleaseDay'> { static override readonly type = 'ReleaseDay' }
+abstract class ReleaseDayType extends LocalDatesType<Date, 'ReleaseDay'> {
+    static override readonly type = 'ReleaseDay'
+}
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('const-localdate-getters', async () => {
         // getFullYear/getMonth/getDate/getDay on a `const(..., 'localDate')`.
@@ -32,15 +36,18 @@ describe(ctx.label, () => {
         const d = ctx.conn.const(new Date(Date.UTC(2024, 0, 15)), 'localDate')
         const expected = [{ y: 2024, mo: 0, d: 15, dow: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({
-                y:   d.getFullYear(),
-                mo:  d.getMonth(),
-                d:   d.getDate(),
+                y: d.getFullYear(),
+                mo: d.getMonth(),
+                d: d.getDate(),
                 dow: d.getDay(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select datepart(year, @0) as y, datepart(month, @1) - 1 as mo, datepart(day, @2) as d, (datepart(weekday, @3) + @@datefirst - 1) % 7 as dow"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select datepart(year, @0) as y, datepart(month, @1) - 1 as mo, datepart(day, @2) as d, (datepart(weekday, @3) + @@datefirst - 1) % 7 as dow"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2024-01-15T00:00:00.000Z,
@@ -60,7 +67,8 @@ describe(ctx.label, () => {
         const t = ctx.conn.const(new Date('1970-01-01T12:34:56Z'), 'localTime')
         const expected = [{ h: 12, m: 34, s: 56 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({
                 h: t.getHours(),
                 m: t.getMinutes(),
@@ -86,15 +94,18 @@ describe(ctx.label, () => {
         const ts = ctx.conn.const(new Date('2024-01-15T12:34:56Z'), 'localDateTime')
         const expected = [{ y: 2024, mo: 0, h: 12, t: Date.UTC(2024, 0, 15, 12, 34, 56) }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({
-                y:  ts.getFullYear(),
+                y: ts.getFullYear(),
                 mo: ts.getMonth(),
-                h:  ts.getHours(),
-                t:  ts.getTime(),
+                h: ts.getHours(),
+                t: ts.getTime(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select datepart(year, @0) as y, datepart(month, @1) - 1 as mo, datepart(hour, @2) as h, datediff_big(millisecond, '1970-01-01 00:00:00', @3) as t"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select datepart(year, @0) as y, datepart(month, @1) - 1 as mo, datepart(hour, @2) as h, datediff_big(millisecond, '1970-01-01 00:00:00', @3) as t"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2024-01-15T12:34:56.000Z,
@@ -119,7 +130,8 @@ describe(ctx.label, () => {
         const far = ctx.conn.const(new Date('3002-01-01T00:00:00Z'), 'localDateTime')
         const expected = [{ pre: -129600000, eve: -43200000, sub: -129599500, far: Date.UTC(3002, 0, 1) }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({
                 pre: pre.getTime(),
                 eve: eve.getTime(),
@@ -127,7 +139,9 @@ describe(ctx.label, () => {
                 far: far.getTime(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select datediff_big(millisecond, '1970-01-01 00:00:00', @0) as pre, datediff_big(millisecond, '1970-01-01 00:00:00', @1) as eve, datediff_big(millisecond, '1970-01-01 00:00:00', @2) as sub, datediff_big(millisecond, '1970-01-01 00:00:00', @3) as far"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select datediff_big(millisecond, '1970-01-01 00:00:00', @0) as pre, datediff_big(millisecond, '1970-01-01 00:00:00', @1) as eve, datediff_big(millisecond, '1970-01-01 00:00:00', @2) as sub, datediff_big(millisecond, '1970-01-01 00:00:00', @3) as far"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1969-12-30T12:00:00.000Z,
@@ -148,7 +162,8 @@ describe(ctx.label, () => {
         const t = ctx.conn.const(new Date('1970-01-01T12:34:56Z'), 'localTime')
         const expected = [{ ms: 0 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({
                 ms: t.getMilliseconds(),
             })
@@ -172,16 +187,19 @@ describe(ctx.label, () => {
         const ts = ctx.conn.const(new Date('2024-01-15T12:34:56Z'), 'localDateTime')
         const expected = [{ d: 15, dow: 1, m: 34, s: 56, ms: 0 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({
-                d:   ts.getDate(),
+                d: ts.getDate(),
                 dow: ts.getDay(),
-                m:   ts.getMinutes(),
-                s:   ts.getSeconds(),
-                ms:  ts.getMilliseconds(),
+                m: ts.getMinutes(),
+                s: ts.getSeconds(),
+                ms: ts.getMilliseconds(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select datepart(day, @0) as d, (datepart(weekday, @1) + @@datefirst - 1) % 7 as dow, datepart(minute, @2) as m, datepart(second, @3) as s, datepart(millisecond, @4) as ms"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select datepart(day, @0) as d, (datepart(weekday, @1) + @@datefirst - 1) % 7 as dow, datepart(minute, @2) as m, datepart(second, @3) as s, datepart(millisecond, @4) as ms"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2024-01-15T12:34:56.000Z,
@@ -209,7 +227,8 @@ describe(ctx.label, () => {
         const fallback = new Date(Date.UTC(2000, 0, 1))
         const expected = [{ mo: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 mo: tIssueWorklog.workDate.valueWhenNull(fallback).getMonth(),
@@ -234,7 +253,8 @@ describe(ctx.label, () => {
         const other = new Date(Date.UTC(2000, 0, 1))
         const expected = [{ mo: 2 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 mo: tIssueWorklog.workDate.nullIfValue(other).getMonth(),
@@ -259,7 +279,8 @@ describe(ctx.label, () => {
         // review 1: review_date 2024-05-20 -> month 4 (May, JS 0-indexed).
         const expected = [{ mo: 4 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProjectReview)
+        const rows = await ctx.conn
+            .selectFrom(tProjectReview)
             .where(tProjectReview.id.equals(1))
             .select({
                 mo: tProjectReview.reviewDate.asRequiredInOptionalObject().getMonth(),
@@ -281,7 +302,8 @@ describe(ctx.label, () => {
         // (`?: number`). worklog 1: started_at 09:15:00 -> hours 9.
         const expected = [{ h: 9 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 h: tIssueWorklog.startedAt.onlyWhenOrNull(true).getHours(),
@@ -304,7 +326,8 @@ describe(ctx.label, () => {
         // -> hours 9.
         const expected = [{ h: 9 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 h: tIssueWorklog.startedAt.ignoreWhenAsNull(false).getHours(),
@@ -338,7 +361,8 @@ describe(ctx.label, () => {
         const other = new Date(Date.UTC(1999, 0, 1, 0, 0, 0))
         const expected = [{ vwn: 2024, nif: 2024, rio: 2024, own: 2024, ign: 2024 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProjectRelease)
+        const rows = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({
                 vwn: tProjectRelease.signedOffAt.valueWhenNull(fallback).getFullYear(),
@@ -348,7 +372,9 @@ describe(ctx.label, () => {
                 ign: tProjectRelease.signedOffAt.ignoreWhenAsNull(false).getFullYear(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select datepart(year, switchoffset(coalesce(signed_off_at, @0), '+00:00')) as vwn, datepart(year, switchoffset(nullif(signed_off_at, @1), '+00:00')) as nif, datepart(year, switchoffset(signed_off_at, '+00:00')) as rio, datepart(year, switchoffset(signed_off_at, '+00:00')) as own, datepart(year, switchoffset(signed_off_at, '+00:00')) as ign from project_release where id = @2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select datepart(year, switchoffset(coalesce(signed_off_at, @0), '+00:00')) as vwn, datepart(year, switchoffset(nullif(signed_off_at, @1), '+00:00')) as nif, datepart(year, switchoffset(signed_off_at, '+00:00')) as rio, datepart(year, switchoffset(signed_off_at, '+00:00')) as own, datepart(year, switchoffset(signed_off_at, '+00:00')) as ign from project_release where id = @2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2000-01-01T00:00:00.000Z,
@@ -374,15 +400,18 @@ describe(ctx.label, () => {
         const d = ctx.conn.optionalConst(new Date(Date.UTC(2024, 0, 15)), 'localDate')
         const expected = [{ y: 2024, mo: 0, d: 15, dow: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({
-                y:   d.getFullYear(),
-                mo:  d.getMonth(),
-                d:   d.getDate(),
+                y: d.getFullYear(),
+                mo: d.getMonth(),
+                d: d.getDate(),
                 dow: d.getDay(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select datepart(year, @0) as y, datepart(month, @1) - 1 as mo, datepart(day, @2) as d, (datepart(weekday, @3) + @@datefirst - 1) % 7 as dow"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select datepart(year, @0) as y, datepart(month, @1) - 1 as mo, datepart(day, @2) as d, (datepart(weekday, @3) + @@datefirst - 1) % 7 as dow"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2024-01-15T00:00:00.000Z,
@@ -403,15 +432,18 @@ describe(ctx.label, () => {
         const t = ctx.conn.optionalConst(new Date('1970-01-01T12:34:56Z'), 'localTime')
         const expected = [{ h: 12, m: 34, s: 56, ms: 0 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({
-                h:  t.getHours(),
-                m:  t.getMinutes(),
-                s:  t.getSeconds(),
+                h: t.getHours(),
+                m: t.getMinutes(),
+                s: t.getSeconds(),
                 ms: t.getMilliseconds(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select datepart(hour, @0) as h, datepart(minute, @1) as m, datepart(second, @2) as s, datepart(millisecond, @3) as ms"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select datepart(hour, @0) as h, datepart(minute, @1) as m, datepart(second, @2) as s, datepart(millisecond, @3) as ms"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1970-01-01T12:34:56.000Z,
@@ -432,25 +464,37 @@ describe(ctx.label, () => {
         // minutes 34, seconds 56, milliseconds 0, epoch millis; every leaf
         // projects as `?: number`.
         const ts = ctx.conn.optionalConst(new Date('2024-01-15T12:34:56Z'), 'localDateTime')
-        const expected = [{
-            y: 2024, mo: 0, d: 15, dow: 1, h: 12, m: 34, s: 56, ms: 0,
-            t: Date.UTC(2024, 0, 15, 12, 34, 56),
-        }]
+        const expected = [
+            {
+                y: 2024,
+                mo: 0,
+                d: 15,
+                dow: 1,
+                h: 12,
+                m: 34,
+                s: 56,
+                ms: 0,
+                t: Date.UTC(2024, 0, 15, 12, 34, 56),
+            },
+        ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({
-                y:   ts.getFullYear(),
-                mo:  ts.getMonth(),
-                d:   ts.getDate(),
+                y: ts.getFullYear(),
+                mo: ts.getMonth(),
+                d: ts.getDate(),
                 dow: ts.getDay(),
-                h:   ts.getHours(),
-                m:   ts.getMinutes(),
-                s:   ts.getSeconds(),
-                ms:  ts.getMilliseconds(),
-                t:   ts.getTime(),
+                h: ts.getHours(),
+                m: ts.getMinutes(),
+                s: ts.getSeconds(),
+                ms: ts.getMilliseconds(),
+                t: ts.getTime(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select datepart(year, @0) as y, datepart(month, @1) - 1 as mo, datepart(day, @2) as d, (datepart(weekday, @3) + @@datefirst - 1) % 7 as dow, datepart(hour, @4) as h, datepart(minute, @5) as m, datepart(second, @6) as s, datepart(millisecond, @7) as ms, datediff_big(millisecond, '1970-01-01 00:00:00', @8) as t"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select datepart(year, @0) as y, datepart(month, @1) - 1 as mo, datepart(day, @2) as d, (datepart(weekday, @3) + @@datefirst - 1) % 7 as dow, datepart(hour, @4) as h, datepart(minute, @5) as m, datepart(second, @6) as s, datepart(millisecond, @7) as ms, datediff_big(millisecond, '1970-01-01 00:00:00', @8) as t"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2024-01-15T12:34:56.000Z,
@@ -464,10 +508,22 @@ describe(ctx.label, () => {
             2024-01-15T12:34:56.000Z,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            y?: number; mo?: number; d?: number; dow?: number; h?: number
-            m?: number; s?: number; ms?: number; t?: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    y?: number
+                    mo?: number
+                    d?: number
+                    dow?: number
+                    h?: number
+                    m?: number
+                    s?: number
+                    ms?: number
+                    t?: number
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -479,7 +535,8 @@ describe(ctx.label, () => {
         // concrete Date and projects as `?: Date`.
         const expected = [{ p: new Date('2024-01-16T09:00:00Z') }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProjectRelease)
+        const rows = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({
                 p: tProjectRelease.publishedAt.asOptional(),
@@ -507,15 +564,18 @@ describe(ctx.label, () => {
         const firstMilli = ctx.conn.const(new Date('2024-01-15T12:30:01.001Z'), 'localDateTime')
         const expected = [{ s1: 59, ms1: 999, s2: 1, ms2: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({
-                s1:  endOfMinute.getSeconds(),
+                s1: endOfMinute.getSeconds(),
                 ms1: endOfMinute.getMilliseconds(),
-                s2:  firstMilli.getSeconds(),
+                s2: firstMilli.getSeconds(),
                 ms2: firstMilli.getMilliseconds(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select datepart(second, @0) as s1, datepart(millisecond, @1) as ms1, datepart(second, @2) as s2, datepart(millisecond, @3) as ms2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select datepart(second, @0) as s1, datepart(millisecond, @1) as ms1, datepart(second, @2) as s2, datepart(millisecond, @3) as ms2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2024-01-15T12:30:59.999Z,
@@ -532,9 +592,7 @@ describe(ctx.label, () => {
         // getFullYear() of a LocalDatesType const: 2024-02-20 gives 2024.
         const d = new Date('2024-02-20T00:00:00Z')
         ctx.mockNext(2024)
-        const year = await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.const(d, ReleaseDayType).getFullYear())
-            .executeSelectOne()
+        const year = await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.const(d, ReleaseDayType).getFullYear()).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select datepart(year, @0) as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -544,5 +602,4 @@ describe(ctx.label, () => {
         assertType<Exact<typeof year, number>>()
         expect(year).toBe(2024)
     })
-
 })

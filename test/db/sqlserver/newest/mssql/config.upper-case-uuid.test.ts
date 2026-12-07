@@ -22,11 +22,14 @@ const REF1 = '0a8f9c1e-1111-4222-8333-444455556666'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('upper-case-uuid: a uuid and its text are read in lower case by default', async () => {
         ctx.mockNext({ ref: REF1.toUpperCase(), text: REF1.toUpperCase() })
-        const row = await ctx.conn.selectFrom(tIssue)
+        const row = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ ref: tIssue.externalRef, text: tIssue.externalRef.asString() })
             .executeSelectOne()
@@ -43,7 +46,8 @@ describe(ctx.label, () => {
     test('upper-case-uuid: with the flag a uuid and its text are read in upper case', async () => {
         const conn = ctx.withConnection(UpperCaseUuidConnection)
         ctx.mockNext({ ref: REF1.toUpperCase(), text: REF1.toUpperCase() })
-        const row = await conn.selectFrom(tIssue)
+        const row = await conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ ref: tIssue.externalRef, text: tIssue.externalRef.asString() })
             .executeSelectOne()
@@ -59,7 +63,8 @@ describe(ctx.label, () => {
 
     test('upper-case-uuid: the text of a uuid concatenated is in lower case by default', async () => {
         ctx.mockNext(REF1 + '-x')
-        const value = await ctx.conn.selectFrom(tIssue)
+        const value = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .selectOneColumn(tIssue.externalRef.asString().concat('-x'))
             .executeSelectOne()
@@ -77,10 +82,7 @@ describe(ctx.label, () => {
     test('upper-case-uuid: with the flag the text of a uuid concatenated is in upper case', async () => {
         const conn = ctx.withConnection(UpperCaseUuidConnection)
         ctx.mockNext(REF1.toUpperCase() + '-x')
-        const value = await conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .selectOneColumn(tIssue.externalRef.asString().concat('-x'))
-            .executeSelectOne()
+        const value = await conn.selectFrom(tIssue).where(tIssue.id.equals(1)).selectOneColumn(tIssue.externalRef.asString().concat('-x')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select convert(nvarchar(36), external_ref) + @0 as result from issue where id = @1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -95,13 +97,15 @@ describe(ctx.label, () => {
     test('upper-case-uuid: the insensitive text operators find a uuid in any case, with the flag or without', async () => {
         for (const conn of [ctx.conn, ctx.withConnection(UpperCaseUuidConnection)]) {
             ctx.mockNext([1])
-            const lower = await conn.selectFrom(tIssue)
+            const lower = await conn
+                .selectFrom(tIssue)
                 .where(tIssue.externalRef.startsWithInsensitive(REF1.slice(0, 8)))
                 .selectOneColumn(tIssue.id)
                 .executeSelectMany()
             expect(lower).toEqual([1])
             ctx.mockNext([1])
-            const upper = await conn.selectFrom(tIssue)
+            const upper = await conn
+                .selectFrom(tIssue)
                 .where(tIssue.externalRef.equalsInsensitive(REF1.toUpperCase()))
                 .selectOneColumn(tIssue.id)
                 .executeSelectMany()

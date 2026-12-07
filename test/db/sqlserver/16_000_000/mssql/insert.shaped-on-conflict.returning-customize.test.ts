@@ -19,13 +19,18 @@ import { ctx } from './setup.js'
 // Every test in this cell is NOT-APPLICABLE (see each block below); the imports are
 // kept identical to the live cells for cross-cell symmetry, and these sentinels satisfy
 // noUnusedLocals while the tests stay commented out.
-void expect; void test; void assertType; void tProject
+void expect
+void test
+void assertType
+void tProject
 void function (_exact: Exact<unknown, unknown>) {}
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: SQL Server has no INSERT…ON CONFLICT (uses MERGE)
     // test('shaped-on-conflict-do-update-returning-object-with-customize-hooks', async () => {
@@ -59,7 +64,7 @@ describe(ctx.label, () => {
     //             })
     //             .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
     //             .executeInsertOne()
-//
+    //
     //         expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ into project (organization_id, name, slug) values ($1, $2, $3) on conflict (organization_id, slug) do update set name = $4 returning id as id, name as name, slug as slug"`)
     //         expect(ctx.lastParams).toMatchInlineSnapshot(`
     //           [
@@ -99,5 +104,4 @@ describe(ctx.label, () => {
     //         expect(row).toEqual({ num: 9999 })
     //     })
     // })
-
 })

@@ -10,7 +10,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('projecting-optional-values-as-nullable-left-join-miss-yields-null', async () => {
         // `projectingOptionalValuesAsNullable()` projects a left-joined nested
@@ -19,26 +21,35 @@ describe(ctx.label, () => {
         const tUserLeft = tAppUser.forUseInLeftJoin()
         const expected = { iid: 3, assignee: null }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssue)
-            .leftJoin(tUserLeft).on(tUserLeft.id.equals(tIssue.assigneeId))
+        const row = await ctx.conn
+            .selectFrom(tIssue)
+            .leftJoin(tUserLeft)
+            .on(tUserLeft.id.equals(tIssue.assigneeId))
             .where(tIssue.id.equals(3))
             .select({
-                iid:      tIssue.id,
+                iid: tIssue.id,
                 assignee: { id: tUserLeft.id, name: tUserLeft.fullName },
             })
             .projectingOptionalValuesAsNullable()
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as iid, app_user.id as [assignee.id], app_user.full_name as [assignee.name] from issue left join app_user on app_user.id = issue.assignee_id where issue.id = @0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as iid, app_user.id as [assignee.id], app_user.full_name as [assignee.name] from issue left join app_user on app_user.id = issue.assignee_id where issue.id = @0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             3,
           ]
         `)
-        assertType<Exact<typeof row, {
-            iid:      number
-            assignee: { id: number; name: string } | null
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    iid: number
+                    assignee: { id: number; name: string } | null
+                }
+            >
+        >()
         expect(row.assignee).toBeNull()
         expect(row).toEqual(expected)
     })
@@ -48,28 +59,36 @@ describe(ctx.label, () => {
         // surfaces as `undefined` (absent). The WHERE matches no rows, so the
         // aggregate row is all-NULL.
         ctx.mockNext({ s: null, a: null, lo: null, hi: null })
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(-1))
             .select({
-                s:  ctx.conn.sum(tIssue.priority),
-                a:  ctx.conn.average(tIssue.priority),
+                s: ctx.conn.sum(tIssue.priority),
+                a: ctx.conn.average(tIssue.priority),
                 lo: ctx.conn.min(tIssue.priority),
                 hi: ctx.conn.max(tIssue.priority),
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(priority) as s, avg(cast(priority as float)) as a, min(priority) as lo, max(priority) as hi from issue where id = @0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select sum(priority) as s, avg(cast(priority as float)) as a, min(priority) as lo, max(priority) as hi from issue where id = @0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             -1,
           ]
         `)
-        assertType<Exact<typeof result, {
-            s?:  number
-            a?:  number
-            lo?: number
-            hi?: number
-        }>>()
+        assertType<
+            Exact<
+                typeof result,
+                {
+                    s?: number
+                    a?: number
+                    lo?: number
+                    hi?: number
+                }
+            >
+        >()
         expect(result.s).toBeUndefined()
         expect(result.a).toBeUndefined()
         expect(result.lo).toBeUndefined()
@@ -81,7 +100,9 @@ describe(ctx.label, () => {
         // the key is absent: the subquery is filtered to match no rows
         // (json_agg -> NULL), so `projects` is absent at runtime.
         ctx.mockNext({ id: 1, name: 'Acme Corp', projects: null })
-        const orgProjects = ctx.conn.subSelectUsing(tOrganization).from(tProject)
+        const orgProjects = ctx.conn
+            .subSelectUsing(tOrganization)
+            .from(tProject)
             .where(tProject.organizationId.equals(tOrganization.id))
             .where(tProject.name.equals('__no-such-project__'))
             .select({ id: tProject.id, name: tProject.name })
@@ -89,27 +110,35 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
             .asOptionalNonEmptyArray()
 
-        const row = await ctx.conn.selectFrom(tOrganization)
+        const row = await ctx.conn
+            .selectFrom(tOrganization)
             .where(tOrganization.id.equals(1))
             .select({
-                id:       tOrganization.id,
-                name:     tOrganization.name,
+                id: tOrganization.id,
+                name: tOrganization.name,
                 projects: orgProjects,
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, (select id as id, name as name from project where organization_id = organization.id and name = @0 order by id offset 0 rows for json path) as projects from organization where id = @1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as name, (select id as id, name as name from project where organization_id = organization.id and name = @0 order by id offset 0 rows for json path) as projects from organization where id = @1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "__no-such-project__",
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id:        number
-            name:      string
-            projects?: Array<{ id: number; name: string }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    name: string
+                    projects?: Array<{ id: number; name: string }>
+                }
+            >
+        >()
         expect(row.projects).toBeUndefined()
         expect(row).toEqual({ id: 1, name: 'Acme Corp' })
     })
@@ -122,10 +151,11 @@ describe(ctx.label, () => {
         // and `versionTag` is 'STABLE'.
         const expected = { notes: 'release-1.2.0', versionTag: 'STABLE' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tProjectRelease)
+        const row = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({
-                notes:      tProjectRelease.notes,
+                notes: tProjectRelease.notes,
                 versionTag: tProjectRelease.versionTag,
             })
             .executeSelectOne()
@@ -150,29 +180,38 @@ describe(ctx.label, () => {
         const expected = [{ pid: 4, issues: [{ marker: 'legacy' }] }]
         ctx.mockNext(expected)
         const tIssueLeft = tIssue.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tProject)
-            .leftJoin(tIssueLeft).on(tIssueLeft.projectId.equals(tProject.id))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeft)
+            .on(tIssueLeft.projectId.equals(tProject.id))
             .where(tProject.id.equals(4))
             .select({
-                pid:    tProject.id,
+                pid: tProject.id,
                 issues: ctx.conn.aggregateAsArray({
                     marker: tProject.slug,
-                    issue:  { id: tIssueLeft.id, title: tIssueLeft.title },
+                    issue: { id: tIssueLeft.id, title: tIssueLeft.title },
                 }),
             })
             .groupBy('pid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as pid, concat('[', string_agg(concat('{', '"marker": ', '"' + string_escape(convert(nvarchar(max), project.slug), 'json') + '"', ', "issue.id": ', isnull(convert(nvarchar(41), issue.id), 'null'), ', "issue.title": ', isnull('"' + string_escape(convert(nvarchar(max), issue.title), 'json') + '"', 'null'), '}'), ','), ']') as issues from project left join issue on issue.project_id = project.id where project.id = @0 group by project.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as pid, concat('[', string_agg(concat('{', '"marker": ', '"' + string_escape(convert(nvarchar(max), project.slug), 'json') + '"', ', "issue.id": ', isnull(convert(nvarchar(41), issue.id), 'null'), ', "issue.title": ', isnull('"' + string_escape(convert(nvarchar(max), issue.title), 'json') + '"', 'null'), '}'), ','), ']') as issues from project left join issue on issue.project_id = project.id where project.id = @0 group by project.id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             4,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            pid:    number
-            issues: Array<{ marker: string; issue?: { id: number; title: string } }>
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    pid: number
+                    issues: Array<{ marker: string; issue?: { id: number; title: string } }>
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
         expect(rows[0]!.issues[0]!.issue).toBeUndefined()
     })
@@ -186,29 +225,40 @@ describe(ctx.label, () => {
         const expected = [{ pid: 4, issues: [{ marker: 'legacy', issue: null }] }]
         ctx.mockNext([{ pid: 4, issues: [{ marker: 'legacy', 'issue.id': null, 'issue.title': null }] }])
         const tIssueLeft = tIssue.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tProject)
-            .leftJoin(tIssueLeft).on(tIssueLeft.projectId.equals(tProject.id))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeft)
+            .on(tIssueLeft.projectId.equals(tProject.id))
             .where(tProject.id.equals(4))
             .select({
-                pid:    tProject.id,
-                issues: ctx.conn.aggregateAsArray({
-                    marker: tProject.slug,
-                    issue:  { id: tIssueLeft.id, title: tIssueLeft.title },
-                }).projectingOptionalValuesAsNullable(),
+                pid: tProject.id,
+                issues: ctx.conn
+                    .aggregateAsArray({
+                        marker: tProject.slug,
+                        issue: { id: tIssueLeft.id, title: tIssueLeft.title },
+                    })
+                    .projectingOptionalValuesAsNullable(),
             })
             .groupBy('pid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as pid, concat('[', string_agg(concat('{', '"marker": ', '"' + string_escape(convert(nvarchar(max), project.slug), 'json') + '"', ', "issue.id": ', isnull(convert(nvarchar(41), issue.id), 'null'), ', "issue.title": ', isnull('"' + string_escape(convert(nvarchar(max), issue.title), 'json') + '"', 'null'), '}'), ','), ']') as issues from project left join issue on issue.project_id = project.id where project.id = @0 group by project.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as pid, concat('[', string_agg(concat('{', '"marker": ', '"' + string_escape(convert(nvarchar(max), project.slug), 'json') + '"', ', "issue.id": ', isnull(convert(nvarchar(41), issue.id), 'null'), ', "issue.title": ', isnull('"' + string_escape(convert(nvarchar(max), issue.title), 'json') + '"', 'null'), '}'), ','), ']') as issues from project left join issue on issue.project_id = project.id where project.id = @0 group by project.id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             4,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            pid:    number
-            issues: Array<{ marker: string; issue: { id: number; title: string } | null }>
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    pid: number
+                    issues: Array<{ marker: string; issue: { id: number; title: string } | null }>
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
         expect(rows[0]!.issues[0]!.issue).toBeNull()
     })
@@ -222,29 +272,40 @@ describe(ctx.label, () => {
         const expected = [{ pid: 4, issues: [{ marker: 'legacy', issue: null }] }]
         ctx.mockNext([{ pid: 4, issues: [{ marker: 'legacy', 'issue.id': null }] }])
         const tIssueLeft = tIssue.forUseInLeftJoin()
-        const rows = await ctx.conn.selectFrom(tProject)
-            .leftJoin(tIssueLeft).on(tIssueLeft.projectId.equals(tProject.id))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeft)
+            .on(tIssueLeft.projectId.equals(tProject.id))
             .where(tProject.id.equals(4))
             .select({
-                pid:    tProject.id,
-                issues: ctx.conn.aggregateAsArray({
-                    marker: tProject.slug,
-                    issue:  { id: tIssueLeft.id },
-                }).projectingOptionalValuesAsNullable(),
+                pid: tProject.id,
+                issues: ctx.conn
+                    .aggregateAsArray({
+                        marker: tProject.slug,
+                        issue: { id: tIssueLeft.id },
+                    })
+                    .projectingOptionalValuesAsNullable(),
             })
             .groupBy('pid')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as pid, concat('[', string_agg(concat('{', '"marker": ', '"' + string_escape(convert(nvarchar(max), project.slug), 'json') + '"', ', "issue.id": ', isnull(convert(nvarchar(41), issue.id), 'null'), '}'), ','), ']') as issues from project left join issue on issue.project_id = project.id where project.id = @0 group by project.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as pid, concat('[', string_agg(concat('{', '"marker": ', '"' + string_escape(convert(nvarchar(max), project.slug), 'json') + '"', ', "issue.id": ', isnull(convert(nvarchar(41), issue.id), 'null'), '}'), ','), ']') as issues from project left join issue on issue.project_id = project.id where project.id = @0 group by project.id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             4,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            pid:    number
-            issues: Array<{ marker: string; issue: { id: number } | null }>
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    pid: number
+                    issues: Array<{ marker: string; issue: { id: number } | null }>
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
         expect(rows[0]!.issues[0]!.issue).toBeNull()
     })

@@ -11,36 +11,32 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:faqs/reuse-queries-with-functions', async () => {
         ctx.mockNext({ id: 1, name: 'Marketing site', numberOfIssues: 2 })
 
         // doc-start
         function buildNumberOfIssuesSubquery(connection: DBConnection) {
-            return connection
-                .subSelectUsing(tProject)
-                .from(tIssue)
-                .where(tIssue.projectId.equals(tProject.id))
-                .selectCountAll()
-                .forUseAsInlineQueryValue()
+            return connection.subSelectUsing(tProject).from(tIssue).where(tIssue.projectId.equals(tProject.id)).selectCountAll().forUseAsInlineQueryValue()
         }
 
         function buildProjectsWithNumberOfIssuesQuery(connection: DBConnection) {
-            return connection.selectFrom(tProject)
-                .select({
-                    id:             tProject.id,
-                    name:           tProject.name,
-                    numberOfIssues: buildNumberOfIssuesSubquery(connection),
-                })
+            return connection.selectFrom(tProject).select({
+                id: tProject.id,
+                name: tProject.name,
+                numberOfIssues: buildNumberOfIssuesSubquery(connection),
+            })
         }
 
-        const projectInfo = await buildProjectsWithNumberOfIssuesQuery(ctx.conn)
-            .where(tProject.id.equals(1))
-            .executeSelectOne()
+        const projectInfo = await buildProjectsWithNumberOfIssuesQuery(ctx.conn).where(tProject.id.equals(1)).executeSelectOne()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, (select count(*) as result from issue where project_id = project.id) as numberOfIssues from project where id = @0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as name, (select count(*) as result from issue where project_id = project.id) as numberOfIssues from project where id = @0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

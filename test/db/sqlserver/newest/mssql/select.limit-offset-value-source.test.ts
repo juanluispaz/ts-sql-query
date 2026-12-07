@@ -14,16 +14,14 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('limit-value-source/const', async () => {
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .limit(ctx.conn.const(2, 'int'))
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).select({ id: tIssue.id }).orderBy('id').limit(ctx.conn.const(2, 'int')).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id offset 0 rows fetch next @0 rows only"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -37,12 +35,7 @@ describe(ctx.label, () => {
     test('offset-value-source/const', async () => {
         const expected = [{ id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .limit(2)
-            .offset(ctx.conn.const(1, 'int'))
-            .executeSelectMany()
+        const result = await ctx.conn.selectFrom(tIssue).select({ id: tIssue.id }).orderBy('id').limit(2).offset(ctx.conn.const(1, 'int')).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id offset @0 rows fetch next @1 rows only"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -56,7 +49,8 @@ describe(ctx.label, () => {
     test('limit-value-source/operation-of-consts', async () => {
         const expected = [{ id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({ id: tIssue.id })
             .orderBy('id')
             .limit(ctx.conn.const(1, 'int').add(ctx.conn.const(2, 'int')))
@@ -77,16 +71,11 @@ describe(ctx.label, () => {
     test('limit-value-source/subquery', async () => {
         const expected = [{ id: 1 }, { id: 2 }]
         ctx.mockNext(expected)
-        const projectsOfOrganizationOne = ctx.conn.selectFrom(tProject)
-            .where(tProject.organizationId.equals(1))
-            .selectCountAll()
-            .forUseAsInlineQueryValue()
-        const result = await ctx.conn.selectFrom(tIssue)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .limit(projectsOfOrganizationOne)
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id offset 0 rows fetch next (select count(*) as result from project where organization_id = @0) rows only"`)
+        const projectsOfOrganizationOne = ctx.conn.selectFrom(tProject).where(tProject.organizationId.equals(1)).selectCountAll().forUseAsInlineQueryValue()
+        const result = await ctx.conn.selectFrom(tIssue).select({ id: tIssue.id }).orderBy('id').limit(projectsOfOrganizationOne).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue order by id offset 0 rows fetch next (select count(*) as result from project where organization_id = @0) rows only"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -98,16 +87,20 @@ describe(ctx.label, () => {
     test('offset-value-source/subquery-over-a-with', async () => {
         const expected = [{ id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
-        const projectsOfOrganizationOne = ctx.conn.selectFrom(tProject)
+        const projectsOfOrganizationOne = ctx.conn
+            .selectFrom(tProject)
             .where(tProject.organizationId.equals(1))
             .select({ id: tProject.id })
             .forUseInQueryAs('projectsOfOrganizationOne')
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({ id: tIssue.id })
             .orderBy('id')
             .offset(ctx.conn.selectFrom(projectsOfOrganizationOne).selectCountAll().forUseAsInlineQueryValue())
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectsOfOrganizationOne as (select id as id from project where organization_id = @0) select id as id from issue order by id offset (select count(*) as result from projectsOfOrganizationOne) rows"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectsOfOrganizationOne as (select id as id from project where organization_id = @0) select id as id from issue order by id offset (select count(*) as result from projectsOfOrganizationOne) rows"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -119,17 +112,17 @@ describe(ctx.label, () => {
     test('limit-value-source/compound-select', async () => {
         const expected = [{ id: 2 }, { id: 3 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .select({ id: tIssue.id })
-            .union(
-                ctx.conn.selectFrom(tProject)
-                    .select({ id: tProject.id }),
-            )
+            .union(ctx.conn.selectFrom(tProject).select({ id: tProject.id }))
             .orderBy('id')
             .limit(ctx.conn.const(2, 'int'))
             .offset(ctx.conn.const(1, 'int'))
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue union select id as id from project order by id offset @0 rows fetch next @1 rows only"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue union select id as id from project order by id offset @0 rows fetch next @1 rows only"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -144,19 +137,20 @@ describe(ctx.label, () => {
         const expected = { data: [{ id: 2 }, { id: 3 }], count: 4 }
         ctx.mockNext([{ id: 2 }, { id: 3 }])
         ctx.mockNext(4)
-        const page = await ctx.conn.selectFrom(tIssue)
+        const page = await ctx.conn
+            .selectFrom(tIssue)
             .select({ id: tIssue.id })
             .orderBy('id')
             .limit(ctx.conn.const(2, 'int'))
             .offset(ctx.conn.const(1, 'int'))
             .executeSelectPage()
-        expect(ctx.history.map(entry => entry.sql)).toMatchInlineSnapshot(`
+        expect(ctx.history.map((entry) => entry.sql)).toMatchInlineSnapshot(`
           [
             "select id as id from issue order by id offset @0 rows fetch next @1 rows only",
             "select count(*) from issue",
           ]
         `)
-        expect(ctx.history.map(entry => entry.params)).toMatchInlineSnapshot(`
+        expect(ctx.history.map((entry) => entry.params)).toMatchInlineSnapshot(`
           [
             [
               1,
@@ -165,7 +159,7 @@ describe(ctx.label, () => {
             [],
           ]
         `)
-        assertType<Exact<typeof page, { data: Array<{ id: number }>, count: number }>>()
+        assertType<Exact<typeof page, { data: Array<{ id: number }>; count: number }>>()
         expect(page).toEqual(expected)
     })
 })

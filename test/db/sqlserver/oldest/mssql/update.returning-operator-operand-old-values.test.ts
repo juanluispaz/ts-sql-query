@@ -38,15 +38,16 @@ import { Values } from '#ts-sql-query'
 
 // A rename list joined in through a VALUES source.
 class VProjectRename extends Values<DBConnection, 'projectRename'> {
-    id   = this.column('int')
+    id = this.column('int')
     name = this.column('string')
 }
-
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('returning-in-with-old-value-single-operand', async () => {
         // Idempotency probe on a rename: `name in (old.name)` answers "was this
@@ -58,7 +59,8 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .set({ name: 'Marketing site v1' })
                 .where(tProject.id.equals(1))
                 .returning({
@@ -67,14 +69,16 @@ describe(ctx.label, () => {
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = @0 output inserted.id as id, cast(case when inserted.name in (deleted.name) then 1 else 0 end as bit) as nameUnchanged where id = @1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = @0 output inserted.id as id, cast(case when inserted.name in (deleted.name) then 1 else 0 end as bit) as nameUnchanged where id = @1"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing site v1",
                 1,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, nameUnchanged: boolean }>>()
+            assertType<Exact<typeof row, { id: number; nameUnchanged: boolean }>>()
             expect(row).toEqual(expected)
         })
     })
@@ -90,7 +94,8 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .set({ name: 'mktg-site' })
                 .where(tProject.id.equals(1))
                 .returning({
@@ -99,7 +104,9 @@ describe(ctx.label, () => {
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = @0 output inserted.id as id, cast(case when inserted.name in (@1, deleted.slug) then 1 else 0 end as bit) as nameMatchesPriorIdentity where id = @2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = @0 output inserted.id as id, cast(case when inserted.name in (@1, deleted.slug) then 1 else 0 end as bit) as nameMatchesPriorIdentity where id = @2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "mktg-site",
@@ -107,7 +114,7 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, nameMatchesPriorIdentity: boolean }>>()
+            assertType<Exact<typeof row, { id: number; nameMatchesPriorIdentity: boolean }>>()
             expect(row).toEqual(expected)
         })
     })
@@ -121,7 +128,8 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .set({ name: 'Marketing site v3' })
                 .where(tProject.id.equals(1))
                 .returning({
@@ -130,14 +138,16 @@ describe(ctx.label, () => {
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = @0 output inserted.id as id, cast(case when inserted.name <> deleted.name then 1 else 0 end as bit) as renamed where id = @1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = @0 output inserted.id as id, cast(case when inserted.name <> deleted.name then 1 else 0 end as bit) as renamed where id = @1"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing site v3",
                 1,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, renamed: boolean }>>()
+            assertType<Exact<typeof row, { id: number; renamed: boolean }>>()
             expect(row).toEqual(expected)
         })
     })
@@ -154,7 +164,8 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldIssue = tIssue.oldValues()
-            const row = await ctx.conn.update(tIssue)
+            const row = await ctx.conn
+                .update(tIssue)
                 .set({ body: null })
                 .where(tIssue.id.equals(1))
                 .returning({
@@ -163,14 +174,16 @@ describe(ctx.label, () => {
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set body = @0 output inserted.id as id, coalesce(inserted.body, deleted.title) as summary where id = @1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue set body = @0 output inserted.id as id, coalesce(inserted.body, deleted.title) as summary where id = @1"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 null,
                 1,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, summary: string }>>()
+            assertType<Exact<typeof row, { id: number; summary: string }>>()
             expect(row).toEqual(expected)
         })
     })
@@ -188,7 +201,8 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldIssue = tIssue.oldValues()
-            const row = await ctx.conn.update(tIssue)
+            const row = await ctx.conn
+                .update(tIssue)
                 .set({ priority: 1 })
                 .where(tIssue.id.equals(1))
                 .returning({
@@ -197,7 +211,9 @@ describe(ctx.label, () => {
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set priority = @0 output inserted.id as id, cast(case when inserted.priority between @1 and deleted.priority then 1 else 0 end as bit) as notEscalated where id = @2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue set priority = @0 output inserted.id as id, cast(case when inserted.priority between @1 and deleted.priority then 1 else 0 end as bit) as notEscalated where id = @2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -205,7 +221,7 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, notEscalated: boolean }>>()
+            assertType<Exact<typeof row, { id: number; notEscalated: boolean }>>()
             expect(row).toEqual(expected)
         })
     })
@@ -221,7 +237,8 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .set({ name: 'Marketing site (EMEA)' })
                 .where(tProject.id.equals(1))
                 .returning({
@@ -230,7 +247,9 @@ describe(ctx.label, () => {
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = @0 output inserted.id as id, replace(inserted.name collate Latin1_General_BIN2, deleted.name collate Latin1_General_BIN2, @1) collate DATABASE_DEFAULT as shortName where id = @2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = @0 output inserted.id as id, replace(inserted.name collate Latin1_General_BIN2, deleted.name collate Latin1_General_BIN2, @1) collate DATABASE_DEFAULT as shortName where id = @2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing site (EMEA)",
@@ -238,7 +257,7 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, shortName: string }>>()
+            assertType<Exact<typeof row, { id: number; shortName: string }>>()
             expect(row).toEqual(expected)
         })
     })
@@ -255,7 +274,8 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .set({ name: 'Marketing site (EMEA)' })
                 .where(tProject.id.equals(1))
                 .returning({
@@ -264,7 +284,9 @@ describe(ctx.label, () => {
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = @0 output inserted.id as id, replace(inserted.name collate Latin1_General_BIN2, @1 collate Latin1_General_BIN2, deleted.slug) collate DATABASE_DEFAULT as slugLabel where id = @2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = @0 output inserted.id as id, replace(inserted.name collate Latin1_General_BIN2, @1 collate Latin1_General_BIN2, deleted.slug) collate DATABASE_DEFAULT as slugLabel where id = @2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing site (EMEA)",
@@ -272,7 +294,7 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, slugLabel: string }>>()
+            assertType<Exact<typeof row, { id: number; slugLabel: string }>>()
             expect(row).toEqual(expected)
         })
     })
@@ -289,17 +311,19 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .set({ name: 'Marketing site v5' })
                 .where(tProject.id.equals(1))
                 .returning({
                     id: tProject.id,
-                    wasMarketingSite: tProject.slug.equalsIfValue(slugFilter)
-                        .valueWhenNoValue(oldProject.name.equals('Marketing site')),
+                    wasMarketingSite: tProject.slug.equalsIfValue(slugFilter).valueWhenNoValue(oldProject.name.equals('Marketing site')),
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = @0 output inserted.id as id, cast(case when deleted.name = @1 then 1 else 0 end as bit) as wasMarketingSite where id = @2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = @0 output inserted.id as id, cast(case when deleted.name = @1 then 1 else 0 end as bit) as wasMarketingSite where id = @2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing site v5",
@@ -307,7 +331,7 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, wasMarketingSite: boolean }>>()
+            assertType<Exact<typeof row, { id: number; wasMarketingSite: boolean }>>()
             expect(row).toEqual(expected)
         })
     })
@@ -323,7 +347,8 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .set({ name: 'Marketing site v6' })
                 .where(tProject.id.equals(1))
                 .returning({
@@ -332,7 +357,9 @@ describe(ctx.label, () => {
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = @0 output inserted.id as id, cast(case when deleted.name in (@1, @2) then 1 else 0 end as bit) as wasKnownName where id = @3"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = @0 output inserted.id as id, cast(case when deleted.name in (@1, @2) then 1 else 0 end as bit) as wasKnownName where id = @3"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing site v6",
@@ -341,7 +368,7 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, wasKnownName: boolean }>>()
+            assertType<Exact<typeof row, { id: number; wasKnownName: boolean }>>()
             expect(row).toEqual(expected)
         })
     })
@@ -362,7 +389,8 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .set({ name: 'Marketing site v2' })
                 .where(tProject.id.equals(1))
                 .returning({
@@ -371,7 +399,9 @@ describe(ctx.label, () => {
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = @0 output inserted.id as id, cast(case when deleted.slug = @1 then 1 else 0 end as bit) as wasMktgSite where id = @2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = @0 output inserted.id as id, cast(case when deleted.slug = @1 then 1 else 0 end as bit) as wasMktgSite where id = @2"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing site v2",
@@ -379,7 +409,7 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, wasMktgSite: boolean }>>()
+            assertType<Exact<typeof row, { id: number; wasMktgSite: boolean }>>()
             expect(row).toEqual(expected)
         })
     })
@@ -396,7 +426,8 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .set({ name: 'Marketing site v3' })
                 .where(tProject.id.equals(1))
                 .returning({
@@ -413,7 +444,7 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, label: string }>>()
+            assertType<Exact<typeof row, { id: number; label: string }>>()
             expect(row).toEqual(expected)
         })
     })
@@ -427,23 +458,26 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .set({ name: 'Marketing site v7' })
                 .where(tProject.id.equals(1))
                 .returning({
-                    id:     tProject.id,
+                    id: tProject.id,
                     oldKey: oldProject.name.collate('Latin1_General_BIN2').toLowerCase(),
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = @0 output inserted.id as id, lower(deleted.name collate Latin1_General_BIN2) as oldKey where id = @1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = @0 output inserted.id as id, lower(deleted.name collate Latin1_General_BIN2) as oldKey where id = @1"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing site v7",
                 1,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, oldKey: string }>>()
+            assertType<Exact<typeof row, { id: number; oldKey: string }>>()
             expect(row).toEqual(expected)
         })
     })
@@ -456,23 +490,26 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .set({ name: 'Marketing website' })
                 .where(tProject.id.equals(1))
                 .returning({
-                    id:        tProject.id,
+                    id: tProject.id,
                     wasActive: oldProject.archivedAt.isNull(),
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = @0 output inserted.id as id, cast(case when deleted.archived_at is null then 1 else 0 end as bit) as wasActive where id = @1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = @0 output inserted.id as id, cast(case when deleted.archived_at is null then 1 else 0 end as bit) as wasActive where id = @1"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing website",
                 1,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, wasActive: boolean }>>()
+            assertType<Exact<typeof row, { id: number; wasActive: boolean }>>()
             expect(row).toEqual(expected)
         })
     })
@@ -487,16 +524,19 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .set({ name: 'Marketing site v8' })
                 .where(tProject.id.equals(1))
                 .returning({
-                    id:      tProject.id,
+                    id: tProject.id,
                     watched: oldProject.id.inIfValue(watchedIds).trueWhenNoValue(),
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = @0 output inserted.id as id, cast(case when deleted.id in (@1, @2) then 1 else 0 end as bit) as watched where id = @3"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = @0 output inserted.id as id, cast(case when deleted.id in (@1, @2) then 1 else 0 end as bit) as watched where id = @3"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing site v8",
@@ -505,7 +545,7 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, watched: boolean }>>()
+            assertType<Exact<typeof row, { id: number; watched: boolean }>>()
             expect(row).toEqual(expected)
         })
     })
@@ -586,35 +626,38 @@ describe(ctx.label, () => {
         const orgIds: number[] | null = [1]
         const noIds: number[] | null = null
         const expected = {
-            id:          1,
-            shout:       'MARKETING SITE V10',
-            audited:     true,
+            id: 1,
+            shout: 'MARKETING SITE V10',
+            audited: true,
             nameMissing: false,
-            knownSlug:   true,
-            inOrg:       true,
-            anyId:       true,
-            oldName:     'Marketing site',
+            knownSlug: true,
+            inOrg: true,
+            anyId: true,
+            oldName: 'Marketing site',
         }
         ctx.mockNext(expected)
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .set({ name: 'Marketing site v10' })
                 .where(tProject.id.equals(1))
                 .returning({
-                    id:          tProject.id,
-                    shout:       ctx.conn.fragmentWithType('string', 'required').sql`upper(${tProject.name})`,
-                    audited:     ctx.conn.true(),
+                    id: tProject.id,
+                    shout: ctx.conn.fragmentWithType('string', 'required').sql`upper(${tProject.name})`,
+                    audited: ctx.conn.true(),
                     nameMissing: tProject.name.is(null),
-                    knownSlug:   tProject.slug.in(['mktg-site', 'tools']),
-                    inOrg:       tProject.organizationId.inIfValue(orgIds).trueWhenNoValue(),
-                    anyId:       tProject.id.inIfValue(noIds).trueWhenNoValue(),
-                    oldName:     oldProject.name,
+                    knownSlug: tProject.slug.in(['mktg-site', 'tools']),
+                    inOrg: tProject.organizationId.inIfValue(orgIds).trueWhenNoValue(),
+                    anyId: tProject.id.inIfValue(noIds).trueWhenNoValue(),
+                    oldName: oldProject.name,
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = @0 output inserted.id as id, upper(inserted.name) as shout, convert(bit, 1) as audited, cast(case when inserted.name is null then 1 else 0 end as bit) as nameMissing, cast(case when inserted.slug in (@1, @2) then 1 else 0 end as bit) as knownSlug, cast(case when inserted.organization_id in (@3) then 1 else 0 end as bit) as inOrg, cast(case when (1=1) then 1 else 0 end as bit) as anyId, deleted.name as oldName where id = @4"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = @0 output inserted.id as id, upper(inserted.name) as shout, convert(bit, 1) as audited, cast(case when inserted.name is null then 1 else 0 end as bit) as nameMissing, cast(case when inserted.slug in (@1, @2) then 1 else 0 end as bit) as knownSlug, cast(case when inserted.organization_id in (@3) then 1 else 0 end as bit) as inOrg, cast(case when (1=1) then 1 else 0 end as bit) as anyId, deleted.name as oldName where id = @4"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing site v10",
@@ -624,16 +667,21 @@ describe(ctx.label, () => {
                 1,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:          number
-                shout:       string
-                audited:     boolean
-                nameMissing: boolean
-                knownSlug:   boolean
-                inOrg:       boolean
-                anyId:       boolean
-                oldName:     string
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        shout: string
+                        audited: boolean
+                        nameMissing: boolean
+                        knownSlug: boolean
+                        inOrg: boolean
+                        anyId: boolean
+                        oldName: string
+                    }
+                >
+            >()
             expect(row).toEqual(expected)
         })
     })
@@ -643,21 +691,20 @@ describe(ctx.label, () => {
         // each projected ahead of the old column. Project 1 (org 1, Acme Corp,
         // plan 'pro') is renamed to 'Marketing hub'.
         const expected = {
-            orgName:   'Acme Corp',
+            orgName: 'Acme Corp',
             renamedTo: 'Marketing hub',
-            plan:      'pro',
-            id:        1,
-            oldName:   'Marketing site',
+            plan: 'pro',
+            id: 1,
+            oldName: 'Marketing site',
         }
         ctx.mockNext(expected)
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
             const renames = Values.create(VProjectRename, 'projectRename', [{ id: 1, name: 'Marketing hub' }])
-            const orgPlans = ctx.conn.selectFrom(tOrganization)
-                .select({ id: tOrganization.id, plan: tOrganization.plan })
-                .forUseInQueryAs('orgPlan')
-            const row = await ctx.conn.update(tProject)
+            const orgPlans = ctx.conn.selectFrom(tOrganization).select({ id: tOrganization.id, plan: tOrganization.plan }).forUseInQueryAs('orgPlan')
+            const row = await ctx.conn
+                .update(tProject)
                 .from(vProjectOverview)
                 .from(renames)
                 .from(orgPlans)
@@ -666,28 +713,35 @@ describe(ctx.label, () => {
                 .where(vProjectOverview.id.equals(tProject.id))
                 .where(orgPlans.id.equals(tProject.organizationId))
                 .returning({
-                    orgName:   vProjectOverview.organizationName,
+                    orgName: vProjectOverview.organizationName,
                     renamedTo: renames.name,
-                    plan:      orgPlans.plan,
-                    id:        tProject.id,
-                    oldName:   oldProject.name,
+                    plan: orgPlans.plan,
+                    id: tProject.id,
+                    oldName: oldProject.name,
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectRename as (select * from (values (@0, @1)) as projectRename(id, name)), orgPlan as (select id as id, [plan] as [plan] from organization) update project set name = projectRename.name output project_overview.organization_name as orgName, projectRename.name as renamedTo, orgPlan.[plan] as [plan], inserted.id as id, deleted.name as oldName from project_overview, projectRename, orgPlan where project.id = projectRename.id and project_overview.id = project.id and orgPlan.id = project.organization_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"with projectRename as (select * from (values (@0, @1)) as projectRename(id, name)), orgPlan as (select id as id, [plan] as [plan] from organization) update project set name = projectRename.name output project_overview.organization_name as orgName, projectRename.name as renamedTo, orgPlan.[plan] as [plan], inserted.id as id, deleted.name as oldName from project_overview, projectRename, orgPlan where project.id = projectRename.id and project_overview.id = project.id and orgPlan.id = project.organization_id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
                 "Marketing hub",
               ]
             `)
-            assertType<Exact<typeof row, {
-                orgName:   string
-                renamedTo: string
-                plan:      string
-                id:        number
-                oldName:   string
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        orgName: string
+                        renamedTo: string
+                        plan: string
+                        id: number
+                        oldName: string
+                    }
+                >
+            >()
             expect(row).toEqual(expected)
         })
     })

@@ -27,7 +27,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: SQL Server's `for json path` aggregation has no
     // DISTINCT quantifier, so the connection class does not expose
@@ -62,18 +64,21 @@ describe(ctx.label, () => {
         ctx.mockNext({ id: 1, titles: null })
         const connection = ctx.conn
         const tIssueLeftJoin = tIssue.forUseInLeftJoin()
-        const row = await connection.selectFrom(tProject)
-            .leftJoin(tIssueLeftJoin).on(tIssueLeftJoin.projectId.equals(tProject.id)
-                .and(tIssueLeftJoin.priority.equals(99)))
+        const row = await connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeftJoin)
+            .on(tIssueLeftJoin.projectId.equals(tProject.id).and(tIssueLeftJoin.priority.equals(99)))
             .where(tProject.id.equals(1))
             .select({
-                id:     tProject.id,
+                id: tProject.id,
                 titles: connection.aggregateAsArrayOfOneColumn(tIssueLeftJoin.title).useEmptyArrayForNoValue(),
             })
             .groupBy('id')
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as id, json_arrayagg(issue.title null on null) as titles from project left join issue on issue.project_id = project.id and issue.priority = @0 where project.id = @1 group by project.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as id, json_arrayagg(issue.title null on null) as titles from project left join issue on issue.project_id = project.id and issue.priority = @0 where project.id = @1 group by project.id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             99,
@@ -93,31 +98,41 @@ describe(ctx.label, () => {
         ctx.mockNext({ id: 1, issues: null })
         const connection = ctx.conn
         const tIssueLeftJoin = tIssue.forUseInLeftJoin()
-        const row = await connection.selectFrom(tProject)
-            .leftJoin(tIssueLeftJoin).on(tIssueLeftJoin.projectId.equals(tProject.id)
-                .and(tIssueLeftJoin.priority.equals(99)))
+        const row = await connection
+            .selectFrom(tProject)
+            .leftJoin(tIssueLeftJoin)
+            .on(tIssueLeftJoin.projectId.equals(tProject.id).and(tIssueLeftJoin.priority.equals(99)))
             .where(tProject.id.equals(1))
             .select({
-                id:     tProject.id,
-                issues: connection.aggregateAsArray({
-                    id:    tIssueLeftJoin.id,
-                    title: tIssueLeftJoin.title,
-                }).useEmptyArrayForNoValue(),
+                id: tProject.id,
+                issues: connection
+                    .aggregateAsArray({
+                        id: tIssueLeftJoin.id,
+                        title: tIssueLeftJoin.title,
+                    })
+                    .useEmptyArrayForNoValue(),
             })
             .groupBy('id')
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as id, json_arrayagg(json_object('id':issue.id, 'title':issue.title)) as issues from project left join issue on issue.project_id = project.id and issue.priority = @0 where project.id = @1 group by project.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as id, json_arrayagg(json_object('id':issue.id, 'title':issue.title)) as issues from project left join issue on issue.project_id = project.id and issue.priority = @0 where project.id = @1 group by project.id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             99,
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id:     number
-            issues: Array<{ id: number; title: string }>
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    issues: Array<{ id: number; title: string }>
+                }
+            >
+        >()
         expect(row).toEqual(expected)
     })
 

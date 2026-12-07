@@ -21,7 +21,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('customize-select-before-columns-with-hint', async () => {
         // `beforeColumns` splices a fragment between the SELECT
@@ -30,7 +32,8 @@ describe(ctx.label, () => {
         // immediately before the projections.
         ctx.mockNext([{ id: 1 }, { id: 2 }])
         const connection = ctx.conn
-        const result = await connection.selectFrom(tProject)
+        const result = await connection
+            .selectFrom(tProject)
             .select({ id: tProject.id })
             .customizeQuery({
                 beforeColumns: connection.rawFragment`/*+ INDEX(project pk) */ `,
@@ -77,7 +80,8 @@ describe(ctx.label, () => {
         // can have ties.
         ctx.mockNext([{ id: 1 }, { id: 2 }])
         const connection = ctx.conn
-        const result = await connection.selectFrom(tIssue)
+        const result = await connection
+            .selectFrom(tIssue)
             .select({ id: tIssue.id })
             .orderBy(tIssue.priority)
             .customizeQuery({
@@ -96,7 +100,8 @@ describe(ctx.label, () => {
         // a query-id marker the proxy logs verbatim.
         ctx.mockNext([{ id: 1 }])
         const connection = ctx.conn
-        const result = await connection.selectFrom(tProject)
+        const result = await connection
+            .selectFrom(tProject)
             .select({ id: tProject.id })
             .customizeQuery({
                 beforeQuery: connection.rawFragment`/* route=analytics-replica */ `,
@@ -117,21 +122,26 @@ describe(ctx.label, () => {
         // see.
         ctx.mockNext([{ id: 1, issueId: 1 }])
         const connection = ctx.conn
-        const openIssues = connection.selectFrom(tIssue)
+        const openIssues = connection
+            .selectFrom(tIssue)
             .where(tIssue.status.equals('open'))
             .select({ id: tIssue.id, projectId: tIssue.projectId })
             .customizeQuery({
                 beforeWithQuery: connection.rawFragment`/* warmup */`,
-                afterWithQuery:  connection.rawFragment`/* end-of-with */`,
+                afterWithQuery: connection.rawFragment`/* end-of-with */`,
             })
             .forUseInQueryAs('open_issues')
 
-        const result = await connection.selectFrom(tProject)
-            .innerJoin(openIssues).on(openIssues.projectId.equals(tProject.id))
+        const result = await connection
+            .selectFrom(tProject)
+            .innerJoin(openIssues)
+            .on(openIssues.projectId.equals(tProject.id))
             .select({ id: tProject.id, issueId: openIssues.id })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with open_issues as /* warmup */ (select id as id, project_id as projectId from issue where status = @0) /* end-of-with */ select project.id as id, open_issues.id as issueId from project inner join open_issues on open_issues.projectId = project.id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with open_issues as /* warmup */ (select id as id, project_id as projectId from issue where status = @0) /* end-of-with */ select project.id as id, open_issues.id as issueId from project inner join open_issues on open_issues.projectId = project.id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "open",
@@ -148,23 +158,24 @@ describe(ctx.label, () => {
         // `beforeWithQuery` / `afterWithQuery` pair wraps the `(...)` parens.
         ctx.mockNext([{ id: 2 }])
         const connection = ctx.conn
-        const tree = connection.selectFrom(tIssue)
+        const tree = connection
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({ id: tIssue.id, parentId: tIssue.parentId })
             .recursiveUnionAllOn((parent) => tIssue.id.equals(parent.parentId))
             .customizeQuery({
-                beforeQuery:     connection.rawFragment`/* head */ `,
-                afterQuery:      connection.rawFragment` /* tail */`,
+                beforeQuery: connection.rawFragment`/* head */ `,
+                afterQuery: connection.rawFragment` /* tail */`,
                 beforeWithQuery: connection.rawFragment`/* warmup */`,
-                afterWithQuery:  connection.rawFragment`/* end-of-with */`,
+                afterWithQuery: connection.rawFragment`/* end-of-with */`,
             })
             .forUseInQueryAs('tree')
 
-        const result = await connection.selectFrom(tree)
-            .select({ id: tree.id })
-            .executeSelectMany()
+        const result = await connection.selectFrom(tree).select({ id: tree.id }).executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with tree as /* warmup */ (/* head */  select id as id, parent_id as parentId from issue where id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join tree on issue.id = tree.parentId  /* tail */) /* end-of-with */ select id as id from tree"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with tree as /* warmup */ (/* head */  select id as id, parent_id as parentId from issue where id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join tree on issue.id = tree.parentId  /* tail */) /* end-of-with */ select id as id from tree"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -188,26 +199,27 @@ describe(ctx.label, () => {
         // select is executed directly instead of consumed as a CTE.
         ctx.mockNext([{ id: 2 }])
         const connection = ctx.conn
-        const tree = connection.selectFrom(tIssue)
+        const tree = connection
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(2))
             .select({ id: tIssue.id, parentId: tIssue.parentId })
             .recursiveUnionAllOn((parent) => tIssue.id.equals(parent.parentId))
             .customizeQuery({
-                beforeQuery:        connection.rawFragment`/* head */ `,
-                afterQuery:         connection.rawFragment` /* tail */`,
-                beforeWithQuery:    connection.rawFragment`/* warmup */`,
-                afterWithQuery:     connection.rawFragment`/* end-of-with */`,
+                beforeQuery: connection.rawFragment`/* head */ `,
+                afterQuery: connection.rawFragment` /* tail */`,
+                beforeWithQuery: connection.rawFragment`/* warmup */`,
+                afterWithQuery: connection.rawFragment`/* end-of-with */`,
                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-                beforeColumns:      connection.rawFragment`/* cols */ `,
-                customWindow:       connection.rawFragment`w1 as (partition by parent_id)`,
+                beforeColumns: connection.rawFragment`/* cols */ `,
+                customWindow: connection.rawFragment`w1 as (partition by parent_id)`,
             })
             .forUseInQueryAs('tree')
 
-        const result = await connection.selectFrom(tree)
-            .select({ id: tree.id })
-            .executeSelectMany()
+        const result = await connection.selectFrom(tree).select({ id: tree.id }).executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with tree as /* warmup */ (/* head */  select id as id, parent_id as parentId from issue where id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join tree on issue.id = tree.parentId  /* tail */) /* end-of-with */ select id as id from tree"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with tree as /* warmup */ (/* head */  select id as id, parent_id as parentId from issue where id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join tree on issue.id = tree.parentId  /* tail */) /* end-of-with */ select id as id from tree"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -218,172 +230,172 @@ describe(ctx.label, () => {
     })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the named WINDOW clause (customizeQuery.customWindow emits `window <name> as (…)`) requires SQL Server 2022+; 2019 rejects the `window` keyword (Incorrect syntax).
-//     test('customize-recursive-select-projection-only-hooks-render-in-wrapping-cte-with-ordering', async () => {
-//         // The same recursive select consumed as a CTE via `.forUseInQueryAs(...)`, but
-//         // now ALSO carrying `orderBy`. The ordering cannot fold into the recursive term
-//         // (`... union all ... order by ...` is rejected by every engine), so the result
-//         // is exposed through a WRAPPING `tree as (select ... from <recursive-member>
-//         // order by ...)`. That wrapping select IS a plain SELECT that keeps the
-//         // projection, so the projection-only hooks `afterSelectKeyword` / `beforeColumns`
-//         // / `customWindow` — legitimately dropped on the no-ordering path in the test
-//         // above — DO render here, each at its own site, alongside `beforeOrderByItems`.
-//         // `beforeQuery` / `afterQuery` still bracket the recursive union inside the CTE
-//         // body (they belong to the compound anchor∪recursive body, not the wrapper).
-//         ctx.mockNext([{ id: 2 }])
-//         const connection = ctx.conn
-//         const tree = connection.selectFrom(tIssue)
-//             .where(tIssue.id.equals(2))
-//             .select({ id: tIssue.id, parentId: tIssue.parentId })
-//             .recursiveUnionAllOn((parent) => tIssue.id.equals(parent.parentId))
-//             .orderBy('id')
-//             .customizeQuery({
-//                 beforeQuery:        connection.rawFragment`/* head */ `,
-//                 afterQuery:         connection.rawFragment` /* tail */`,
-//                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-//                 beforeColumns:      connection.rawFragment`/* cols */ `,
-//                 customWindow:       connection.rawFragment`w1 as (partition by id)`,
-//                 beforeOrderByItems: connection.rawFragment`parentId asc`,
-//             })
-//             .forUseInQueryAs('tree')
-//
-//         const result = await connection.selectFrom(tree)
-//             .select({ id: tree.id })
-//             .executeSelectMany()
-//
-//         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive_select_1 as (/* head */  select id as id, parent_id as parentId from issue where id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on issue.id = recursive_select_1.parentId  /* tail */), tree as (select /* hint */ /* cols */  id as id, parentId as parentId from recursive_select_1 window w1 as (partition by id) order by parentId asc, id offset 0 rows) select id as id from tree"`)
-//         expect(ctx.lastParams).toMatchInlineSnapshot(`
-//           [
-//             2,
-//           ]
-//         `)
-//         assertType<Exact<typeof result, Array<{ id: number }>>>()
-//         expect(result).toEqual([{ id: 2 }])
-//     })
+    //     test('customize-recursive-select-projection-only-hooks-render-in-wrapping-cte-with-ordering', async () => {
+    //         // The same recursive select consumed as a CTE via `.forUseInQueryAs(...)`, but
+    //         // now ALSO carrying `orderBy`. The ordering cannot fold into the recursive term
+    //         // (`... union all ... order by ...` is rejected by every engine), so the result
+    //         // is exposed through a WRAPPING `tree as (select ... from <recursive-member>
+    //         // order by ...)`. That wrapping select IS a plain SELECT that keeps the
+    //         // projection, so the projection-only hooks `afterSelectKeyword` / `beforeColumns`
+    //         // / `customWindow` — legitimately dropped on the no-ordering path in the test
+    //         // above — DO render here, each at its own site, alongside `beforeOrderByItems`.
+    //         // `beforeQuery` / `afterQuery` still bracket the recursive union inside the CTE
+    //         // body (they belong to the compound anchor∪recursive body, not the wrapper).
+    //         ctx.mockNext([{ id: 2 }])
+    //         const connection = ctx.conn
+    //         const tree = connection.selectFrom(tIssue)
+    //             .where(tIssue.id.equals(2))
+    //             .select({ id: tIssue.id, parentId: tIssue.parentId })
+    //             .recursiveUnionAllOn((parent) => tIssue.id.equals(parent.parentId))
+    //             .orderBy('id')
+    //             .customizeQuery({
+    //                 beforeQuery:        connection.rawFragment`/* head */ `,
+    //                 afterQuery:         connection.rawFragment` /* tail */`,
+    //                 afterSelectKeyword: connection.rawFragment`/* hint */`,
+    //                 beforeColumns:      connection.rawFragment`/* cols */ `,
+    //                 customWindow:       connection.rawFragment`w1 as (partition by id)`,
+    //                 beforeOrderByItems: connection.rawFragment`parentId asc`,
+    //             })
+    //             .forUseInQueryAs('tree')
+    //
+    //         const result = await connection.selectFrom(tree)
+    //             .select({ id: tree.id })
+    //             .executeSelectMany()
+    //
+    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive_select_1 as (/* head */  select id as id, parent_id as parentId from issue where id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on issue.id = recursive_select_1.parentId  /* tail */), tree as (select /* hint */ /* cols */  id as id, parentId as parentId from recursive_select_1 window w1 as (partition by id) order by parentId asc, id offset 0 rows) select id as id from tree"`)
+    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
+    //           [
+    //             2,
+    //           ]
+    //         `)
+    //         assertType<Exact<typeof result, Array<{ id: number }>>>()
+    //         expect(result).toEqual([{ id: 2 }])
+    //     })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the named WINDOW clause (customizeQuery.customWindow emits `window <name> as (…)`) requires SQL Server 2022+; 2019 rejects the `window` keyword (Incorrect syntax).
-//     test('customize-recursive-select-projection-only-hooks-render-in-wrapping-cte-with-limit', async () => {
-//         // A recursive select carrying `limit` (paging), consumed as a CTE via
-//         // `.forUseInQueryAs(...)`. The limit cannot fold into the recursive term, so
-//         // the result is exposed through a WRAPPING
-//         // `tree as (select ... from <recursive-member> limit N)`. That wrapping
-//         // select is a plain SELECT that keeps the projection, so the projection-only
-//         // hooks `afterSelectKeyword` / `beforeColumns` / `customWindow` render here,
-//         // each at its own site. `beforeQuery` / `afterQuery` bracket the recursive
-//         // union inside the CTE body.
-//         ctx.mockNext([{ id: 2 }])
-//         const connection = ctx.conn
-//         const tree = connection.selectFrom(tIssue)
-//             .where(tIssue.id.equals(2))
-//             .select({ id: tIssue.id, parentId: tIssue.parentId })
-//             .recursiveUnionAllOn((parent) => tIssue.id.equals(parent.parentId))
-//             .limit(10)
-//             .customizeQuery({
-//                 beforeQuery:        connection.rawFragment`/* head */ `,
-//                 afterQuery:         connection.rawFragment` /* tail */`,
-//                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-//                 beforeColumns:      connection.rawFragment`/* cols */ `,
-//                 customWindow:       connection.rawFragment`w1 as (partition by id)`,
-//             })
-//             .forUseInQueryAs('tree')
-//
-//         const result = await connection.selectFrom(tree)
-//             .select({ id: tree.id })
-//             .executeSelectMany()
-//
-//         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive_select_1 as (/* head */  select id as id, parent_id as parentId from issue where id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on issue.id = recursive_select_1.parentId  /* tail */), tree as (select /* hint */ /* cols */  id as id, parentId as parentId from recursive_select_1 window w1 as (partition by id) order by 1 offset 0 rows fetch next @1 rows only) select id as id from tree"`)
-//         expect(ctx.lastParams).toMatchInlineSnapshot(`
-//           [
-//             2,
-//             10,
-//           ]
-//         `)
-//         assertType<Exact<typeof result, Array<{ id: number }>>>()
-//         expect(result).toEqual([{ id: 2 }])
-//     })
+    //     test('customize-recursive-select-projection-only-hooks-render-in-wrapping-cte-with-limit', async () => {
+    //         // A recursive select carrying `limit` (paging), consumed as a CTE via
+    //         // `.forUseInQueryAs(...)`. The limit cannot fold into the recursive term, so
+    //         // the result is exposed through a WRAPPING
+    //         // `tree as (select ... from <recursive-member> limit N)`. That wrapping
+    //         // select is a plain SELECT that keeps the projection, so the projection-only
+    //         // hooks `afterSelectKeyword` / `beforeColumns` / `customWindow` render here,
+    //         // each at its own site. `beforeQuery` / `afterQuery` bracket the recursive
+    //         // union inside the CTE body.
+    //         ctx.mockNext([{ id: 2 }])
+    //         const connection = ctx.conn
+    //         const tree = connection.selectFrom(tIssue)
+    //             .where(tIssue.id.equals(2))
+    //             .select({ id: tIssue.id, parentId: tIssue.parentId })
+    //             .recursiveUnionAllOn((parent) => tIssue.id.equals(parent.parentId))
+    //             .limit(10)
+    //             .customizeQuery({
+    //                 beforeQuery:        connection.rawFragment`/* head */ `,
+    //                 afterQuery:         connection.rawFragment` /* tail */`,
+    //                 afterSelectKeyword: connection.rawFragment`/* hint */`,
+    //                 beforeColumns:      connection.rawFragment`/* cols */ `,
+    //                 customWindow:       connection.rawFragment`w1 as (partition by id)`,
+    //             })
+    //             .forUseInQueryAs('tree')
+    //
+    //         const result = await connection.selectFrom(tree)
+    //             .select({ id: tree.id })
+    //             .executeSelectMany()
+    //
+    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive_select_1 as (/* head */  select id as id, parent_id as parentId from issue where id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on issue.id = recursive_select_1.parentId  /* tail */), tree as (select /* hint */ /* cols */  id as id, parentId as parentId from recursive_select_1 window w1 as (partition by id) order by 1 offset 0 rows fetch next @1 rows only) select id as id from tree"`)
+    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
+    //           [
+    //             2,
+    //             10,
+    //           ]
+    //         `)
+    //         assertType<Exact<typeof result, Array<{ id: number }>>>()
+    //         expect(result).toEqual([{ id: 2 }])
+    //     })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the named WINDOW clause (customizeQuery.customWindow emits `window <name> as (…)`) requires SQL Server 2022+; 2019 rejects the `window` keyword (Incorrect syntax).
-//     test('customize-recursive-select-projection-only-hooks-render-in-wrapping-cte-with-limit-and-offset', async () => {
-//         // A recursive select carrying `limit` + `offset` paging (the fluent API
-//         // reaches OFFSET only after a LIMIT), consumed as a CTE. Neither can fold
-//         // into the recursive term, so both are exposed through the WRAPPING
-//         // `tree as (select ... from <recursive-member> limit N offset M)`, and the
-//         // projection-only hooks `afterSelectKeyword` / `beforeColumns` / `customWindow`
-//         // render in the wrapper.
-//         ctx.mockNext([{ id: 2 }])
-//         const connection = ctx.conn
-//         const tree = connection.selectFrom(tIssue)
-//             .where(tIssue.id.equals(2))
-//             .select({ id: tIssue.id, parentId: tIssue.parentId })
-//             .recursiveUnionAllOn((parent) => tIssue.id.equals(parent.parentId))
-//             .limit(10)
-//             .offset(5)
-//             .customizeQuery({
-//                 beforeQuery:        connection.rawFragment`/* head */ `,
-//                 afterQuery:         connection.rawFragment` /* tail */`,
-//                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-//                 beforeColumns:      connection.rawFragment`/* cols */ `,
-//                 customWindow:       connection.rawFragment`w1 as (partition by id)`,
-//             })
-//             .forUseInQueryAs('tree')
-//
-//         const result = await connection.selectFrom(tree)
-//             .select({ id: tree.id })
-//             .executeSelectMany()
-//
-//         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive_select_1 as (/* head */  select id as id, parent_id as parentId from issue where id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on issue.id = recursive_select_1.parentId  /* tail */), tree as (select /* hint */ /* cols */  id as id, parentId as parentId from recursive_select_1 window w1 as (partition by id) order by 1 offset @1 rows fetch next @2 rows only) select id as id from tree"`)
-//         expect(ctx.lastParams).toMatchInlineSnapshot(`
-//           [
-//             2,
-//             5,
-//             10,
-//           ]
-//         `)
-//         assertType<Exact<typeof result, Array<{ id: number }>>>()
-//         // limit/offset page the recursive result: offset 5 skips the single-row
-//         // traversal on a real engine, while the mock returns its primed row.
-//         if (ctx.realDbEnabled) expect(result).toEqual([])
-//         else expect(result).toEqual([{ id: 2 }])
-//     })
+    //     test('customize-recursive-select-projection-only-hooks-render-in-wrapping-cte-with-limit-and-offset', async () => {
+    //         // A recursive select carrying `limit` + `offset` paging (the fluent API
+    //         // reaches OFFSET only after a LIMIT), consumed as a CTE. Neither can fold
+    //         // into the recursive term, so both are exposed through the WRAPPING
+    //         // `tree as (select ... from <recursive-member> limit N offset M)`, and the
+    //         // projection-only hooks `afterSelectKeyword` / `beforeColumns` / `customWindow`
+    //         // render in the wrapper.
+    //         ctx.mockNext([{ id: 2 }])
+    //         const connection = ctx.conn
+    //         const tree = connection.selectFrom(tIssue)
+    //             .where(tIssue.id.equals(2))
+    //             .select({ id: tIssue.id, parentId: tIssue.parentId })
+    //             .recursiveUnionAllOn((parent) => tIssue.id.equals(parent.parentId))
+    //             .limit(10)
+    //             .offset(5)
+    //             .customizeQuery({
+    //                 beforeQuery:        connection.rawFragment`/* head */ `,
+    //                 afterQuery:         connection.rawFragment` /* tail */`,
+    //                 afterSelectKeyword: connection.rawFragment`/* hint */`,
+    //                 beforeColumns:      connection.rawFragment`/* cols */ `,
+    //                 customWindow:       connection.rawFragment`w1 as (partition by id)`,
+    //             })
+    //             .forUseInQueryAs('tree')
+    //
+    //         const result = await connection.selectFrom(tree)
+    //             .select({ id: tree.id })
+    //             .executeSelectMany()
+    //
+    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive_select_1 as (/* head */  select id as id, parent_id as parentId from issue where id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on issue.id = recursive_select_1.parentId  /* tail */), tree as (select /* hint */ /* cols */  id as id, parentId as parentId from recursive_select_1 window w1 as (partition by id) order by 1 offset @1 rows fetch next @2 rows only) select id as id from tree"`)
+    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
+    //           [
+    //             2,
+    //             5,
+    //             10,
+    //           ]
+    //         `)
+    //         assertType<Exact<typeof result, Array<{ id: number }>>>()
+    //         // limit/offset page the recursive result: offset 5 skips the single-row
+    //         // traversal on a real engine, while the mock returns its primed row.
+    //         if (ctx.realDbEnabled) expect(result).toEqual([])
+    //         else expect(result).toEqual([{ id: 2 }])
+    //     })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the named WINDOW clause (customizeQuery.customWindow emits `window <name> as (…)`) requires SQL Server 2022+; 2019 rejects the `window` keyword (Incorrect syntax).
-//     test('customize-recursive-select-projection-only-hooks-render-in-wrapping-cte-with-order-by-and-limit', async () => {
-//         // A recursive select carrying `orderBy` + `limit`, consumed as a CTE. Both
-//         // the ordering and the limit are exposed in the WRAPPING
-//         // `tree as (select ... from <recursive-member> ... order by ... limit N)`, and
-//         // the projection-only hooks `afterSelectKeyword` / `beforeColumns` /
-//         // `customWindow` plus `beforeOrderByItems` render in the wrapper.
-//         ctx.mockNext([{ id: 2 }])
-//         const connection = ctx.conn
-//         const tree = connection.selectFrom(tIssue)
-//             .where(tIssue.id.equals(2))
-//             .select({ id: tIssue.id, parentId: tIssue.parentId })
-//             .recursiveUnionAllOn((parent) => tIssue.id.equals(parent.parentId))
-//             .orderBy('id')
-//             .limit(10)
-//             .customizeQuery({
-//                 beforeQuery:        connection.rawFragment`/* head */ `,
-//                 afterQuery:         connection.rawFragment` /* tail */`,
-//                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-//                 beforeColumns:      connection.rawFragment`/* cols */ `,
-//                 customWindow:       connection.rawFragment`w1 as (partition by id)`,
-//                 beforeOrderByItems: connection.rawFragment`parentId asc`,
-//             })
-//             .forUseInQueryAs('tree')
-//
-//         const result = await connection.selectFrom(tree)
-//             .select({ id: tree.id })
-//             .executeSelectMany()
-//
-//         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive_select_1 as (/* head */  select id as id, parent_id as parentId from issue where id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on issue.id = recursive_select_1.parentId  /* tail */), tree as (select /* hint */ /* cols */  id as id, parentId as parentId from recursive_select_1 window w1 as (partition by id) order by parentId asc, id offset 0 rows fetch next @1 rows only) select id as id from tree"`)
-//         expect(ctx.lastParams).toMatchInlineSnapshot(`
-//           [
-//             2,
-//             10,
-//           ]
-//         `)
-//         assertType<Exact<typeof result, Array<{ id: number }>>>()
-//         expect(result).toEqual([{ id: 2 }])
-//     })
+    //     test('customize-recursive-select-projection-only-hooks-render-in-wrapping-cte-with-order-by-and-limit', async () => {
+    //         // A recursive select carrying `orderBy` + `limit`, consumed as a CTE. Both
+    //         // the ordering and the limit are exposed in the WRAPPING
+    //         // `tree as (select ... from <recursive-member> ... order by ... limit N)`, and
+    //         // the projection-only hooks `afterSelectKeyword` / `beforeColumns` /
+    //         // `customWindow` plus `beforeOrderByItems` render in the wrapper.
+    //         ctx.mockNext([{ id: 2 }])
+    //         const connection = ctx.conn
+    //         const tree = connection.selectFrom(tIssue)
+    //             .where(tIssue.id.equals(2))
+    //             .select({ id: tIssue.id, parentId: tIssue.parentId })
+    //             .recursiveUnionAllOn((parent) => tIssue.id.equals(parent.parentId))
+    //             .orderBy('id')
+    //             .limit(10)
+    //             .customizeQuery({
+    //                 beforeQuery:        connection.rawFragment`/* head */ `,
+    //                 afterQuery:         connection.rawFragment` /* tail */`,
+    //                 afterSelectKeyword: connection.rawFragment`/* hint */`,
+    //                 beforeColumns:      connection.rawFragment`/* cols */ `,
+    //                 customWindow:       connection.rawFragment`w1 as (partition by id)`,
+    //                 beforeOrderByItems: connection.rawFragment`parentId asc`,
+    //             })
+    //             .forUseInQueryAs('tree')
+    //
+    //         const result = await connection.selectFrom(tree)
+    //             .select({ id: tree.id })
+    //             .executeSelectMany()
+    //
+    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive_select_1 as (/* head */  select id as id, parent_id as parentId from issue where id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on issue.id = recursive_select_1.parentId  /* tail */), tree as (select /* hint */ /* cols */  id as id, parentId as parentId from recursive_select_1 window w1 as (partition by id) order by parentId asc, id offset 0 rows fetch next @1 rows only) select id as id from tree"`)
+    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
+    //           [
+    //             2,
+    //             10,
+    //           ]
+    //         `)
+    //         assertType<Exact<typeof result, Array<{ id: number }>>>()
+    //         expect(result).toEqual([{ id: 2 }])
+    //     })
 
     test('customize-select-hook-fragment-with-column-reference', async () => {
         // A fragment that references a column drives
@@ -391,7 +403,8 @@ describe(ctx.label, () => {
         // Inline column reference rendered as `issue.priority`.
         ctx.mockNext([{ id: 1 }])
         const connection = ctx.conn
-        const result = await connection.selectFrom(tIssue)
+        const result = await connection
+            .selectFrom(tIssue)
             .where(tIssue.projectId.equals(1))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -416,7 +429,8 @@ describe(ctx.label, () => {
         const expected = [{ id: 4 }, { id: 3 }, { id: 2 }, { id: 1 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const result = await connection.selectFrom(tIssue)
+        const result = await connection
+            .selectFrom(tIssue)
             .select({ id: tIssue.id })
             .customizeQuery({
                 beforeOrderByItems: connection.rawFragment`${tIssue.id} desc`,
@@ -439,7 +453,8 @@ describe(ctx.label, () => {
         const expected = [{ id: 2 }, { id: 4 }, { id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const result = await connection.selectFrom(tIssue)
+        const result = await connection
+            .selectFrom(tIssue)
             .where(tIssue.status.notEquals('archived'))
             .select({ id: tIssue.id })
             .customizeQuery({
@@ -459,71 +474,71 @@ describe(ctx.label, () => {
     })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the named WINDOW clause (customizeQuery.customWindow emits `window <name> as (…)`) requires SQL Server 2022+; 2019 rejects the `window` keyword (Incorrect syntax).
-//     test('customize-select-all-rawfragment-hooks-kitchen-sink', async () => {
-//         // All seven RawFragment-typed hooks on SELECT applied at once
-//         // - the snapshot is the documentation of exactly where each
-//         // one lands relative to the rest of the SELECT. The three
-//         // ORDER BY positions use different columns
-//         // (`organizationId` / `slug` / `id`) so SQL Server doesn't
-//         // trip on its "column specified more than once in the order
-//         // by list" check (error 169).
-//         ctx.mockNext([{ id: 1 }])
-//         const connection = ctx.conn
-//         const result = await connection.selectFrom(tProject)
-//             .select({ id: tProject.id })
-//             .orderBy(tProject.organizationId)
-//             .customizeQuery({
-//                 beforeQuery:        connection.rawFragment`/* head */ `,
-//                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-//                 beforeColumns:      connection.rawFragment`/* cols */ `,
-//                 customWindow:       connection.rawFragment`w1 as (partition by ${tProject.organizationId})`,
-//                 beforeOrderByItems: connection.rawFragment`${tProject.slug} asc`,
-//                 afterOrderByItems:  connection.rawFragment`${tProject.id} asc`,
-//                 afterQuery:         connection.rawFragment` /* tail */`,
-//             })
-//             .executeSelectMany()
-//
-//         expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  select /* hint */ /* cols */  id as id from project window w1 as (partition by organization_id) order by project.slug asc, project.organization_id, project.id asc  /* tail */"`)
-//         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-//         assertType<Exact<typeof result, Array<{ id: number }>>>()
-//     })
+    //     test('customize-select-all-rawfragment-hooks-kitchen-sink', async () => {
+    //         // All seven RawFragment-typed hooks on SELECT applied at once
+    //         // - the snapshot is the documentation of exactly where each
+    //         // one lands relative to the rest of the SELECT. The three
+    //         // ORDER BY positions use different columns
+    //         // (`organizationId` / `slug` / `id`) so SQL Server doesn't
+    //         // trip on its "column specified more than once in the order
+    //         // by list" check (error 169).
+    //         ctx.mockNext([{ id: 1 }])
+    //         const connection = ctx.conn
+    //         const result = await connection.selectFrom(tProject)
+    //             .select({ id: tProject.id })
+    //             .orderBy(tProject.organizationId)
+    //             .customizeQuery({
+    //                 beforeQuery:        connection.rawFragment`/* head */ `,
+    //                 afterSelectKeyword: connection.rawFragment`/* hint */`,
+    //                 beforeColumns:      connection.rawFragment`/* cols */ `,
+    //                 customWindow:       connection.rawFragment`w1 as (partition by ${tProject.organizationId})`,
+    //                 beforeOrderByItems: connection.rawFragment`${tProject.slug} asc`,
+    //                 afterOrderByItems:  connection.rawFragment`${tProject.id} asc`,
+    //                 afterQuery:         connection.rawFragment` /* tail */`,
+    //             })
+    //             .executeSelectMany()
+    //
+    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  select /* hint */ /* cols */  id as id from project window w1 as (partition by organization_id) order by project.slug asc, project.organization_id, project.id asc  /* tail */"`)
+    //         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+    //         assertType<Exact<typeof result, Array<{ id: number }>>>()
+    //     })
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the named WINDOW clause (customizeQuery.customWindow emits `window <name> as (…)`) requires SQL Server 2022+; 2019 rejects the `window` keyword (Incorrect syntax).
-//     test('customize-select-projection-only-hooks-survive-as-cte', async () => {
-//         // A NON-recursive select consumed as a CTE via `.forUseInQueryAs(...)` renders
-//         // ALL FIVE projection/order-by hooks (`afterSelectKeyword` / `beforeColumns` /
-//         // `customWindow` / `beforeOrderByItems` / `afterOrderByItems`) inside the CTE
-//         // body's `select ... from ...`, each at its own render site. Issues 1, 2 (both
-//         // project 1); order by project_id asc, id, priority asc → 1, 2.
-//         ctx.mockNext([{ id: 1, projectId: 1 }, { id: 2, projectId: 1 }])
-//         const connection = ctx.conn
-//         const openIssues = connection.selectFrom(tIssue)
-//             .where(tIssue.id.in([1, 2]))
-//             .select({ id: tIssue.id, projectId: tIssue.projectId })
-//             .orderBy('id')
-//             .customizeQuery({
-//                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-//                 beforeColumns:      connection.rawFragment`/* cols */ `,
-//                 customWindow:       connection.rawFragment`w1 as (partition by project_id)`,
-//                 beforeOrderByItems: connection.rawFragment`project_id asc`,
-//                 afterOrderByItems:  connection.rawFragment`priority asc`,
-//             })
-//             .forUseInQueryAs('open_issues')
-//
-//         const result = await connection.selectFrom(openIssues)
-//             .select({ id: openIssues.id, projectId: openIssues.projectId })
-//             .orderBy('id')
-//             .executeSelectMany()
-//
-//         expect(ctx.lastSql).toMatchInlineSnapshot(`"with open_issues as (select /* hint */ /* cols */  id as id, project_id as projectId from issue where id in (@0, @1) window w1 as (partition by project_id) order by project_id asc, id, priority asc offset 0 rows) select id as id, projectId as projectId from open_issues order by id"`)
-//         expect(ctx.lastParams).toMatchInlineSnapshot(`
-//           [
-//             1,
-//             2,
-//           ]
-//         `)
-//         assertType<Exact<typeof result, Array<{ id: number; projectId: number }>>>()
-//         expect(result).toEqual([{ id: 1, projectId: 1 }, { id: 2, projectId: 1 }])
-//     })
+    //     test('customize-select-projection-only-hooks-survive-as-cte', async () => {
+    //         // A NON-recursive select consumed as a CTE via `.forUseInQueryAs(...)` renders
+    //         // ALL FIVE projection/order-by hooks (`afterSelectKeyword` / `beforeColumns` /
+    //         // `customWindow` / `beforeOrderByItems` / `afterOrderByItems`) inside the CTE
+    //         // body's `select ... from ...`, each at its own render site. Issues 1, 2 (both
+    //         // project 1); order by project_id asc, id, priority asc → 1, 2.
+    //         ctx.mockNext([{ id: 1, projectId: 1 }, { id: 2, projectId: 1 }])
+    //         const connection = ctx.conn
+    //         const openIssues = connection.selectFrom(tIssue)
+    //             .where(tIssue.id.in([1, 2]))
+    //             .select({ id: tIssue.id, projectId: tIssue.projectId })
+    //             .orderBy('id')
+    //             .customizeQuery({
+    //                 afterSelectKeyword: connection.rawFragment`/* hint */`,
+    //                 beforeColumns:      connection.rawFragment`/* cols */ `,
+    //                 customWindow:       connection.rawFragment`w1 as (partition by project_id)`,
+    //                 beforeOrderByItems: connection.rawFragment`project_id asc`,
+    //                 afterOrderByItems:  connection.rawFragment`priority asc`,
+    //             })
+    //             .forUseInQueryAs('open_issues')
+    //
+    //         const result = await connection.selectFrom(openIssues)
+    //             .select({ id: openIssues.id, projectId: openIssues.projectId })
+    //             .orderBy('id')
+    //             .executeSelectMany()
+    //
+    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with open_issues as (select /* hint */ /* cols */  id as id, project_id as projectId from issue where id in (@0, @1) window w1 as (partition by project_id) order by project_id asc, id, priority asc offset 0 rows) select id as id, projectId as projectId from open_issues order by id"`)
+    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
+    //           [
+    //             1,
+    //             2,
+    //           ]
+    //         `)
+    //         assertType<Exact<typeof result, Array<{ id: number; projectId: number }>>>()
+    //         expect(result).toEqual([{ id: 1, projectId: 1 }, { id: 2, projectId: 1 }])
+    //     })
 
     test('customize-select-plain-order-by-limit-execute-select-page-places-hooks-in-count-wrap', async () => {
         // A CUSTOMIZED PLAIN (non-distinct, non-grouped) select with `orderBy` +
@@ -542,94 +557,103 @@ describe(ctx.label, () => {
         ctx.mockNext(dataRows)
         ctx.mockNext(3)
         const connection = ctx.conn
-        const page = await connection.selectFrom(tProject)
+        const page = await connection
+            .selectFrom(tProject)
             .where(tProject.id.lessOrEqual(3))
             .select({ id: tProject.id, name: tProject.name })
             .orderBy('id')
             .limit(2)
             .customizeQuery({
                 beforeQuery: connection.rawFragment`/* head */ `,
-                afterQuery:  connection.rawFragment` /* tail */`,
+                afterQuery: connection.rawFragment` /* tail */`,
             })
             .executeSelectPage()
 
         expect(ctx.history.length).toBe(2)
-        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"/* head */  select id as id, name as name from project where id <= @0 order by id offset 0 rows fetch next @1 rows only  /* tail */"`)
+        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(
+            `"/* head */  select id as id, name as name from project where id <= @0 order by id offset 0 rows fetch next @1 rows only  /* tail */"`,
+        )
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
           [
             3,
             2,
           ]
         `)
-        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"with result_for_count as (/* head */  select id as id, name as name from project where id <= @0  /* tail */) select count(*) from result_for_count"`)
+        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
+            `"with result_for_count as (/* head */  select id as id, name as name from project where id <= @0  /* tail */) select count(*) from result_for_count"`,
+        )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
             3,
           ]
         `)
-        assertType<Exact<typeof page, {
-            data:  Array<{ id: number; name: string }>
-            count: number
-        }>>()
+        assertType<
+            Exact<
+                typeof page,
+                {
+                    data: Array<{ id: number; name: string }>
+                    count: number
+                }
+            >
+        >()
         expect(page.count).toBe(3)
         expect(page.data).toEqual(dataRows)
     })
 
-
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the named WINDOW clause (customizeQuery.customWindow emits `window <name> as (…)`) requires SQL Server 2022+; 2019 rejects the `window` keyword (Incorrect syntax).
-//     test('customize-select-plain-page-projection-hooks-render-in-count-wrap', async () => {
-//         // The count-wrap now fires for ANY customizeQuery hook
-//         // (a customization alone forces it), so a plain (non-distinct, non-grouped)
-//         // executeSelectPage carrying the clause-internal hooks (afterSelectKeyword /
-//         // beforeColumns / customWindow / beforeOrderByItems / afterOrderByItems)
-//         // renders every one of them inside the `result_for_count` CTE's inner query,
-//         // exactly where they land on the data query (minus the LIMIT). The sibling
-//         // beforeQuery/afterQuery page test above pins the bracketing pair; this pins
-//         // the clause-internal five. The three ORDER BY positions use distinct
-//         // columns (organizationId / id / name) so SQL Server's "column specified
-//         // more than once in the order by list" check (error 169) stays satisfied.
-//         const dataRows = [
-//             { id: 1, name: 'Marketing site' },
-//             { id: 2, name: 'Internal tools' },
-//         ]
-//         ctx.mockNext(dataRows)
-//         ctx.mockNext(3)
-//         const connection = ctx.conn
-//         const page = await connection.selectFrom(tProject)
-//             .where(tProject.id.lessOrEqual(3))
-//             .select({ id: tProject.id, name: tProject.name })
-//             .orderBy('id')
-//             .limit(2)
-//             .customizeQuery({
-//                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-//                 beforeColumns:      connection.rawFragment`/* cols */ `,
-//                 customWindow:       connection.rawFragment`w1 as (partition by ${tProject.organizationId})`,
-//                 beforeOrderByItems: connection.rawFragment`${tProject.organizationId} asc`,
-//                 afterOrderByItems:  connection.rawFragment`${tProject.name} desc`,
-//             })
-//             .executeSelectPage()
-//
-//         expect(ctx.history.length).toBe(2)
-//         expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"select /* hint */ /* cols */  id as id, name as name from project where id <= @0 window w1 as (partition by organization_id) order by project.organization_id asc, id, project.name desc offset 0 rows fetch next @1 rows only"`)
-//         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
-//           [
-//             3,
-//             2,
-//           ]
-//         `)
-//         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"with result_for_count as (select /* hint */ /* cols */  id as id, name as name from project where id <= @0 window w1 as (partition by organization_id)) select count(*) from result_for_count"`)
-//         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
-//           [
-//             3,
-//           ]
-//         `)
-//         assertType<Exact<typeof page, {
-//             data:  Array<{ id: number; name: string }>
-//             count: number
-//         }>>()
-//         expect(page.count).toBe(3)
-//         expect(page.data).toEqual(dataRows)
-//     })
+    //     test('customize-select-plain-page-projection-hooks-render-in-count-wrap', async () => {
+    //         // The count-wrap now fires for ANY customizeQuery hook
+    //         // (a customization alone forces it), so a plain (non-distinct, non-grouped)
+    //         // executeSelectPage carrying the clause-internal hooks (afterSelectKeyword /
+    //         // beforeColumns / customWindow / beforeOrderByItems / afterOrderByItems)
+    //         // renders every one of them inside the `result_for_count` CTE's inner query,
+    //         // exactly where they land on the data query (minus the LIMIT). The sibling
+    //         // beforeQuery/afterQuery page test above pins the bracketing pair; this pins
+    //         // the clause-internal five. The three ORDER BY positions use distinct
+    //         // columns (organizationId / id / name) so SQL Server's "column specified
+    //         // more than once in the order by list" check (error 169) stays satisfied.
+    //         const dataRows = [
+    //             { id: 1, name: 'Marketing site' },
+    //             { id: 2, name: 'Internal tools' },
+    //         ]
+    //         ctx.mockNext(dataRows)
+    //         ctx.mockNext(3)
+    //         const connection = ctx.conn
+    //         const page = await connection.selectFrom(tProject)
+    //             .where(tProject.id.lessOrEqual(3))
+    //             .select({ id: tProject.id, name: tProject.name })
+    //             .orderBy('id')
+    //             .limit(2)
+    //             .customizeQuery({
+    //                 afterSelectKeyword: connection.rawFragment`/* hint */`,
+    //                 beforeColumns:      connection.rawFragment`/* cols */ `,
+    //                 customWindow:       connection.rawFragment`w1 as (partition by ${tProject.organizationId})`,
+    //                 beforeOrderByItems: connection.rawFragment`${tProject.organizationId} asc`,
+    //                 afterOrderByItems:  connection.rawFragment`${tProject.name} desc`,
+    //             })
+    //             .executeSelectPage()
+    //
+    //         expect(ctx.history.length).toBe(2)
+    //         expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"select /* hint */ /* cols */  id as id, name as name from project where id <= @0 window w1 as (partition by organization_id) order by project.organization_id asc, id, project.name desc offset 0 rows fetch next @1 rows only"`)
+    //         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
+    //           [
+    //             3,
+    //             2,
+    //           ]
+    //         `)
+    //         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"with result_for_count as (select /* hint */ /* cols */  id as id, name as name from project where id <= @0 window w1 as (partition by organization_id)) select count(*) from result_for_count"`)
+    //         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
+    //           [
+    //             3,
+    //           ]
+    //         `)
+    //         assertType<Exact<typeof page, {
+    //             data:  Array<{ id: number; name: string }>
+    //             count: number
+    //         }>>()
+    //         expect(page.count).toBe(3)
+    //         expect(page.data).toEqual(dataRows)
+    //     })
 
     test('customize-select-distinct-page-hooks-ride-count-wrap', async () => {
         // Crossing a distinct with a customization on executeSelectPage. A
@@ -640,35 +664,45 @@ describe(ctx.label, () => {
         ctx.mockNext(dataRows)
         ctx.mockNext(3)
         const connection = ctx.conn
-        const page = await connection.selectDistinctFrom(tProject)
+        const page = await connection
+            .selectDistinctFrom(tProject)
             .where(tProject.id.lessOrEqual(3))
             .select({ id: tProject.id })
             .orderBy('id')
             .limit(2)
             .customizeQuery({
                 beforeQuery: connection.rawFragment`/* head */ `,
-                afterQuery:  connection.rawFragment` /* tail */`,
+                afterQuery: connection.rawFragment` /* tail */`,
             })
             .executeSelectPage()
 
         expect(ctx.history.length).toBe(2)
-        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"/* head */  select distinct id as id from project where id <= @0 order by id offset 0 rows fetch next @1 rows only  /* tail */"`)
+        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(
+            `"/* head */  select distinct id as id from project where id <= @0 order by id offset 0 rows fetch next @1 rows only  /* tail */"`,
+        )
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
           [
             3,
             2,
           ]
         `)
-        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"with result_for_count as (/* head */  select distinct id as id from project where id <= @0  /* tail */) select count(*) from result_for_count"`)
+        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
+            `"with result_for_count as (/* head */  select distinct id as id from project where id <= @0  /* tail */) select count(*) from result_for_count"`,
+        )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
             3,
           ]
         `)
-        assertType<Exact<typeof page, {
-            data:  Array<{ id: number }>
-            count: number
-        }>>()
+        assertType<
+            Exact<
+                typeof page,
+                {
+                    data: Array<{ id: number }>
+                    count: number
+                }
+            >
+        >()
         expect(page.count).toBe(3)
         expect(page.data).toEqual(dataRows)
     })
@@ -680,39 +714,49 @@ describe(ctx.label, () => {
         // wrapped inner count query. Issues grouped by status: closed(1),
         // in_progress(1), open(2) → 3 groups; page returns the first two by status.
         const dataRows = [
-            { status: 'closed',      total: 1 },
+            { status: 'closed', total: 1 },
             { status: 'in_progress', total: 1 },
         ]
         ctx.mockNext(dataRows)
         ctx.mockNext(3)
         const connection = ctx.conn
-        const page = await connection.selectFrom(tIssue)
+        const page = await connection
+            .selectFrom(tIssue)
             .select({
                 status: tIssue.status,
-                total:  connection.count(tIssue.id),
+                total: connection.count(tIssue.id),
             })
             .groupBy('status')
             .orderBy('status')
             .limit(2)
             .customizeQuery({
                 beforeQuery: connection.rawFragment`/* head */ `,
-                afterQuery:  connection.rawFragment` /* tail */`,
+                afterQuery: connection.rawFragment` /* tail */`,
             })
             .executeSelectPage()
 
         expect(ctx.history.length).toBe(2)
-        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"/* head */  select status as status, count(id) as total from issue group by status order by status offset 0 rows fetch next @0 rows only  /* tail */"`)
+        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(
+            `"/* head */  select status as status, count(id) as total from issue group by status order by status offset 0 rows fetch next @0 rows only  /* tail */"`,
+        )
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
           [
             2,
           ]
         `)
-        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"with result_for_count as (/* head */  select status as status, count(id) as total from issue group by status  /* tail */) select count(*) from result_for_count"`)
+        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
+            `"with result_for_count as (/* head */  select status as status, count(id) as total from issue group by status  /* tail */) select count(*) from result_for_count"`,
+        )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof page, {
-            data:  Array<{ status: string; total: number }>
-            count: number
-        }>>()
+        assertType<
+            Exact<
+                typeof page,
+                {
+                    data: Array<{ status: string; total: number }>
+                    count: number
+                }
+            >
+        >()
         expect(page.count).toBe(3)
         expect(page.data).toEqual(dataRows)
     })
@@ -727,26 +771,26 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, root: 1 }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const rootIssueId = connection.selectFrom(tIssue)
+        const rootIssueId = connection
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .selectOneColumn(tIssue.id)
             .recursiveUnionAllOn((child) => tIssue.parentId.equals(child.result))
             .customizeQuery({
-                beforeQuery:        connection.rawFragment`/* head */ `,
-                afterQuery:         connection.rawFragment` /* tail */`,
-                beforeWithQuery:    connection.rawFragment`/* warmup */`,
-                afterWithQuery:     connection.rawFragment`/* end-of-with */`,
+                beforeQuery: connection.rawFragment`/* head */ `,
+                afterQuery: connection.rawFragment` /* tail */`,
+                beforeWithQuery: connection.rawFragment`/* warmup */`,
+                afterWithQuery: connection.rawFragment`/* end-of-with */`,
                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-                beforeColumns:      connection.rawFragment`/* cols */ `,
+                beforeColumns: connection.rawFragment`/* cols */ `,
             })
             .forUseAsInlineQueryValue()
 
-        const result = await connection.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, root: rootIssueId })
-            .executeSelectMany()
+        const result = await connection.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, root: rootIssueId }).executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive_select_1 as /* warmup */ (select id as result from issue where id = @0 union all select issue.id as result from issue join recursive_select_1 on issue.parent_id = recursive_select_1.result) /* end-of-with */ select id as id, (/* head */  select /* hint */ /* cols */  result as result from recursive_select_1  /* tail */) as root from project where id = @1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with recursive_select_1 as /* warmup */ (select id as result from issue where id = @0 union all select issue.id as result from issue join recursive_select_1 on issue.parent_id = recursive_select_1.result) /* end-of-with */ select id as id, (/* head */  select /* hint */ /* cols */  result as result from recursive_select_1  /* tail */) as root from project where id = @1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -765,26 +809,26 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, tree: [1] }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const tree = connection.selectFrom(tIssue)
+        const tree = connection
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .selectOneColumn(tIssue.id)
             .recursiveUnionAllOn((child) => tIssue.parentId.equals(child.result))
             .customizeQuery({
-                beforeQuery:        connection.rawFragment`/* head */ `,
-                afterQuery:         connection.rawFragment` /* tail */`,
-                beforeWithQuery:    connection.rawFragment`/* warmup */`,
-                afterWithQuery:     connection.rawFragment`/* end-of-with */`,
+                beforeQuery: connection.rawFragment`/* head */ `,
+                afterQuery: connection.rawFragment` /* tail */`,
+                beforeWithQuery: connection.rawFragment`/* warmup */`,
+                afterWithQuery: connection.rawFragment`/* end-of-with */`,
                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-                beforeColumns:      connection.rawFragment`/* cols */ `,
+                beforeColumns: connection.rawFragment`/* cols */ `,
             })
             .forUseAsInlineAggregatedArrayValue()
 
-        const result = await connection.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, tree })
-            .executeSelectMany()
+        const result = await connection.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, tree }).executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive_select_1 as /* warmup */ (select id as result from issue where id = @0 union all select issue.id as result from issue join recursive_select_1 on issue.parent_id = recursive_select_1.result) /* end-of-with */ select id as id, (/* head */  select /* hint */ /* cols */  concat('[', string_agg(convert(nvarchar(41), result), ','), ']') from recursive_select_1  /* tail */) as tree from project where id = @1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with recursive_select_1 as /* warmup */ (select id as result from issue where id = @0 union all select issue.id as result from issue join recursive_select_1 on issue.parent_id = recursive_select_1.result) /* end-of-with */ select id as id, (/* head */  select /* hint */ /* cols */  concat('[', string_agg(convert(nvarchar(41), result), ','), ']') from recursive_select_1  /* tail */) as tree from project where id = @1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -795,120 +839,120 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the named WINDOW clause (customizeQuery.customWindow emits `window <name> as (…)`) requires SQL Server 2022+; 2019 rejects the `window` keyword (Incorrect syntax).
-//     test('customize-recursive-select-custom-window-renders-in-inline-scalar-value', async () => {
-//         // A recursive select consumed as an inline SCALAR value via
-//         // `.forUseAsInlineQueryValue()`, carrying `customWindow` alongside the
-//         // `afterSelectKeyword` / `beforeColumns` hooks: the `window <name> as (...)`
-//         // clause renders inside the scalar subquery's SELECT. Every seeded issue
-//         // leaves `parent_id` NULL, so the traversal from a single
-//         // anchor yields one row (id 1).
-//         const expected = [{ id: 1, root: 1 }]
-//         ctx.mockNext(expected)
-//         const connection = ctx.conn
-//         const rootIssueId = connection.selectFrom(tIssue)
-//             .where(tIssue.id.equals(1))
-//             .selectOneColumn(tIssue.id)
-//             .recursiveUnionAllOn((child) => tIssue.parentId.equals(child.result))
-//             .customizeQuery({
-//                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-//                 beforeColumns:      connection.rawFragment`/* cols */ `,
-//                 customWindow:       connection.rawFragment`w1 as (partition by result)`,
-//             })
-//             .forUseAsInlineQueryValue()
-//
-//         const result = await connection.selectFrom(tProject)
-//             .where(tProject.id.equals(1))
-//             .select({ id: tProject.id, root: rootIssueId })
-//             .executeSelectMany()
-//
-//         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive_select_1 as (select id as [result] from issue where id = @0 union all select issue.id as [result] from issue join recursive_select_1 on issue.parent_id = recursive_select_1.[result]) select id as id, (select /* hint */ /* cols */  [result] as [result] from recursive_select_1 window w1 as (partition by result)) as root from project where id = @1"`)
-//         expect(ctx.lastParams).toMatchInlineSnapshot(`
-//           [
-//             1,
-//             1,
-//           ]
-//         `)
-//         assertType<Exact<typeof result, Array<{ id: number; root?: number }>>>()
-//         expect(result).toEqual(expected)
-//     })
+    //     test('customize-recursive-select-custom-window-renders-in-inline-scalar-value', async () => {
+    //         // A recursive select consumed as an inline SCALAR value via
+    //         // `.forUseAsInlineQueryValue()`, carrying `customWindow` alongside the
+    //         // `afterSelectKeyword` / `beforeColumns` hooks: the `window <name> as (...)`
+    //         // clause renders inside the scalar subquery's SELECT. Every seeded issue
+    //         // leaves `parent_id` NULL, so the traversal from a single
+    //         // anchor yields one row (id 1).
+    //         const expected = [{ id: 1, root: 1 }]
+    //         ctx.mockNext(expected)
+    //         const connection = ctx.conn
+    //         const rootIssueId = connection.selectFrom(tIssue)
+    //             .where(tIssue.id.equals(1))
+    //             .selectOneColumn(tIssue.id)
+    //             .recursiveUnionAllOn((child) => tIssue.parentId.equals(child.result))
+    //             .customizeQuery({
+    //                 afterSelectKeyword: connection.rawFragment`/* hint */`,
+    //                 beforeColumns:      connection.rawFragment`/* cols */ `,
+    //                 customWindow:       connection.rawFragment`w1 as (partition by result)`,
+    //             })
+    //             .forUseAsInlineQueryValue()
+    //
+    //         const result = await connection.selectFrom(tProject)
+    //             .where(tProject.id.equals(1))
+    //             .select({ id: tProject.id, root: rootIssueId })
+    //             .executeSelectMany()
+    //
+    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive_select_1 as (select id as [result] from issue where id = @0 union all select issue.id as [result] from issue join recursive_select_1 on issue.parent_id = recursive_select_1.[result]) select id as id, (select /* hint */ /* cols */  [result] as [result] from recursive_select_1 window w1 as (partition by result)) as root from project where id = @1"`)
+    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
+    //           [
+    //             1,
+    //             1,
+    //           ]
+    //         `)
+    //         assertType<Exact<typeof result, Array<{ id: number; root?: number }>>>()
+    //         expect(result).toEqual(expected)
+    //     })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the named WINDOW clause (customizeQuery.customWindow emits `window <name> as (…)`) requires SQL Server 2022+; 2019 rejects the `window` keyword (Incorrect syntax).
-//     test('customize-recursive-one-column-custom-window-and-ordering-in-inline-scalar-value', async () => {
-//         // A one-column recursive select consumed as an inline SCALAR value via
-//         // `.forUseAsInlineQueryValue()`, carrying BOTH `orderBy` and `customWindow`
-//         // alongside the projection hooks. Ordering forces a wrapping subquery, and the
-//         // `afterSelectKeyword` / `beforeColumns` / `customWindow` hooks render inside
-//         // that wrapped select. Every seeded issue leaves `parent_id` NULL, so the
-//         // traversal from a single anchor yields exactly one row and the scalar subquery
-//         // resolves to a single value.
-//         const expected = [{ id: 1, root: 1 }]
-//         ctx.mockNext(expected)
-//         const connection = ctx.conn
-//         const rootIssueId = connection.selectFrom(tIssue)
-//             .where(tIssue.id.equals(1))
-//             .selectOneColumn(tIssue.id)
-//             .recursiveUnionAllOn((child) => tIssue.parentId.equals(child.result))
-//             .orderBy('result')
-//             .customizeQuery({
-//                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-//                 beforeColumns:      connection.rawFragment`/* cols */ `,
-//                 customWindow:       connection.rawFragment`w1 as (partition by result)`,
-//             })
-//             .forUseAsInlineQueryValue()
-//
-//         const result = await connection.selectFrom(tProject)
-//             .where(tProject.id.equals(1))
-//             .select({ id: tProject.id, root: rootIssueId })
-//             .executeSelectMany()
-//
-//         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive_select_1 as (select id as [result] from issue where id = @0 union all select issue.id as [result] from issue join recursive_select_1 on issue.parent_id = recursive_select_1.[result]) select id as id, (select /* hint */ /* cols */  [result] as [result] from recursive_select_1 window w1 as (partition by result) order by [result] offset 0 rows) as root from project where id = @1"`)
-//         expect(ctx.lastParams).toMatchInlineSnapshot(`
-//           [
-//             1,
-//             1,
-//           ]
-//         `)
-//         assertType<Exact<typeof result, Array<{ id: number; root?: number }>>>()
-//         expect(result).toEqual(expected)
-//     })
+    //     test('customize-recursive-one-column-custom-window-and-ordering-in-inline-scalar-value', async () => {
+    //         // A one-column recursive select consumed as an inline SCALAR value via
+    //         // `.forUseAsInlineQueryValue()`, carrying BOTH `orderBy` and `customWindow`
+    //         // alongside the projection hooks. Ordering forces a wrapping subquery, and the
+    //         // `afterSelectKeyword` / `beforeColumns` / `customWindow` hooks render inside
+    //         // that wrapped select. Every seeded issue leaves `parent_id` NULL, so the
+    //         // traversal from a single anchor yields exactly one row and the scalar subquery
+    //         // resolves to a single value.
+    //         const expected = [{ id: 1, root: 1 }]
+    //         ctx.mockNext(expected)
+    //         const connection = ctx.conn
+    //         const rootIssueId = connection.selectFrom(tIssue)
+    //             .where(tIssue.id.equals(1))
+    //             .selectOneColumn(tIssue.id)
+    //             .recursiveUnionAllOn((child) => tIssue.parentId.equals(child.result))
+    //             .orderBy('result')
+    //             .customizeQuery({
+    //                 afterSelectKeyword: connection.rawFragment`/* hint */`,
+    //                 beforeColumns:      connection.rawFragment`/* cols */ `,
+    //                 customWindow:       connection.rawFragment`w1 as (partition by result)`,
+    //             })
+    //             .forUseAsInlineQueryValue()
+    //
+    //         const result = await connection.selectFrom(tProject)
+    //             .where(tProject.id.equals(1))
+    //             .select({ id: tProject.id, root: rootIssueId })
+    //             .executeSelectMany()
+    //
+    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive_select_1 as (select id as [result] from issue where id = @0 union all select issue.id as [result] from issue join recursive_select_1 on issue.parent_id = recursive_select_1.[result]) select id as id, (select /* hint */ /* cols */  [result] as [result] from recursive_select_1 window w1 as (partition by result) order by [result] offset 0 rows) as root from project where id = @1"`)
+    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
+    //           [
+    //             1,
+    //             1,
+    //           ]
+    //         `)
+    //         assertType<Exact<typeof result, Array<{ id: number; root?: number }>>>()
+    //         expect(result).toEqual(expected)
+    //     })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the named WINDOW clause (customizeQuery.customWindow emits `window <name> as (…)`) requires SQL Server 2022+; 2019 rejects the `window` keyword (Incorrect syntax).
-//     test('customize-recursive-one-column-custom-window-and-ordering-in-inline-aggregated-array-value', async () => {
-//         // A one-column recursive select consumed as an inline AGGREGATED-ARRAY value
-//         // via `.forUseAsInlineAggregatedArrayValue()`, carrying BOTH `orderBy` and
-//         // `customWindow`. Ordering forces the wrapping subquery that `json_agg(...)`
-//         // reads from; the projection hooks + `customWindow` render inside that wrapped
-//         // select. Single-anchor traversal yields a one-element array.
-//         const expected = [{ id: 1, tree: [1] }]
-//         ctx.mockNext(expected)
-//         const connection = ctx.conn
-//         const tree = connection.selectFrom(tIssue)
-//             .where(tIssue.id.equals(1))
-//             .selectOneColumn(tIssue.id)
-//             .recursiveUnionAllOn((child) => tIssue.parentId.equals(child.result))
-//             .orderBy('result')
-//             .customizeQuery({
-//                 afterSelectKeyword: connection.rawFragment`/* hint */`,
-//                 beforeColumns:      connection.rawFragment`/* cols */ `,
-//                 customWindow:       connection.rawFragment`w1 as (partition by result)`,
-//             })
-//             .forUseAsInlineAggregatedArrayValue()
-//
-//         const result = await connection.selectFrom(tProject)
-//             .where(tProject.id.equals(1))
-//             .select({ id: tProject.id, tree })
-//             .executeSelectMany()
-//
-//         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive_select_1 as (select id as [result] from issue where id = @0 union all select issue.id as [result] from issue join recursive_select_1 on issue.parent_id = recursive_select_1.[result]) select id as id, (select concat('[', string_agg(convert(nvarchar, a_2_.[result]), ','), ']') from (select /* hint */ /* cols */  [result] as [result] from recursive_select_1 window w1 as (partition by result) order by [result] offset 0 rows) as a_2_) as tree from project where id = @1"`)
-//         expect(ctx.lastParams).toMatchInlineSnapshot(`
-//           [
-//             1,
-//             1,
-//           ]
-//         `)
-//         assertType<Exact<typeof result, Array<{ id: number; tree: number[] }>>>()
-//         expect(result).toEqual(expected)
-//     })
+    //     test('customize-recursive-one-column-custom-window-and-ordering-in-inline-aggregated-array-value', async () => {
+    //         // A one-column recursive select consumed as an inline AGGREGATED-ARRAY value
+    //         // via `.forUseAsInlineAggregatedArrayValue()`, carrying BOTH `orderBy` and
+    //         // `customWindow`. Ordering forces the wrapping subquery that `json_agg(...)`
+    //         // reads from; the projection hooks + `customWindow` render inside that wrapped
+    //         // select. Single-anchor traversal yields a one-element array.
+    //         const expected = [{ id: 1, tree: [1] }]
+    //         ctx.mockNext(expected)
+    //         const connection = ctx.conn
+    //         const tree = connection.selectFrom(tIssue)
+    //             .where(tIssue.id.equals(1))
+    //             .selectOneColumn(tIssue.id)
+    //             .recursiveUnionAllOn((child) => tIssue.parentId.equals(child.result))
+    //             .orderBy('result')
+    //             .customizeQuery({
+    //                 afterSelectKeyword: connection.rawFragment`/* hint */`,
+    //                 beforeColumns:      connection.rawFragment`/* cols */ `,
+    //                 customWindow:       connection.rawFragment`w1 as (partition by result)`,
+    //             })
+    //             .forUseAsInlineAggregatedArrayValue()
+    //
+    //         const result = await connection.selectFrom(tProject)
+    //             .where(tProject.id.equals(1))
+    //             .select({ id: tProject.id, tree })
+    //             .executeSelectMany()
+    //
+    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive_select_1 as (select id as [result] from issue where id = @0 union all select issue.id as [result] from issue join recursive_select_1 on issue.parent_id = recursive_select_1.[result]) select id as id, (select concat('[', string_agg(convert(nvarchar, a_2_.[result]), ','), ']') from (select /* hint */ /* cols */  [result] as [result] from recursive_select_1 window w1 as (partition by result) order by [result] offset 0 rows) as a_2_) as tree from project where id = @1"`)
+    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
+    //           [
+    //             1,
+    //             1,
+    //           ]
+    //         `)
+    //         assertType<Exact<typeof result, Array<{ id: number; tree: number[] }>>>()
+    //         expect(result).toEqual(expected)
+    //     })
 
     test('customize-recursive-one-column-ordering-in-inline-aggregated-array-value', async () => {
         // A one-column recursive select carrying `orderBy` and consumed as an inline
@@ -920,19 +964,19 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, tree: [1] }]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const tree = connection.selectFrom(tIssue)
+        const tree = connection
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .selectOneColumn(tIssue.id)
             .recursiveUnionAllOn((child) => tIssue.parentId.equals(child.result))
             .orderBy('result')
             .forUseAsInlineAggregatedArrayValue()
 
-        const result = await connection.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, tree })
-            .executeSelectMany()
+        const result = await connection.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, tree }).executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with recursive_select_1 as (select id as result from issue where id = @0 union all select issue.id as result from issue join recursive_select_1 on issue.parent_id = recursive_select_1.result) select id as id, (select concat('[', string_agg(convert(nvarchar(41), a_2_.result), ','), ']') from (select result as result from recursive_select_1 order by result offset 0 rows) as a_2_) as tree from project where id = @1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with recursive_select_1 as (select id as result from issue where id = @0 union all select issue.id as result from issue join recursive_select_1 on issue.parent_id = recursive_select_1.result) select id as id, (select concat('[', string_agg(convert(nvarchar(41), a_2_.result), ','), ']') from (select result as result from recursive_select_1 order by result offset 0 rows) as a_2_) as tree from project where id = @1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -958,24 +1002,29 @@ describe(ctx.label, () => {
         ctx.mockNext(dataRows)
         ctx.mockNext(2)
         const connection = ctx.conn
-        const page = await connection.selectFrom(tIssue)
+        const page = await connection
+            .selectFrom(tIssue)
             .where(tIssue.projectId.equals(1))
             .select({ id: tIssue.id, parentId: tIssue.parentId })
             .recursiveUnionAllOn((parent) => tIssue.id.equals(parent.parentId))
             .customizeQuery({
                 beforeOrderByItems: connection.rawFragment`id asc`,
-                afterOrderByItems:  connection.rawFragment`parentId asc`,
+                afterOrderByItems: connection.rawFragment`parentId asc`,
             })
             .executeSelectPage()
 
         expect(ctx.history.length).toBe(2)
-        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"with recursive_select_1 as (select id as id, parent_id as parentId from issue where project_id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on issue.id = recursive_select_1.parentId) select id as id, parentId as parentId from recursive_select_1 order by id asc, parentId asc"`)
+        expect(ctx.history[0]!.sql).toMatchInlineSnapshot(
+            `"with recursive_select_1 as (select id as id, parent_id as parentId from issue where project_id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on issue.id = recursive_select_1.parentId) select id as id, parentId as parentId from recursive_select_1 order by id asc, parentId asc"`,
+        )
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"with recursive_select_1 as (select id as id, parent_id as parentId from issue where project_id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on issue.id = recursive_select_1.parentId), result_for_count as (select id as id, parentId as parentId from recursive_select_1) select count(*) from result_for_count"`)
+        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
+            `"with recursive_select_1 as (select id as id, parent_id as parentId from issue where project_id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on issue.id = recursive_select_1.parentId), result_for_count as (select id as id, parentId as parentId from recursive_select_1) select count(*) from result_for_count"`,
+        )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
             1,
@@ -984,10 +1033,15 @@ describe(ctx.label, () => {
         // The data-query snapshot (history[0]) carries `order by id asc, parentId asc` from
         // the hooks; the count-query snapshot (history[1]) has NO order by — the strip is
         // pinned exactly by the two snapshots above.
-        assertType<Exact<typeof page, {
-            data:  Array<{ id: number; parentId?: number }>
-            count: number
-        }>>()
+        assertType<
+            Exact<
+                typeof page,
+                {
+                    data: Array<{ id: number; parentId?: number }>
+                    count: number
+                }
+            >
+        >()
         expect(page.count).toBe(2)
         expect(page.data).toEqual(dataRows)
     })
@@ -1001,12 +1055,13 @@ describe(ctx.label, () => {
         // `customize-select-before-with-query-and-after-with-query-wrap-cte`.)
         ctx.mockNext([{ id: 1 }])
         const connection = ctx.conn
-        const result = await connection.selectFrom(tProject)
+        const result = await connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({ id: tProject.id })
             .customizeQuery({
                 beforeWithQuery: connection.rawFragment`/* wq-before */`,
-                afterWithQuery:  connection.rawFragment`/* wq-after */`,
+                afterWithQuery: connection.rawFragment`/* wq-after */`,
             })
             .executeSelectMany()
 
@@ -1032,26 +1087,26 @@ describe(ctx.label, () => {
         // `forUseAsInlineQueryValue` (scalar) and `forUseAsInlineAggregatedArrayValue`.
         const connection = ctx.conn
         const hooks = () => ({
-            beforeQuery:     connection.rawFragment`/* head */ `,
-            afterQuery:      connection.rawFragment` /* tail */`,
+            beforeQuery: connection.rawFragment`/* head */ `,
+            afterQuery: connection.rawFragment` /* tail */`,
             beforeWithQuery: connection.rawFragment`/* wq-before */`,
-            afterWithQuery:  connection.rawFragment`/* wq-after */`,
+            afterWithQuery: connection.rawFragment`/* wq-after */`,
         })
 
         // Scalar inline value: `/* head */`…`/* tail */` bracket the inner `(select …)`;
         // NO `/* wq-before */` / `/* wq-after */` anywhere in the SQL.
         ctx.mockNext([{ id: 1, n: 2 }])
-        const scalar = connection.subSelectUsing(tProject)
+        const scalar = connection
+            .subSelectUsing(tProject)
             .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .selectOneColumn(connection.countAll())
             .customizeQuery(hooks())
             .forUseAsInlineQueryValue()
-        const scalarResult = await connection.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, n: scalar })
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (/* head */  select count(*) as result from issue where project_id = project.id  /* tail */) as n from project where id = @0"`)
+        const scalarResult = await connection.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, n: scalar }).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (/* head */  select count(*) as result from issue where project_id = project.id  /* tail */) as n from project where id = @0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1063,17 +1118,17 @@ describe(ctx.label, () => {
         // Aggregated-array inline value: same boundary — the query hooks render around
         // the inner select, the with-query hooks are dropped.
         ctx.mockNext([{ id: 1, issues: [{ iid: 1 }, { iid: 2 }] }])
-        const arr = connection.subSelectUsing(tProject)
+        const arr = connection
+            .subSelectUsing(tProject)
             .from(tIssue)
             .where(tIssue.projectId.equals(tProject.id))
             .select({ iid: tIssue.id })
             .customizeQuery(hooks())
             .forUseAsInlineAggregatedArrayValue()
-        const arrResult = await connection.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select({ id: tProject.id, issues: arr })
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (/* head */  select id as iid from issue where project_id = project.id for json path  /* tail */) as issues from project where id = @0"`)
+        const arrResult = await connection.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, issues: arr }).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (/* head */  select id as iid from issue where project_id = project.id for json path  /* tail */) as issues from project where id = @0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

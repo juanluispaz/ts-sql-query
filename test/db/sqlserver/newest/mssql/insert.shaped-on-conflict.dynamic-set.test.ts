@@ -24,13 +24,18 @@ import { ctx } from './setup.js'
 // Every test in this cell is NOT-APPLICABLE (see each block below); the imports are
 // kept identical to the live cells for cross-cell symmetry, and these sentinels satisfy
 // noUnusedLocals while the tests stay commented out.
-void expect; void test; void assertType; void tProject
+void expect
+void test
+void assertType
+void tProject
 void function (_exact: Exact<unknown, unknown>) {}
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: SQL Server has no INSERT…ON CONFLICT (uses MERGE)
     /*
@@ -595,7 +600,7 @@ describe(ctx.label, () => {
     */
 
     // ── Empty-on-conflict degrade on the shaped upsert ───────────────────────
-// NOT-APPLICABLE: SQL Server has no INSERT…ON CONFLICT (uses MERGE)
+    // NOT-APPLICABLE: SQL Server has no INSERT…ON CONFLICT (uses MERGE)
     /*
     test('shaped-empty-on-conflict-update-set-degrades-to-conflict-noop', async () => {
         // The SHAPED branch of the empty-on-conflict degrade. After the
@@ -621,5 +626,4 @@ describe(ctx.label, () => {
         })
     })
     */
-
 })

@@ -5,18 +5,34 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact, type Extends } from '../../../../lib/assertType.js'
-import { dynamicPick, dynamicPickPaths, expandTypeFromDynamicPickPaths, type DynamicPick, type DynamicPickPaths, type PickValuesPath, type PickValuesPathWithAllProperties, type PickValuesPathProjectedAsNullable, type PickValuesPathWithAllPropertiesProjectedAsNullable, expandTypeProjectedAsNullableFromDynamicPickPaths, type Pickable, type DeepPick, type DeepPickPaths } from '#ts-sql-query'
+import {
+    dynamicPick,
+    dynamicPickPaths,
+    expandTypeFromDynamicPickPaths,
+    type DynamicPick,
+    type DynamicPickPaths,
+    type PickValuesPath,
+    type PickValuesPathWithAllProperties,
+    type PickValuesPathProjectedAsNullable,
+    type PickValuesPathWithAllPropertiesProjectedAsNullable,
+    expandTypeProjectedAsNullableFromDynamicPickPaths,
+    type Pickable,
+    type DeepPick,
+    type DeepPickPaths,
+} from '#ts-sql-query'
 import { tProject, tOrganization } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // Shared field map for the tests below.
     const availableFields = {
-        id:   tProject.id,
+        id: tProject.id,
         name: tProject.name,
         slug: tProject.slug,
     }
@@ -54,10 +70,7 @@ describe(ctx.label, () => {
 
         const pickedFields = dynamicPick(availableFields, fieldsToPick, ['id'])
         // doc-end
-        const rows = await ctx.conn.selectFrom(tProject)
-            .select(pickedFields)
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tProject).select(pickedFields).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, slug as slug from project order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -77,10 +90,7 @@ describe(ctx.label, () => {
         // doc-start
         const pickedFields = dynamicPickPaths(availableFields, ['name', 'slug'], ['id'])
         // doc-end
-        const rows = await ctx.conn.selectFrom(tProject)
-            .select(pickedFields)
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tProject).select(pickedFields).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, slug as slug from project order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -119,9 +129,9 @@ describe(ctx.label, () => {
     test('docs:utilities-picks/definitions-from-database-types', async () => {
         // doc-start
         const projectInformationFields = {
-            id:         tProject.id,
-            name:       tProject.name,
-            slug:       tProject.slug,
+            id: tProject.id,
+            name: tProject.name,
+            slug: tProject.slug,
             archivedAt: tProject.archivedAt,
         }
 
@@ -129,14 +139,10 @@ describe(ctx.label, () => {
         type ProjectInformation<FIELDS extends ProjectInformationFields> = PickValuesPath<typeof projectInformationFields, FIELDS | 'id'>
 
         async function getProjectsInformation<FIELDS extends ProjectInformationFields>(fields: FIELDS[]): Promise<ProjectInformation<FIELDS>[]> {
-
             // always include id field as required
             const pickedFields = dynamicPickPaths(projectInformationFields, fields, ['id'])
 
-            const projects = await ctx.conn.selectFrom(tProject)
-                .select(pickedFields)
-                .orderBy('id')
-                .executeSelectMany()
+            const projects = await ctx.conn.selectFrom(tProject).select(pickedFields).orderBy('id').executeSelectMany()
 
             return expandTypeFromDynamicPickPaths(projectInformationFields, fields, projects, ['id'])
         }
@@ -160,29 +166,24 @@ describe(ctx.label, () => {
     test('docs:utilities-picks/typed-helper-business-type-pattern', async () => {
         // doc-start
         interface ProjectInformation {
-            id:   number
+            id: number
             name: string
             slug: string
             archivedAt?: Date
         }
 
-        async function getProjects<FIELDS extends keyof ProjectInformation>(
-            fields: FIELDS[],
-        ): Promise<Pick<ProjectInformation, FIELDS | 'id'>[]> {
+        async function getProjects<FIELDS extends keyof ProjectInformation>(fields: FIELDS[]): Promise<Pick<ProjectInformation, FIELDS | 'id'>[]> {
             const availableFields = {
-                id:         tProject.id,
-                name:       tProject.name,
-                slug:       tProject.slug,
+                id: tProject.id,
+                name: tProject.name,
+                slug: tProject.slug,
                 archivedAt: tProject.archivedAt,
             }
 
             // always include id field as required
             const pickedFields = dynamicPickPaths(availableFields, fields, ['id'])
 
-            const projects = await ctx.conn.selectFrom(tProject)
-                .select(pickedFields)
-                .orderBy('id')
-                .executeSelectMany()
+            const projects = await ctx.conn.selectFrom(tProject).select(pickedFields).orderBy('id').executeSelectMany()
 
             return expandTypeFromDynamicPickPaths(availableFields, fields, projects, ['id'])
         }
@@ -205,15 +206,13 @@ describe(ctx.label, () => {
 
     test('docs:utilities-picks/deep-pick-business-type-pattern', async () => {
         // doc-start
-        async function getProjects<FIELDS extends DeepPickPaths<ProjectWithOrg>>(
-            fields: FIELDS[],
-        ): Promise<DeepPick<ProjectWithOrg, FIELDS | 'id'>[]> {
+        async function getProjects<FIELDS extends DeepPickPaths<ProjectWithOrg>>(fields: FIELDS[]): Promise<DeepPick<ProjectWithOrg, FIELDS | 'id'>[]> {
             const organization = tOrganization.forUseInLeftJoinAs('organization')
             const availableFields = {
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
                 organization: {
-                    id:   organization.id,
+                    id: organization.id,
                     name: organization.name,
                 },
             }
@@ -221,8 +220,10 @@ describe(ctx.label, () => {
             // always include id field as required
             const pickedFields = dynamicPickPaths(availableFields, fields, ['id'])
 
-            const projects = await ctx.conn.selectFrom(tProject)
-                .optionalLeftOuterJoin(organization).on(organization.id.equals(tProject.organizationId))
+            const projects = await ctx.conn
+                .selectFrom(tProject)
+                .optionalLeftOuterJoin(organization)
+                .on(organization.id.equals(tProject.organizationId))
                 .select(pickedFields)
                 .orderBy('id')
                 .executeSelectMany()
@@ -239,7 +240,9 @@ describe(ctx.label, () => {
         ])
         const result = await getProjects(['name', 'organization.name'])
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as id, project.name as name, organization.name as [organization.name] from project left outer join organization as organization on organization.id = project.organization_id order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as id, project.name as name, organization.name as [organization.name] from project left outer join organization as organization on organization.id = project.organization_id order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<DeepPick<ProjectWithOrg, 'name' | 'organization.name' | 'id'>>>>()
         expect(result).toEqual([
@@ -274,10 +277,7 @@ describe(ctx.label, () => {
 
         const expected = [{ name: 'Marketing site', slug: 'mktg-site' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
-            .where(tProject.id.equals(1))
-            .select(pickedFields)
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select(pickedFields).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as name, slug as slug from project where id = @0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -289,18 +289,22 @@ describe(ctx.label, () => {
     })
 
     test('docs:utilities-picks/expand-a-page', async () => {
-        ctx.mockNext([{ id: 1, name: 'Marketing site' }, { id: 2, name: 'Internal tools' }])
+        ctx.mockNext([
+            { id: 1, name: 'Marketing site' },
+            { id: 2, name: 'Internal tools' },
+        ])
         ctx.mockNext(4)
 
         // doc-start
         const projectFields = {
             id: tProject.id,
             name: tProject.name,
-            slug: tProject.slug
+            slug: tProject.slug,
         }
 
         async function getProjectsPage<FIELDS extends DynamicPickPaths<typeof projectFields, 'id'>>(fields: FIELDS[]) {
-            const page = await ctx.conn.selectFrom(tProject)
+            const page = await ctx.conn
+                .selectFrom(tProject)
                 .select(dynamicPickPaths(projectFields, fields, ['id']))
                 .orderBy('id')
                 .limit(2)
@@ -332,7 +336,10 @@ describe(ctx.label, () => {
         `)
         assertType<Extends<typeof projectsPage, { data: Array<{ id: number; name: string }>; count: number }>>()
         expect(projectsPage).toEqual({
-            data: [{ id: 1, name: 'Marketing site' }, { id: 2, name: 'Internal tools' }],
+            data: [
+                { id: 1, name: 'Marketing site' },
+                { id: 2, name: 'Internal tools' },
+            ],
             count: 4,
         })
     })
@@ -345,14 +352,15 @@ describe(ctx.label, () => {
         const projectFields = {
             id: tProject.id,
             name: tProject.name,
-            archivedAt: tProject.archivedAt
+            archivedAt: tProject.archivedAt,
         }
 
         type ProjectField = DynamicPickPaths<typeof projectFields, 'id'>
         type ProjectRow<FIELDS extends ProjectField> = PickValuesPathProjectedAsNullable<typeof projectFields, FIELDS | 'id'>
 
         async function getProjects<FIELDS extends ProjectField>(fields: FIELDS[]): Promise<ProjectRow<FIELDS>[]> {
-            const projects = await ctx.conn.selectFrom(tProject)
+            const projects = await ctx.conn
+                .selectFrom(tProject)
                 .where(tProject.id.equals(1))
                 .select(dynamicPickPaths(projectFields, fields, ['id']))
                 .projectingOptionalValuesAsNullable()
@@ -377,8 +385,8 @@ describe(ctx.label, () => {
     // Field map that includes an optional column (tProject.archivedAt) so the
     // nullable projection is observable.
     const fieldsWithNullable = {
-        id:         tProject.id,
-        name:       tProject.name,
+        id: tProject.id,
+        name: tProject.name,
         archivedAt: tProject.archivedAt,
     }
 
@@ -400,11 +408,10 @@ describe(ctx.label, () => {
         type ResultNullable = PickValuesPathWithAllPropertiesProjectedAsNullable<typeof fieldsWithNullable, 'name'>
         assertType<Exact<ResultNullable, { name: string; id?: number; archivedAt?: Date | null }>>()
     })
-
 })
 
 interface ProjectWithOrg {
-    id:   number
+    id: number
     name: string
     organization?: { id: number; name: string }
 }

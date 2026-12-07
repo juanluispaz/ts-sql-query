@@ -10,7 +10,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('in-subquery', async () => {
         // Published projects are 1 and 3; their issues are 1, 2 (proj 1) and
@@ -18,17 +20,18 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 4 }]
         ctx.mockNext(expected)
 
-        const publishedProjectIds = ctx.conn.selectFrom(tProject)
-            .where(tProject.published.equals(true))
-            .selectOneColumn(tProject.id)
+        const publishedProjectIds = ctx.conn.selectFrom(tProject).where(tProject.published.equals(true)).selectOneColumn(tProject.id)
 
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.projectId.in(publishedProjectIds))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where project_id in (select id as result from project where cast(case when published = 't' then 1 else 0 end as bit) = @0) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue where project_id in (select id as result from project where cast(case when published = 't' then 1 else 0 end as bit) = @0) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             true,
@@ -44,17 +47,18 @@ describe(ctx.label, () => {
         const expected = [{ id: 1 }, { id: 2 }, { id: 4 }]
         ctx.mockNext(expected)
 
-        const unpublishedProjectIds = ctx.conn.selectFrom(tProject)
-            .where(tProject.published.equals(false))
-            .selectOneColumn(tProject.id)
+        const unpublishedProjectIds = ctx.conn.selectFrom(tProject).where(tProject.published.equals(false)).selectOneColumn(tProject.id)
 
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.projectId.notIn(unpublishedProjectIds))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where project_id not in (select id as result from project where cast(case when published = 't' then 1 else 0 end as bit) = @0) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue where project_id not in (select id as result from project where cast(case when published = 't' then 1 else 0 end as bit) = @0) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             false,
@@ -76,7 +80,8 @@ describe(ctx.label, () => {
 
         const assignees = ctx.conn.selectFrom(tIssue).selectOneColumn(tIssue.assigneeId)
 
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .select({
                 id: tIssue.id,
                 isAssignee: tIssue.id.in(assignees),
@@ -85,8 +90,10 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(case when id in (select assignee_id as result from issue) then 1 when not id in (select assignee_id as result from issue) then 0 else null end as bit) as isAssignee, cast(case when id not in (select assignee_id as result from issue) then 1 when not id not in (select assignee_id as result from issue) then 0 else null end as bit) as isNotAssignee from issue order by id"`)
-        assertType<Exact<typeof rows, Array<{ id: number, isAssignee?: boolean, isNotAssignee?: boolean }>>>()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast(case when id in (select assignee_id as result from issue) then 1 when not id in (select assignee_id as result from issue) then 0 else null end as bit) as isAssignee, cast(case when id not in (select assignee_id as result from issue) then 1 when not id not in (select assignee_id as result from issue) then 0 else null end as bit) as isNotAssignee from issue order by id"`,
+        )
+        assertType<Exact<typeof rows, Array<{ id: number; isAssignee?: boolean; isNotAssignee?: boolean }>>>()
         expect(rows).toEqual(expected)
     })
 
@@ -96,7 +103,8 @@ describe(ctx.label, () => {
 
         const projects = ctx.conn.selectFrom(tProject).selectOneColumn(tProject.id)
 
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
@@ -105,8 +113,10 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(case when id in (select id as result from project) then 1 else 0 end as bit) as isProject, cast(case when id not in (select id as result from project) then 1 else 0 end as bit) as isNotProject from issue where id = @0"`)
-        assertType<Exact<typeof rows, Array<{ id: number, isProject: boolean, isNotProject: boolean }>>>()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast(case when id in (select id as result from project) then 1 else 0 end as bit) as isProject, cast(case when id not in (select id as result from project) then 1 else 0 end as bit) as isNotProject from issue where id = @0"`,
+        )
+        assertType<Exact<typeof rows, Array<{ id: number; isProject: boolean; isNotProject: boolean }>>>()
         expect(rows).toEqual(expected)
     })
 })

@@ -21,7 +21,9 @@ interface Project {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:utilities-order-by/order-by-for-model', () => {
         // doc-start
@@ -48,20 +50,24 @@ describe(ctx.label, () => {
 
         const organization = tOrganization.forUseInLeftJoinAs('organization')
 
-        const rows = await ctx.conn.selectFrom(tProject)
-            .leftOuterJoin(organization).on(organization.id.equals(tProject.organizationId))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .leftOuterJoin(organization)
+            .on(organization.id.equals(tProject.organizationId))
             .select({
                 id: tProject.id,
                 name: tProject.name,
                 organization: {
-                    name: organization.name
-                }
+                    name: organization.name,
+                },
             })
             .orderByFromString(orderBy.join(', '))
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as id, project.name as name, organization.name as [organization.name] from project left outer join organization as organization on organization.id = project.organization_id order by iif(organization.name is null, 1, 0), [organization.name] asc, name desc"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as id, project.name as name, organization.name as [organization.name] from project left outer join organization as organization on organization.id = project.organization_id order by iif(organization.name is null, 1, 0), [organization.name] asc, name desc"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; name: string; organization?: { name: string } }>>>()
         expect(rows).toEqual([
@@ -79,22 +85,28 @@ describe(ctx.label, () => {
 
     test('docs-extra:utilities-order-by/a-clause-of-the-model-not-in-the-select-throws', () => {
         const orderBy: OrderByForModel<Project>[] = ['createdAt desc']
-        expect(() => ctx.conn.selectFrom(tProject)
-            .select({ id: tProject.id })
-            .orderByFromString(orderBy.join(', '))
-        ).toThrow('ORDER_BY_COLUMN_NOT_IN_SELECT')
+        expect(() => ctx.conn.selectFrom(tProject).select({ id: tProject.id }).orderByFromString(orderBy.join(', '))).toThrow('ORDER_BY_COLUMN_NOT_IN_SELECT')
     })
 
     test('docs:utilities-order-by/order-by-mode', async () => {
-
-        assertType<Exact<OrderByMode,
-            | 'asc' | 'desc'
-            | 'asc nulls first' | 'asc nulls last'
-            | 'desc nulls first' | 'desc nulls last'
-            | 'insensitive' | 'asc insensitive' | 'desc insensitive'
-            | 'asc nulls first insensitive' | 'asc nulls last insensitive'
-            | 'desc nulls first insensitive' | 'desc nulls last insensitive'
-        >>()
+        assertType<
+            Exact<
+                OrderByMode,
+                | 'asc'
+                | 'desc'
+                | 'asc nulls first'
+                | 'asc nulls last'
+                | 'desc nulls first'
+                | 'desc nulls last'
+                | 'insensitive'
+                | 'asc insensitive'
+                | 'desc insensitive'
+                | 'asc nulls first insensitive'
+                | 'asc nulls last insensitive'
+                | 'desc nulls first insensitive'
+                | 'desc nulls last insensitive'
+            >
+        >()
 
         const expected = [
             { id: 3, name: 'Public API' },
@@ -107,10 +119,11 @@ describe(ctx.label, () => {
         // doc-start
         const mode: OrderByMode = 'desc nulls last'
 
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = await ctx.conn
+            .selectFrom(tProject)
             .select({
                 id: tProject.id,
-                name: tProject.name
+                name: tProject.name,
             })
             .orderBy('name', mode)
             .executeSelectMany()

@@ -15,7 +15,9 @@ import { RealsType } from '#ts-sql-query'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('string_agg JSON fallback keeps a double lossless (convert style 3)', async () => {
         // FINDING B: the manual builder converts a `float` leaf to text. A styleless convert keeps
@@ -29,16 +31,19 @@ describe(ctx.label, () => {
             await ctx.conn.update(tIssue).set({ estimatedHours: 123.456789 }).where(tIssue.id.equals(1)).executeUpdate()
 
             ctx.mockNext([{ id: 1, hours: [123.456789] }])
-            const rows = await old.selectFrom(tIssue)
+            const rows = await old
+                .selectFrom(tIssue)
                 .where(tIssue.id.equals(1))
                 .select({
-                    id:    tIssue.id,
+                    id: tIssue.id,
                     hours: old.aggregateAsArrayOfOneColumn(tIssue.estimatedHours),
                 })
                 .groupBy('id')
                 .executeSelectMany()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, concat('[', string_agg(isnull(convert(nvarchar(41), estimated_hours, 3), 'null'), ','), ']') as hours from issue where id = @0 group by id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, concat('[', string_agg(isnull(convert(nvarchar(41), estimated_hours, 3), 'null'), ','), ']') as hours from issue where id = @0 group by id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -54,19 +59,26 @@ describe(ctx.label, () => {
         // nvarchar(30) a length-less convert gives, which failed with "Arithmetic overflow". The value is read as a
         // double, as a RealsType is.
         type Amount = number & { readonly __brand: 'Amount' }
-        abstract class AmountType extends RealsType<Amount, 'Amount'> { static override readonly type = 'Amount' }
+        abstract class AmountType extends RealsType<Amount, 'Amount'> {
+            static override readonly type = 'Amount'
+        }
         const old = new DBConnection(ctx.conn.queryRunner, 16_000_000)
         ctx.mockNext([{ id: 1, amounts: ['12345678901234567890.1234567891'] }])
-        const rows = await old.selectFrom(tIssue)
+        const rows = await old
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:      tIssue.id,
-                amounts: old.aggregateAsArrayOfOneColumn(old.fragmentWithType(AmountType, 'required').sql`cast(12345678901234567890.1234567891 as decimal(38,10))`),
+                id: tIssue.id,
+                amounts: old.aggregateAsArrayOfOneColumn(
+                    old.fragmentWithType(AmountType, 'required').sql`cast(12345678901234567890.1234567891 as decimal(38,10))`,
+                ),
             })
             .groupBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, concat('[', string_agg(convert(nvarchar(41), cast(12345678901234567890.1234567891 as decimal(38,10)), 3), ','), ']') as amounts from issue where id = @0 group by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, concat('[', string_agg(convert(nvarchar(41), cast(12345678901234567890.1234567891 as decimal(38,10)), 3), ','), ']') as amounts from issue where id = @0 group by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

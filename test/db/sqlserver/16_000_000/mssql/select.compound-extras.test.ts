@@ -20,7 +20,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: SQL Server does not accept `INTERSECT ALL`; the
     // fluent API narrows `intersectAll` to `never` for `sqlServer`.
@@ -60,11 +62,8 @@ describe(ctx.label, () => {
         // {open, in_progress} leaves {closed}.
         const expected = [{ status: 'closed' }]
         ctx.mockNext(expected)
-        const all = ctx.conn.selectFrom(tIssue)
-            .select({ status: tIssue.status })
-        const small = ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.lessOrEqual(2))
-            .select({ status: tIssue.status })
+        const all = ctx.conn.selectFrom(tIssue).select({ status: tIssue.status })
+        const small = ctx.conn.selectFrom(tIssue).where(tIssue.id.lessOrEqual(2)).select({ status: tIssue.status })
         const rows = await all.minus(small).executeSelectMany()
         assertType<Exact<typeof rows, Array<{ status: string }>>>()
         expect(rows).toEqual(expected)
@@ -100,7 +99,9 @@ describe(ctx.label, () => {
         const c = ctx.conn.selectFrom(tIssue).where(tIssue.status.equals('open')).select({ status: tIssue.status })
         const result = await a.union(b).except(c).executeSelectMany()
         assertType<Exact<typeof result, Array<{ status: string }>>>()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as status from issue where id <= @0 union select status as status from issue where id = @1 except select status as status from issue where status = @2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select status as status from issue where id <= @0 union select status as status from issue where id = @1 except select status as status from issue where status = @2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -108,7 +109,7 @@ describe(ctx.label, () => {
             "open",
           ]
         `)
-        expect(result.map(r => r.status).sort()).toEqual(['closed', 'in_progress'])
+        expect(result.map((r) => r.status).sort()).toEqual(['closed', 'in_progress'])
     })
 
     // NOT-APPLICABLE: SQL Server has no `EXCEPT ALL` — `minusAll` is narrowed to
@@ -145,7 +146,9 @@ describe(ctx.label, () => {
         const c = ctx.conn.selectFrom(tIssue).where(tIssue.id.lessOrEqual(3)).select({ status: tIssue.status })
         const result = await a.union(b).intersect(c).executeSelectMany()
         assertType<Exact<typeof result, Array<{ status: string }>>>()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select status as status from issue where id <= @0 union select status as status from issue where id = @1) _t_1_ intersect select status as status from issue where id <= @2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select status as status from issue where id <= @0 union select status as status from issue where id = @1) _t_1_ intersect select status as status from issue where id <= @2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -153,7 +156,7 @@ describe(ctx.label, () => {
             3,
           ]
         `)
-        expect(result.map(r => r.status).sort()).toEqual(['in_progress', 'open'])
+        expect(result.map((r) => r.status).sort()).toEqual(['in_progress', 'open'])
     })
     // NOT-APPLICABLE: SQL Server has no `INTERSECT ALL` — `intersectAll` is a compile error
     // on the compounded interface too (compile-time frontier, paired with this
@@ -212,7 +215,9 @@ describe(ctx.label, () => {
         const c = ctx.conn.selectFrom(tIssue).where(tIssue.status.equals('open')).select({ status: tIssue.status })
         const result = await a.union(b).minus(c).executeSelectMany()
         assertType<Exact<typeof result, Array<{ status: string }>>>()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as status from issue where id <= @0 union select status as status from issue where id = @1 except select status as status from issue where status = @2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select status as status from issue where id <= @0 union select status as status from issue where id = @1 except select status as status from issue where status = @2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -220,7 +225,7 @@ describe(ctx.label, () => {
             "open",
           ]
         `)
-        expect(result.map(r => r.status).sort()).toEqual(['closed', 'in_progress'])
+        expect(result.map((r) => r.status).sort()).toEqual(['closed', 'in_progress'])
     })
 
     test('chained-operators-compose-as-written-union-then-intersect', async () => {
@@ -233,7 +238,9 @@ describe(ctx.label, () => {
         const b = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ status: tIssue.status })
         const c = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ status: tIssue.status })
         const result = await a.union(b).intersect(c).executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select status as status from issue where id = @0 union select status as status from issue where id = @1) _t_1_ intersect select status as status from issue where id = @2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select status as status from issue where id = @0 union select status as status from issue where id = @1) _t_1_ intersect select status as status from issue where id = @2"`,
+        )
         expect(result).toEqual(expected)
     })
 
@@ -243,11 +250,16 @@ describe(ctx.label, () => {
         // Grouped as (a except b) union c, it would also return 'in_progress'.
         const expected = [{ status: 'closed' }]
         ctx.mockNext(expected)
-        const a = ctx.conn.selectFrom(tIssue).where(tIssue.id.in([1, 2, 4])).select({ status: tIssue.status })
+        const a = ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.in([1, 2, 4]))
+            .select({ status: tIssue.status })
         const b = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ status: tIssue.status })
         const c = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ status: tIssue.status })
         const result = await a.except(b.union(c)).executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as status from issue where id in (@0, @1, @2) except select * from (select status as status from issue where id = @3 union select status as status from issue where id = @4) _t_1_"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select status as status from issue where id in (@0, @1, @2) except select * from (select status as status from issue where id = @3 union select status as status from issue where id = @4) _t_1_"`,
+        )
         expect(result).toEqual(expected)
     })
 
@@ -260,7 +272,9 @@ describe(ctx.label, () => {
         const b = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(4)).select({ status: tIssue.status })
         const c = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ status: tIssue.status })
         const result = await a.intersect(b.union(c)).executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as status from issue where id = @0 intersect select * from (select status as status from issue where id = @1 union select status as status from issue where id = @2) _t_1_"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select status as status from issue where id = @0 intersect select * from (select status as status from issue where id = @1 union select status as status from issue where id = @2) _t_1_"`,
+        )
         expect(result).toEqual([])
     })
 
@@ -272,7 +286,9 @@ describe(ctx.label, () => {
         const b = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ status: tIssue.status })
         const c = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ status: tIssue.status })
         const result = await a.union(b).except(c).executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as status from issue where id = @0 union select status as status from issue where id = @1 except select status as status from issue where id = @2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select status as status from issue where id = @0 union select status as status from issue where id = @1 except select status as status from issue where id = @2"`,
+        )
         expect(result).toEqual(expected)
     })
 
@@ -284,7 +300,9 @@ describe(ctx.label, () => {
         const b = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ status: tIssue.status })
         const c = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(4)).select({ status: tIssue.status })
         const result = await a.union(b.union(c)).orderBy('status').executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select status as status from issue where id = @0 union select * from (select status as status from issue where id = @1 union select status as status from issue where id = @2) _t_1_ order by status"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select status as status from issue where id = @0 union select * from (select status as status from issue where id = @1 union select status as status from issue where id = @2) _t_1_ order by status"`,
+        )
         expect(result).toEqual(expected)
     })
 })

@@ -13,14 +13,14 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('pi', async () => {
         const expected = [{ p: Math.PI }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFromNoTable()
-            .select({ p: ctx.conn.pi() })
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFromNoTable().select({ p: ctx.conn.pi() }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select pi() as p"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ p: number }>>>()
@@ -35,9 +35,7 @@ describe(ctx.label, () => {
         // Non-deterministic but bounded to [0, 1).
         const expected = [{ r: 0.5 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFromNoTable()
-            .select({ r: ctx.conn.random() })
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFromNoTable().select({ r: ctx.conn.random() }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select rand() as r"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ r: number }>>>()
@@ -52,9 +50,7 @@ describe(ctx.label, () => {
         // don't pin the runtime value — only the SQL/params/defined-ness
         // are asserted.
         ctx.mockNext([{ t: '12:00:00' }])
-        const rows = await ctx.conn.selectFromNoTable()
-            .select({ t: ctx.conn.currentTime() })
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFromNoTable().select({ t: ctx.conn.currentTime() }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select convert(time, current_timestamp) as t"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(rows[0]!.t).toBeDefined()
@@ -66,28 +62,29 @@ describe(ctx.label, () => {
         ctx.mockNext([{ afterStartOfDay: true, beforeEndOfDay: true }])
         const startOfDay = new Date(Date.UTC(1970, 0, 1, 0, 0, 0, 0))
         const endOfDay = new Date(Date.UTC(1970, 0, 1, 23, 59, 59, 999))
-        const rows = await ctx.conn.selectFromNoTable()
+        const rows = await ctx.conn
+            .selectFromNoTable()
             .select({
                 afterStartOfDay: ctx.conn.currentTime().greaterOrEqual(startOfDay),
                 beforeEndOfDay: ctx.conn.currentTime().lessOrEqual(endOfDay),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cast(case when convert(time, current_timestamp) >= @0 then 1 else 0 end as bit) as afterStartOfDay, cast(case when convert(time, current_timestamp) <= @1 then 1 else 0 end as bit) as beforeEndOfDay"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select cast(case when convert(time, current_timestamp) >= @0 then 1 else 0 end as bit) as afterStartOfDay, cast(case when convert(time, current_timestamp) <= @1 then 1 else 0 end as bit) as beforeEndOfDay"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1970-01-01T00:00:00.000Z,
             1970-01-01T23:59:59.999Z,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{ afterStartOfDay: boolean, beforeEndOfDay: boolean }>>>()
+        assertType<Exact<typeof rows, Array<{ afterStartOfDay: boolean; beforeEndOfDay: boolean }>>>()
         expect(rows).toEqual([{ afterStartOfDay: true, beforeEndOfDay: true }])
     })
 
     test('currentTimestamp', async () => {
         ctx.mockNext([{ ts: new Date() }])
-        const rows = await ctx.conn.selectFromNoTable()
-            .select({ ts: ctx.conn.currentTimestamp() })
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFromNoTable().select({ ts: ctx.conn.currentTimestamp() }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select current_timestamp as ts"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(rows[0]!.ts).toBeDefined()

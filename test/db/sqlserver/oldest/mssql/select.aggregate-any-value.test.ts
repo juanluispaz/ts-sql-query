@@ -10,7 +10,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: SQL Server has no any_value aggregate function, so anyValue is not offered
     /*
@@ -99,5 +101,9 @@ describe(ctx.label, () => {
 
 // Tests referencing these are commented out above with NOT-APPLICABLE
 // markers; keep the bindings referenced so noUnusedLocals stays green.
-void assertType; void expect; void test; void tIssue; void tProject
+void assertType
+void expect
+void test
+void tIssue
+void tProject
 void function (_exact: Exact<unknown, unknown>) {}

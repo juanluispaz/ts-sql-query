@@ -29,16 +29,25 @@ import { ctx } from './setup.js'
 import { IntegersType, RealsType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class ScoreCountType extends IntegersType<number, 'ScoreCount'> { static override readonly type = 'ScoreCount' }
-abstract class ScoreType extends RealsType<number, 'Score'> { static override readonly type = 'Score' }
-abstract class ReleaseTagType extends IntegersType<ReleaseTag, 'ReleaseTag'> { static override readonly type = 'ReleaseTag' }
-abstract class MoneyType extends RealsType<Money, 'Money'> { static override readonly type = 'Money' }
+abstract class ScoreCountType extends IntegersType<number, 'ScoreCount'> {
+    static override readonly type = 'ScoreCount'
+}
+abstract class ScoreType extends RealsType<number, 'Score'> {
+    static override readonly type = 'Score'
+}
+abstract class ReleaseTagType extends IntegersType<ReleaseTag, 'ReleaseTag'> {
+    static override readonly type = 'ReleaseTag'
+}
+abstract class MoneyType extends RealsType<Money, 'Money'> {
+    static override readonly type = 'Money'
+}
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
-
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('own-numeric/own-int-abs', async () => {
         // IntegersType operand keeps the IntegersType result type through
@@ -48,11 +57,12 @@ describe(ctx.label, () => {
         const score = ctx.conn.const(7, ScoreCountType)
         const expected = [{ id: 1, a: 7 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                a:  score.abs(),
+                a: score.abs(),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, abs(@0) as a from issue where id = @1"`)
@@ -74,16 +84,19 @@ describe(ctx.label, () => {
         const base = tIssue.priority.asDouble() // priority(id=1) = 2 -> 2.0
         const expected = [{ id: 1, sum: 4, diff: 1, prod: 4 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:   tIssue.id,
-                sum:  base.add(2),
+                id: tIssue.id,
+                sum: base.add(2),
                 diff: base.subtract(1),
                 prod: base.multiply(2),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(priority as float) + @0 as sum, cast(priority as float) - @1 as diff, cast(priority as float) * @2 as prod from issue where id = @3"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast(priority as float) + @0 as sum, cast(priority as float) - @1 as diff, cast(priority as float) * @2 as prod from issue where id = @3"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -104,16 +117,23 @@ describe(ctx.label, () => {
         const v = ctx.conn.const(8, ScoreType)
         const expected = [{ id: 1, rn: 8 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:  tIssue.id,
-                rn:  v.roundn(2),
+                id: tIssue.id,
+                rn: v.roundn(2),
             })
             .executeSelectMany()
-        assertType<Exact<typeof result, Array<{
-            id: number; rn: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    rn: number
+                }>
+            >
+        >()
         expect(result).toEqual(expected)
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, round(@0, @1) as rn from issue where id = @2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -132,15 +152,18 @@ describe(ctx.label, () => {
         const d = ctx.conn.const(1.7, 'double')
         const expected = [{ id: 1, asInt: 2, asBig: 2n }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:    tIssue.id,
+                id: tIssue.id,
                 asInt: d.asInt(),
                 asBig: d.asBigint(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(round(@0, 0) as bigint) as asInt, cast(round(@1, 0) as bigint) as asBig from issue where id = @2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast(round(@0, 0) as bigint) as asInt, cast(round(@1, 0) as bigint) as asBig from issue where id = @2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1.7,
@@ -159,20 +182,23 @@ describe(ctx.label, () => {
         // maxValue(-3n)=-3n. `sg` comes back as a number (0, not 0n).
         const expected = [{ id: 1, a: 1n, s: -1n, m: 0n, mn: 5n, mx: -3n, ab: 0n, sg: 0 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                a:  tIssue.viewCount.add(1n),
-                s:  tIssue.viewCount.subtract(1n),
-                m:  tIssue.viewCount.modulo(2n),
+                a: tIssue.viewCount.add(1n),
+                s: tIssue.viewCount.subtract(1n),
+                m: tIssue.viewCount.modulo(2n),
                 mn: tIssue.viewCount.minValue(5n),
                 mx: tIssue.viewCount.maxValue(-3n),
                 ab: tIssue.viewCount.abs(),
                 sg: tIssue.viewCount.sign(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, view_count + @0 as a, view_count - @1 as s, view_count % @2 as m, greatest(view_count, @3) as mn, least(view_count, @4) as mx, abs(view_count) as ab, sign(view_count) as sg from issue where id = @5"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, view_count + @0 as a, view_count - @1 as s, view_count % @2 as m, greatest(view_count, @3) as mn, least(view_count, @4) as mx, abs(view_count) as ab, sign(view_count) as sg from issue where id = @5"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1n,
@@ -183,10 +209,21 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id: number; a: bigint; s: bigint; m: bigint
-            mn: bigint; mx: bigint; ab: bigint; sg: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    a: bigint
+                    s: bigint
+                    m: bigint
+                    mn: bigint
+                    mx: bigint
+                    ab: bigint
+                    sg: number
+                }>
+            >
+        >()
         expect(result).toEqual(expected)
     })
 
@@ -196,11 +233,12 @@ describe(ctx.label, () => {
         // Worklog 1 has duration_ms = 5400000, so add(1n) = 5400001n.
         const expected = [{ id: 1, d: 5400001n }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWorklog)
+        const result = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 id: tIssueWorklog.id,
-                d:  tIssueWorklog.durationMs.add(1n),
+                d: tIssueWorklog.durationMs.add(1n),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, duration_ms + @0 as d from issue_worklog where id = @1"`)
@@ -225,15 +263,18 @@ describe(ctx.label, () => {
         const v = ctx.conn.const(8, ScoreType)
         const expected = { id: 1, big: true }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssue)
+        const row = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:  tIssue.id,
+                id: tIssue.id,
                 big: v.roundn(tIssue.priority).greaterThan(7),
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(case when round(@0, priority) > @1 then 1 else 0 end as bit) as big from issue where id = @2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast(case when round(@0, priority) > @1 then 1 else 0 end as bit) as big from issue where id = @2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             8,
@@ -253,12 +294,13 @@ describe(ctx.label, () => {
         // greatest/least: minValue(150)=150, maxValue(80)=80.
         const expected = [{ id: 1, a: 102, s: 99, mu: 200, mo: 0, mn: 150, mx: 80, sg: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWorklog)
+        const result = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 id: tIssueWorklog.id,
-                a:  tIssueWorklog.costCents.add(2),
-                s:  tIssueWorklog.costCents.subtract(1),
+                a: tIssueWorklog.costCents.add(2),
+                s: tIssueWorklog.costCents.subtract(1),
                 mu: tIssueWorklog.costCents.multiply(2),
                 mo: tIssueWorklog.costCents.modulo(tIssueWorklog.costCents),
                 mn: tIssueWorklog.costCents.minValue(150),
@@ -266,7 +308,9 @@ describe(ctx.label, () => {
                 sg: tIssueWorklog.costCents.sign(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cost_cents + @0 as a, cost_cents - @1 as s, cost_cents * @2 as mu, cost_cents % cost_cents as mo, greatest(cost_cents, @3) as mn, least(cost_cents, @4) as mx, sign(cost_cents) as sg from issue_worklog where id = @5"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cost_cents + @0 as a, cost_cents - @1 as s, cost_cents * @2 as mu, cost_cents % cost_cents as mo, greatest(cost_cents, @3) as mn, least(cost_cents, @4) as mx, sign(cost_cents) as sg from issue_worklog where id = @5"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -277,10 +321,21 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id: number; a: number; s: number; mu: number
-            mo: number; mn: number; mx: number; sg: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    a: number
+                    s: number
+                    mu: number
+                    mo: number
+                    mn: number
+                    mx: number
+                    sg: number
+                }>
+            >
+        >()
         expect(result).toEqual(expected)
     })
 
@@ -291,12 +346,13 @@ describe(ctx.label, () => {
         // worklog 1. minValue(250)=250, maxValue(150)=150.
         const expected = [{ id: 1, a: 400, s: 199, mu: 400, mn: 250, mx: 150, ab: 200, sg: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWorklog)
+        const result = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 id: tIssueWorklog.id,
-                a:  tIssueWorklog.billedAmount.add(tIssueWorklog.billedAmount),
-                s:  tIssueWorklog.billedAmount.subtract(1),
+                a: tIssueWorklog.billedAmount.add(tIssueWorklog.billedAmount),
+                s: tIssueWorklog.billedAmount.subtract(1),
                 mu: tIssueWorklog.billedAmount.multiply(2),
                 mn: tIssueWorklog.billedAmount.minValue(250),
                 mx: tIssueWorklog.billedAmount.maxValue(150),
@@ -304,7 +360,9 @@ describe(ctx.label, () => {
                 sg: tIssueWorklog.billedAmount.sign(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, billed_amount + billed_amount as a, billed_amount - @0 as s, billed_amount * @1 as mu, greatest(billed_amount, @2) as mn, least(billed_amount, @3) as mx, abs(billed_amount) as ab, sign(billed_amount) as sg from issue_worklog where id = @4"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, billed_amount + billed_amount as a, billed_amount - @0 as s, billed_amount * @1 as mu, greatest(billed_amount, @2) as mn, least(billed_amount, @3) as mx, abs(billed_amount) as ab, sign(billed_amount) as sg from issue_worklog where id = @4"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -314,10 +372,21 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id: number; a: number; s: number; mu: number
-            mn: number; mx: number; ab: number; sg: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    a: number
+                    s: number
+                    mu: number
+                    mn: number
+                    mx: number
+                    ab: number
+                    sg: number
+                }>
+            >
+        >()
         expect(result).toEqual(expected)
     })
 
@@ -330,7 +399,8 @@ describe(ctx.label, () => {
         // is observed. Worklog 1: cost_cents 100 -> 200; billed_amount 200 -> 400.
         const expected = [{ id: 1, ci: 200, cd: 400 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWorklog)
+        const result = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 id: tIssueWorklog.id,
@@ -338,7 +408,9 @@ describe(ctx.label, () => {
                 cd: tIssueWorklog.billedAmount.add(tIssueWorklog.billedAmount.asOptional()),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cost_cents + cost_cents as ci, billed_amount + billed_amount as cd from issue_worklog where id = @0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cost_cents + cost_cents as ci, billed_amount + billed_amount as cd from issue_worklog where id = @0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -356,16 +428,19 @@ describe(ctx.label, () => {
         // is still present).
         const expected = [{ id: 1, a: 0n, s: 0n, o: 0n }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                a:  tIssue.viewCount.add(tIssue.viewCount),
-                s:  tIssue.viewCount.subtract(tIssue.viewCount),
-                o:  tIssue.viewCount.add(tIssue.viewCount.asOptional()),
+                a: tIssue.viewCount.add(tIssue.viewCount),
+                s: tIssue.viewCount.subtract(tIssue.viewCount),
+                o: tIssue.viewCount.add(tIssue.viewCount.asOptional()),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, view_count + view_count as a, view_count - view_count as s, view_count + view_count as o from issue where id = @0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, view_count + view_count as a, view_count - view_count as s, view_count + view_count as o from issue where id = @0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -391,10 +466,11 @@ describe(ctx.label, () => {
         // results come back present as clean numbers.
         const expected = [{ id: 2, dwn: 0n, cwn: 100, cni: 100, bwn: 50, bni: 50 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWorklog)
+        const result = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(2))
             .select({
-                id:  tIssueWorklog.id,
+                id: tIssueWorklog.id,
                 dwn: tIssueWorklog.durationMs.valueWhenNull(0n),
                 dni: tIssueWorklog.durationMs.nullIfValue(0n),
                 cwn: tIssueWorklog.costCents.valueWhenNull(0),
@@ -403,7 +479,9 @@ describe(ctx.label, () => {
                 bni: tIssueWorklog.billedAmount.nullIfValue(0),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, coalesce(duration_ms, @0) as dwn, nullif(duration_ms, @1) as dni, coalesce(cost_cents, @2) as cwn, nullif(cost_cents, @3) as cni, coalesce(billed_amount, @4) as bwn, nullif(billed_amount, @5) as bni from issue_worklog where id = @6"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, coalesce(duration_ms, @0) as dwn, nullif(duration_ms, @1) as dni, coalesce(cost_cents, @2) as cwn, nullif(cost_cents, @3) as cni, coalesce(billed_amount, @4) as bwn, nullif(billed_amount, @5) as bni from issue_worklog where id = @6"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             0n,
@@ -415,12 +493,20 @@ describe(ctx.label, () => {
             2,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id: number
-            dwn: bigint; dni?: bigint
-            cwn: number; cni?: number
-            bwn: number; bni?: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    dwn: bigint
+                    dni?: bigint
+                    cwn: number
+                    cni?: number
+                    bwn: number
+                    bni?: number
+                }>
+            >
+        >()
         expect(result).toEqual(expected)
     })
 
@@ -433,15 +519,18 @@ describe(ctx.label, () => {
         const prec = ctx.conn.const(2, ScoreType)
         const expected = { id: 1, big: true }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFrom(tIssue)
+        const row = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:  tIssue.id,
+                id: tIssue.id,
                 big: v.roundn(prec).greaterThan(7),
             })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(case when round(@0, @1) > @2 then 1 else 0 end as bit) as big from issue where id = @3"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast(case when round(@0, @1) > @2 then 1 else 0 end as bit) as big from issue where id = @3"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             8,
@@ -460,14 +549,17 @@ describe(ctx.label, () => {
         // marshalled to double, so the result is a clean number.
         const expected = [{ id: 1, m: 0 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWorklog)
+        const result = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 id: tIssueWorklog.id,
-                m:  tIssueWorklog.billedAmount.modulo(tIssueWorklog.billedAmount),
+                m: tIssueWorklog.billedAmount.modulo(tIssueWorklog.billedAmount),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(billed_amount as numeric(38, 16)) % cast(billed_amount as numeric(38, 16)) as m from issue_worklog where id = @0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast(billed_amount as numeric(38, 16)) % cast(billed_amount as numeric(38, 16)) as m from issue_worklog where id = @0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -483,11 +575,12 @@ describe(ctx.label, () => {
         // is a clean number.
         const expected = [{ id: 1, m: 0 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWorklog)
+        const result = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 id: tIssueWorklog.id,
-                m:  tIssueWorklog.costCents.modulo(2),
+                m: tIssueWorklog.costCents.modulo(2),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cost_cents % @0 as m from issue_worklog where id = @1"`)
@@ -508,17 +601,18 @@ describe(ctx.label, () => {
         // `sign` returns `number` on both. Both brands are marshalled (ReleaseTag→int,
         // Money→double), so the results read back as clean numbers: abs(5)=5,
         // sign(5)=1, sign(4)=1.
-        const tag   = ctx.conn.const(5 as ReleaseTag, ReleaseTagType)
+        const tag = ctx.conn.const(5 as ReleaseTag, ReleaseTagType)
         const money = ctx.conn.const(4 as Money, MoneyType)
         const expected = [{ id: 1, keepInt: 5, eraseInt: 1, eraseDbl: 1 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:       tIssue.id,
-                keepInt:  tag.abs(),     // IntegersType KEEP → ReleaseTag
-                eraseInt: tag.sign(),    // IntegersType ERASE → number
-                eraseDbl: money.sign(),  // RealsType ERASE → number
+                id: tIssue.id,
+                keepInt: tag.abs(), // IntegersType KEEP → ReleaseTag
+                eraseInt: tag.sign(), // IntegersType ERASE → number
+                eraseDbl: money.sign(), // RealsType ERASE → number
             })
             .executeSelectMany()
 
@@ -531,9 +625,17 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id: number; keepInt: ReleaseTag; eraseInt: number; eraseDbl: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    keepInt: ReleaseTag
+                    eraseInt: number
+                    eraseDbl: number
+                }>
+            >
+        >()
         expect(result).toEqual(expected)
     })
 
@@ -545,7 +647,8 @@ describe(ctx.label, () => {
         const money2 = ctx.conn.const(2 as Money, MoneyType)
         const expected = [{ id: 1, cd: 202 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWorklog)
+        const result = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 id: tIssueWorklog.id,
@@ -574,10 +677,11 @@ describe(ctx.label, () => {
         const tag10 = ctx.conn.const(10 as ReleaseTag, ReleaseTagType)
         const expected = [{ id: 1, ord: 1011 }]
         ctx.mockNext([{ id: 1, ord: 11 }])
-        const result = await ctx.conn.selectFrom(vReleaseOverview)
+        const result = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({
-                id:  vReleaseOverview.id,
+                id: vReleaseOverview.id,
                 ord: vReleaseOverview.optionalReleaseOrdinal.add(tag10),
             })
             .executeSelectMany()
@@ -601,7 +705,8 @@ describe(ctx.label, () => {
         const tag = ctx.conn.const(6 as ReleaseTag, ReleaseTagType)
         const expected = [{ id: 1, mn: 10, mx: 6 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
@@ -631,12 +736,13 @@ describe(ctx.label, () => {
         const tag = ctx.conn.const(6 as ReleaseTag, ReleaseTagType)
         const expected = [{ id: 1, a: 10, s: 2, mu: 12, mo: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                a:  tag.add(4 as ReleaseTag),
-                s:  tag.subtract(4 as ReleaseTag),
+                a: tag.add(4 as ReleaseTag),
+                s: tag.subtract(4 as ReleaseTag),
                 mu: tag.multiply(2 as ReleaseTag),
                 mo: tag.modulo(4 as ReleaseTag),
             })
@@ -668,10 +774,11 @@ describe(ctx.label, () => {
         const tag = ctx.conn.const(6 as ReleaseTag, ReleaseTagType)
         const expected = [{ id: 1, vwn: 6, niv: 6 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:  tIssue.id,
+                id: tIssue.id,
                 vwn: tag.valueWhenNull(0 as ReleaseTag),
                 niv: tag.nullIfValue(0 as ReleaseTag),
             })
@@ -696,12 +803,18 @@ describe(ctx.label, () => {
         // integer 4. Money is marshalled to double, so every leaf reads back as a
         // clean number.
         const money = ctx.conn.const(4 as Money, MoneyType)
-        const expected = [{
-            id: 1,
-            ab: 4, ce: 4, fl: 4, ro: 4,
-        }]
+        const expected = [
+            {
+                id: 1,
+                ab: 4,
+                ce: 4,
+                fl: 4,
+                ro: 4,
+            },
+        ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
@@ -711,7 +824,9 @@ describe(ctx.label, () => {
                 ro: money.round(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, abs(@0) as ab, ceiling(@1) as ce, floor(@2) as fl, round(@3, 0) as ro from issue where id = @4"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, abs(@0) as ab, ceiling(@1) as ce, floor(@2) as fl, round(@3, 0) as ro from issue where id = @4"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             4,
@@ -721,9 +836,18 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{
-            id: number; ab: Money; ce: Money; fl: Money; ro: Money
-        }>>>()
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    id: number
+                    ab: Money
+                    ce: Money
+                    fl: Money
+                    ro: Money
+                }>
+            >
+        >()
         if (ctx.realDbEnabled) {
             expect(result[0]!.id).toBe(1)
             expect(result[0]!.ab).toBeCloseTo(4, 5)
@@ -742,10 +866,11 @@ describe(ctx.label, () => {
         // both. Money is marshalled to double, so each leaf reads back as a clean
         // number; the real-DB branch asserts with toBeCloseTo.
         const money = ctx.conn.const(8 as Money, MoneyType)
-        const prec  = ctx.conn.const(2 as Money, MoneyType)
+        const prec = ctx.conn.const(2 as Money, MoneyType)
         const expected = [{ id: 1, rl: 8, rv: 8 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
@@ -782,15 +907,16 @@ describe(ctx.label, () => {
         // operand: add(2)=10, subtract(2)=6. Money is marshalled to double → clean
         // numbers; the real-DB branch asserts with toBeCloseTo.
         const money = ctx.conn.const(8 as Money, MoneyType)
-        const base  = ctx.conn.const(2 as Money, MoneyType)
+        const base = ctx.conn.const(2 as Money, MoneyType)
         const expected = [{ id: 1, a: 10, s: 6 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
-                a:  money.round().add(base),
-                s:  money.round().subtract(base),
+                a: money.round().add(base),
+                s: money.round().subtract(base),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, round(@0, 0) + @1 as a, round(@2, 0) - @3 as s from issue where id = @4"`)
@@ -826,7 +952,8 @@ describe(ctx.label, () => {
         const money = ctx.conn.const(8 as Money, MoneyType)
         const expected = [{ id: 1, mn: 10, mx: 8 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
@@ -861,10 +988,11 @@ describe(ctx.label, () => {
         // operand: modulo(2)=0. Money is marshalled to double → a clean number; the
         // real-DB branch asserts with toBeCloseTo.
         const money = ctx.conn.const(8 as Money, MoneyType)
-        const base  = ctx.conn.const(2 as Money, MoneyType)
+        const base = ctx.conn.const(2 as Money, MoneyType)
         const expected = [{ id: 1, mo: 0 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
                 id: tIssue.id,
@@ -898,10 +1026,11 @@ describe(ctx.label, () => {
         const money = ctx.conn.const(8 as Money, MoneyType)
         const expected = [{ id: 1, vwn: 8, niv: 8 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:  tIssue.id,
+                id: tIssue.id,
                 vwn: money.valueWhenNull(0 as Money),
                 niv: money.nullIfValue(0 as Money),
             })
@@ -936,10 +1065,11 @@ describe(ctx.label, () => {
         const one = ctx.conn.const(1 as ReleaseTag, ReleaseTagType)
         const expected = [{ id: 1, optSub: 1000 }]
         ctx.mockNext([{ id: 1, optSub: 0 }])
-        const result = await ctx.conn.selectFrom(vReleaseOverview)
+        const result = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .where(vReleaseOverview.id.equals(1))
             .select({
-                id:     vReleaseOverview.id,
+                id: vReleaseOverview.id,
                 optSub: vReleaseOverview.optionalReleaseOrdinal.subtract(one),
             })
             .executeSelectMany()
@@ -964,7 +1094,8 @@ describe(ctx.label, () => {
         // binds raw and 200 + 2 = 202.
         const expected = [{ id: 1, cd: 202 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssueWorklog)
+        const result = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
                 id: tIssueWorklog.id,
@@ -993,11 +1124,12 @@ describe(ctx.label, () => {
         // projector applies the +1000 read on both paths.
         const expected = [{ id: 1, v: 1600 }]
         ctx.mockNext([{ id: 1, v: 600 }])
-        const result = await ctx.conn.selectFrom(tReleaseDraft)
+        const result = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({
                 id: tReleaseDraft.id,
-                v:  tReleaseDraft.shiftedAmount.multiply(2),
+                v: tReleaseDraft.shiftedAmount.multiply(2),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, shifted_amount * @0 as v from release_draft where id = @1"`)
@@ -1023,11 +1155,12 @@ describe(ctx.label, () => {
         // literal binds raw and 1500.5 * 2 = 3001.
         const expected = [{ id: 1, v: 3001 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tReleaseDraft)
+        const result = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({
                 id: tReleaseDraft.id,
-                v:  tReleaseDraft.budget.multiply(2),
+                v: tReleaseDraft.budget.multiply(2),
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, budget * @0 as v from release_draft where id = @1"`)
@@ -1053,12 +1186,10 @@ describe(ctx.label, () => {
         // number). Draft 1 has budget = 1500.5 → minValue(100)=greatest(1500.5,100)=1500.5,
         // maxValue(100)=least(1500.5,100)=100; draft 2 has NULL budget → both poison to
         // NULL (keys absent). The receiver-only poison guards a single operand.
-        const expected = [
-            { id: 1, mn: 1500.5, mx: 100 },
-            { id: 2 },
-        ]
+        const expected = [{ id: 1, mn: 1500.5, mx: 100 }, { id: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tReleaseDraft)
+        const result = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .select({
                 id: tReleaseDraft.id,
                 mn: tReleaseDraft.budget.minValue(100),
@@ -1066,7 +1197,9 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, case when budget is null then null else greatest(budget, @0) end as mn, case when budget is null then null else least(budget, @1) end as mx from release_draft order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, case when budget is null then null else greatest(budget, @0) end as mn, case when budget is null then null else least(budget, @1) end as mx from release_draft order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             100,
@@ -1087,13 +1220,10 @@ describe(ctx.label, () => {
         // The result reads through plusOffsetAdapter (+1000), so the mock is primed with
         // the raw greatest/least output and the assertion expects it +1000. release 2 has
         // NULL optional_release_ordinal → poison; releases 1 and 3 clamp to 1001/1003.
-        const expected = [
-            { id: 1, mn: 1001 as ReleaseTag, mx: 1001 as ReleaseTag },
-            { id: 2 },
-            { id: 3, mn: 1003 as ReleaseTag, mx: 1003 as ReleaseTag },
-        ]
+        const expected = [{ id: 1, mn: 1001 as ReleaseTag, mx: 1001 as ReleaseTag }, { id: 2 }, { id: 3, mn: 1003 as ReleaseTag, mx: 1003 as ReleaseTag }]
         ctx.mockNext([{ id: 1, mn: 1, mx: 1 }, { id: 2 }, { id: 3, mn: 3, mx: 3 }])
-        const result = await ctx.conn.selectFrom(vReleaseOverview)
+        const result = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .select({
                 id: vReleaseOverview.id,
                 mn: vReleaseOverview.releaseOrdinal.minValue(vReleaseOverview.optionalReleaseOrdinal),
@@ -1101,7 +1231,9 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, case when optional_release_ordinal is null then null else greatest(release_ordinal, optional_release_ordinal) end as mn, case when optional_release_ordinal is null then null else least(release_ordinal, optional_release_ordinal) end as mx from release_overview order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, case when optional_release_ordinal is null then null else greatest(release_ordinal, optional_release_ordinal) end as mn, case when optional_release_ordinal is null then null else least(release_ordinal, optional_release_ordinal) end as mx from release_overview order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; mn?: ReleaseTag; mx?: ReleaseTag }>>>()
         expect(result).toEqual(expected)
@@ -1114,13 +1246,10 @@ describe(ctx.label, () => {
         // The result reads through plusOffsetAdapter (+1000), so the mock is primed with
         // the raw greatest/least output and the assertion expects it +1000. release 2 has
         // NULL optional_release_ordinal → poison; releases 1 and 3 clamp to 1001/1003.
-        const expected = [
-            { id: 1, mn: 1001 as ReleaseTag, mx: 1001 as ReleaseTag },
-            { id: 2 },
-            { id: 3, mn: 1003 as ReleaseTag, mx: 1003 as ReleaseTag },
-        ]
+        const expected = [{ id: 1, mn: 1001 as ReleaseTag, mx: 1001 as ReleaseTag }, { id: 2 }, { id: 3, mn: 1003 as ReleaseTag, mx: 1003 as ReleaseTag }]
         ctx.mockNext([{ id: 1, mn: 1, mx: 1 }, { id: 2 }, { id: 3, mn: 3, mx: 3 }])
-        const result = await ctx.conn.selectFrom(vReleaseOverview)
+        const result = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .select({
                 id: vReleaseOverview.id,
                 mn: vReleaseOverview.optionalReleaseOrdinal.minValue(vReleaseOverview.optionalReleaseOrdinal),
@@ -1128,7 +1257,9 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, case when optional_release_ordinal is null or optional_release_ordinal is null then null else greatest(optional_release_ordinal, optional_release_ordinal) end as mn, case when optional_release_ordinal is null or optional_release_ordinal is null then null else least(optional_release_ordinal, optional_release_ordinal) end as mx from release_overview order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, case when optional_release_ordinal is null or optional_release_ordinal is null then null else greatest(optional_release_ordinal, optional_release_ordinal) end as mn, case when optional_release_ordinal is null or optional_release_ordinal is null then null else least(optional_release_ordinal, optional_release_ordinal) end as mx from release_overview order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; mn?: ReleaseTag; mx?: ReleaseTag }>>>()
         expect(result).toEqual(expected)
@@ -1146,8 +1277,13 @@ describe(ctx.label, () => {
             { id: 2, mn: 1002 as ReleaseTag, mx: 1002 as ReleaseTag },
             { id: 3, mn: 1003 as ReleaseTag, mx: 1003 as ReleaseTag },
         ]
-        ctx.mockNext([{ id: 1, mn: 1, mx: 1 }, { id: 2, mn: 2, mx: 2 }, { id: 3, mn: 3, mx: 3 }])
-        const result = await ctx.conn.selectFrom(vReleaseOverview)
+        ctx.mockNext([
+            { id: 1, mn: 1, mx: 1 },
+            { id: 2, mn: 2, mx: 2 },
+            { id: 3, mn: 3, mx: 3 },
+        ])
+        const result = await ctx.conn
+            .selectFrom(vReleaseOverview)
             .select({
                 id: vReleaseOverview.id,
                 mn: vReleaseOverview.releaseOrdinal.minValue(vReleaseOverview.releaseOrdinal),
@@ -1155,7 +1291,9 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, greatest(release_ordinal, release_ordinal) as mn, least(release_ordinal, release_ordinal) as mx from release_overview order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, greatest(release_ordinal, release_ordinal) as mn, least(release_ordinal, release_ordinal) as mx from release_overview order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; mn: ReleaseTag; mx: ReleaseTag }>>>()
         expect(result).toEqual(expected)

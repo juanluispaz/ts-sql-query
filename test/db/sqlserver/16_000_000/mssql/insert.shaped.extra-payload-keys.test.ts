@@ -28,7 +28,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('shaped-conditional-set-family-skips-payload-keys-outside-the-shape', async () => {
         // Every member of the single-row conditional-set family is handed a payload
@@ -47,31 +49,40 @@ describe(ctx.label, () => {
         //   setIfHasNoValueIfValue → ref      (holds nothing AND incoming has a value)
         // `notInShape` never reaches the column list, so the emitted SQL names only
         // shape-mapped columns.
-        const basePayload            = { project: 1, seq: 8801, heading: 'Base heading', state: 'open', rank: 1, summary: 'Base body', notInShape: 'csrf-token-from-the-request-body' }
-        const ifValuePayload         = { state: 'triage', notInShape: 'ignored' }
-        const ifSetPayload           = { rank: 2, notInShape: 'ignored' }
-        const ifSetIfValuePayload    = { rank: 3, notInShape: 'ignored' }
-        const ifNotSetPayload        = { assignee: 2, notInShape: 'ignored' }
+        const basePayload = {
+            project: 1,
+            seq: 8801,
+            heading: 'Base heading',
+            state: 'open',
+            rank: 1,
+            summary: 'Base body',
+            notInShape: 'csrf-token-from-the-request-body',
+        }
+        const ifValuePayload = { state: 'triage', notInShape: 'ignored' }
+        const ifSetPayload = { rank: 2, notInShape: 'ignored' }
+        const ifSetIfValuePayload = { rank: 3, notInShape: 'ignored' }
+        const ifNotSetPayload = { assignee: 2, notInShape: 'ignored' }
         const ifNotSetIfValuePayload = { parent: 1, notInShape: 'ignored' }
-        const ifHasValuePayload      = { summary: 'Body via setIfHasValue', notInShape: 'ignored' }
-        const ifHasValueIfValueP     = { summary: 'Body via setIfHasValueIfValue', notInShape: 'ignored' }
-        const ifHasNoValuePayload    = { hours: 4.5, notInShape: 'ignored' }
-        const ifHasNoValueIfValueP   = { ref: '0a8f9c1e-8801-4222-8333-444455556666', notInShape: 'ignored' }
+        const ifHasValuePayload = { summary: 'Body via setIfHasValue', notInShape: 'ignored' }
+        const ifHasValueIfValueP = { summary: 'Body via setIfHasValueIfValue', notInShape: 'ignored' }
+        const ifHasNoValuePayload = { hours: 4.5, notInShape: 'ignored' }
+        const ifHasNoValueIfValueP = { ref: '0a8f9c1e-8801-4222-8333-444455556666', notInShape: 'ignored' }
 
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tIssue)
+            const inserted = await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs({
-                    project:  'projectId',
-                    seq:      'number',
-                    heading:  'title',
-                    state:    'status',
-                    rank:     'priority',
-                    summary:  'body',
+                    project: 'projectId',
+                    seq: 'number',
+                    heading: 'title',
+                    state: 'status',
+                    rank: 'priority',
+                    summary: 'body',
                     assignee: 'assigneeId',
-                    parent:   'parentId',
-                    hours:    'estimatedHours',
-                    ref:      'externalRef',
+                    parent: 'parentId',
+                    hours: 'estimatedHours',
+                    ref: 'externalRef',
                 })
                 .set(basePayload)
                 .setIfValue(ifValuePayload)
@@ -85,7 +96,9 @@ describe(ctx.label, () => {
                 .setIfHasNoValueIfValue(ifHasNoValueIfValueP)
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority, body, assignee_id, parent_id, estimated_hours, external_ref) values (@0, @1, @2, @3, @4, @5, @6, @7, @8, @9)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority, body, assignee_id, parent_id, estimated_hours, external_ref) values (@0, @1, @2, @3, @4, @5, @6, @7, @8, @9)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -126,31 +139,32 @@ describe(ctx.label, () => {
             { project: 1, seq: 8810, heading: 'Batch A', state: 'open', rank: 1, summary: 'Body A', notInShape: 'csrf-token-from-the-request-body' },
             { project: 1, seq: 8811, heading: 'Batch B', state: 'open', rank: 1, summary: 'Body B', notInShape: 'csrf-token-from-the-request-body' },
         ]
-        const forAllPayload              = { state: 'triage', notInShape: 'ignored' }
-        const forAllIfValuePayload       = { rank: 3, notInShape: 'ignored' }
-        const forAllIfSetPayload         = { summary: 'Body via setForAllIfSet', notInShape: 'ignored' }
-        const forAllIfSetIfValuePayload  = { summary: 'Body via setForAllIfSetIfValue', notInShape: 'ignored' }
-        const forAllIfNotSetPayload      = { assignee: 2, notInShape: 'ignored' }
-        const forAllIfNotSetIfValueP     = { parent: 1, notInShape: 'ignored' }
-        const forAllIfHasValuePayload    = { heading: 'Heading via setForAllIfHasValue', notInShape: 'ignored' }
-        const forAllIfHasValueIfValueP   = { heading: 'Heading via IfHasValueIfValue', notInShape: 'ignored' }
-        const forAllIfHasNoValuePayload  = { hours: 4.5, notInShape: 'ignored' }
+        const forAllPayload = { state: 'triage', notInShape: 'ignored' }
+        const forAllIfValuePayload = { rank: 3, notInShape: 'ignored' }
+        const forAllIfSetPayload = { summary: 'Body via setForAllIfSet', notInShape: 'ignored' }
+        const forAllIfSetIfValuePayload = { summary: 'Body via setForAllIfSetIfValue', notInShape: 'ignored' }
+        const forAllIfNotSetPayload = { assignee: 2, notInShape: 'ignored' }
+        const forAllIfNotSetIfValueP = { parent: 1, notInShape: 'ignored' }
+        const forAllIfHasValuePayload = { heading: 'Heading via setForAllIfHasValue', notInShape: 'ignored' }
+        const forAllIfHasValueIfValueP = { heading: 'Heading via IfHasValueIfValue', notInShape: 'ignored' }
+        const forAllIfHasNoValuePayload = { hours: 4.5, notInShape: 'ignored' }
         const forAllIfHasNoValueIfValueP = { ref: '7b3e9d20-8810-4c55-9b66-dddd00009999', notInShape: 'ignored' }
 
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const inserted = await ctx.conn.insertInto(tIssue)
+            const inserted = await ctx.conn
+                .insertInto(tIssue)
                 .shapedAs({
-                    project:  'projectId',
-                    seq:      'number',
-                    heading:  'title',
-                    state:    'status',
-                    rank:     'priority',
-                    summary:  'body',
+                    project: 'projectId',
+                    seq: 'number',
+                    heading: 'title',
+                    state: 'status',
+                    rank: 'priority',
+                    summary: 'body',
                     assignee: 'assigneeId',
-                    parent:   'parentId',
-                    hours:    'estimatedHours',
-                    ref:      'externalRef',
+                    parent: 'parentId',
+                    hours: 'estimatedHours',
+                    ref: 'externalRef',
                 })
                 .values(rows)
                 .setForAll(forAllPayload)
@@ -165,7 +179,9 @@ describe(ctx.label, () => {
                 .setForAllIfHasNoValueIfValue(forAllIfHasNoValueIfValueP)
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority, body, assignee_id, parent_id, estimated_hours, external_ref) values (@0, @1, @2, @3, @4, @5, @6, @7, @8, @9), (@10, @11, @12, @13, @14, @15, @16, @17, @18, @19)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority, body, assignee_id, parent_id, estimated_hours, external_ref) values (@0, @1, @2, @3, @4, @5, @6, @7, @8, @9), (@10, @11, @12, @13, @14, @15, @16, @17, @18, @19)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,

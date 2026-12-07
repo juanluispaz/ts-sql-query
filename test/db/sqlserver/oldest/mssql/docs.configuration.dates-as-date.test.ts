@@ -10,7 +10,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:dates-as-date/from-a-date-to-temporal', async () => {
         ctx.mockNext([
@@ -20,7 +22,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const releases = await connection.selectFrom(tRelease)
+        const releases = await connection
+            .selectFrom(tRelease)
             .where(tRelease.signedOffAt.toPlainDateTime().lessThan(tRelease.publishedAt))
             .select({
                 version: tRelease.version,
@@ -32,10 +35,19 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select version as version, cast(switchoffset(signed_off_at, '+00:00') as datetime2) as signedOffAt, cast(cast(switchoffset(signed_off_at, '+00:00') as datetime2) as date) as signedOffOn, published_at as publishedAt from project_release where cast(switchoffset(signed_off_at, '+00:00') as datetime2) < published_at order by version"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select version as version, cast(switchoffset(signed_off_at, '+00:00') as datetime2) as signedOffAt, cast(cast(switchoffset(signed_off_at, '+00:00') as datetime2) as date) as signedOffOn, published_at as publishedAt from project_release where cast(switchoffset(signed_off_at, '+00:00') as datetime2) < published_at order by version"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof releases, Array<{ version: string; signedOffAt?: Temporal.PlainDateTime; signedOffOn?: Temporal.PlainDate; publishedAt: Temporal.PlainDateTime }>>>()
-        expect(releases.map(release => [release.version, release.signedOffAt?.toString(), release.signedOffOn?.toString(), release.publishedAt.toString()])).toEqual([
+        assertType<
+            Exact<
+                typeof releases,
+                Array<{ version: string; signedOffAt?: Temporal.PlainDateTime; signedOffOn?: Temporal.PlainDate; publishedAt: Temporal.PlainDateTime }>
+            >
+        >()
+        expect(
+            releases.map((release) => [release.version, release.signedOffAt?.toString(), release.signedOffOn?.toString(), release.publishedAt.toString()]),
+        ).toEqual([
             ['0.9.0', '2024-02-28T09:00:00', '2024-02-28', '2024-03-02T11:00:00'],
             ['1.2.0', '2024-01-14T12:30:00', '2024-01-14', '2024-01-16T09:00:00'],
         ])

@@ -11,12 +11,17 @@ import { ctx } from './setup.js'
 import { EnumType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class SizeGroupType extends EnumType<'first' | 'other', 'sizeGroup'> { static override readonly type = 'sizeGroup'; static override readonly values = ['first', 'other'] as const }
+abstract class SizeGroupType extends EnumType<'first' | 'other', 'sizeGroup'> {
+    static override readonly type = 'sizeGroup'
+    static override readonly values = ['first', 'other'] as const
+}
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:sql-fragments/fragment-with-type', async () => {
         const expected = { lowerFullName: 'ada lovelace', name: 'Ada Lovelace ada@acme.test' }
@@ -26,32 +31,40 @@ describe(ctx.label, () => {
         // doc-start
         const id = 1
 
-        const usersUsingCustomFragment = await connection.selectFrom(tAppUser)
+        const usersUsingCustomFragment = await connection
+            .selectFrom(tAppUser)
             .where(connection.fragmentWithType('boolean', 'required').sql`abs(${tAppUser.id}) = abs(${connection.const(id, 'int')})`)
             .select({
                 lowerFullName: connection.fragmentWithType('string', 'required').sql`lower(${tAppUser.fullName})`,
-                name:          tAppUser.fullName.concat(' ').concat(tAppUser.email),
+                name: tAppUser.fullName.concat(' ').concat(tAppUser.email),
             })
             .executeSelectNoneOrOne()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select lower(full_name) as lowerFullName, full_name + @0 + email as name from app_user where abs(id) = abs(@1)"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select lower(full_name) as lowerFullName, full_name + @0 + email as name from app_user where abs(id) = abs(@1)"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             " ",
             1,
           ]
         `)
-        assertType<Exact<typeof usersUsingCustomFragment, {
-            lowerFullName: string
-            name:          string
-        } | null>>()
+        assertType<
+            Exact<
+                typeof usersUsingCustomFragment,
+                {
+                    lowerFullName: string
+                    name: string
+                } | null
+            >
+        >()
         expect(usersUsingCustomFragment).toEqual(expected)
     })
 
     test('docs:sql-fragments/reusable-fragment', async () => {
         const expected = [
-            { id: 1, name: 'Acme Corp',  idMultiplyBy2: 2 },
+            { id: 1, name: 'Acme Corp', idMultiplyBy2: 2 },
             { id: 2, name: 'Globex Ltd', idMultiplyBy2: 4 },
         ]
         ctx.mockNext(expected)
@@ -61,11 +74,12 @@ describe(ctx.label, () => {
         const bitwiseMovements = 1
         const multiplier = 2
 
-        const organizationsUsingCustomFunctionFragment = await connection.selectFrom(tOrganization)
+        const organizationsUsingCustomFunctionFragment = await connection
+            .selectFrom(tOrganization)
             .where(tOrganization.id.multiply(multiplier).equals(connection.intLeftShift(tOrganization.id, bitwiseMovements)))
             .select({
-                id:            tOrganization.id,
-                name:          tOrganization.name,
+                id: tOrganization.id,
+                name: tOrganization.name,
                 idMultiplyBy2: connection.intLeftShift(tOrganization.id, bitwiseMovements),
             })
             .executeSelectMany()
@@ -79,11 +93,16 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof organizationsUsingCustomFunctionFragment, Array<{
-            id:            number
-            name:          string
-            idMultiplyBy2: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof organizationsUsingCustomFunctionFragment,
+                Array<{
+                    id: number
+                    name: string
+                    idMultiplyBy2: number
+                }>
+            >
+        >()
         expect([...organizationsUsingCustomFunctionFragment].sort((a, b) => a.id - b.id)).toEqual(expected)
     })
 
@@ -96,10 +115,11 @@ describe(ctx.label, () => {
         const noValue = null
         const withValue = 2
 
-        const organizationsUsingCustomFunctionFragmentIfValue = await connection.selectFrom(tOrganization)
+        const organizationsUsingCustomFunctionFragmentIfValue = await connection
+            .selectFrom(tOrganization)
             .where(connection.intEqualsIfValue(tOrganization.id, noValue).or(connection.intEqualsIfValue(tOrganization.id, withValue)))
             .select({
-                id:   tOrganization.id,
+                id: tOrganization.id,
                 name: tOrganization.name,
             })
             .executeSelectMany()
@@ -111,10 +131,15 @@ describe(ctx.label, () => {
             2,
           ]
         `)
-        assertType<Exact<typeof organizationsUsingCustomFunctionFragmentIfValue, Array<{
-            id:   number
-            name: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof organizationsUsingCustomFunctionFragmentIfValue,
+                Array<{
+                    id: number
+                    name: string
+                }>
+            >
+        >()
         expect(organizationsUsingCustomFunctionFragmentIfValue).toEqual(expected)
     })
 
@@ -125,10 +150,11 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
 
-        const users = await connection.selectFrom(tAppUser)
+        const users = await connection
+            .selectFrom(tAppUser)
             .where(connection.equalsStringIfValue(tAppUser.fullName, '').or(connection.equalsStringIfValue(tAppUser.email, 'ada@acme.test')))
             .select({
-                id:    tAppUser.id,
+                id: tAppUser.id,
                 email: tAppUser.email,
             })
             .executeSelectMany()
@@ -153,11 +179,12 @@ describe(ctx.label, () => {
         const increment = 1
         const multiplier = 2
 
-        const organizationsUsingCustomFunctionFragment = await connection.selectFrom(tOrganization)
+        const organizationsUsingCustomFunctionFragment = await connection
+            .selectFrom(tOrganization)
             .where(tOrganization.id.multiply(multiplier).equals(connection.intPlus(tOrganization.id, increment)))
             .select({
-                id:        tOrganization.id,
-                name:      tOrganization.name,
+                id: tOrganization.id,
+                name: tOrganization.name,
                 idPlusOne: connection.intPlus(tOrganization.id, increment),
             })
             .executeSelectMany()
@@ -171,11 +198,16 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof organizationsUsingCustomFunctionFragment, Array<{
-            id:        number
-            name:      string
-            idPlusOne: number
-        }>>>()
+        assertType<
+            Exact<
+                typeof organizationsUsingCustomFunctionFragment,
+                Array<{
+                    id: number
+                    name: string
+                    idPlusOne: number
+                }>
+            >
+        >()
         expect(organizationsUsingCustomFunctionFragment).toEqual(expected)
     })
 
@@ -196,15 +228,18 @@ describe(ctx.label, () => {
         const fragment = connection.rawFragment`case when ${tOrganization.createdAt} between ${from} and ${to} then 0 else 1 end`
         // doc-end
 
-        const organizations = await connection.selectFrom(tOrganization)
+        const organizations = await connection
+            .selectFrom(tOrganization)
             .select({
-                id:   tOrganization.id,
+                id: tOrganization.id,
                 name: tOrganization.name,
             })
             .orderBy(fragment)
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from organization order by case when organization.created_at between @0 and @1 then 0 else 1 end"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as name from organization order by case when organization.created_at between @0 and @1 then 0 else 1 end"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2023-07-01T00:00:00.000Z,
@@ -225,17 +260,20 @@ describe(ctx.label, () => {
         // doc-start
         const planInSystemTime = connection.forSystemTimeBetween(tServicePlan, 'planInSystemTime', new Date('2000-01-01'), new Date('2100-01-01'))
 
-        const plansInSystemTime = await connection.selectFrom(planInSystemTime)
+        const plansInSystemTime = await connection
+            .selectFrom(planInSystemTime)
             .where(planInSystemTime.id.equals(2))
             .select({
-                id:          planInSystemTime.id,
-                name:        planInSystemTime.name,
+                id: planInSystemTime.id,
+                name: planInSystemTime.name,
                 description: planInSystemTime.description,
             })
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, description as description from service_plan for system_time between @0 and @1  where id = @2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as name, description as description from service_plan for system_time between @0 and @1  where id = @2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2000-01-01T00:00:00.000Z,
@@ -243,11 +281,16 @@ describe(ctx.label, () => {
             2,
           ]
         `)
-        assertType<Exact<typeof plansInSystemTime, Array<{
-            id:           number
-            name:         string
-            description?: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof plansInSystemTime,
+                Array<{
+                    id: number
+                    name: string
+                    description?: string
+                }>
+            >
+        >()
         expect(plansInSystemTime).toEqual(expected)
     })
 
@@ -260,30 +303,39 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const row = await connection.selectFrom(tAppUser)
+        const row = await connection
+            .selectFrom(tAppUser)
             .where(tAppUser.id.equals(1))
             .select({
-                id:       tAppUser.id,
-                email:    tAppUser.email,
+                id: tAppUser.id,
+                email: tAppUser.email,
                 fullName: tAppUser.fullName,
-            }).customizeQuery({
+            })
+            .customizeQuery({
                 afterSelectKeyword: connection.rawFragment`/*+ some hints */`,
-                afterQuery:         connection.rawFragment`/* trailing comment */`,
+                afterQuery: connection.rawFragment`/* trailing comment */`,
             })
             .executeSelectOne()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select /*+ some hints */ id as id, email as email, full_name as fullName from app_user where id = @0 /* trailing comment */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select /*+ some hints */ id as id, email as email, full_name as fullName from app_user where id = @0 /* trailing comment */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof row, {
-            id:       number
-            email:    string
-            fullName: string
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    id: number
+                    email: string
+                    fullName: string
+                }
+            >
+        >()
         expect(row).toEqual(expected)
     })
 
@@ -296,7 +348,8 @@ describe(ctx.label, () => {
         // doc-start
         const searchedName = "x' or '1'='1"
 
-        const usersWithName = await connection.selectFrom(tAppUser)
+        const usersWithName = await connection
+            .selectFrom(tAppUser)
             .where(connection.fragmentWithType('boolean', 'required').sql`lower(${tAppUser.fullName}) = lower(${connection.const(searchedName, 'string')})`)
             .select({
                 id: tAppUser.id,
@@ -324,17 +377,19 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const organizationsWithGroup = await connection.selectFrom(tOrganization)
+        const organizationsWithGroup = await connection
+            .selectFrom(tOrganization)
             .select({
-                id:        tOrganization.id,
-                sizeGroup: connection.fragmentWithType(SizeGroupType, 'required')
-                    .sql`case when ${tOrganization.id} = 1 then 'first' else 'other' end`,
+                id: tOrganization.id,
+                sizeGroup: connection.fragmentWithType(SizeGroupType, 'required').sql`case when ${tOrganization.id} = 1 then 'first' else 'other' end`,
             })
             .orderBy('id')
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, case when id = 1 then 'first' else 'other' end as sizeGroup from organization order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, case when id = 1 then 'first' else 'other' end as sizeGroup from organization order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof organizationsWithGroup, Array<{ id: number; sizeGroup: 'first' | 'other' }>>>()
         expect(organizationsWithGroup).toEqual(expected)
@@ -349,7 +404,8 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const totalProjects = await connection.selectFrom(tProject)
+        const totalProjects = await connection
+            .selectFrom(tProject)
             .select({
                 projects: connection.aggregateFragmentWithType('int', 'required').sql`count(*)`,
             })
@@ -371,17 +427,20 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const idsPerOrganization = await connection.selectFrom(tProject)
+        const idsPerOrganization = await connection
+            .selectFrom(tProject)
             .select({
                 organizationId: tProject.organizationId,
-                total:          connection.aggregateFragmentWithType('int', 'required').sql`sum(${tProject.id})`,
+                total: connection.aggregateFragmentWithType('int', 'required').sql`sum(${tProject.id})`,
             })
             .groupByNonAggregatedColumns()
             .orderBy('organizationId')
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select organization_id as organizationId, sum(id) as total from project group by organization_id order by organizationId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select organization_id as organizationId, sum(id) as total from project group by organization_id order by organizationId"`,
+        )
         assertType<Exact<typeof idsPerOrganization, Array<{ organizationId: number; total: number }>>>()
         expect(idsPerOrganization).toEqual(expected)
     })
@@ -393,13 +452,16 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
 
-        const totalProjects = await connection.selectFrom(tProject)
+        const totalProjects = await connection
+            .selectFrom(tProject)
             .select({
                 projects: connection.fragmentWithType('int', 'required').sql`abs(${connection.count(tProject.id)})`,
             })
             .executeSelectPage()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with result_for_count as (select abs(count(id)) as projects from project) select count(*) from result_for_count"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with result_for_count as (select abs(count(id)) as projects from project) select count(*) from result_for_count"`,
+        )
         assertType<Exact<typeof totalProjects, { data: Array<{ projects: number }>; count: number }>>()
         expect(totalProjects).toEqual(expected)
     })
@@ -412,7 +474,8 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         const connection = ctx.conn
 
-        const totalProjects = await connection.selectFrom(tProject)
+        const totalProjects = await connection
+            .selectFrom(tProject)
             .select({
                 projects: connection.fragmentWithType('int', 'required').sql`count(*)`,
             })
@@ -430,10 +493,11 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const worklog = await connection.selectFrom(tIssueWorklog)
+        const worklog = await connection
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.id.equals(1))
             .select({
-                id:            tIssueWorklog.id,
+                id: tIssueWorklog.id,
                 activityUpper: tIssueWorklog.activityUpper,
             })
             .executeSelectOne()
@@ -461,9 +525,10 @@ describe(ctx.label, () => {
         // doc-start
         const preferredOrganizationId = 2
 
-        const organizationsInOrder = await connection.selectFrom(tOrganization)
+        const organizationsInOrder = await connection
+            .selectFrom(tOrganization)
             .select({
-                id:   tOrganization.id,
+                id: tOrganization.id,
                 name: tOrganization.name,
             })
             .orderBy(connection.rawFragment`case when ${tOrganization.id} = ${connection.const(preferredOrganizationId, 'int')} then 0 else 1 end`)
@@ -471,7 +536,9 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from organization order by case when organization.id = @0 then 0 else 1 end, name"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as name from organization order by case when organization.id = @0 then 0 else 1 end, name"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -492,26 +559,29 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const projectsWithHooks = await connection.selectFrom(tProject)
+        const projectsWithHooks = await connection
+            .selectFrom(tProject)
             .where(tProject.organizationId.equals(1))
             .select({
-                id:   tProject.id,
+                id: tProject.id,
                 name: tProject.name,
             })
             .orderBy('name')
             .limit(10)
             .customizeQuery({
-                beforeQuery:        connection.rawFragment`/* beforeQuery */`,
+                beforeQuery: connection.rawFragment`/* beforeQuery */`,
                 afterSelectKeyword: connection.rawFragment`/* afterSelectKeyword */`,
-                beforeColumns:      connection.rawFragment`/* beforeColumns */`,
+                beforeColumns: connection.rawFragment`/* beforeColumns */`,
                 beforeOrderByItems: connection.rawFragment`${tProject.slug} desc`,
-                afterOrderByItems:  connection.rawFragment`${tProject.id} desc`,
-                afterQuery:         connection.rawFragment`/* afterQuery */`,
+                afterOrderByItems: connection.rawFragment`${tProject.id} desc`,
+                afterQuery: connection.rawFragment`/* afterQuery */`,
             })
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* beforeQuery */ select /* afterSelectKeyword */ /* beforeColumns */ id as id, name as name from project where organization_id = @0 order by project.slug desc, name, project.id desc offset 0 rows fetch next @1 rows only /* afterQuery */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* beforeQuery */ select /* afterSelectKeyword */ /* beforeColumns */ id as id, name as name from project where organization_id = @0 order by project.slug desc, name, project.id desc offset 0 rows fetch next @1 rows only /* afterQuery */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -534,9 +604,10 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const issuesWithPosition = await connection.selectFrom(tIssue)
+        const issuesWithPosition = await connection
+            .selectFrom(tIssue)
             .select({
-                id:       tIssue.id,
+                id: tIssue.id,
                 position: connection.fragmentWithType('int', 'required').sql`row_number() over project_window`,
             })
             .orderBy('id')
@@ -546,7 +617,9 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, row_number() over project_window as position from issue window project_window as (partition by project_id order by id) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, row_number() over project_window as position from issue window project_window as (partition by project_id order by id) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof issuesWithPosition, Array<{ id: number; position: number }>>>()
         expect(issuesWithPosition).toEqual(expected)
@@ -559,17 +632,19 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const projectIds = connection.selectFrom(tProject)
+        const projectIds = connection
+            .selectFrom(tProject)
             .select({
                 id: tProject.id,
             })
             .customizeQuery({
                 beforeWithQuery: connection.rawFragment`/* beforeWithQuery */`,
-                afterWithQuery:  connection.rawFragment`/* afterWithQuery */`,
+                afterWithQuery: connection.rawFragment`/* afterWithQuery */`,
             })
             .forUseInQueryAs('project_ids')
 
-        const idsFromCte = await connection.selectFrom(projectIds)
+        const idsFromCte = await connection
+            .selectFrom(projectIds)
             .select({
                 id: projectIds.id,
             })
@@ -577,7 +652,9 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with project_ids as /* beforeWithQuery */ (select id as id from project) /* afterWithQuery */ select id as id from project_ids order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with project_ids as /* beforeWithQuery */ (select id as id from project) /* afterWithQuery */ select id as id from project_ids order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof idsFromCte, Array<{ id: number }>>>()
         expect(idsFromCte).toEqual(expected)
@@ -590,13 +667,14 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const projectsOfTheList = await connection.selectFrom(tProject)
+        const projectsOfTheList = await connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({
                 id: tProject.id,
             })
             .customizeQuery({
-                queryExecutionName:     'Projects of the list',
+                queryExecutionName: 'Projects of the list',
                 queryExecutionMetadata: { screen: 'project-list' },
             })
             .executeSelectMany()
@@ -619,25 +697,28 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const allIds = await connection.selectFrom(tProject)
+        const allIds = await connection
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({
                 id: tProject.id,
-            }).unionAll(
-                connection.selectFrom(tOrganization)
-                .where(tOrganization.id.equals(2))
-                .select({
+            })
+            .unionAll(
+                connection.selectFrom(tOrganization).where(tOrganization.id.equals(2)).select({
                     id: tOrganization.id,
-                })
-            ).orderBy('id')
+                }),
+            )
+            .orderBy('id')
             .customizeQuery({
                 beforeQuery: connection.rawFragment`/* beforeQuery */`,
-                afterQuery:  connection.rawFragment`/* afterQuery */`,
+                afterQuery: connection.rawFragment`/* afterQuery */`,
             })
             .executeSelectMany()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"/* beforeQuery */ select id as id from project where id = @0 union all select id as id from organization where id = @1 order by id /* afterQuery */"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"/* beforeQuery */ select id as id from project where id = @0 union all select id as id from organization where id = @1 order by id /* afterQuery */"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -656,17 +737,23 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             // doc-start
-            const inserted = await connection.insertInto(tAppUser).set({
-                    email:    'new@acme.test',
+            const inserted = await connection
+                .insertInto(tAppUser)
+                .set({
+                    email: 'new@acme.test',
                     fullName: 'New User',
-                }).customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* before query */`,
+                })
+                .customizeQuery({
+                    beforeQuery: connection.rawFragment`/* before query */`,
                     afterInsertKeyword: connection.rawFragment`/*+ some hints */`,
-                    afterQuery:         connection.rawFragment`/* trailing comment */`,
-                }).executeInsert()
+                    afterQuery: connection.rawFragment`/* trailing comment */`,
+                })
+                .executeInsert()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* before query */ insert /*+ some hints */ into app_user (email, full_name) values (@0, @1) /* trailing comment */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* before query */ insert /*+ some hints */ into app_user (email, full_name) values (@0, @1) /* trailing comment */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "new@acme.test",
@@ -686,18 +773,21 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             // doc-start
-            const affected = await connection.update(tProject)
+            const affected = await connection
+                .update(tProject)
                 .set({ name: 'Marketing site (v2)' })
                 .where(tProject.id.equals(1))
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* before query */`,
+                    beforeQuery: connection.rawFragment`/* before query */`,
                     afterUpdateKeyword: connection.rawFragment`/*+ some hints */`,
-                    afterQuery:         connection.rawFragment`/* trailing comment */`,
+                    afterQuery: connection.rawFragment`/* trailing comment */`,
                 })
                 .executeUpdate()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* before query */ update /*+ some hints */ project set name = @0 where id = @1 /* trailing comment */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* before query */ update /*+ some hints */ project set name = @0 where id = @1 /* trailing comment */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing site (v2)",
@@ -716,12 +806,13 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             // doc-start
-            const affected = await connection.deleteFrom(tProject)
+            const affected = await connection
+                .deleteFrom(tProject)
                 .where(tProject.id.equals(9999))
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* before query */`,
+                    beforeQuery: connection.rawFragment`/* before query */`,
                     afterDeleteKeyword: connection.rawFragment`/*+ some hints */`,
-                    afterQuery:         connection.rawFragment`/* trailing comment */`,
+                    afterQuery: connection.rawFragment`/* trailing comment */`,
                 })
                 .executeDelete()
             // doc-end
@@ -735,5 +826,4 @@ describe(ctx.label, () => {
             assertType<Exact<typeof affected, number>>()
         })
     })
-
 })

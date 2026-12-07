@@ -30,7 +30,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('dynamic-pick-paths-walks-into-nested-availableFields', async () => {
         // `availableFields.meta` is a nested object grouping the
@@ -43,20 +45,16 @@ describe(ctx.label, () => {
             { id: 2, meta: { priority: 1 } },
         ])
         const availableFields = {
-            id:    tIssue.id,
+            id: tIssue.id,
             title: tIssue.title,
             meta: {
                 priority: tIssue.priority,
-                status:   tIssue.status,
+                status: tIssue.status,
             },
         }
         const picked = dynamicPickPaths(availableFields, ['meta.priority'], ['id'])
 
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.projectId.equals(1))
-            .select(picked)
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.projectId.equals(1)).select(picked).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority as [meta.priority] from issue where project_id = @0 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -67,34 +65,34 @@ describe(ctx.label, () => {
         // The nested `meta` survives with only its picked leaf.
         // Unselected leaves (`meta.status`) become absent on the
         // result row.
-        assertType<Exact<typeof rows, Array<{
-            id:    number
-            title?: string
-            meta?: { priority?: number; status?: string }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    title?: string
+                    meta?: { priority?: number; status?: string }
+                }>
+            >
+        >()
     })
 
     test('dynamic-pick-paths-nested-only-drops-top-level-siblings', async () => {
         // No top-level paths picked, just nested ones. The top-level
         // `title` column is dropped (only `id` mandatory + the
         // nested `meta.status` survives).
-        ctx.mockNext([
-            { id: 1, meta: { status: 'open' } },
-        ])
+        ctx.mockNext([{ id: 1, meta: { status: 'open' } }])
         const availableFields = {
-            id:    tIssue.id,
+            id: tIssue.id,
             title: tIssue.title,
             meta: {
                 priority: tIssue.priority,
-                status:   tIssue.status,
+                status: tIssue.status,
             },
         }
         const picked = dynamicPickPaths(availableFields, ['meta.status'], ['id'])
 
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select(picked)
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select(picked).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, status as [meta.status] from issue where id = @0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -102,11 +100,16 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id:     number
-            title?: string
-            meta?:  { priority?: number; status?: string }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    title?: string
+                    meta?: { priority?: number; status?: string }
+                }>
+            >
+        >()
     })
 
     test('dynamic-pick-paths-empty-list-keeps-only-mandatory', async () => {
@@ -114,30 +117,30 @@ describe(ctx.label, () => {
         // the picked shape. The nested `meta` object is dropped
         // entirely (its `internalDynamicPickPaths` returns
         // `undefined` because no leaves matched).
-        ctx.mockNext([
-            { id: 1 }, { id: 2 }, { id: 3 }, { id: 4 },
-        ])
+        ctx.mockNext([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }])
         const availableFields = {
-            id:    tIssue.id,
+            id: tIssue.id,
             title: tIssue.title,
             meta: {
                 priority: tIssue.priority,
-                status:   tIssue.status,
+                status: tIssue.status,
             },
         }
         const picked = dynamicPickPaths(availableFields, [], ['id'])
 
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .select(picked)
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).select(picked).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof rows, Array<{
-            id:     number
-            title?: string
-            meta?:  { priority?: number; status?: string }
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    title?: string
+                    meta?: { priority?: number; status?: string }
+                }>
+            >
+        >()
     })
 })

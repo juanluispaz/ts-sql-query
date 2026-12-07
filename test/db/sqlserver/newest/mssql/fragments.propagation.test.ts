@@ -19,7 +19,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('fragment-with-old-values-column-bubbles-up-in-update-returning', async () => {
         // A typed fragment that interpolates `oldProject.name` is the
@@ -32,11 +34,11 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
             const oldProject = tProject.oldValues()
-            const previousName = await connection.update(tProject)
+            const previousName = await connection
+                .update(tProject)
                 .set({ name: 'Mktg site v3' })
                 .where(tProject.id.equals(1))
-                .returningOneColumn(connection.fragmentWithType('string', 'required')
-                    .sql`('[' + ${oldProject.name} + ']')`)
+                .returningOneColumn(connection.fragmentWithType('string', 'required').sql`('[' + ${oldProject.name} + ']')`)
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = @0 output ('[' + deleted.name + ']') as result where id = @1"`)
@@ -112,16 +114,17 @@ test('fragment-with-values-for-insert-column-bubbles-up-in-on-conflict-do-update
         // directly — the test still pins the registration path via
         // the RETURNING projection.
         ctx.mockNext({
-            id:      1,
+            id: 1,
             oldName: 'Marketing site',
             newName: 'Marketing site / Acme Corp',
-            stamp:   'Marketing site (was) vs Acme Corp',
+            stamp: 'Marketing site (was) vs Acme Corp',
         })
         const connection = ctx.conn
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await connection.update(tProject)
+            const row = await connection
+                .update(tProject)
                 .from(tOrganization)
                 .set({
                     name: tProject.name.concat(' / ').concat(tOrganization.name),
@@ -129,32 +132,38 @@ test('fragment-with-values-for-insert-column-bubbles-up-in-on-conflict-do-update
                 .where(tProject.id.equals(1))
                 .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
-                    id:      tProject.id,
+                    id: tProject.id,
                     oldName: oldProject.name,
                     newName: tProject.name,
-                    stamp:   connection.fragmentWithType('string', 'required')
-                        .sql`(${oldProject.name} + ' (was) vs ' + ${tOrganization.name})`,
+                    stamp: connection.fragmentWithType('string', 'required').sql`(${oldProject.name} + ' (was) vs ' + ${tOrganization.name})`,
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = project.name + @0 + organization.name output inserted.id as id, deleted.name as oldName, inserted.name as newName, (deleted.name + ' (was) vs ' + organization.name) as stamp from organization where project.id = @1 and project.organization_id = organization.id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = project.name + @0 + organization.name output inserted.id as id, deleted.name as oldName, inserted.name as newName, (deleted.name + ' (was) vs ' + organization.name) as stamp from organization where project.id = @1 and project.organization_id = organization.id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 " / ",
                 1,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:      number
-                oldName: string
-                newName: string
-                stamp:   string
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        oldName: string
+                        newName: string
+                        stamp: string
+                    }
+                >
+            >()
             expect(row).toEqual({
-                id:      1,
+                id: 1,
                 oldName: 'Marketing site',
                 newName: 'Marketing site / Acme Corp',
-                stamp:   'Marketing site (was) vs Acme Corp',
+                stamp: 'Marketing site (was) vs Acme Corp',
             })
         })
     })
@@ -165,11 +174,9 @@ test('fragment-with-values-for-insert-column-bubbles-up-in-on-conflict-do-update
         // `executeSelectMany`, not silently), and the introspection
         // reports the query as disallowed, because the gate is reached
         // through the fragment.
-        const query = ctx.conn.selectFrom(tProject)
-            .select({
-                label: ctx.conn.fragmentWithType('string', 'required')
-                    .sql`('[' + ${tProject.name.allowWhen(false, 'fragment-gate-blocks-name')} + ']')`,
-            })
+        const query = ctx.conn.selectFrom(tProject).select({
+            label: ctx.conn.fragmentWithType('string', 'required').sql`('[' + ${tProject.name.allowWhen(false, 'fragment-gate-blocks-name')} + ']')`,
+        })
 
         expect(isQueryAllowed(query)).toBe(false)
 
@@ -190,18 +197,13 @@ test('fragment-with-values-for-insert-column-bubbles-up-in-on-conflict-do-update
         // transparent on the allowed path through the fragment template
         // boundary (the SQL is byte-identical to a fragment built
         // without `.allowWhen(...)`).
-        const expected = [
-            { label: '[Internal tools]' },
-            { label: '[Legacy app]' },
-            { label: '[Marketing site]' },
-            { label: '[Public API]' },
-        ]
+        const expected = [{ label: '[Internal tools]' }, { label: '[Legacy app]' }, { label: '[Marketing site]' }, { label: '[Public API]' }]
         ctx.mockNext(expected)
 
-        const query = ctx.conn.selectFrom(tProject)
+        const query = ctx.conn
+            .selectFrom(tProject)
             .select({
-                label: ctx.conn.fragmentWithType('string', 'required')
-                    .sql`('[' + ${tProject.name.allowWhen(true, 'fragment-gate-open-name')} + ']')`,
+                label: ctx.conn.fragmentWithType('string', 'required').sql`('[' + ${tProject.name.allowWhen(true, 'fragment-gate-open-name')} + ']')`,
             })
             .orderBy('label')
 

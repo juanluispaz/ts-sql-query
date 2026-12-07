@@ -87,10 +87,14 @@ describe(ctx.label, () => {
         const issueCount = ctx.conn.selectFrom(tIssue).selectOneColumn(ctx.conn.count(tIssue.id)).forUseAsInlineQueryValue()
         const plainSub = ctx.conn.selectFrom(tIssue).selectOneColumn(tIssue.id).forUseAsInlineQueryValue()
 
-        const aggregating = ctx.conn.selectFrom(tProject).select({ projectId: tProject.id })
+        const aggregating = ctx.conn
+            .selectFrom(tProject)
+            .select({ projectId: tProject.id })
             .union(ctx.conn.selectFrom(tIssue).select({ projectId: tIssue.projectId }))
             .orderBy(issueCount)
-        const control = ctx.conn.selectFrom(tProject).select({ projectId: tProject.id })
+        const control = ctx.conn
+            .selectFrom(tProject)
+            .select({ projectId: tProject.id })
             .union(ctx.conn.selectFrom(tIssue).select({ projectId: tIssue.projectId }))
             .orderBy(plainSub)
 

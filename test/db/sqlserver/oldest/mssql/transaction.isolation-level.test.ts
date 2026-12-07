@@ -26,9 +26,7 @@ type IsolationLevel = ReturnType<typeof ctx.conn.isolationLevel>
 async function runReadOnlyTransaction(isolation: IsolationLevel): Promise<number | null> {
     const connection = ctx.conn
     return await connection.transaction(async () => {
-        return await connection.selectFromNoTable()
-            .selectOneColumn(connection.const(1, 'int'))
-            .executeSelectOne()
+        return await connection.selectFromNoTable().selectOneColumn(connection.const(1, 'int')).executeSelectOne()
     }, isolation)
 }
 
@@ -36,8 +34,11 @@ async function runReadOnlyTransaction(isolation: IsolationLevel): Promise<number
 async function activeIsolationLevel(isolation: IsolationLevel): Promise<number> {
     const connection = ctx.conn
     return await connection.transaction(async () => {
-        return await connection.selectFromNoTable()
-            .selectOneColumn(connection.fragmentWithType('int', 'required').sql`(select transaction_isolation_level from sys.dm_exec_sessions where session_id = @@spid)`)
+        return await connection
+            .selectFromNoTable()
+            .selectOneColumn(
+                connection.fragmentWithType('int', 'required').sql`(select transaction_isolation_level from sys.dm_exec_sessions where session_id = @@spid)`,
+            )
             .executeSelectOne()
     }, isolation)
 }
@@ -45,7 +46,9 @@ async function activeIsolationLevel(isolation: IsolationLevel): Promise<number> 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('isolation-level-only-builds-level-opts', async () => {
         // `isolationLevel('read committed')` → opts `['read committed']`
@@ -99,7 +102,9 @@ describe(ctx.label, () => {
         // this database.
         ctx.mockNext(1)
         const level = await activeIsolationLevel(ctx.conn.isolationLevel('read uncommitted'))
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select (select transaction_isolation_level from sys.dm_exec_sessions where session_id = @@spid) as result"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select (select transaction_isolation_level from sys.dm_exec_sessions where session_id = @@spid) as result"`,
+        )
         expect(level).toBe(1)
     })
 
@@ -116,7 +121,9 @@ describe(ctx.label, () => {
         // this database.
         ctx.mockNext(2)
         const level = await activeIsolationLevel(ctx.conn.isolationLevel('read committed'))
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select (select transaction_isolation_level from sys.dm_exec_sessions where session_id = @@spid) as result"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select (select transaction_isolation_level from sys.dm_exec_sessions where session_id = @@spid) as result"`,
+        )
         expect(level).toBe(2)
     })
 
@@ -133,7 +140,9 @@ describe(ctx.label, () => {
         // this database.
         ctx.mockNext(3)
         const level = await activeIsolationLevel(ctx.conn.isolationLevel('repeatable read'))
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select (select transaction_isolation_level from sys.dm_exec_sessions where session_id = @@spid) as result"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select (select transaction_isolation_level from sys.dm_exec_sessions where session_id = @@spid) as result"`,
+        )
         expect(level).toBe(3)
     })
 
@@ -175,7 +184,9 @@ describe(ctx.label, () => {
         // this database.
         ctx.mockNext(4)
         const level = await activeIsolationLevel(ctx.conn.isolationLevel('serializable'))
-        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(`"select (select transaction_isolation_level from sys.dm_exec_sessions where session_id = @@spid) as result"`)
+        expect(ctx.lastNoTransactionSql).toMatchInlineSnapshot(
+            `"select (select transaction_isolation_level from sys.dm_exec_sessions where session_id = @@spid) as result"`,
+        )
         expect(level).toBe(4)
     })
 
@@ -202,9 +213,7 @@ describe(ctx.label, () => {
 
         await connection.beginTransaction(connection.isolationLevel('read committed'))
         try {
-            result = await connection.selectFromNoTable()
-                .selectOneColumn(connection.const(1, 'int'))
-                .executeSelectOne()
+            result = await connection.selectFromNoTable().selectOneColumn(connection.const(1, 'int')).executeSelectOne()
             await connection.commit()
         } catch (e) {
             await connection.rollback()

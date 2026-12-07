@@ -5,7 +5,19 @@ import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 import { ComparableType, IntegersType, IntType, scaledBigInt, Table } from '#ts-sql-query'
-import type { CombinedOptionality, DataTypeOf, DefaultTypeAdapter, OperandOf, OptionalityOf, ScaledBigInt, SourceOf, SqlDataType, TypeAdapterValueFromDBContext, TypeAdapterValueToDBContext, ValueSource } from '#ts-sql-query'
+import type {
+    CombinedOptionality,
+    DataTypeOf,
+    DefaultTypeAdapter,
+    OperandOf,
+    OptionalityOf,
+    ScaledBigInt,
+    SourceOf,
+    SqlDataType,
+    TypeAdapterValueFromDBContext,
+    TypeAdapterValueToDBContext,
+    ValueSource,
+} from '#ts-sql-query'
 
 // A number of units in stock, branded with a symbol of its own, also multiplied by a plain number or an int
 declare const unitsBrand: unique symbol
@@ -22,21 +34,23 @@ function units(value: number): Units {
 abstract class UnitsType extends IntegersType<Units, 'Units'> {
     static override readonly type = 'Units'
     override multiply(value: Units | number): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
-    override multiply<VALUE extends OperandOf<this> | OperandOf<IntType>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
+    override multiply<VALUE extends OperandOf<this> | OperandOf<IntType>>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     // tests-audit-disable-next-line any-type -- the implementation signature of the overloads, which TypeScript requires to accept all of them
     override multiply(value: any): any {
         return super.multiply(value)
     }
 }
 
-const tIssueUnits = new class TIssueUnits extends Table<DBConnection, 'TIssueUnits'> {
+const tIssueUnits = new (class TIssueUnits extends Table<DBConnection, 'TIssueUnits'> {
     id = this.primaryKey('id', 'int')
     stock = this.column('priority', UnitsType)
     packs = this.column('number', 'int')
     constructor() {
         super('issue')
     }
-}()
+})()
 
 // A value of a class of the user, kept in a decimal column of 2 decimals
 class Money {
@@ -58,23 +72,26 @@ abstract class MoneyType extends ComparableType<Money, 'Money'> {
     }
 }
 
-const tAmountMoney = new class TAmountMoney extends Table<DBConnection, 'TAmountMoney'> {
+const tAmountMoney = new (class TAmountMoney extends Table<DBConnection, 'TAmountMoney'> {
     id = this.primaryKey('id', 'int')
     total = this.column('price', MoneyType)
     constructor() {
         super('exact_amount')
     }
-}()
+})()
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:branded-and-opaque-types/a-brand-with-a-symbol', async () => {
         const expected = [{ id: 2, stock: 1 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueUnits)
+        const rows = await ctx.conn
+            .selectFrom(tIssueUnits)
             .where(tIssueUnits.stock.lessThan(units(2)))
             .select({ id: tIssueUnits.id, stock: tIssueUnits.stock })
             .executeSelectMany()
@@ -91,38 +108,54 @@ describe(ctx.label, () => {
     })
 
     test('docs:branded-and-opaque-types/a-value-of-a-class-of-yours', async () => {
-        ctx.mockNext([{ id: 1, total: '1.50' }, { id: 5, total: '1234.56' }])
-        const rows = await ctx.conn.selectFrom(tAmountMoney)
+        ctx.mockNext([
+            { id: 1, total: '1.50' },
+            { id: 5, total: '1234.56' },
+        ])
+        const rows = await ctx.conn
+            .selectFrom(tAmountMoney)
             .where(tAmountMoney.total.greaterOrEqual(new Money(scaledBigInt(150n, 2))))
             .select({ id: tAmountMoney.id, total: tAmountMoney.total })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, convert(nvarchar(41), price) as total from exact_amount where price >= cast(@0 as decimal(3, 2)) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, convert(nvarchar(41), price) as total from exact_amount where price >= cast(@0 as decimal(3, 2)) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "1.50",
           ]
         `)
         assertType<Exact<typeof rows, { id: number; total: Money }[]>>()
-        expect(rows).toEqual([{ id: 1, total: new Money(scaledBigInt(150n, 2)) }, { id: 5, total: new Money(scaledBigInt(123456n, 2)) }])
+        expect(rows).toEqual([
+            { id: 1, total: new Money(scaledBigInt(150n, 2)) },
+            { id: 5, total: new Money(scaledBigInt(123456n, 2)) },
+        ])
         expect(rows[0]?.total).toBeInstanceOf(Money)
     })
 
     test('docs:branded-and-opaque-types/combining-your-type-with-other-values', async () => {
-        ctx.mockNext([{ id: 1, inPacksOf3: 6, inPacks: 2 }, { id: 2, inPacksOf3: 3, inPacks: 2 }])
+        ctx.mockNext([
+            { id: 1, inPacksOf3: 6, inPacks: 2 },
+            { id: 2, inPacksOf3: 3, inPacks: 2 },
+        ])
         const connection = ctx.conn
         // doc-start
-        const rows = await connection.selectFrom(tIssueUnits)
+        const rows = await connection
+            .selectFrom(tIssueUnits)
             .where(tIssueUnits.id.lessOrEqual(2))
             .select({
                 id: tIssueUnits.id,
                 inPacksOf3: tIssueUnits.stock.multiply(3),
-                inPacks: tIssueUnits.stock.multiply(tIssueUnits.packs) })
+                inPacks: tIssueUnits.stock.multiply(tIssueUnits.packs),
+            })
             .orderBy('id')
             .executeSelectMany()
         // doc-end
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority * @0 as inPacksOf3, priority * number as inPacks from issue where id <= @1 order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, priority * @0 as inPacksOf3, priority * number as inPacks from issue where id <= @1 order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             3,
@@ -130,6 +163,9 @@ describe(ctx.label, () => {
           ]
         `)
         assertType<Exact<typeof rows, { id: number; inPacksOf3: Units; inPacks: Units }[]>>()
-        expect(rows).toEqual([{ id: 1, inPacksOf3: 6, inPacks: 2 }, { id: 2, inPacksOf3: 3, inPacks: 2 }])
+        expect(rows).toEqual([
+            { id: 1, inPacksOf3: 6, inPacks: 2 },
+            { id: 2, inPacksOf3: 3, inPacks: 2 },
+        ])
     })
 })

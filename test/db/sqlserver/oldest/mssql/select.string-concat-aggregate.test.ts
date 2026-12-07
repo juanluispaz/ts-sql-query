@@ -12,14 +12,14 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('string-concat-no-separator', async () => {
         // Three seeded users; no explicit separator → the default ','.
         ctx.mockNext('Ada Lovelace,Grace Hopper,Alan Turing')
-        const row = await ctx.conn.selectFrom(tAppUser)
-            .selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName))
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tAppUser).selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select string_agg(full_name, ',') as result from app_user"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(row).not.toBeNull()
@@ -29,9 +29,7 @@ describe(ctx.label, () => {
 
     test('string-concat-empty-separator', async () => {
         ctx.mockNext('Ada LovelaceGrace HopperAlan Turing')
-        const row = await ctx.conn.selectFrom(tAppUser)
-            .selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName, ''))
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tAppUser).selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName, '')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select string_agg(full_name, '') as result from app_user"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         if (ctx.realDbEnabled) {
@@ -41,9 +39,7 @@ describe(ctx.label, () => {
 
     test('string-concat-string-separator', async () => {
         ctx.mockNext('Ada Lovelace | Grace Hopper | Alan Turing')
-        const row = await ctx.conn.selectFrom(tAppUser)
-            .selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName, ' | '))
-            .executeSelectOne()
+        const row = await ctx.conn.selectFrom(tAppUser).selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName, ' | ')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select string_agg(full_name, ' | ') as result from app_user"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(row).not.toBeNull()

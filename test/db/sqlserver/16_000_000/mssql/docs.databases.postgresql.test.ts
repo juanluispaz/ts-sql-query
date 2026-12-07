@@ -8,7 +8,9 @@ import type { DefaultTypeAdapter, TypeAdapter, TypeAdapterValueToDBContext } fro
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:databases.postgresql/uuid-in-upper-case-lowered-by-a-type-adapter', async () => {
         ctx.mockNext('a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11')
@@ -17,10 +19,11 @@ describe(ctx.label, () => {
         const lowerCaseUuid: TypeAdapter = {
             transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter) {
                 return next.transformValueToDB(typeof value === 'string' ? value.toLowerCase() : value, context)
-            }
+            },
         }
 
-        const result = await connection.selectFromNoTable()
+        const result = await connection
+            .selectFromNoTable()
             .selectOneColumn(connection.const('A0EEBC99-9C0B-4EF8-BB6D-6BB9BD380A11', 'uuid', lowerCaseUuid).asString())
             .executeSelectOne()
         // doc-end

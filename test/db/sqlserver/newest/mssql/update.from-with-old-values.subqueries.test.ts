@@ -33,13 +33,14 @@ import {
 import { ctx } from './setup.js'
 
 // tOrganization, vProjectOverview and WorklogActivity are referenced only by the commented-out tests below.
-void tOrganization; void vProjectOverview
+void tOrganization
+void vProjectOverview
 void function (_worklogActivity: WorklogActivity) {}
 
 // Display labels for the issue status codes, joined in through a VALUES source.
 class VStatusLabel extends Values<DBConnection, 'statusLabel'> {
     status = this.column('string')
-    label  = this.column('string')
+    label = this.column('string')
 }
 // Referenced only by a commented-out test below.
 void VStatusLabel
@@ -47,7 +48,9 @@ void VStatusLabel
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('subselect-using-from-table-in-set-reads-the-pre-update-row', async () => {
         // Tag the project with the name of the assignee of issue 2. The subquery
@@ -57,23 +60,28 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const assigneeName = ctx.conn.subSelectUsing(tIssue).from(tAppUser)
+            const assigneeName = ctx.conn
+                .subSelectUsing(tIssue)
+                .from(tAppUser)
                 .where(tAppUser.id.equals(tIssue.assigneeId))
                 .selectOneColumn(tAppUser.fullName)
                 .forUseAsInlineQueryValue()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
                 .set({ name: tProject.name.concat(' / ').concat(assigneeName.valueWhenNull('unassigned')) })
                 .where(tIssue.id.equals(2))
                 .where(tProject.id.equals(tIssue.projectId))
                 .returning({
-                    id:      tProject.id,
+                    id: tProject.id,
                     oldName: oldProject.name,
                     newName: tProject.name,
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = project.name + @0 + coalesce((select full_name as result from app_user where id = issue.assignee_id), @1) output inserted.id as id, deleted.name as oldName, inserted.name as newName from issue where issue.id = @2 and project.id = issue.project_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = project.name + @0 + coalesce((select full_name as result from app_user where id = issue.assignee_id), @1) output inserted.id as id, deleted.name as oldName, inserted.name as newName from issue where issue.id = @2 and project.id = issue.project_id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 " / ",
@@ -81,7 +89,7 @@ describe(ctx.label, () => {
                 2,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, oldName: string, newName: string }>>()
+            assertType<Exact<typeof row, { id: number; oldName: string; newName: string }>>()
             expect(row).toEqual(expected)
         })
     })
@@ -588,22 +596,23 @@ describe(ctx.label, () => {
         // plus the issue title through a wrapper.
         const suffix: string | undefined = ' (wip)'
         const expected = {
-            id:          1,
-            oldName:     'Marketing site',
-            newSlug:     'navbar',
-            newName:     'redesign navbar',
-            sortTitle:   'Redesign navbar',
-            summary:     'Use new tokens',
-            label:       'Redesign navbar (wip)',
-            shortTitle:  'Redesign nav bar',
-            maybeTitle:  'Redesign navbar',
-            status:      'in_progress',
+            id: 1,
+            oldName: 'Marketing site',
+            newSlug: 'navbar',
+            newName: 'redesign navbar',
+            sortTitle: 'Redesign navbar',
+            summary: 'Use new tokens',
+            label: 'Redesign navbar (wip)',
+            shortTitle: 'Redesign nav bar',
+            maybeTitle: 'Redesign navbar',
+            status: 'in_progress',
         }
         ctx.mockNext(expected)
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
                 .set({
                     slug: ctx.conn.const('navbar', 'string'),
@@ -612,20 +621,22 @@ describe(ctx.label, () => {
                 .where(tIssue.id.equals(2))
                 .where(tProject.id.equals(tIssue.projectId))
                 .returning({
-                    id:         tProject.id,
-                    oldName:    oldProject.name,
-                    newSlug:    tProject.slug,
-                    newName:    tProject.name,
-                    sortTitle:  tIssue.title.collate('Latin1_General_BIN2'),
-                    summary:    tIssue.body.valueWhenNull(tIssue.title),
-                    label:      tIssue.title.concatIfValue(suffix),
+                    id: tProject.id,
+                    oldName: oldProject.name,
+                    newSlug: tProject.slug,
+                    newName: tProject.name,
+                    sortTitle: tIssue.title.collate('Latin1_General_BIN2'),
+                    summary: tIssue.body.valueWhenNull(tIssue.title),
+                    label: tIssue.title.concatIfValue(suffix),
                     shortTitle: tIssue.title.replaceAllIfValue('navbar', 'nav bar'),
                     maybeTitle: tIssue.title.asOptional(),
-                    status:     tIssue.status.allowWhen(true, 'status hidden'),
+                    status: tIssue.status.allowWhen(true, 'status hidden'),
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set slug = @0, name = lower(issue.title) output inserted.id as id, deleted.name as oldName, inserted.slug as newSlug, inserted.name as newName, issue.title collate Latin1_General_BIN2 as sortTitle, coalesce(issue.body, issue.title) as summary, issue.title + @1 as label, replace(issue.title collate Latin1_General_BIN2, @2 collate Latin1_General_BIN2, @3) collate DATABASE_DEFAULT as shortTitle, issue.title as maybeTitle, issue.status as status from issue where issue.id = @4 and project.id = issue.project_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set slug = @0, name = lower(issue.title) output inserted.id as id, deleted.name as oldName, inserted.slug as newSlug, inserted.name as newName, issue.title collate Latin1_General_BIN2 as sortTitle, coalesce(issue.body, issue.title) as summary, issue.title + @1 as label, replace(issue.title collate Latin1_General_BIN2, @2 collate Latin1_General_BIN2, @3) collate DATABASE_DEFAULT as shortTitle, issue.title as maybeTitle, issue.status as status from issue where issue.id = @4 and project.id = issue.project_id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "navbar",
@@ -635,18 +646,23 @@ describe(ctx.label, () => {
                 2,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:          number
-                oldName:     string
-                newSlug:     string
-                newName:     string
-                sortTitle:   string
-                summary:     string
-                label:       string
-                shortTitle:  string
-                maybeTitle?: string
-                status:      string
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        oldName: string
+                        newSlug: string
+                        newName: string
+                        sortTitle: string
+                        summary: string
+                        label: string
+                        shortTitle: string
+                        maybeTitle?: string
+                        status: string
+                    }
+                >
+            >()
             expect(row).toEqual(expected)
         })
     })
@@ -656,36 +672,39 @@ describe(ctx.label, () => {
         // table are fragments over `issue_worklog.activity`, which has to be
         // pre-projected. Worklog 2 ('review') belongs to issue 2.
         const expected = {
-            id:          2,
-            oldTitle:    'Redesign navbar',
-            newTitle:    'Redesign navbar - REVIEW',
+            id: 2,
+            oldTitle: 'Redesign navbar',
+            newTitle: 'Redesign navbar - REVIEW',
             activityTag: 'REVIEW',
         }
         ctx.mockNext(expected)
 
         await ctx.withRollback(async () => {
             const oldIssue = tIssue.oldValues()
-            const row = await ctx.conn.update(tIssue)
+            const row = await ctx.conn
+                .update(tIssue)
                 .from(tIssueWorklog)
                 .set({ title: tIssue.title.concat(' - ').concat(tIssueWorklog.activityTagged) })
                 .where(tIssueWorklog.id.equals(2))
                 .where(tIssue.id.equals(tIssueWorklog.issueId))
                 .returning({
-                    id:          tIssue.id,
-                    oldTitle:    oldIssue.title,
-                    newTitle:    tIssue.title,
+                    id: tIssue.id,
+                    oldTitle: oldIssue.title,
+                    newTitle: tIssue.title,
                     activityTag: tIssueWorklog.activityUpper,
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set title = issue.title + @0 + upper(issue_worklog.activity) output inserted.id as id, deleted.title as oldTitle, inserted.title as newTitle, upper(issue_worklog.activity) as activityTag from issue_worklog where issue_worklog.id = @1 and issue.id = issue_worklog.issue_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue set title = issue.title + @0 + upper(issue_worklog.activity) output inserted.id as id, deleted.title as oldTitle, inserted.title as newTitle, upper(issue_worklog.activity) as activityTag from issue_worklog where issue_worklog.id = @1 and issue.id = issue_worklog.issue_id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 " - ",
                 2,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, oldTitle: string, newTitle: string, activityTag?: string }>>()
+            assertType<Exact<typeof row, { id: number; oldTitle: string; newTitle: string; activityTag?: string }>>()
             expect(row).toEqual(expected)
         })
     })
@@ -704,12 +723,15 @@ describe(ctx.label, () => {
             const purge = ctx.conn.deleteFrom(tIssueWorklog).where(tIssueWorklog.issueId.equals(2))
             const reopen = ctx.conn.update(tIssue).set({ status: 'open' }).where(tIssue.id.equals(2))
             const notify = ctx.conn.insertInto(tWebhookEvent).set({ issueId: 2, eventType: 'updated' })
-            const assigneeEmail = ctx.conn.subSelectUsing(tIssue).from(tAppUser)
+            const assigneeEmail = ctx.conn
+                .subSelectUsing(tIssue)
+                .from(tAppUser)
                 .where(tAppUser.id.equals(tIssue.assigneeId))
                 .selectOneColumn(tAppUser.email)
                 .customizeQuery({ afterQuery: ctx.conn.rawFragment` /* ${purge} | ${reopen} | ${notify} */` })
                 .forUseAsInlineQueryValue()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
                 .set({ slug: assigneeEmail.valueWhenNull('unassigned') })
                 .where(tIssue.id.equals(2))
@@ -717,7 +739,9 @@ describe(ctx.label, () => {
                 .returning({ id: tProject.id, oldSlug: tProject.oldValues().slug })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set slug = coalesce((select email as result from app_user where id = issue.assignee_id  /* delete from issue_worklog where issue_id = @0 | update issue set status = @1 where id = @2 | insert into webhook_event (issue_id, event_type) values (@3, @4) */), @5) output inserted.id as id, deleted.slug as oldSlug from issue where issue.id = @6 and project.id = issue.project_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set slug = coalesce((select email as result from app_user where id = issue.assignee_id  /* delete from issue_worklog where issue_id = @0 | update issue set status = @1 where id = @2 | insert into webhook_event (issue_id, event_type) values (@3, @4) */), @5) output inserted.id as id, deleted.slug as oldSlug from issue where issue.id = @6 and project.id = issue.project_id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 2,
@@ -729,7 +753,7 @@ describe(ctx.label, () => {
                 2,
               ]
             `)
-            assertType<Exact<typeof row, { id: number, oldSlug: string }>>()
+            assertType<Exact<typeof row, { id: number; oldSlug: string }>>()
             expect(row).toEqual(expected)
         })
     })

@@ -24,7 +24,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('ignoreNullInMinAndMaxValue: keeps bare native least/greatest (ignores NULL)', async () => {
         // With the opt-out, the NULL row (issue 3) returns the present operand 5 instead
@@ -37,11 +39,14 @@ describe(ctx.label, () => {
             { id: 4, floored: 5, capped: 3 },
         ]
         ctx.mockNext(expected)
-        const rows = await conn.selectFrom(tIssue)
+        const rows = await conn
+            .selectFrom(tIssue)
             .select({ id: tIssue.id, floored: tIssue.assigneeId.minValue(5), capped: tIssue.assigneeId.maxValue(5) })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, greatest(assignee_id, @0) as floored, least(assignee_id, @1) as capped from issue order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, greatest(assignee_id, @0) as floored, least(assignee_id, @1) as capped from issue order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             5,
@@ -58,17 +63,20 @@ describe(ctx.label, () => {
         // CASE, without repeating the operand.
         const conn = ctx.withLibraryFunctions()
         const expected = [
-            { id: 1, floored: 5,         capped: 1 },
-            { id: 2, floored: 5,         capped: 2 },
+            { id: 1, floored: 5, capped: 1 },
+            { id: 2, floored: 5, capped: 2 },
             { id: 3, floored: undefined, capped: undefined },
-            { id: 4, floored: 5,         capped: 3 },
+            { id: 4, floored: 5, capped: 3 },
         ]
         ctx.mockNext(expected)
-        const rows = await conn.selectFrom(tIssue)
+        const rows = await conn
+            .selectFrom(tIssue)
             .select({ id: tIssue.id, floored: tIssue.assigneeId.minValue(5), capped: tIssue.assigneeId.maxValue(5) })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, dbo.tsq_greatest_strict(assignee_id, @0) as floored, dbo.tsq_least_strict(assignee_id, @1) as capped from issue order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, dbo.tsq_greatest_strict(assignee_id, @0) as floored, dbo.tsq_least_strict(assignee_id, @1) as capped from issue order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             5,

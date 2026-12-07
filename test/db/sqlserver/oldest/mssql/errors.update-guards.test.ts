@@ -26,7 +26,9 @@ function reasonOf(e: unknown): string | undefined {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('update-guards/extend-shape-override-throws-invalid-shape-override', () => {
         let caught: unknown
@@ -35,10 +37,11 @@ describe(ctx.label, () => {
             // away on some dialects; the runtime override guard is what
             // we are exercising, so reach it dynamically — mirrors the
             // insert twin in errors.insert-guards.test.ts.
-            const builder = ctx.conn.update(tProject)
-                .shapedAs({ name: 'name' }).set({ name: 'x' }) as any
+            const builder = ctx.conn.update(tProject).shapedAs({ name: 'name' }).set({ name: 'x' }) as any
             builder.extendShape({ name: 'slug' })
-        } catch (e) { caught = e }
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('INVALID_SHAPE_OVERRIDE')
     })
 
@@ -50,10 +53,11 @@ describe(ctx.label, () => {
         // collision through silently — the exact case the error exists to prevent.
         let caught: unknown
         try {
-            const builder = ctx.conn.update(tProject)
-                .shapedAs({ name: tProject.name }).set({ name: 'x' }) as any
+            const builder = ctx.conn.update(tProject).shapedAs({ name: tProject.name }).set({ name: 'x' }) as any
             builder.extendShape({ name: 'slug' })
-        } catch (e) { caught = e }
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('INVALID_SHAPE_OVERRIDE')
     })
 
@@ -64,9 +68,10 @@ describe(ctx.label, () => {
         // instead of resolving 0. No SQL is dispatched.
         let caught: unknown
         try {
-            await ctx.conn.update(tProject).dynamicSet()
-                .where(tProject.id.equals(1)).executeUpdate(1)
-        } catch (e) { caught = e }
+            await ctx.conn.update(tProject).dynamicSet().where(tProject.id.equals(1)).executeUpdate(1)
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('MINIMUM_ROWS_NOT_REACHED')
     })
 
@@ -76,10 +81,10 @@ describe(ctx.label, () => {
         // MINIMUM_ROWS_NOT_REACHED instead of resolving `[]`. No SQL is dispatched.
         let caught: unknown
         try {
-            await ctx.conn.update(tProject).dynamicSet()
-                .where(tProject.id.equals(1))
-                .returning({ id: tProject.id }).executeUpdateMany(1)
-        } catch (e) { caught = e }
+            await ctx.conn.update(tProject).dynamicSet().where(tProject.id.equals(1)).returning({ id: tProject.id }).executeUpdateMany(1)
+        } catch (e) {
+            caught = e
+        }
         expect(reasonOf(caught)).toBe('MINIMUM_ROWS_NOT_REACHED')
     })
 

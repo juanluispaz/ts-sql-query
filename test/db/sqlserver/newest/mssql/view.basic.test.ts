@@ -17,7 +17,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('select-from-view-projects-of-org', async () => {
         // Plain projection of real view columns, filtered + ordered.
@@ -27,29 +29,37 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
 
-        const rows = await ctx.conn.selectFrom(vProjectOverview)
+        const rows = await ctx.conn
+            .selectFrom(vProjectOverview)
             .where(vProjectOverview.organizationId.equals(1))
             .select({
-                id:               vProjectOverview.id,
-                name:             vProjectOverview.name,
+                id: vProjectOverview.id,
+                name: vProjectOverview.name,
                 organizationName: vProjectOverview.organizationName,
                 organizationPlan: vProjectOverview.organizationPlan,
             })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, organization_name as organizationName, organization_plan as organizationPlan from project_overview where organization_id = @0 order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as name, organization_name as organizationName, organization_plan as organizationPlan from project_overview where organization_id = @0 order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            id: number
-            name: string
-            organizationName: string
-            organizationPlan: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    name: string
+                    organizationName: string
+                    organizationPlan: string
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -59,11 +69,12 @@ describe(ctx.label, () => {
         const expected = { id: 1, name: 'Marketing site', nameUpper: 'MARKETING SITE' }
         ctx.mockNext(expected)
 
-        const row = await ctx.conn.selectFrom(vProjectOverview)
+        const row = await ctx.conn
+            .selectFrom(vProjectOverview)
             .where(vProjectOverview.id.equals(1))
             .select({
-                id:        vProjectOverview.id,
-                name:      vProjectOverview.name,
+                id: vProjectOverview.id,
+                name: vProjectOverview.name,
                 nameUpper: vProjectOverview.nameUpper,
             })
             .executeSelectOne()
@@ -84,10 +95,11 @@ describe(ctx.label, () => {
         const expected = { id: 1, archivedAt: null }
         ctx.mockNext(expected)
 
-        const row = await ctx.conn.selectFrom(vProjectOverview)
+        const row = await ctx.conn
+            .selectFrom(vProjectOverview)
             .where(vProjectOverview.id.equals(1))
             .select({
-                id:         vProjectOverview.id,
+                id: vProjectOverview.id,
                 archivedAt: vProjectOverview.archivedAt,
             })
             .executeSelectOne()
@@ -108,10 +120,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const po = vProjectOverview.as('po')
 
-        const rows = await ctx.conn.selectFrom(po)
-            .where(po.id.equals(1))
-            .select({ id: po.id, name: po.name })
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(po).where(po.id.equals(1)).select({ id: po.id, name: po.name }).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select po.id as id, po.name as name from project_overview as po where po.id = @0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -130,27 +139,36 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const poLeft = vProjectOverview.forUseInLeftJoin()
 
-        const rows = await ctx.conn.selectFrom(tOrganization)
-            .leftJoin(poLeft).on(poLeft.id.equals(tOrganization.id))
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
+            .leftJoin(poLeft)
+            .on(poLeft.id.equals(tOrganization.id))
             .where(tOrganization.id.equals(1))
             .select({
-                orgName:          tOrganization.name,
-                projectName:      poLeft.name,
+                orgName: tOrganization.name,
+                projectName: poLeft.name,
                 projectNameUpper: poLeft.nameUpper,
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select organization.name as orgName, project_overview.name as projectName, upper(project_overview.name) as projectNameUpper from organization left join project_overview on project_overview.id = organization.id where organization.id = @0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select organization.name as orgName, project_overview.name as projectName, upper(project_overview.name) as projectNameUpper from organization left join project_overview on project_overview.id = organization.id where organization.id = @0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
-        assertType<Exact<typeof rows, Array<{
-            orgName: string
-            projectName?: string
-            projectNameUpper?: string
-        }>>>()
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    orgName: string
+                    projectName?: string
+                    projectNameUpper?: string
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 
@@ -163,16 +181,20 @@ describe(ctx.label, () => {
         ctx.mockNext([{ orgName: 'Acme Corp', projectName: null }])
         const po = vProjectOverview.forUseInLeftJoinAs('po')
 
-        const rows = await ctx.conn.selectFrom(tOrganization)
-            .leftJoin(po).on(po.id.equals(999))
+        const rows = await ctx.conn
+            .selectFrom(tOrganization)
+            .leftJoin(po)
+            .on(po.id.equals(999))
             .where(tOrganization.id.equals(1))
             .select({
-                orgName:     tOrganization.name,
+                orgName: tOrganization.name,
                 projectName: po.name,
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select organization.name as orgName, po.name as projectName from organization left join project_overview as po on po.id = @0 where organization.id = @1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select organization.name as orgName, po.name as projectName from organization left join project_overview as po on po.id = @0 where organization.id = @1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             999,

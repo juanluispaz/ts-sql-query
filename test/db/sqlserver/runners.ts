@@ -30,7 +30,6 @@ import { closestImage, imageForCell, newestImage } from '../../lib/dockerImages.
 import { createTestContext, type TestContext } from '../../lib/testContext.js'
 import { DBConnection } from './domain/connection.js'
 
-
 /**
  * `TestContext<DBConnection>` extended with SqlServer-specific connection
  * factories. Each `withXxx(...)` returns a `DBConnection` (subclass)
@@ -200,10 +199,7 @@ const containers = createContainerRegistry<StartedContainer>(async (image) => {
 })
 
 async function validateOrResetForReuse(host: string, port: number): Promise<void> {
-    const [schemaSql, seedSql] = await Promise.all([
-        readFile(SCHEMA_PATH, 'utf8'),
-        readFile(SEED_PATH, 'utf8'),
-    ])
+    const [schemaSql, seedSql] = await Promise.all([readFile(SCHEMA_PATH, 'utf8'), readFile(SEED_PATH, 'utf8')])
     const currentHash = await hashSqlFiles(schemaSql, seedSql)
 
     // Single connection scoped to `master`. `sp_getapplock` with
@@ -211,14 +207,17 @@ async function validateOrResetForReuse(host: string, port: number): Promise<void
     // (max=1) for the entire validate-and-maybe-reset sequence.
     const sql = await loadMssql()
     const masterPool = await connectWithRetry(sql, {
-        server: host, port,
-        user: 'sa', password: SA_PASSWORD,
+        server: host,
+        port,
+        user: 'sa',
+        password: SA_PASSWORD,
         database: 'master',
         options: { encrypt: false, trustServerCertificate: true },
         pool: { max: 1, min: 1, idleTimeoutMillis: 30_000 },
     })
     try {
-        const lockRes = await masterPool.request()
+        const lockRes = await masterPool
+            .request()
             .input('Resource', sql.NVarChar, VALIDATE_LOCK_NAME)
             .input('LockMode', sql.NVarChar, 'Exclusive')
             .input('LockOwner', sql.NVarChar, 'Session')
@@ -233,9 +232,7 @@ async function validateOrResetForReuse(host: string, port: number): Promise<void
         try {
             let storedHash: string | null = null
             try {
-                const res = await masterPool.request().query<{ hash: string }>(
-                    `SELECT TOP 1 hash FROM ${META_DB_NAME}.dbo.${SCHEMA_HASH_META_TABLE}`,
-                )
+                const res = await masterPool.request().query<{ hash: string }>(`SELECT TOP 1 hash FROM ${META_DB_NAME}.dbo.${SCHEMA_HASH_META_TABLE}`)
                 storedHash = res.recordset[0]?.hash ?? null
             } catch {
                 // Meta DB / table missing — fresh container.
@@ -250,7 +247,8 @@ async function validateOrResetForReuse(host: string, port: number): Promise<void
             // SINGLE_USER kicks every other client off the database so
             // the DROP can proceed even when a previous test process
             // left lingering pool sockets behind.
-            const workerDbs = await masterPool.request()
+            const workerDbs = await masterPool
+                .request()
                 .input('base', sql.NVarChar, BASE_WORKER_DB_NAME)
                 .input('like', sql.NVarChar, workerNameLikePattern(BASE_WORKER_DB_NAME))
                 .query<{ name: string }>(
@@ -280,16 +278,14 @@ async function validateOrResetForReuse(host: string, port: number): Promise<void
             // raises 1223 ("Cannot release the application lock … because
             // it is not currently held"). The INSERT below is
             // fully-qualified so it works from master context.
-            await masterPool.request().batch(
-                `USE [${META_DB_NAME}]; CREATE TABLE ${SCHEMA_HASH_META_TABLE} (hash NVARCHAR(64) NOT NULL); USE [master]`,
-            )
-            await masterPool.request()
+            await masterPool.request().batch(`USE [${META_DB_NAME}]; CREATE TABLE ${SCHEMA_HASH_META_TABLE} (hash NVARCHAR(64) NOT NULL); USE [master]`)
+            await masterPool
+                .request()
                 .input('h', sql.NVarChar, currentHash)
-                .query(
-                    `INSERT INTO ${META_DB_NAME}.dbo.${SCHEMA_HASH_META_TABLE} (hash) VALUES (@h)`,
-                )
+                .query(`INSERT INTO ${META_DB_NAME}.dbo.${SCHEMA_HASH_META_TABLE} (hash) VALUES (@h)`)
         } finally {
-            await masterPool.request()
+            await masterPool
+                .request()
                 .input('Resource', sql.NVarChar, VALIDATE_LOCK_NAME)
                 .input('LockOwner', sql.NVarChar, 'Session')
                 .execute('sp_releaseapplock')
@@ -326,8 +322,12 @@ async function connectWithRetry(sql: typeof import('mssql'), config: any): Promi
             return pool
         } catch (err) {
             lastError = err
-            try { await pool.close() } catch { /* ignore */ }
-            await new Promise(r => setTimeout(r, 500))
+            try {
+                await pool.close()
+            } catch {
+                /* ignore */
+            }
+            await new Promise((r) => setTimeout(r, 500))
         }
     }
     throw lastError
@@ -341,9 +341,9 @@ async function connectWithRetry(sql: typeof import('mssql'), config: any): Promi
 // the same connection.
 function splitBatch(sql: string): string[] {
     return sql
-        .split(/^\s*GO\s*$/mi)
-        .map(s => s.trim())
-        .filter(s => s.length > 0)
+        .split(/^\s*GO\s*$/im)
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0)
 }
 
 // Once-per-process flag: the worker DB only needs creating the first
@@ -354,10 +354,7 @@ let workerDbEnsured = false
 const schemaAppliedTo = new Set<string>()
 
 async function applySchemaAndSeedOnPool(pool: import('mssql').ConnectionPool): Promise<void> {
-    const [schemaSql, seedSql] = await Promise.all([
-        readFile(SCHEMA_PATH, 'utf8'),
-        readFile(SEED_PATH, 'utf8'),
-    ])
+    const [schemaSql, seedSql] = await Promise.all([readFile(SCHEMA_PATH, 'utf8'), readFile(SEED_PATH, 'utf8')])
     for (const stmt of splitBatch(schemaSql)) await pool.request().query(stmt)
     for (const stmt of splitBatch(seedSql)) await pool.request().query(stmt)
 }
@@ -367,10 +364,7 @@ async function applySchemaAndSeedOnPool(pool: import('mssql').ConnectionPool): P
 // then the same seed. Leaves the exact post-bootstrap state without the
 // DROP+CREATE catalog churn.
 async function applyResetAndSeedOnPool(pool: import('mssql').ConnectionPool): Promise<void> {
-    const [resetSql, seedSql] = await Promise.all([
-        readFile(RESET_PATH, 'utf8'),
-        readFile(SEED_PATH, 'utf8'),
-    ])
+    const [resetSql, seedSql] = await Promise.all([readFile(RESET_PATH, 'utf8'), readFile(SEED_PATH, 'utf8')])
     for (const stmt of splitBatch(resetSql)) await pool.request().query(stmt)
     for (const stmt of splitBatch(seedSql)) await pool.request().query(stmt)
 }
@@ -393,8 +387,10 @@ async function bootstrapWorkerDbSchemaAndSeed(host: string, port: number): Promi
         // on the same backend — sp_getapplock's `LockOwner='Session'`
         // scope is per-connection.
         const masterPool = await connectWithRetry(sql, {
-            server: host, port,
-            user: 'sa', password: SA_PASSWORD,
+            server: host,
+            port,
+            user: 'sa',
+            password: SA_PASSWORD,
             database: 'master',
             options: { encrypt: false, trustServerCertificate: true },
             pool: { max: 1, min: 1, idleTimeoutMillis: 30_000 },
@@ -408,15 +404,14 @@ async function bootstrapWorkerDbSchemaAndSeed(host: string, port: number): Promi
             // workers via the same named lock the validator already
             // uses; sp_getapplock with `LockOwner='Session'` is
             // released when the connection closes.
-            await masterPool.request()
+            await masterPool
+                .request()
                 .input('Resource', sql.NVarChar, VALIDATE_LOCK_NAME)
                 .input('LockMode', sql.NVarChar, 'Exclusive')
                 .input('LockOwner', sql.NVarChar, 'Session')
                 .input('LockTimeout', sql.Int, 60_000)
                 .execute('sp_getapplock')
-            await masterPool.request().query(
-                `IF DB_ID('${workerDb}') IS NULL CREATE DATABASE [${workerDb}]`,
-            )
+            await masterPool.request().query(`IF DB_ID('${workerDb}') IS NULL CREATE DATABASE [${workerDb}]`)
         } finally {
             await masterPool.close()
         }
@@ -428,8 +423,10 @@ async function bootstrapWorkerDbSchemaAndSeed(host: string, port: number): Promi
     // `connect()` — under the parallel-pass connection storm it could time out
     // with no log line and surface as an unnamed beforeAll failure.
     const pool = await connectWithRetry(sql, {
-        server: host, port,
-        user: 'sa', password: SA_PASSWORD,
+        server: host,
+        port,
+        user: 'sa',
+        password: SA_PASSWORD,
         database: workerDb,
         options: { encrypt: false, trustServerCertificate: true },
     })
@@ -471,8 +468,10 @@ export function createMssqlPoolTestContext(spec: MssqlTestSpec): SqlServerTestCo
         // the first connect occasionally times out with no log
         // line, leaving the test as an unnamed beforeAll failure.
         const pool = await connectWithRetry(sql, {
-            server: params.host, port: params.port,
-            user: 'sa', password: SA_PASSWORD,
+            server: params.host,
+            port: params.port,
+            user: 'sa',
+            password: SA_PASSWORD,
             database: params.workerDb,
             options: { encrypt: false, trustServerCertificate: true },
             // Tolerance for OBTAINING a connection under the end-of-run
@@ -494,40 +493,44 @@ export function createMssqlPoolTestContext(spec: MssqlTestSpec): SqlServerTestCo
         })
         return {
             runner: new MssqlPoolQueryRunner(pool),
-            shutdown: async () => { await pool.close() },
+            shutdown: async () => {
+                await pool.close()
+            },
         }
     })
 
-    return decorateSqlServerContext(createTestContext<DBConnection>({
-        label: spec.label,
-        mockQueryRunner: 'MssqlPoolQueryRunner',
-        canonicalForDocs: spec.canonicalForDocs,
-        compatibilityVersion: spec.compatibilityVersion,
-        database: 'sqlServer',
-        realDbEnabled,
-        async createRealRunner(forceNew = false) {
-            const container = await containers.getFor(image).acquire()
-            const host = container.getHost()
-            const port = container.getMappedPort(1433)
-            const workerDb = await bootstrapWorkerDbSchemaAndSeed(host, port)
-            // `forceNew` rebuilds a fresh runner (clean transaction state) when
-            // the harness discards a connection poisoned by a failed commit.
-            return await buildRunner({ host, port, workerDb }, forceNew)
-        },
-        async onReseed(runner) {
-            // Reuse the runner's existing mssql connection pool — its
-            // `request()` calls borrow a backend from the pool. Avoids
-            // standing up a brand new ConnectionPool per reseed.
-            const pool = runner.getNativeRunner() as import('mssql').ConnectionPool
-            await applyResetAndSeedOnPool(pool)
-        },
-        async onDown() {
-            await containers.getFor(image).release()
-        },
-        buildConnection(interceptor, compatibilityVersion) {
-            return new DBConnection(interceptor, compatibilityVersion)
-        },
-    }))
+    return decorateSqlServerContext(
+        createTestContext<DBConnection>({
+            label: spec.label,
+            mockQueryRunner: 'MssqlPoolQueryRunner',
+            canonicalForDocs: spec.canonicalForDocs,
+            compatibilityVersion: spec.compatibilityVersion,
+            database: 'sqlServer',
+            realDbEnabled,
+            async createRealRunner(forceNew = false) {
+                const container = await containers.getFor(image).acquire()
+                const host = container.getHost()
+                const port = container.getMappedPort(1433)
+                const workerDb = await bootstrapWorkerDbSchemaAndSeed(host, port)
+                // `forceNew` rebuilds a fresh runner (clean transaction state) when
+                // the harness discards a connection poisoned by a failed commit.
+                return await buildRunner({ host, port, workerDb }, forceNew)
+            },
+            async onReseed(runner) {
+                // Reuse the runner's existing mssql connection pool — its
+                // `request()` calls borrow a backend from the pool. Avoids
+                // standing up a brand new ConnectionPool per reseed.
+                const pool = runner.getNativeRunner() as import('mssql').ConnectionPool
+                await applyResetAndSeedOnPool(pool)
+            },
+            async onDown() {
+                await containers.getFor(image).release()
+            },
+            buildConnection(interceptor, compatibilityVersion) {
+                return new DBConnection(interceptor, compatibilityVersion)
+            },
+        }),
+    )
 }
 
 // ---- Direct query-runner tests (test/runners/) --------------------------
@@ -536,15 +539,20 @@ export function createMssqlPoolTestContext(spec: MssqlTestSpec): SqlServerTestCo
 // connect their own driver to: the newest image, with the worker database
 // bootstrapped exactly as the cells get it. With a `failure`, the parameters
 // of a connection that fails that way (nothing is held: release() is a no-op).
-export async function acquireRunnerTestDatabase(failure?: RunnerConnectionFailure, version: string = 'newest'): Promise<{ config: import('mssql').config, mssql: typeof import('mssql'), release(): Promise<void> }> {
+export async function acquireRunnerTestDatabase(
+    failure?: RunnerConnectionFailure,
+    version: string = 'newest',
+): Promise<{ config: import('mssql').config; mssql: typeof import('mssql'); release(): Promise<void> }> {
     const image = version === 'newest' ? newestImage(DATABASE) : closestImage(DATABASE, version)
     const container = await containers.getFor(image).acquire()
     const host = container.getHost()
     const port = container.getMappedPort(1433)
     const database = await bootstrapWorkerDbSchemaAndSeed(host, port)
     const config: import('mssql').config = {
-        server: host, port,
-        user: 'sa', password: SA_PASSWORD,
+        server: host,
+        port,
+        user: 'sa',
+        password: SA_PASSWORD,
         database,
         options: { encrypt: false, trustServerCertificate: true },
         connectionTimeout: 30_000,

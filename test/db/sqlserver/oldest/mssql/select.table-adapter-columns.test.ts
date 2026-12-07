@@ -15,13 +15,16 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('own-int-trailing-adapter-column-read', async () => {
         // scaledCost: IntegersType 'Cents' + scaledTenthAdapter (read /10). Draft 1's
         // scaled_cost DEFAULT 250 reads back as 25.
         ctx.mockNext({ id: 1, v: 250 })
-        const row = await ctx.conn.selectFrom(tReleaseDraft)
+        const row = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.scaledCost })
             .executeSelectOne()
@@ -35,7 +38,8 @@ describe(ctx.label, () => {
         expect(row).toEqual({ id: 1, v: 25 })
 
         ctx.mockNext({ id: 1, v: 250 })
-        const opt = await ctx.conn.selectFrom(tReleaseDraft)
+        const opt = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.scaledCost.asOptional() })
             .executeSelectOne()
@@ -47,7 +51,8 @@ describe(ctx.label, () => {
         // shiftedAmount: RealsType 'Money' + plusOffsetAdapter (read +1000).
         // Draft 1's shifted_amount DEFAULT 300 reads back as 1300.
         ctx.mockNext({ id: 1, v: 300 })
-        const row = await ctx.conn.selectFrom(tReleaseDraft)
+        const row = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.shiftedAmount })
             .executeSelectOne()
@@ -61,7 +66,8 @@ describe(ctx.label, () => {
         expect(row).toEqual({ id: 1, v: 1300 })
 
         ctx.mockNext({ id: 1, v: 300 })
-        const opt = await ctx.conn.selectFrom(tReleaseDraft)
+        const opt = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.shiftedAmount.asOptional() })
             .executeSelectOne()
@@ -73,7 +79,8 @@ describe(ctx.label, () => {
         // bracketVersion: ComparableType 'Semver' + bracketAdapter (read wraps in
         // [...]). Draft 1's bracket_version DEFAULT '2.0.0' reads back as '[2.0.0]'.
         ctx.mockNext({ id: 1, v: '2.0.0' })
-        const row = await ctx.conn.selectFrom(tReleaseDraft)
+        const row = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.bracketVersion })
             .executeSelectOne()
@@ -87,7 +94,8 @@ describe(ctx.label, () => {
         expect(row).toEqual({ id: 1, v: '[2.0.0]' })
 
         ctx.mockNext({ id: 1, v: '2.0.0' })
-        const opt = await ctx.conn.selectFrom(tReleaseDraft)
+        const opt = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.bracketVersion.asOptional() })
             .executeSelectOne()
@@ -99,7 +107,8 @@ describe(ctx.label, () => {
         // bracketChannel: custom 'ReleaseChannel' + bracketAdapter. Draft 1's
         // bracket_channel DEFAULT 'stable' reads back as '[stable]'.
         ctx.mockNext({ id: 1, v: 'stable' })
-        const row = await ctx.conn.selectFrom(tReleaseDraft)
+        const row = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.bracketChannel })
             .executeSelectOne()
@@ -113,7 +122,8 @@ describe(ctx.label, () => {
         expect(row).toEqual({ id: 1, v: '[stable]' })
 
         ctx.mockNext({ id: 1, v: 'stable' })
-        const opt = await ctx.conn.selectFrom(tReleaseDraft)
+        const opt = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.bracketChannel.asOptional() })
             .executeSelectOne()
@@ -125,7 +135,8 @@ describe(ctx.label, () => {
         // bracketActivity: enum 'WorklogActivity' + bracketAdapter. Draft 1's
         // bracket_activity DEFAULT 'coding' reads back as '[coding]'.
         ctx.mockNext({ id: 1, v: 'coding' })
-        const row = await ctx.conn.selectFrom(tReleaseDraft)
+        const row = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.bracketActivity })
             .executeSelectOne()
@@ -139,7 +150,8 @@ describe(ctx.label, () => {
         expect(row).toEqual({ id: 1, v: '[coding]' })
 
         ctx.mockNext({ id: 1, v: 'coding' })
-        const opt = await ctx.conn.selectFrom(tReleaseDraft)
+        const opt = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.bracketActivity.asOptional() })
             .executeSelectOne()
@@ -152,7 +164,8 @@ describe(ctx.label, () => {
         // +1h). Draft 1's shifted_stamp DEFAULT 2024-06-01 10:00:00 reads back as
         // 2024-06-01 11:00:00.
         ctx.mockNext({ id: 1, v: new Date(Date.UTC(2024, 5, 1, 10, 0, 0)) })
-        const row = await ctx.conn.selectFrom(tReleaseDraft)
+        const row = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.shiftedStamp })
             .executeSelectOne()
@@ -166,7 +179,8 @@ describe(ctx.label, () => {
         expect(row).toEqual({ id: 1, v: new Date(Date.UTC(2024, 5, 1, 11, 0, 0)) })
 
         ctx.mockNext({ id: 1, v: new Date(Date.UTC(2024, 5, 1, 10, 0, 0)) })
-        const opt = await ctx.conn.selectFrom(tReleaseDraft)
+        const opt = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.shiftedStamp.asOptional() })
             .executeSelectOne()
@@ -178,7 +192,8 @@ describe(ctx.label, () => {
         // shiftedCount: bigint + plusThousandBigintAdapter (read +1000n). Draft 1's
         // shifted_count DEFAULT 5000 reads back as 6000n.
         ctx.mockNext({ id: 1, v: 5000n })
-        const row = await ctx.conn.selectFrom(tReleaseDraft)
+        const row = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.shiftedCount })
             .executeSelectOne()
@@ -192,7 +207,8 @@ describe(ctx.label, () => {
         expect(row).toEqual({ id: 1, v: 6000n })
 
         ctx.mockNext({ id: 1, v: 5000n })
-        const opt = await ctx.conn.selectFrom(tReleaseDraft)
+        const opt = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.shiftedCount.asOptional() })
             .executeSelectOne()
@@ -204,7 +220,8 @@ describe(ctx.label, () => {
         // shiftedRating: double + plusOffsetAdapter (read +1000). Draft 1's
         // shifted_rating DEFAULT 4.5 reads back as 1004.5.
         ctx.mockNext({ id: 1, v: 4.5 })
-        const row = await ctx.conn.selectFrom(tReleaseDraft)
+        const row = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.shiftedRating })
             .executeSelectOne()
@@ -218,7 +235,8 @@ describe(ctx.label, () => {
         expect(row).toEqual({ id: 1, v: 1004.5 })
 
         ctx.mockNext({ id: 1, v: 4.5 })
-        const opt = await ctx.conn.selectFrom(tReleaseDraft)
+        const opt = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.shiftedRating.asOptional() })
             .executeSelectOne()
@@ -233,7 +251,8 @@ describe(ctx.label, () => {
         // case normalization changes it) reads back through the uuid base marshaller,
         // then bracketed.
         ctx.mockNext({ id: 1, v: '00000000-0000-4000-8000-000000000000' })
-        const row = await ctx.conn.selectFrom(tReleaseDraft)
+        const row = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.bracketSigningKey })
             .executeSelectOne()
@@ -247,7 +266,8 @@ describe(ctx.label, () => {
         expect(row).toEqual({ id: 1, v: '[00000000-0000-4000-8000-000000000000]' })
 
         ctx.mockNext({ id: 1, v: '00000000-0000-4000-8000-000000000000' })
-        const opt = await ctx.conn.selectFrom(tReleaseDraft)
+        const opt = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.bracketSigningKey.asOptional() })
             .executeSelectOne()
@@ -260,7 +280,8 @@ describe(ctx.label, () => {
         // +1h). Draft 1's shifted_release_day DEFAULT 2025-03-01 reads back through the
         // localDate base marshaller, then shifted +1h.
         ctx.mockNext({ id: 1, v: new Date(Date.UTC(2025, 2, 1, 0, 0, 0)) })
-        const row = await ctx.conn.selectFrom(tReleaseDraft)
+        const row = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.shiftedReleaseDay })
             .executeSelectOne()
@@ -274,7 +295,8 @@ describe(ctx.label, () => {
         expect(row).toEqual({ id: 1, v: new Date(Date.UTC(2025, 2, 1, 11, 0, 0)) })
 
         ctx.mockNext({ id: 1, v: new Date(Date.UTC(2025, 2, 1, 0, 0, 0)) })
-        const opt = await ctx.conn.selectFrom(tReleaseDraft)
+        const opt = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.shiftedReleaseDay.asOptional() })
             .executeSelectOne()
@@ -287,7 +309,8 @@ describe(ctx.label, () => {
         // Draft 1's shifted_cutoff DEFAULT 09:00:00 reads back through the localTime
         // base marshaller, then shifted +1h to 10:00:00.
         ctx.mockNext({ id: 1, v: new Date(Date.UTC(1970, 0, 1, 9, 0, 0)) })
-        const row = await ctx.conn.selectFrom(tReleaseDraft)
+        const row = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.shiftedCutoff })
             .executeSelectOne()
@@ -301,7 +324,8 @@ describe(ctx.label, () => {
         expect(row).toEqual({ id: 1, v: new Date(Date.UTC(1970, 0, 1, 10, 0, 0)) })
 
         ctx.mockNext({ id: 1, v: new Date(Date.UTC(1970, 0, 1, 9, 0, 0)) })
-        const opt = await ctx.conn.selectFrom(tReleaseDraft)
+        const opt = await ctx.conn
+            .selectFrom(tReleaseDraft)
             .where(tReleaseDraft.id.equals(1))
             .select({ id: tReleaseDraft.id, v: tReleaseDraft.shiftedCutoff.asOptional() })
             .executeSelectOne()

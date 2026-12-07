@@ -20,7 +20,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('substring-bounds/a-negative-start-is-clamped-to-the-first-character', async () => {
         // A negative start means "from the first character" — 'abcdef'.substring(-3, 4)
@@ -31,10 +33,11 @@ describe(ctx.label, () => {
         // Issue 4: title 'Document /v2/users', id 4 → substring(-3, 4) = 'Docu'.
         const expected = [{ id: 4, sub: 'Docu' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(4))
             .select({
-                id:  tIssue.id,
+                id: tIssue.id,
                 sub: tIssue.title.substring(-3, tIssue.id),
             })
             .executeSelectMany()
@@ -55,10 +58,11 @@ describe(ctx.label, () => {
         // id 4 → substring(1, 4) = 'ocu' (three characters, not four).
         const expected = [{ id: 4, sub: 'ocu' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(4))
             .select({
-                id:  tIssue.id,
+                id: tIssue.id,
                 sub: tIssue.title.substring(1, tIssue.id),
             })
             .executeSelectMany()
@@ -85,10 +89,11 @@ describe(ctx.label, () => {
         // Issue 1: title 'Update hero copy' → substring(3, -2) = substring(0, 3) = 'Upd'.
         const expected = [{ id: 1, sub: 'Upd' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:  tIssue.id,
+                id: tIssue.id,
                 sub: tIssue.title.substring(3, -2),
             })
             .executeSelectMany()

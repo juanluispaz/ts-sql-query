@@ -14,7 +14,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: SQL Server has no `START WITH … CONNECT BY` hierarchical-query syntax; `.startWith` / `.connectBy` / `.connectByNoCycle` are a compile error here. The equivalent shape is a recursive CTE.
     /*

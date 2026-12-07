@@ -24,7 +24,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('update-from-table-then-inner-join-on-from-tables', async () => {
         // `update(t).from(j1).innerJoin(j2).on(...)` — a JOIN after `.from()`. The
@@ -35,15 +37,19 @@ describe(ctx.label, () => {
         // assignee 1 → 1 row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
+                .innerJoin(tAppUser)
+                .on(tAppUser.id.equals(tIssue.assigneeId))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tIssue.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @0"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -67,28 +73,37 @@ describe(ctx.label, () => {
         // folds it into the nested shape asserted below.
         ctx.mockNext({ id: 1, 'meta.name': 'Ada Lovelace', 'meta.slug': 'mktg-site' })
         await ctx.withRollback(async () => {
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
+                .innerJoin(tAppUser)
+                .on(tAppUser.id.equals(tIssue.assigneeId))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tIssue.id.equals(1))
                 .returning({
-                    id:   tProject.id,
+                    id: tProject.id,
                     meta: { name: tProject.name, slug: tProject.slug },
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = app_user.full_name output inserted.id as id, inserted.name as [meta.name], inserted.slug as [meta.slug] from issue inner join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = app_user.full_name output inserted.id as id, inserted.name as [meta.name], inserted.slug as [meta.slug] from issue inner join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @0"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:   number
-                meta: { name: string; slug: string }
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        meta: { name: string; slug: string }
+                    }
+                >
+            >()
             expect(row).toEqual(expected)
         })
     })
@@ -102,15 +117,19 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const tAssignee = tAppUser.forUseInLeftJoin()
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .leftJoin(tAssignee).on(tAssignee.id.equals(tIssue.assigneeId))
+                .leftJoin(tAssignee)
+                .on(tAssignee.id.equals(tIssue.assigneeId))
                 .set({ name: tAssignee.fullName.valueWhenNull('Unassigned') })
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tIssue.id.equals(3))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = coalesce(app_user.full_name, @0) from issue left join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = coalesce(app_user.full_name, @0) from issue left join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @1"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Unassigned",
@@ -132,15 +151,19 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const tAssignee = tAppUser.forUseInLeftJoin()
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .leftOuterJoin(tAssignee).on(tAssignee.id.equals(tIssue.assigneeId))
+                .leftOuterJoin(tAssignee)
+                .on(tAssignee.id.equals(tIssue.assigneeId))
                 .set({ name: tAssignee.fullName.valueWhenNull('Unassigned') })
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tIssue.id.equals(3))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = coalesce(app_user.full_name, @0) from issue left outer join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = coalesce(app_user.full_name, @0) from issue left outer join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @1"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Unassigned",
@@ -165,28 +188,37 @@ describe(ctx.label, () => {
         ctx.mockNext({ id: 2, assignee: null })
         await ctx.withRollback(async () => {
             const tAssignee = tAppUser.forUseInLeftJoin()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .leftJoin(tAssignee).on(tAssignee.id.equals(tIssue.assigneeId))
+                .leftJoin(tAssignee)
+                .on(tAssignee.id.equals(tIssue.assigneeId))
                 .set({ name: tIssue.title })
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tIssue.id.equals(3))
                 .returning({
-                    id:       tProject.id,
+                    id: tProject.id,
                     assignee: tAssignee.fullName,
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = issue.title output inserted.id as id, app_user.full_name as assignee from issue left join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = issue.title output inserted.id as id, app_user.full_name as assignee from issue left join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @0"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 3,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:        number
-                assignee?: string
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        assignee?: string
+                    }
+                >
+            >()
             expect(row).toEqual(expected)
         })
     })
@@ -204,29 +236,38 @@ describe(ctx.label, () => {
         ctx.mockNext({ id: 2, assignee: null })
         await ctx.withRollback(async () => {
             const tAssignee = tAppUser.forUseInLeftJoin()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .leftJoin(tAssignee).on(tAssignee.id.equals(tIssue.assigneeId))
+                .leftJoin(tAssignee)
+                .on(tAssignee.id.equals(tIssue.assigneeId))
                 .set({ name: tIssue.title })
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tIssue.id.equals(3))
                 .returning({
-                    id:       tProject.id,
+                    id: tProject.id,
                     assignee: tAssignee.fullName,
                 })
                 .projectingOptionalValuesAsNullable()
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = issue.title output inserted.id as id, app_user.full_name as assignee from issue left join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = issue.title output inserted.id as id, app_user.full_name as assignee from issue left join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @0"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 3,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:       number
-                assignee: string | null
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        assignee: string | null
+                    }
+                >
+            >()
             expect('assignee' in row).toBe(true)
             expect(row.assignee).toBe(null)
             expect(row).toEqual(expected)
@@ -240,16 +281,20 @@ describe(ctx.label, () => {
         // project 1's name still updates → 1 row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
+                .innerJoin(tAppUser)
+                .on(tAppUser.id.equals(tIssue.assigneeId))
                 .on(tAppUser.fullName.equals('Ada Lovelace'))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tIssue.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id and app_user.full_name = @0 where project.id = issue.project_id and issue.id = @1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id and app_user.full_name = @0 where project.id = issue.project_id and issue.id = @1"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Ada Lovelace",
@@ -273,15 +318,19 @@ describe(ctx.label, () => {
             let joinCondition = ctx.conn.dynamicBooleanExpressionUsing(tAppUser, tIssue)
             joinCondition = joinCondition.and(tAppUser.id.equals(tIssue.assigneeId))
 
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).on(joinCondition)
+                .innerJoin(tAppUser)
+                .on(joinCondition)
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tIssue.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @0"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -300,15 +349,19 @@ describe(ctx.label, () => {
         // Ada, so project 1 updates → 1 row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId).or(tAppUser.fullName.equals('never-matches')))
+                .innerJoin(tAppUser)
+                .on(tAppUser.id.equals(tIssue.assigneeId).or(tAppUser.fullName.equals('never-matches')))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tIssue.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id or app_user.full_name = @0 where project.id = issue.project_id and issue.id = @1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id or app_user.full_name = @0 where project.id = issue.project_id and issue.id = @1"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "never-matches",
@@ -320,7 +373,6 @@ describe(ctx.label, () => {
             else expect(affected).toBe(1)
         })
     })
-
 
     // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are a compile error on SQL Server (its grammar has no JOIN-on-UPDATE form); the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
     /*
@@ -531,7 +583,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-APPLICABLE: `.innerJoin` / `.leftJoin` / `.leftOuterJoin` on UPDATE are a compile error on SQL Server (its grammar has no JOIN-on-UPDATE form); the equivalent pattern is `.update(t).from(j).set(...).where(...)`.
     /*
     test('update-allowing-no-where-with-inner-join-touches-all-matched-rows', async () => {
@@ -646,13 +697,18 @@ describe(ctx.label, () => {
         // confirms the statement runs and returns a count.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.updateAllowingNoWhere(tProject)
+            const affected = await ctx.conn
+                .updateAllowingNoWhere(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId)).on(tIssue.id.equals(1))
+                .innerJoin(tAppUser)
+                .on(tAppUser.id.equals(tIssue.assigneeId))
+                .on(tIssue.id.equals(1))
                 .set({ name: tAppUser.fullName })
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id and issue.id = @0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id and issue.id = @0"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -664,7 +720,6 @@ describe(ctx.label, () => {
         })
     })
 
-
     test('update-from-table-then-join-on-from-tables', async () => {
         // The bare `.join` alias (not `.innerJoin`) after `.from()` — emits the plain
         // ` join ` keyword instead of ` inner join `, otherwise identical to
@@ -672,15 +727,19 @@ describe(ctx.label, () => {
         // its issue-1 assignee's name → 1 row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .join(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
+                .join(tAppUser)
+                .on(tAppUser.id.equals(tIssue.assigneeId))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tIssue.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = app_user.full_name from issue join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = app_user.full_name from issue join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @0"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -705,9 +764,11 @@ describe(ctx.label, () => {
         ctx.mockNext({ pid: 2, 'obj.x': null, 'obj.k': 1 })
         await ctx.withRollback(async () => {
             const tAssignee = tAppUser.forUseInLeftJoin()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .leftJoin(tAssignee).on(tAssignee.id.equals(tIssue.assigneeId))
+                .leftJoin(tAssignee)
+                .on(tAssignee.id.equals(tIssue.assigneeId))
                 .set({ name: tIssue.title })
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tIssue.id.equals(3))
@@ -717,7 +778,9 @@ describe(ctx.label, () => {
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = issue.title output inserted.id as pid, app_user.full_name as [obj.x], @0 as [obj.k] from issue left join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = issue.title output inserted.id as pid, app_user.full_name as [obj.x], @0 as [obj.k] from issue left join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @1"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -739,9 +802,11 @@ describe(ctx.label, () => {
         ctx.mockNext({ pid: 2, 'obj.x': null, 'obj.k': 1 })
         await ctx.withRollback(async () => {
             const tAssignee = tAppUser.forUseInLeftJoin()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .leftJoin(tAssignee).on(tAssignee.id.equals(tIssue.assigneeId))
+                .leftJoin(tAssignee)
+                .on(tAssignee.id.equals(tIssue.assigneeId))
                 .set({ name: tIssue.title })
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tIssue.id.equals(3))
@@ -752,7 +817,9 @@ describe(ctx.label, () => {
                 .projectingOptionalValuesAsNullable()
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = issue.title output inserted.id as pid, app_user.full_name as [obj.x], @0 as [obj.k] from issue left join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = issue.title output inserted.id as pid, app_user.full_name as [obj.x], @0 as [obj.k] from issue left join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = @1"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -775,16 +842,21 @@ describe(ctx.label, () => {
         // project 1, assignee 1, and project 1 has a review row → 1 row updated).
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
-                .innerJoin(tProjectReview).on(tProjectReview.projectId.equals(tIssue.projectId))
+                .innerJoin(tAppUser)
+                .on(tAppUser.id.equals(tIssue.assigneeId))
+                .innerJoin(tProjectReview)
+                .on(tProjectReview.projectId.equals(tIssue.projectId))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tIssue.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id inner join project_review on project_review.project_id = issue.project_id where project.id = issue.project_id and issue.id = @0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id inner join project_review on project_review.project_id = issue.project_id where project.id = issue.project_id and issue.id = @0"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,

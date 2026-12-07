@@ -23,7 +23,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('onlyWhenOrNull-true-emits-column', async () => {
         // True-branch: the value source flows through untouched. The
@@ -31,10 +33,11 @@ describe(ctx.label, () => {
         // returns `OPTIONAL` regardless of the runtime condition.
         const expected = [{ id: 1, priority: 2 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:       tIssue.id,
+                id: tIssue.id,
                 priority: tIssue.priority.onlyWhenOrNull(true),
             })
             .executeSelectMany()
@@ -55,10 +58,11 @@ describe(ctx.label, () => {
         // shape the driver would return on a NULL column (the property
         // is absent in optional-as-undefined).
         ctx.mockNext([{ id: 1 }])
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:       tIssue.id,
+                id: tIssue.id,
                 priority: tIssue.priority.onlyWhenOrNull(false),
             })
             .executeSelectMany()
@@ -78,10 +82,11 @@ describe(ctx.label, () => {
         // We pick the `true` branch here so the snapshot is the
         // null-emitting one; the pass-through case is implied.
         ctx.mockNext([{ id: 1 }])
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:       tIssue.id,
+                id: tIssue.id,
                 priority: tIssue.priority.ignoreWhenAsNull(true),
             })
             .executeSelectMany()
@@ -99,10 +104,11 @@ describe(ctx.label, () => {
         // `body` is already optional; chaining the gate keeps it
         // optional and emits the column in the true branch.
         ctx.mockNext([{ id: 2, body: 'Use new tokens' }, { id: 3 }])
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.in([2, 3]))
             .select({
-                id:   tIssue.id,
+                id: tIssue.id,
                 body: tIssue.body.onlyWhenOrNull(true),
             })
             .orderBy('id')
@@ -124,10 +130,11 @@ describe(ctx.label, () => {
         // underlying column. False branch replaces the whole `priority+1`
         // expression with `NULL`.
         ctx.mockNext([{ id: 1 }])
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:     tIssue.id,
+                id: tIssue.id,
                 bumped: tIssue.priority.add(1).onlyWhenOrNull(false),
             })
             .executeSelectMany()
@@ -147,10 +154,11 @@ describe(ctx.label, () => {
         // expression in any extra `CASE WHEN` envelope when it passes.
         const expected = [{ id: 1, bumped: 3 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({
-                id:     tIssue.id,
+                id: tIssue.id,
                 bumped: tIssue.priority.add(1).onlyWhenOrNull(true),
             })
             .executeSelectMany()
@@ -173,7 +181,8 @@ describe(ctx.label, () => {
         // {1,2,3,4}, so `priority > 1` keeps 1, 3 and 4.
         const kept = [{ id: 1 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(kept)
-        const keptRows = await ctx.conn.selectFrom(tIssue)
+        const keptRows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.priority.greaterThan(1).onlyWhen(true))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -189,7 +198,8 @@ describe(ctx.label, () => {
 
         const all = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(all)
-        const allRows = await ctx.conn.selectFrom(tIssue)
+        const allRows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.priority.greaterThan(1).onlyWhen(false))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -204,7 +214,8 @@ describe(ctx.label, () => {
         // `true` drops the predicate (no WHERE → every row); `false` keeps it.
         const all = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(all)
-        const allRows = await ctx.conn.selectFrom(tIssue)
+        const allRows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.priority.greaterThan(1).ignoreWhen(true))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -216,7 +227,8 @@ describe(ctx.label, () => {
 
         const kept = [{ id: 1 }, { id: 3 }, { id: 4 }]
         ctx.mockNext(kept)
-        const keptRows = await ctx.conn.selectFrom(tIssue)
+        const keptRows = await ctx.conn
+            .selectFrom(tIssue)
             .where(tIssue.priority.greaterThan(1).ignoreWhen(false))
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -237,15 +249,18 @@ describe(ctx.label, () => {
         // result type is still widened to optional. project 1 is published.
         const expected = [{ id: 1, pub: true }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({
-                id:  tProject.id,
+                id: tProject.id,
                 pub: tProject.published.onlyWhenOrNull(true),
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(case when published = 't' then 1 else 0 end as bit) as pub from project where id = @0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast(case when published = 't' then 1 else 0 end as bit) as pub from project where id = @0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -261,10 +276,11 @@ describe(ctx.label, () => {
         // time, so no `published` column is read and the optional `pub` property is
         // absent in the optional-as-undefined shape.
         ctx.mockNext([{ id: 1 }])
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({
-                id:  tProject.id,
+                id: tProject.id,
                 pub: tProject.published.onlyWhenOrNull(false),
             })
             .executeSelectMany()
@@ -277,5 +293,4 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof result, Array<{ id: number; pub?: boolean }>>>()
     })
-
 })

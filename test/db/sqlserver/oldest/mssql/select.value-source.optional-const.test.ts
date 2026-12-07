@@ -22,15 +22,34 @@ import { EnumType, type TypeAdapter } from '#ts-sql-query'
 import { ComparableType, EqualableType, IntegersType, LocalDateTimesType, LocalDatesType, LocalTimesType, RealsType, UuidsType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class WorklogActivityType extends EnumType<WorklogActivity, 'WorklogActivity'> { static override readonly type = 'WorklogActivity'; static override readonly values = ['coding', 'review', 'meeting'] as const }
-abstract class ReleaseChannelType extends EqualableType<ReleaseChannel, 'ReleaseChannel'> { static override readonly type = 'ReleaseChannel' }
-abstract class SemverType extends ComparableType<string, 'Semver'> { static override readonly type = 'Semver' }
-abstract class ReleaseTagType extends IntegersType<number, 'ReleaseTag'> { static override readonly type = 'ReleaseTag' }
-abstract class MoneyType extends RealsType<number, 'Money'> { static override readonly type = 'Money' }
-abstract class SigningKeyType extends UuidsType<string, 'SigningKey'> { static override readonly type = 'SigningKey' }
-abstract class CutoffClockType extends LocalTimesType<Date, 'CutoffClock'> { static override readonly type = 'CutoffClock' }
-abstract class SignOffStampType extends LocalDateTimesType<Date, 'SignOffStamp'> { static override readonly type = 'SignOffStamp' }
-abstract class ReleaseDayType extends LocalDatesType<Date, 'ReleaseDay'> { static override readonly type = 'ReleaseDay' }
+abstract class WorklogActivityType extends EnumType<WorklogActivity, 'WorklogActivity'> {
+    static override readonly type = 'WorklogActivity'
+    static override readonly values = ['coding', 'review', 'meeting'] as const
+}
+abstract class ReleaseChannelType extends EqualableType<ReleaseChannel, 'ReleaseChannel'> {
+    static override readonly type = 'ReleaseChannel'
+}
+abstract class SemverType extends ComparableType<string, 'Semver'> {
+    static override readonly type = 'Semver'
+}
+abstract class ReleaseTagType extends IntegersType<number, 'ReleaseTag'> {
+    static override readonly type = 'ReleaseTag'
+}
+abstract class MoneyType extends RealsType<number, 'Money'> {
+    static override readonly type = 'Money'
+}
+abstract class SigningKeyType extends UuidsType<string, 'SigningKey'> {
+    static override readonly type = 'SigningKey'
+}
+abstract class CutoffClockType extends LocalTimesType<Date, 'CutoffClock'> {
+    static override readonly type = 'CutoffClock'
+}
+abstract class SignOffStampType extends LocalDateTimesType<Date, 'SignOffStamp'> {
+    static override readonly type = 'SignOffStamp'
+}
+abstract class ReleaseDayType extends LocalDatesType<Date, 'ReleaseDay'> {
+    static override readonly type = 'ReleaseDay'
+}
 
 const UUID_V = '0a8f9c1e-1111-4222-8333-444455556666'
 
@@ -51,19 +70,22 @@ const bracketAdapter: TypeAdapter = {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('optional-const/int-double-bigint-boolean', async () => {
         // The int/double/bigint/boolean arms of optionalConst — the emitted
         // SQL/cast and the 'optional' leaf type.
         const expected = { i: 7, d: 1.5, bi: 9n, b: true }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
-                i:  ctx.conn.optionalConst(7, 'int'),
-                d:  ctx.conn.optionalConst(1.5, 'double'),
+                i: ctx.conn.optionalConst(7, 'int'),
+                d: ctx.conn.optionalConst(1.5, 'double'),
                 bi: ctx.conn.optionalConst(9n, 'bigint'),
-                b:  ctx.conn.optionalConst(true, 'boolean'),
+                b: ctx.conn.optionalConst(true, 'boolean'),
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select @0 as i, @1 as d, @2 as bi, @3 as b"`)
@@ -85,11 +107,12 @@ describe(ctx.label, () => {
         // resolve to their underlying TS type.
         const expected = { u: UUID_V, e: 'coding' as WorklogActivity, c: 'stable' as ReleaseChannel, cc: '1.2.0' }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
-                u:  ctx.conn.optionalConst(UUID_V, 'uuid'),
-                e:  ctx.conn.optionalConst('coding', WorklogActivityType),
-                c:  ctx.conn.optionalConst('stable', ReleaseChannelType),
+                u: ctx.conn.optionalConst(UUID_V, 'uuid'),
+                e: ctx.conn.optionalConst('coding', WorklogActivityType),
+                c: ctx.conn.optionalConst('stable', ReleaseChannelType),
                 cc: ctx.conn.optionalConst('1.2.0', SemverType),
             })
             .executeSelectOne()
@@ -111,7 +134,8 @@ describe(ctx.label, () => {
         // (-> string). Brands carry through; the leaves are the underlying type.
         const expected = { ci: 7, cd: 1.5, cu: UUID_V }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
                 ci: ctx.conn.optionalConst(7, ReleaseTagType),
                 cd: ctx.conn.optionalConst(1.5, MoneyType),
@@ -135,15 +159,16 @@ describe(ctx.label, () => {
         // LocalDateTimesType (-> Date), all 'optional'. These four round-trip a
         // const value cleanly on every engine. A time-only value sits on
         // 1970-01-01. (The localDate arms are driven via null below.)
-        const lt  = new Date(Date.UTC(1970, 0, 1, 17, 0, 0))
+        const lt = new Date(Date.UTC(1970, 0, 1, 17, 0, 0))
         const ldt = new Date(Date.UTC(2024, 0, 14, 12, 30, 0))
         const expected = { lt, ldt, clt: lt, cldt: ldt }
         ctx.mockNext(expected)
-        const row = await ctx.conn.selectFromNoTable()
+        const row = await ctx.conn
+            .selectFromNoTable()
             .select({
-                lt:   ctx.conn.optionalConst(lt, 'localTime'),
-                ldt:  ctx.conn.optionalConst(ldt, 'localDateTime'),
-                clt:  ctx.conn.optionalConst(lt, CutoffClockType),
+                lt: ctx.conn.optionalConst(lt, 'localTime'),
+                ldt: ctx.conn.optionalConst(ldt, 'localDateTime'),
+                clt: ctx.conn.optionalConst(lt, CutoffClockType),
                 cldt: ctx.conn.optionalConst(ldt, SignOffStampType),
             })
             .executeSelectOne()
@@ -156,9 +181,17 @@ describe(ctx.label, () => {
             2024-01-14T12:30:00.000Z,
           ]
         `)
-        assertType<Exact<typeof row, {
-            lt?: Date; ldt?: Date; clt?: Date; cldt?: Date
-        }>>()
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    lt?: Date
+                    ldt?: Date
+                    clt?: Date
+                    cldt?: Date
+                }
+            >
+        >()
         expect(row).toEqual(expected)
     })
 
@@ -171,9 +204,7 @@ describe(ctx.label, () => {
         // marshaller rejects); `null` skips the date parser, so the cast + type
         // are validated on the real engine.
         ctx.mockNext(null)
-        const ld = await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.optionalConst(null, 'localDate'))
-            .executeSelectOne()
+        const ld = await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.optionalConst(null, 'localDate')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select @0 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -184,9 +215,7 @@ describe(ctx.label, () => {
         expect(ld).toBeNull()
 
         ctx.mockNext(null)
-        const cld = await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.optionalConst(null, ReleaseDayType))
-            .executeSelectOne()
+        const cld = await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.optionalConst(null, ReleaseDayType)).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select @0 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -201,9 +230,7 @@ describe(ctx.label, () => {
         // The `null` input on the `optional` overload — `selectOneColumn` gives
         // the `T | null` cardinality, and a null value comes back null.
         ctx.mockNext(null)
-        const v = await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.optionalConst(null, 'int'))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.optionalConst(null, 'int')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select @0 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -221,7 +248,8 @@ describe(ctx.label, () => {
         // the RAW value 'hello', so the bracket is the observable proof the adapter
         // ran. `selectOneColumn` gives the `string | null` cardinality.
         ctx.mockNext('hello')
-        const v = await ctx.conn.selectFromNoTable()
+        const v = await ctx.conn
+            .selectFromNoTable()
             .selectOneColumn(ctx.conn.optionalConst('hello', 'string', bracketAdapter))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select @0 as result"`)
@@ -234,16 +262,13 @@ describe(ctx.label, () => {
         expect(v).toBe('[hello]')
     })
 
-
     // optionalConst(null, kind): `null` driven through `selectOneColumn` gives a
     // `T | null` leaf and pins the emitted placeholder cast for each keyword. A
     // null value skips the per-kind marshaller, so it round-trips cleanly.
 
     test('optional-const/double-null-cast', async () => {
         ctx.mockNext(null)
-        const v = await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.optionalConst(null, 'double'))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.optionalConst(null, 'double')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select @0 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -256,9 +281,7 @@ describe(ctx.label, () => {
 
     test('optional-const/bigint-null-cast', async () => {
         ctx.mockNext(null)
-        const v = await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.optionalConst(null, 'bigint'))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.optionalConst(null, 'bigint')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select @0 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -271,9 +294,7 @@ describe(ctx.label, () => {
 
     test('optional-const/boolean-null-cast', async () => {
         ctx.mockNext(null)
-        const v = await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.optionalConst(null, 'boolean'))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.optionalConst(null, 'boolean')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select @0 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -286,9 +307,7 @@ describe(ctx.label, () => {
 
     test('optional-const/string-null-cast', async () => {
         ctx.mockNext(null)
-        const v = await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.optionalConst(null, 'string'))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.optionalConst(null, 'string')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select @0 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -301,9 +320,7 @@ describe(ctx.label, () => {
 
     test('optional-const/uuid-null-cast', async () => {
         ctx.mockNext(null)
-        const v = await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.optionalConst(null, 'uuid'))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.optionalConst(null, 'uuid')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select @0 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -316,9 +333,7 @@ describe(ctx.label, () => {
 
     test('optional-const/localtime-null-cast', async () => {
         ctx.mockNext(null)
-        const v = await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.optionalConst(null, 'localTime'))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.optionalConst(null, 'localTime')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select @0 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -331,9 +346,7 @@ describe(ctx.label, () => {
 
     test('optional-const/localdatetime-null-cast', async () => {
         ctx.mockNext(null)
-        const v = await ctx.conn.selectFromNoTable()
-            .selectOneColumn(ctx.conn.optionalConst(null, 'localDateTime'))
-            .executeSelectOne()
+        const v = await ctx.conn.selectFromNoTable().selectOneColumn(ctx.conn.optionalConst(null, 'localDateTime')).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select @0 as result"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -349,7 +362,8 @@ describe(ctx.label, () => {
         // true constant and `isNotNull()` the false one. Only project 2 survives.
         const expected = [{ id: 2, name: 'Internal tools' }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProject)
+        const rows = await ctx.conn
+            .selectFrom(tProject)
             .where(ctx.conn.optionalConst(null, 'int').isNotNull().or(tProject.id.equals(2)).and(ctx.conn.optionalConst(null, 'int').isNull()))
             .select({ id: tProject.id, name: tProject.name })
             .orderBy('id')
@@ -372,10 +386,11 @@ describe(ctx.label, () => {
         // default), so `empty` is absent. Project 1 is 'Marketing site'.
         ctx.mockNext({ id: 1, label: 'Marketing site', empty: '' })
         const expected = { id: 1, label: 'Marketing site' }
-        const row = await ctx.conn.selectFrom(tProject)
+        const row = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .select({
-                id:    tProject.id,
+                id: tProject.id,
                 label: ctx.conn.optionalConst(null, 'string').concatIgnoringNull(tProject.name),
                 empty: ctx.conn.optionalConst(null, 'string').concatIgnoringNull(ctx.conn.optionalConst(null, 'string')),
             })
@@ -394,7 +409,8 @@ describe(ctx.label, () => {
         // `minValue` propagates NULL: a NULL const operand is known while building,
         // so the whole expression is emitted as a typed NULL and comes back null.
         ctx.mockNext(null)
-        const v = await ctx.conn.selectFrom(tProject)
+        const v = await ctx.conn
+            .selectFrom(tProject)
             .where(tProject.id.equals(1))
             .selectOneColumn(tProject.id.minValue(ctx.conn.optionalConst(null, 'int')))
             .executeSelectOne()

@@ -11,7 +11,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('docs:time-zones/date-and-get-time-agree', async () => {
         // Release 1 was signed off at the wall clock 2024-01-14 12:30:00.
@@ -19,16 +21,19 @@ describe(ctx.label, () => {
         const connection = ctx.conn
 
         // doc-start
-        const row = await connection.selectFrom(tProjectRelease)
+        const row = await connection
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(1))
             .select({
-                value: tProjectRelease.signedOffAt,             // a Date, built by the application
-                epoch: tProjectRelease.signedOffAt.getTime(),   // milliseconds, computed by the database
+                value: tProjectRelease.signedOffAt, // a Date, built by the application
+                epoch: tProjectRelease.signedOffAt.getTime(), // milliseconds, computed by the database
             })
             .executeSelectOne()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select signed_off_at as value, datediff_big(millisecond, '1970-01-01 00:00:00', signed_off_at) as epoch from project_release where id = @0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select signed_off_at as value, datediff_big(millisecond, '1970-01-01 00:00:00', signed_off_at) as epoch from project_release where id = @0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

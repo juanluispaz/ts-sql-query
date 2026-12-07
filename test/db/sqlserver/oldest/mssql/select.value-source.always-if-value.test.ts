@@ -18,7 +18,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('always-if/negate', async () => {
         // `negate()` on the always-if chain: `not (priority > 1)` keeps the
@@ -29,11 +31,7 @@ describe(ctx.label, () => {
         let w = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
         w = w.and(tIssue.priority.greaterThan(1))
         w = w.negate()
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(w)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(w).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where not (priority > @0) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -54,11 +52,7 @@ describe(ctx.label, () => {
         let w = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
         w = w.and(tIssue.priority.greaterThan(1))
         w = w.and(true)
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(w)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(w).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority > @0 and (@1 = 1) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -80,11 +74,7 @@ describe(ctx.label, () => {
         let w = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
         w = w.and(tIssue.priority.greaterThan(1))
         w = w.or(false)
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(w)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(w).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority > @0 or (@1 = 1) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -105,11 +95,7 @@ describe(ctx.label, () => {
         let w = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
         w = w.and(tIssue.priority.greaterThan(1))
         w = w.onlyWhen(true)
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(w)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(w).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority > @0 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -130,11 +116,7 @@ describe(ctx.label, () => {
         let w = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
         w = w.and(tIssue.priority.greaterThan(1))
         w = w.onlyWhen(false)
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(w)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(w).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -151,11 +133,7 @@ describe(ctx.label, () => {
         let w = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
         w = w.and(tIssue.priority.greaterThan(1))
         w = w.ignoreWhen(true)
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(w)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(w).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -171,11 +149,7 @@ describe(ctx.label, () => {
         let w = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
         w = w.and(tIssue.priority.greaterThan(1))
         w = w.ignoreWhen(false)
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(w)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(w).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority > @0 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -196,11 +170,7 @@ describe(ctx.label, () => {
 
         let w = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
         w = w.trueWhenNoValue()
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(w)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(w).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where (1=1) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -216,11 +186,7 @@ describe(ctx.label, () => {
 
         let w = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
         w = w.falseWhenNoValue()
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(w)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(w).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where (0=1) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -237,11 +203,7 @@ describe(ctx.label, () => {
 
         let w = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
         w = w.valueWhenNoValue(tIssue.priority.greaterThan(1))
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(w)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(w).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority > @0 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -261,11 +223,7 @@ describe(ctx.label, () => {
 
         let w = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
         w = w.valueWhenNoValue(true)
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(w)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(w).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where (1=1) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -281,11 +239,7 @@ describe(ctx.label, () => {
 
         let w = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
         w = w.valueWhenNoValue(false)
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(w)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(w).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where (0=1) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
@@ -305,11 +259,7 @@ describe(ctx.label, () => {
         let w = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
         w = w.and(tIssue.priority.greaterThan(1))
         w = w.valueWhenNoValue(tIssue.priority.lessThan(2))
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(w)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(w).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority > @0 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -331,11 +281,7 @@ describe(ctx.label, () => {
         let w = ctx.conn.dynamicBooleanExpressionUsing(tIssue)
         w = w.and(tIssue.priority.greaterThan(1))
         w = w.or(tIssue.priority.lessThan(2))
-        const rows = await ctx.conn.selectFrom(tIssue)
-            .where(w)
-            .select({ id: tIssue.id })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tIssue).where(w).select({ id: tIssue.id }).orderBy('id').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where priority > @0 or priority < @1 order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
@@ -359,8 +305,10 @@ describe(ctx.label, () => {
         let w = ctx.conn.dynamicBooleanExpressionUsing(tOrganization, tProject)
         w = w.and(tOrganization.id.equals(1))
         w = w.and(tProject.slug.equals('mktg-site'))
-        const dyn = await ctx.conn.selectFrom(tOrganization)
-            .innerJoin(tProject).on(tProject.organizationId.equals(tOrganization.id))
+        const dyn = await ctx.conn
+            .selectFrom(tOrganization)
+            .innerJoin(tProject)
+            .on(tProject.organizationId.equals(tOrganization.id))
             .where(w)
             .select({ id: tProject.id })
             .orderBy('id')
@@ -369,8 +317,10 @@ describe(ctx.label, () => {
         const dynParams = ctx.lastParams
 
         ctx.mockNext(expected)
-        const direct = await ctx.conn.selectFrom(tOrganization)
-            .innerJoin(tProject).on(tProject.organizationId.equals(tOrganization.id))
+        const direct = await ctx.conn
+            .selectFrom(tOrganization)
+            .innerJoin(tProject)
+            .on(tProject.organizationId.equals(tOrganization.id))
             .where(tOrganization.id.equals(1).and(tProject.slug.equals('mktg-site')))
             .select({ id: tProject.id })
             .orderBy('id')
@@ -378,7 +328,9 @@ describe(ctx.label, () => {
 
         expect(dynSql).toBe(ctx.lastSql)
         expect(dynParams).toEqual(ctx.lastParams)
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project.id as id from organization inner join project on project.organization_id = organization.id where organization.id = @0 and project.slug = @1 order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project.id as id from organization inner join project on project.organization_id = organization.id where organization.id = @0 and project.slug = @1 order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -400,9 +352,12 @@ describe(ctx.label, () => {
         w = w.and(tOrganization.id.equals(1))
         w = w.and(tProject.slug.equals('mktg-site'))
         w = w.and(tIssue.status.equals('open'))
-        const dyn = await ctx.conn.selectFrom(tOrganization)
-            .innerJoin(tProject).on(tProject.organizationId.equals(tOrganization.id))
-            .innerJoin(tIssue).on(tIssue.projectId.equals(tProject.id))
+        const dyn = await ctx.conn
+            .selectFrom(tOrganization)
+            .innerJoin(tProject)
+            .on(tProject.organizationId.equals(tOrganization.id))
+            .innerJoin(tIssue)
+            .on(tIssue.projectId.equals(tProject.id))
             .where(w)
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -411,19 +366,22 @@ describe(ctx.label, () => {
         const dynParams = ctx.lastParams
 
         ctx.mockNext(expected)
-        const direct = await ctx.conn.selectFrom(tOrganization)
-            .innerJoin(tProject).on(tProject.organizationId.equals(tOrganization.id))
-            .innerJoin(tIssue).on(tIssue.projectId.equals(tProject.id))
-            .where(tOrganization.id.equals(1)
-                .and(tProject.slug.equals('mktg-site'))
-                .and(tIssue.status.equals('open')))
+        const direct = await ctx.conn
+            .selectFrom(tOrganization)
+            .innerJoin(tProject)
+            .on(tProject.organizationId.equals(tOrganization.id))
+            .innerJoin(tIssue)
+            .on(tIssue.projectId.equals(tProject.id))
+            .where(tOrganization.id.equals(1).and(tProject.slug.equals('mktg-site')).and(tIssue.status.equals('open')))
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
 
         expect(dynSql).toBe(ctx.lastSql)
         expect(dynParams).toEqual(ctx.lastParams)
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id from organization inner join project on project.organization_id = organization.id inner join issue on issue.project_id = project.id where organization.id = @0 and project.slug = @1 and issue.status = @2 order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id from organization inner join project on project.organization_id = organization.id inner join issue on issue.project_id = project.id where organization.id = @0 and project.slug = @1 and issue.status = @2 order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -446,10 +404,14 @@ describe(ctx.label, () => {
         w = w.and(tProject.slug.equals('mktg-site'))
         w = w.and(tIssue.status.equals('open'))
         w = w.and(tAppUser.fullName.equals('Ada Lovelace'))
-        const dyn = await ctx.conn.selectFrom(tOrganization)
-            .innerJoin(tProject).on(tProject.organizationId.equals(tOrganization.id))
-            .innerJoin(tIssue).on(tIssue.projectId.equals(tProject.id))
-            .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
+        const dyn = await ctx.conn
+            .selectFrom(tOrganization)
+            .innerJoin(tProject)
+            .on(tProject.organizationId.equals(tOrganization.id))
+            .innerJoin(tIssue)
+            .on(tIssue.projectId.equals(tProject.id))
+            .innerJoin(tAppUser)
+            .on(tAppUser.id.equals(tIssue.assigneeId))
             .where(w)
             .select({ id: tIssue.id })
             .orderBy('id')
@@ -458,21 +420,30 @@ describe(ctx.label, () => {
         const dynParams = ctx.lastParams
 
         ctx.mockNext(expected)
-        const direct = await ctx.conn.selectFrom(tOrganization)
-            .innerJoin(tProject).on(tProject.organizationId.equals(tOrganization.id))
-            .innerJoin(tIssue).on(tIssue.projectId.equals(tProject.id))
-            .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
-            .where(tOrganization.id.equals(1)
-                .and(tProject.slug.equals('mktg-site'))
-                .and(tIssue.status.equals('open'))
-                .and(tAppUser.fullName.equals('Ada Lovelace')))
+        const direct = await ctx.conn
+            .selectFrom(tOrganization)
+            .innerJoin(tProject)
+            .on(tProject.organizationId.equals(tOrganization.id))
+            .innerJoin(tIssue)
+            .on(tIssue.projectId.equals(tProject.id))
+            .innerJoin(tAppUser)
+            .on(tAppUser.id.equals(tIssue.assigneeId))
+            .where(
+                tOrganization.id
+                    .equals(1)
+                    .and(tProject.slug.equals('mktg-site'))
+                    .and(tIssue.status.equals('open'))
+                    .and(tAppUser.fullName.equals('Ada Lovelace')),
+            )
             .select({ id: tIssue.id })
             .orderBy('id')
             .executeSelectMany()
 
         expect(dynSql).toBe(ctx.lastSql)
         expect(dynParams).toEqual(ctx.lastParams)
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue.id as id from organization inner join project on project.organization_id = organization.id inner join issue on issue.project_id = project.id inner join app_user on app_user.id = issue.assignee_id where organization.id = @0 and project.slug = @1 and issue.status = @2 and app_user.full_name = @3 order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id from organization inner join project on project.organization_id = organization.id inner join issue on issue.project_id = project.id inner join app_user on app_user.id = issue.assignee_id where organization.id = @0 and project.slug = @1 and issue.status = @2 and app_user.full_name = @3 order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -498,11 +469,16 @@ describe(ctx.label, () => {
         w = w.and(tIssue.status.equals('open'))
         w = w.and(tAppUser.fullName.equals('Ada Lovelace'))
         w = w.and(tIssueWorklog.activity.equals('coding'))
-        const dyn = await ctx.conn.selectFrom(tOrganization)
-            .innerJoin(tProject).on(tProject.organizationId.equals(tOrganization.id))
-            .innerJoin(tIssue).on(tIssue.projectId.equals(tProject.id))
-            .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
-            .innerJoin(tIssueWorklog).on(tIssueWorklog.issueId.equals(tIssue.id))
+        const dyn = await ctx.conn
+            .selectFrom(tOrganization)
+            .innerJoin(tProject)
+            .on(tProject.organizationId.equals(tOrganization.id))
+            .innerJoin(tIssue)
+            .on(tIssue.projectId.equals(tProject.id))
+            .innerJoin(tAppUser)
+            .on(tAppUser.id.equals(tIssue.assigneeId))
+            .innerJoin(tIssueWorklog)
+            .on(tIssueWorklog.issueId.equals(tIssue.id))
             .where(w)
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
@@ -511,23 +487,33 @@ describe(ctx.label, () => {
         const dynParams = ctx.lastParams
 
         ctx.mockNext(expected)
-        const direct = await ctx.conn.selectFrom(tOrganization)
-            .innerJoin(tProject).on(tProject.organizationId.equals(tOrganization.id))
-            .innerJoin(tIssue).on(tIssue.projectId.equals(tProject.id))
-            .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
-            .innerJoin(tIssueWorklog).on(tIssueWorklog.issueId.equals(tIssue.id))
-            .where(tOrganization.id.equals(1)
-                .and(tProject.slug.equals('mktg-site'))
-                .and(tIssue.status.equals('open'))
-                .and(tAppUser.fullName.equals('Ada Lovelace'))
-                .and(tIssueWorklog.activity.equals('coding')))
+        const direct = await ctx.conn
+            .selectFrom(tOrganization)
+            .innerJoin(tProject)
+            .on(tProject.organizationId.equals(tOrganization.id))
+            .innerJoin(tIssue)
+            .on(tIssue.projectId.equals(tProject.id))
+            .innerJoin(tAppUser)
+            .on(tAppUser.id.equals(tIssue.assigneeId))
+            .innerJoin(tIssueWorklog)
+            .on(tIssueWorklog.issueId.equals(tIssue.id))
+            .where(
+                tOrganization.id
+                    .equals(1)
+                    .and(tProject.slug.equals('mktg-site'))
+                    .and(tIssue.status.equals('open'))
+                    .and(tAppUser.fullName.equals('Ada Lovelace'))
+                    .and(tIssueWorklog.activity.equals('coding')),
+            )
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
             .executeSelectMany()
 
         expect(dynSql).toBe(ctx.lastSql)
         expect(dynParams).toEqual(ctx.lastParams)
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select issue_worklog.id as id from organization inner join project on project.organization_id = organization.id inner join issue on issue.project_id = project.id inner join app_user on app_user.id = issue.assignee_id inner join issue_worklog on issue_worklog.issue_id = issue.id where organization.id = @0 and project.slug = @1 and issue.status = @2 and app_user.full_name = @3 and issue_worklog.activity = @4 order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue_worklog.id as id from organization inner join project on project.organization_id = organization.id inner join issue on issue.project_id = project.id inner join app_user on app_user.id = issue.assignee_id inner join issue_worklog on issue_worklog.issue_id = issue.id where organization.id = @0 and project.slug = @1 and issue.status = @2 and app_user.full_name = @3 and issue_worklog.activity = @4 order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -552,8 +538,10 @@ describe(ctx.label, () => {
         let on = ctx.conn.dynamicBooleanExpressionUsing(tOrganization, project)
         on = on.and(project.organizationId.equals(tOrganization.id))
         on = on.and(project.slug.equals('public-api'))
-        const dyn = await ctx.conn.selectFrom(tOrganization)
-            .leftJoin(project).on(on)
+        const dyn = await ctx.conn
+            .selectFrom(tOrganization)
+            .leftJoin(project)
+            .on(on)
             .select({ organizationId: tOrganization.id, projectId: project.id })
             .orderBy('organizationId')
             .executeSelectMany()
@@ -561,21 +549,25 @@ describe(ctx.label, () => {
         const dynParams = ctx.lastParams
 
         ctx.mockNext(expected)
-        const direct = await ctx.conn.selectFrom(tOrganization)
-            .leftJoin(project).on(project.organizationId.equals(tOrganization.id).and(project.slug.equals('public-api')))
+        const direct = await ctx.conn
+            .selectFrom(tOrganization)
+            .leftJoin(project)
+            .on(project.organizationId.equals(tOrganization.id).and(project.slug.equals('public-api')))
             .select({ organizationId: tOrganization.id, projectId: project.id })
             .orderBy('organizationId')
             .executeSelectMany()
 
         expect(dynSql).toBe(ctx.lastSql)
         expect(dynParams).toEqual(ctx.lastParams)
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select organization.id as organizationId, project.id as projectId from organization left join project on project.organization_id = organization.id and project.slug = @0 order by organizationId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select organization.id as organizationId, project.id as projectId from organization left join project on project.organization_id = organization.id and project.slug = @0 order by organizationId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "public-api",
           ]
         `)
-        assertType<Exact<typeof dyn, Array<{ organizationId: number, projectId?: number }>>>()
+        assertType<Exact<typeof dyn, Array<{ organizationId: number; projectId?: number }>>>()
         expect(dyn).toEqual(expected)
         expect(direct).toEqual(expected)
     })
@@ -588,7 +580,8 @@ describe(ctx.label, () => {
         let having = ctx.conn.dynamicHavingExpressionUsing(tIssue)
         having = having.and(ctx.conn.countAll().greaterThan(1))
         having = having.and(tIssue.projectId.lessThan(3))
-        const dyn = await ctx.conn.selectFrom(tIssue)
+        const dyn = await ctx.conn
+            .selectFrom(tIssue)
             .select({ projectId: tIssue.projectId, issues: ctx.conn.countAll() })
             .groupBy('projectId')
             .having(having)
@@ -598,7 +591,8 @@ describe(ctx.label, () => {
         const dynParams = ctx.lastParams
 
         ctx.mockNext(expected)
-        const direct = await ctx.conn.selectFrom(tIssue)
+        const direct = await ctx.conn
+            .selectFrom(tIssue)
             .select({ projectId: tIssue.projectId, issues: ctx.conn.countAll() })
             .groupBy('projectId')
             .having(ctx.conn.countAll().greaterThan(1).and(tIssue.projectId.lessThan(3)))
@@ -607,14 +601,16 @@ describe(ctx.label, () => {
 
         expect(dynSql).toBe(ctx.lastSql)
         expect(dynParams).toEqual(ctx.lastParams)
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, count(*) as issues from issue group by project_id having count(*) > @0 and project_id < @1 order by projectId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, count(*) as issues from issue group by project_id having count(*) > @0 and project_id < @1 order by projectId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
             3,
           ]
         `)
-        assertType<Exact<typeof dyn, Array<{ projectId: number, issues: number }>>>()
+        assertType<Exact<typeof dyn, Array<{ projectId: number; issues: number }>>>()
         expect(dyn).toEqual(expected)
         expect(direct).toEqual(expected)
     })

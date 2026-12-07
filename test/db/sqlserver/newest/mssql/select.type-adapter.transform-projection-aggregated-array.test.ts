@@ -13,10 +13,20 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { LocalDatesType, type DefaultTypeAdapter, type TypeAdapter, type TypeAdapterValueFromDBContext, type TypeAdapterValueToDBContext, type TypeAdapterProjectionContext, Table } from '#ts-sql-query'
+import {
+    LocalDatesType,
+    type DefaultTypeAdapter,
+    type TypeAdapter,
+    type TypeAdapterValueFromDBContext,
+    type TypeAdapterValueToDBContext,
+    type TypeAdapterProjectionContext,
+    Table,
+} from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
-abstract class ReleaseDayType extends LocalDatesType<ReleaseDay, 'ReleaseDay'> { static override readonly type = 'ReleaseDay' }
+abstract class ReleaseDayType extends LocalDatesType<ReleaseDay, 'ReleaseDay'> {
+    static override readonly type = 'ReleaseDay'
+}
 
 type ReleaseDay = Date & { readonly __brand: 'ReleaseDay' }
 
@@ -125,59 +135,75 @@ const delegating: TypeAdapter = {
 
 // project_release: 1 of project 1 released on 2024-01-15 (signed off 2024-01-14), 2 of project 1 on 2024-02-20 (never
 // signed off), 3 of project 2 on 2024-03-01 (signed off 2024-02-28)
-const tReleaseDay = new class TReleaseDay extends Table<DBConnection, 'TReleaseDay'> {
-    id         = this.primaryKey('id', 'int')
-    projectId  = this.column('project_id', 'int')
+const tReleaseDay = new (class TReleaseDay extends Table<DBConnection, 'TReleaseDay'> {
+    id = this.primaryKey('id', 'int')
+    projectId = this.column('project_id', 'int')
     releasedOn = this.column('released_on', ReleaseDayType, dayText)
-    signedOff  = this.optionalColumn('signed_off_at', ReleaseDayType, dayText)
-    constructor() { super('project_release') }
-}()
+    signedOff = this.optionalColumn('signed_off_at', ReleaseDayType, dayText)
+    constructor() {
+        super('project_release')
+    }
+})()
 
-const tReleaseQuotedDay = new class TReleaseQuotedDay extends Table<DBConnection, 'TReleaseQuotedDay'> {
-    id         = this.primaryKey('id', 'int')
+const tReleaseQuotedDay = new (class TReleaseQuotedDay extends Table<DBConnection, 'TReleaseQuotedDay'> {
+    id = this.primaryKey('id', 'int')
     releasedOn = this.column('released_on', ReleaseDayType, quotedDayText)
-    constructor() { super('project_release') }
-}()
+    constructor() {
+        super('project_release')
+    }
+})()
 
-const tReleaseIsoText = new class TReleaseIsoText extends Table<DBConnection, 'TReleaseIsoText'> {
-    id         = this.primaryKey('id', 'int')
+const tReleaseIsoText = new (class TReleaseIsoText extends Table<DBConnection, 'TReleaseIsoText'> {
+    id = this.primaryKey('id', 'int')
     releasedOn = this.column('released_on', ReleaseDayType, isoText)
-    constructor() { super('project_release') }
-}()
+    constructor() {
+        super('project_release')
+    }
+})()
 
-const tReleaseDayDelegating = new class TReleaseDayDelegating extends Table<DBConnection, 'TReleaseDayDelegating'> {
-    id         = this.primaryKey('id', 'int')
-    projectId  = this.column('project_id', 'int')
+const tReleaseDayDelegating = new (class TReleaseDayDelegating extends Table<DBConnection, 'TReleaseDayDelegating'> {
+    id = this.primaryKey('id', 'int')
+    projectId = this.column('project_id', 'int')
     releasedOn = this.column('released_on', ReleaseDayType, delegating)
-    constructor() { super('project_release') }
-}()
+    constructor() {
+        super('project_release')
+    }
+})()
 
-const tReleaseDayPlain = new class TReleaseDayPlain extends Table<DBConnection, 'TReleaseDayPlain'> {
-    id         = this.primaryKey('id', 'int')
-    projectId  = this.column('project_id', 'int')
+const tReleaseDayPlain = new (class TReleaseDayPlain extends Table<DBConnection, 'TReleaseDayPlain'> {
+    id = this.primaryKey('id', 'int')
+    projectId = this.column('project_id', 'int')
     releasedOn = this.column('released_on', ReleaseDayType)
-    constructor() { super('project_release') }
-}()
+    constructor() {
+        super('project_release')
+    }
+})()
 
 // project: 1 and 2 have releases
-const tProjectOf = new class TProjectOf extends Table<DBConnection, 'TProjectOf'> {
+const tProjectOf = new (class TProjectOf extends Table<DBConnection, 'TProjectOf'> {
     id = this.primaryKey('id', 'int')
-    constructor() { super('project') }
-}()
+    constructor() {
+        super('project')
+    }
+})()
 
 // issue_worklog: 1 on 2024-03-04, 2 on 2024-03-05, 3 on 2024-03-06
-const tWorkMonth = new class TWorkMonth extends Table<DBConnection, 'TWorkMonth'> {
-    id       = this.primaryKey('id', 'int')
-    issueId  = this.column('issue_id', 'int')
+const tWorkMonth = new (class TWorkMonth extends Table<DBConnection, 'TWorkMonth'> {
+    id = this.primaryKey('id', 'int')
+    issueId = this.column('issue_id', 'int')
     workDate = this.column('work_date', ReleaseDayType, monthText)
-    constructor() { super('issue_worklog') }
-}()
+    constructor() {
+        super('issue_worklog')
+    }
+})()
 
 // issue: 1 has the worklogs 1 and 3
-const tIssueOf = new class TIssueOf extends Table<DBConnection, 'TIssueOf'> {
+const tIssueOf = new (class TIssueOf extends Table<DBConnection, 'TIssueOf'> {
     id = this.primaryKey('id', 'int')
-    constructor() { super('issue') }
-}()
+    constructor() {
+        super('issue')
+    }
+})()
 
 // Every ReleaseDay of the connection, without a type adapter, given inside the JSON as the text DD/MM/YYYY
 class DayAsTextConnection extends DBConnection {
@@ -212,26 +238,43 @@ void tIssueOf
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('transform-projection-aggregated-array/converts-the-values-of-an-aggregate-of-objects', async () => {
         ctx.mockNext([
-            { projectId: 1, releases: JSON.stringify([{ id: 1, day: '15/01/2024' }, { id: 2, day: '20/02/2024' }]) },
+            {
+                projectId: 1,
+                releases: JSON.stringify([
+                    { id: 1, day: '15/01/2024' },
+                    { id: 2, day: '20/02/2024' },
+                ]),
+            },
             { projectId: 2, releases: JSON.stringify([{ id: 3, day: '01/03/2024' }]) },
         ])
-        const rows = await ctx.conn.selectFrom(tReleaseDay)
+        const rows = await ctx.conn
+            .selectFrom(tReleaseDay)
             .select({
                 projectId: tReleaseDay.projectId,
-                releases:  ctx.conn.aggregateAsArray({ id: tReleaseDay.id, day: tReleaseDay.releasedOn }),
+                releases: ctx.conn.aggregateAsArray({ id: tReleaseDay.id, day: tReleaseDay.releasedOn }),
             })
             .groupBy('projectId')
             .orderBy('projectId')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_arrayagg(json_object('id':id, 'day':convert(varchar(10), released_on, 103))) as releases from project_release group by project_id order by projectId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, json_arrayagg(json_object('id':id, 'day':convert(varchar(10), released_on, 103))) as releases from project_release group by project_id order by projectId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, { projectId: number; releases: { id: number; day: ReleaseDay }[] }[]>>()
-        expect(rows.map(row => ({ ...row, releases: byId(row.releases) }))).toEqual([
-            { projectId: 1, releases: [{ id: 1, day: dayOf(2024, 1, 15) }, { id: 2, day: dayOf(2024, 2, 20) }] },
+        expect(rows.map((row) => ({ ...row, releases: byId(row.releases) }))).toEqual([
+            {
+                projectId: 1,
+                releases: [
+                    { id: 1, day: dayOf(2024, 1, 15) },
+                    { id: 2, day: dayOf(2024, 2, 20) },
+                ],
+            },
             { projectId: 2, releases: [{ id: 3, day: dayOf(2024, 3, 1) }] },
         ])
     })
@@ -241,18 +284,21 @@ describe(ctx.label, () => {
             { projectId: 1, days: JSON.stringify(['15/01/2024', '20/02/2024']) },
             { projectId: 2, days: JSON.stringify(['01/03/2024']) },
         ])
-        const rows = await ctx.conn.selectFrom(tReleaseDay)
+        const rows = await ctx.conn
+            .selectFrom(tReleaseDay)
             .select({
                 projectId: tReleaseDay.projectId,
-                days:      ctx.conn.aggregateAsArrayOfOneColumn(tReleaseDay.releasedOn),
+                days: ctx.conn.aggregateAsArrayOfOneColumn(tReleaseDay.releasedOn),
             })
             .groupBy('projectId')
             .orderBy('projectId')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_arrayagg(convert(varchar(10), released_on, 103) null on null) as days from project_release group by project_id order by projectId"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, json_arrayagg(convert(varchar(10), released_on, 103) null on null) as days from project_release group by project_id order by projectId"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, { projectId: number; days: ReleaseDay[] }[]>>()
-        expect(rows.map(row => ({ ...row, days: byTime(row.days) }))).toEqual([
+        expect(rows.map((row) => ({ ...row, days: byTime(row.days) }))).toEqual([
             { projectId: 1, days: [dayOf(2024, 1, 15), dayOf(2024, 2, 20)] },
             { projectId: 2, days: [dayOf(2024, 3, 1)] },
         ])
@@ -261,14 +307,11 @@ describe(ctx.label, () => {
     test('transform-projection-aggregated-array/the-distinct-compares-the-values', async () => {
         // 2024-03-04, 2024-03-05 and 2024-03-06 are three values with the same text 03/2024: the distinct keeps them
         ctx.mockNext({ id: 1, months: JSON.stringify([{ month: '03/2024' }, { month: '03/2024' }, { month: '03/2024' }]) })
-        const months = ctx.conn.selectDistinctFrom(tWorkMonth)
-            .select({ month: tWorkMonth.workDate })
-            .forUseAsInlineAggregatedArrayValue()
-        const row = await ctx.conn.selectFrom(tProjectOf)
-            .where(tProjectOf.id.equals(1))
-            .select({ id: tProjectOf.id, months })
-            .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_arrayagg(json_object('month':right(convert(varchar(10), a_1_.month, 103), 7))) from (select distinct work_date as month from issue_worklog) as a_1_) as months from project where id = @0"`)
+        const months = ctx.conn.selectDistinctFrom(tWorkMonth).select({ month: tWorkMonth.workDate }).forUseAsInlineAggregatedArrayValue()
+        const row = await ctx.conn.selectFrom(tProjectOf).where(tProjectOf.id.equals(1)).select({ id: tProjectOf.id, months }).executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (select json_arrayagg(json_object('month':right(convert(varchar(10), a_1_.month, 103), 7))) from (select distinct work_date as month from issue_worklog) as a_1_) as months from project where id = @0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -299,20 +342,16 @@ describe(ctx.label, () => {
     test('transform-projection-aggregated-array/the-union-compares-the-values', async () => {
         // 2024-03-04 and 2024-03-05 are two values with the same text 03/2024: the union keeps both
         ctx.mockNext({ id: 1, months: JSON.stringify([{ month: '03/2024' }, { month: '03/2024' }]) })
-        const months = ctx.conn.selectFrom(tWorkMonth)
+        const months = ctx.conn
+            .selectFrom(tWorkMonth)
             .where(tWorkMonth.id.equals(1))
             .select({ month: tWorkMonth.workDate })
-            .union(
-                ctx.conn.selectFrom(tWorkMonth)
-                    .where(tWorkMonth.id.equals(2))
-                    .select({ month: tWorkMonth.workDate })
-            )
+            .union(ctx.conn.selectFrom(tWorkMonth).where(tWorkMonth.id.equals(2)).select({ month: tWorkMonth.workDate }))
             .forUseAsInlineAggregatedArrayValue()
-        const row = await ctx.conn.selectFrom(tProjectOf)
-            .where(tProjectOf.id.equals(1))
-            .select({ id: tProjectOf.id, months })
-            .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select right(convert(varchar(10), a_1_.month, 103), 7) as month from (select work_date as month from issue_worklog where id = @0 union select work_date as month from issue_worklog where id = @1) as a_1_ for json path) as months from project where id = @2"`)
+        const row = await ctx.conn.selectFrom(tProjectOf).where(tProjectOf.id.equals(1)).select({ id: tProjectOf.id, months }).executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (select right(convert(varchar(10), a_1_.month, 103), 7) as month from (select work_date as month from issue_worklog where id = @0 union select work_date as month from issue_worklog where id = @1) as a_1_ for json path) as months from project where id = @2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -326,17 +365,23 @@ describe(ctx.label, () => {
 
     test('transform-projection-aggregated-array/the-order-by-and-the-limit-use-the-values', async () => {
         // Ordered by the day: 2024-01-15 and 2024-02-20 come first; ordered by the text, 01/03/2024 would come first
-        ctx.mockNext({ id: 1, firstReleases: JSON.stringify([{ id: 1, day: '15/01/2024' }, { id: 2, day: '20/02/2024' }]) })
-        const firstReleases = ctx.conn.selectFrom(tReleaseDay)
+        ctx.mockNext({
+            id: 1,
+            firstReleases: JSON.stringify([
+                { id: 1, day: '15/01/2024' },
+                { id: 2, day: '20/02/2024' },
+            ]),
+        })
+        const firstReleases = ctx.conn
+            .selectFrom(tReleaseDay)
             .select({ id: tReleaseDay.id, day: tReleaseDay.releasedOn })
             .orderBy('day')
             .limit(2)
             .forUseAsInlineAggregatedArrayValue()
-        const row = await ctx.conn.selectFrom(tProjectOf)
-            .where(tProjectOf.id.equals(1))
-            .select({ id: tProjectOf.id, firstReleases })
-            .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select json_arrayagg(json_object('id':a_1_.id, 'day':convert(varchar(10), a_1_.day, 103))) from (select id as id, released_on as day from project_release order by day offset 0 rows fetch next @0 rows only) as a_1_) as firstReleases from project where id = @1"`)
+        const row = await ctx.conn.selectFrom(tProjectOf).where(tProjectOf.id.equals(1)).select({ id: tProjectOf.id, firstReleases }).executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (select json_arrayagg(json_object('id':a_1_.id, 'day':convert(varchar(10), a_1_.day, 103))) from (select id as id, released_on as day from project_release order by day offset 0 rows fetch next @0 rows only) as a_1_) as firstReleases from project where id = @1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -344,7 +389,13 @@ describe(ctx.label, () => {
           ]
         `)
         assertType<Exact<typeof row, { id: number; firstReleases: { id: number; day: ReleaseDay }[] }>>()
-        expect(row).toEqual({ id: 1, firstReleases: [{ id: 1, day: dayOf(2024, 1, 15) }, { id: 2, day: dayOf(2024, 2, 20) }] })
+        expect(row).toEqual({
+            id: 1,
+            firstReleases: [
+                { id: 1, day: dayOf(2024, 1, 15) },
+                { id: 2, day: dayOf(2024, 2, 20) },
+            ],
+        })
     })
 
     test('transform-projection-aggregated-array/converts-the-values-of-a-nested-aggregate', async () => {
@@ -354,36 +405,44 @@ describe(ctx.label, () => {
                 { projectId: 2, days: ['01/03/2024'] },
             ]),
         })
-        const byProject = ctx.conn.selectFrom(tReleaseDay)
+        const byProject = ctx.conn
+            .selectFrom(tReleaseDay)
             .select({
                 projectId: tReleaseDay.projectId,
-                days:      ctx.conn.aggregateAsArrayOfOneColumn(tReleaseDay.releasedOn),
+                days: ctx.conn.aggregateAsArrayOfOneColumn(tReleaseDay.releasedOn),
             })
             .groupBy('projectId')
             .forUseAsInlineAggregatedArrayValue()
-        const row = await ctx.conn.selectFromNoTable()
-            .select({ byProject })
-            .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (select project_id as projectId, json_arrayagg(convert(varchar(10), released_on, 103) null on null) as days from project_release group by project_id for json path) as byProject"`)
+        const row = await ctx.conn.selectFromNoTable().select({ byProject }).executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (select project_id as projectId, json_arrayagg(convert(varchar(10), released_on, 103) null on null) as days from project_release group by project_id for json path) as byProject"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof row, { byProject: { projectId: number; days: ReleaseDay[] }[] }>>()
-        expect([...row.byProject].sort((a, b) => a.projectId - b.projectId).map(project => ({ ...project, days: byTime(project.days) }))).toEqual([
+        expect([...row.byProject].sort((a, b) => a.projectId - b.projectId).map((project) => ({ ...project, days: byTime(project.days) }))).toEqual([
             { projectId: 1, days: [dayOf(2024, 1, 15), dayOf(2024, 2, 20)] },
             { projectId: 2, days: [dayOf(2024, 3, 1)] },
         ])
     })
 
     test('transform-projection-aggregated-array/converts-the-values-of-an-inline-select', async () => {
-        ctx.mockNext({ id: 1, releases: JSON.stringify([{ id: 1, day: '15/01/2024' }, { id: 2, day: '20/02/2024' }]) })
-        const releases = ctx.conn.subSelectUsing(tProjectOf).from(tReleaseDay)
+        ctx.mockNext({
+            id: 1,
+            releases: JSON.stringify([
+                { id: 1, day: '15/01/2024' },
+                { id: 2, day: '20/02/2024' },
+            ]),
+        })
+        const releases = ctx.conn
+            .subSelectUsing(tProjectOf)
+            .from(tReleaseDay)
             .where(tReleaseDay.projectId.equals(tProjectOf.id))
             .select({ id: tReleaseDay.id, day: tReleaseDay.releasedOn })
             .forUseAsInlineAggregatedArrayValue()
-        const row = await ctx.conn.selectFrom(tProjectOf)
-            .where(tProjectOf.id.equals(1))
-            .select({ id: tProjectOf.id, releases })
-            .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select id as id, convert(varchar(10), released_on, 103) as day from project_release where project_id = project.id for json path) as releases from project where id = @0"`)
+        const row = await ctx.conn.selectFrom(tProjectOf).where(tProjectOf.id.equals(1)).select({ id: tProjectOf.id, releases }).executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (select id as id, convert(varchar(10), released_on, 103) as day from project_release where project_id = project.id for json path) as releases from project where id = @0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -392,44 +451,61 @@ describe(ctx.label, () => {
         assertType<Exact<typeof row, { id: number; releases: { id: number; day: ReleaseDay }[] }>>()
         expect({ ...row, releases: byId(row.releases) }).toEqual({
             id: 1,
-            releases: [{ id: 1, day: dayOf(2024, 1, 15) }, { id: 2, day: dayOf(2024, 2, 20) }],
+            releases: [
+                { id: 1, day: dayOf(2024, 1, 15) },
+                { id: 2, day: dayOf(2024, 2, 20) },
+            ],
         })
     })
 
     test('transform-projection-aggregated-array/an-optional-value-without-value-is-null', async () => {
         // Release 2 was never signed off
-        ctx.mockNext([{ projectId: 1, releases: JSON.stringify([{ id: 1, signedOff: '14/01/2024' }, { id: 2, signedOff: null }]) }])
-        const rows = await ctx.conn.selectFrom(tReleaseDay)
+        ctx.mockNext([
+            {
+                projectId: 1,
+                releases: JSON.stringify([
+                    { id: 1, signedOff: '14/01/2024' },
+                    { id: 2, signedOff: null },
+                ]),
+            },
+        ])
+        const rows = await ctx.conn
+            .selectFrom(tReleaseDay)
             .where(tReleaseDay.projectId.equals(1))
             .select({
                 projectId: tReleaseDay.projectId,
-                releases:  ctx.conn.aggregateAsArray({ id: tReleaseDay.id, signedOff: tReleaseDay.signedOff }),
+                releases: ctx.conn.aggregateAsArray({ id: tReleaseDay.id, signedOff: tReleaseDay.signedOff }),
             })
             .groupBy('projectId')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_arrayagg(json_object('id':id, 'signedOff':convert(varchar(10), signed_off_at, 103))) as releases from project_release where project_id = @0 group by project_id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, json_arrayagg(json_object('id':id, 'signedOff':convert(varchar(10), signed_off_at, 103))) as releases from project_release where project_id = @0 group by project_id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
         assertType<Exact<typeof rows, { projectId: number; releases: { id: number; signedOff?: ReleaseDay }[] }[]>>()
-        expect(rows.map(row => ({ ...row, releases: byId(row.releases) }))).toEqual([
+        expect(rows.map((row) => ({ ...row, releases: byId(row.releases) }))).toEqual([
             { projectId: 1, releases: [{ id: 1, signedOff: dayOf(2024, 1, 14) }, { id: 2 }] },
         ])
     })
 
     test('transform-projection-aggregated-array/a-text-with-a-quote-and-a-backslash-is-a-json-string', async () => {
         ctx.mockNext([{ id: 1, days: JSON.stringify(['"15/01/2024\\']) }])
-        const rows = await ctx.conn.selectFrom(tReleaseQuotedDay)
+        const rows = await ctx.conn
+            .selectFrom(tReleaseQuotedDay)
             .where(tReleaseQuotedDay.id.equals(1))
             .select({
-                id:   tReleaseQuotedDay.id,
+                id: tReleaseQuotedDay.id,
                 days: ctx.conn.aggregateAsArrayOfOneColumn(tReleaseQuotedDay.releasedOn),
             })
             .groupBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, json_arrayagg('"' + convert(varchar(10), released_on, 103) + '\\' null on null) as days from project_release where id = @0 group by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, json_arrayagg('"' + convert(varchar(10), released_on, 103) + '\\' null on null) as days from project_release where id = @0 group by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -441,26 +517,30 @@ describe(ctx.label, () => {
 
     test('transform-projection-aggregated-array/an-adapter-that-delegates-changes-nothing', async () => {
         ctx.mockNext([{ projectId: 2, releases: JSON.stringify([{ id: 3, day: '2024-03-01' }]) }])
-        const plain = await ctx.conn.selectFrom(tReleaseDayPlain)
+        const plain = await ctx.conn
+            .selectFrom(tReleaseDayPlain)
             .where(tReleaseDayPlain.projectId.equals(2))
             .select({
                 projectId: tReleaseDayPlain.projectId,
-                releases:  ctx.conn.aggregateAsArray({ id: tReleaseDayPlain.id, day: tReleaseDayPlain.releasedOn }),
+                releases: ctx.conn.aggregateAsArray({ id: tReleaseDayPlain.id, day: tReleaseDayPlain.releasedOn }),
             })
             .groupBy('projectId')
             .executeSelectMany()
         const plainSql = ctx.lastSql
         ctx.mockNext([{ projectId: 2, releases: JSON.stringify([{ id: 3, day: '2024-03-01' }]) }])
-        const rows = await ctx.conn.selectFrom(tReleaseDayDelegating)
+        const rows = await ctx.conn
+            .selectFrom(tReleaseDayDelegating)
             .where(tReleaseDayDelegating.projectId.equals(2))
             .select({
                 projectId: tReleaseDayDelegating.projectId,
-                releases:  ctx.conn.aggregateAsArray({ id: tReleaseDayDelegating.id, day: tReleaseDayDelegating.releasedOn }),
+                releases: ctx.conn.aggregateAsArray({ id: tReleaseDayDelegating.id, day: tReleaseDayDelegating.releasedOn }),
             })
             .groupBy('projectId')
             .executeSelectMany()
         expect(ctx.lastSql).toBe(plainSql)
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_arrayagg(json_object('id':id, 'day':released_on)) as releases from project_release where project_id = @0 group by project_id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, json_arrayagg(json_object('id':id, 'day':released_on)) as releases from project_release where project_id = @0 group by project_id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -474,15 +554,18 @@ describe(ctx.label, () => {
     test('transform-projection-aggregated-array/a-connection-converts-every-value-of-a-type', async () => {
         const connection = ctx.withConnection(DayAsTextConnection)
         ctx.mockNext([{ projectId: 2, days: JSON.stringify(['01/03/2024']) }])
-        const rows = await connection.selectFrom(tReleaseDayPlain)
+        const rows = await connection
+            .selectFrom(tReleaseDayPlain)
             .where(tReleaseDayPlain.projectId.equals(2))
             .select({
                 projectId: tReleaseDayPlain.projectId,
-                days:      connection.aggregateAsArrayOfOneColumn(tReleaseDayPlain.releasedOn),
+                days: connection.aggregateAsArrayOfOneColumn(tReleaseDayPlain.releasedOn),
             })
             .groupBy('projectId')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select project_id as projectId, json_arrayagg(convert(varchar(10), released_on, 103) null on null) as days from project_release where project_id = @0 group by project_id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, json_arrayagg(convert(varchar(10), released_on, 103) null on null) as days from project_release where project_id = @0 group by project_id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -495,15 +578,18 @@ describe(ctx.label, () => {
     test('transform-projection-aggregated-array/a-column-and-the-same-value-inside-the-json-are-converted-apart', async () => {
         // The column of the result is YYYYMMDD and the value inside the JSON is DD/MM/YYYY
         ctx.mockNext([{ day: '20240115', days: JSON.stringify(['15/01/2024']) }])
-        const rows = await ctx.conn.selectFrom(tReleaseDay)
+        const rows = await ctx.conn
+            .selectFrom(tReleaseDay)
             .where(tReleaseDay.id.equals(1))
             .select({
-                day:  tReleaseDay.releasedOn,
+                day: tReleaseDay.releasedOn,
                 days: ctx.conn.aggregateAsArrayOfOneColumn(tReleaseDay.releasedOn),
             })
             .groupBy('day')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select convert(varchar(8), released_on, 112) as day, json_arrayagg(convert(varchar(10), released_on, 103) null on null) as days from project_release where id = @0 group by released_on"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select convert(varchar(8), released_on, 112) as day, json_arrayagg(convert(varchar(10), released_on, 103) null on null) as days from project_release where id = @0 group by released_on"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -515,21 +601,18 @@ describe(ctx.label, () => {
 
     test('transform-projection-aggregated-array/a-value-conversion-distinct-converts-in-place', async () => {
         ctx.mockNext({ id: 1, days: JSON.stringify([{ day: '2024-01-15' }, { day: '2024-02-20' }, { day: '2024-03-01' }]) })
-        const days = ctx.conn.selectDistinctFrom(tReleaseIsoText)
-            .select({ day: tReleaseIsoText.releasedOn })
-            .forUseAsInlineAggregatedArrayValue()
-        const row = await ctx.conn.selectFrom(tProjectOf)
-            .where(tProjectOf.id.equals(1))
-            .select({ id: tProjectOf.id, days })
-            .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (select distinct convert(varchar(10), released_on, 23) as day from project_release for json path) as days from project where id = @0"`)
+        const days = ctx.conn.selectDistinctFrom(tReleaseIsoText).select({ day: tReleaseIsoText.releasedOn }).forUseAsInlineAggregatedArrayValue()
+        const row = await ctx.conn.selectFrom(tProjectOf).where(tProjectOf.id.equals(1)).select({ id: tProjectOf.id, days }).executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (select distinct convert(varchar(10), released_on, 23) as day from project_release for json path) as days from project where id = @0"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
         assertType<Exact<typeof row, { id: number; days: { day: ReleaseDay }[] }>>()
-        expect(byTime(row.days.map(value => value.day))).toEqual([dayOf(2024, 1, 15), dayOf(2024, 2, 20), dayOf(2024, 3, 1)])
+        expect(byTime(row.days.map((value) => value.day))).toEqual([dayOf(2024, 1, 15), dayOf(2024, 2, 20), dayOf(2024, 3, 1)])
     })
 
     // NOT-APPLICABLE: SQL Server's STRING_AGG/JSON_ARRAYAGG have no DISTINCT quantifier, so aggregateAsArrayOfOneColumnDistinct is not declared on SqlServerConnection

@@ -13,7 +13,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('customize-insert-before-query-emits-leading-comment', async () => {
         // `beforeQuery` lands a fragment ahead of the INSERT keyword.
@@ -22,7 +24,8 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const inserted = await connection.insertInto(tProject)
+            const inserted = await connection
+                .insertInto(tProject)
                 .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
                 .customizeQuery({
                     beforeQuery: connection.rawFragment`/* route=primary */ `,
@@ -47,14 +50,17 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const inserted = await connection.insertInto(tIssue)
+            const inserted = await connection
+                .insertInto(tIssue)
                 .values({ projectId: 1, number: 401, title: 'Wire SAML SSO', status: 'open', priority: 2 })
                 .customizeQuery({
                     afterQuery: connection.rawFragment` /* keyed-by ${tIssue.projectId} */`,
                 })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into issue (project_id, number, title, status, priority) values (@0, @1, @2, @3, @4)  /* keyed-by project_id */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert into issue (project_id, number, title, status, priority) values (@0, @1, @2, @3, @4)  /* keyed-by project_id */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -75,19 +81,22 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const inserted = await connection.insertInto(tProject)
+            const inserted = await connection
+                .insertInto(tProject)
                 .values([
                     { name: 'Status page', slug: 'status-page', organizationId: 1 },
-                    { name: 'Changelog',   slug: 'changelog',   organizationId: 1 },
+                    { name: 'Changelog', slug: 'changelog', organizationId: 1 },
                 ])
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterInsertKeyword: connection.rawFragment`/*+ hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"/* head */  insert /*+ hint */ into project (name, slug, organization_id) values (@0, @1, @2), (@3, @4, @5)  /* tail */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"/* head */  insert /*+ hint */ into project (name, slug, organization_id) values (@0, @1, @2), (@3, @4, @5)  /* tail */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Status page",
@@ -109,23 +118,27 @@ describe(ctx.label, () => {
         ctx.mockNext(3)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const sourceProjects = connection.selectFrom(tProject)
+            const sourceProjects = connection
+                .selectFrom(tProject)
                 .where(tProject.name.startsWith('Marketing'))
                 .select({
                     organizationId: tProject.organizationId,
-                    name:           tProject.name.concat(' (clone)'),
-                    slug:           tProject.slug.concat('-clone'),
+                    name: tProject.name.concat(' (clone)'),
+                    slug: tProject.slug.concat('-clone'),
                 })
 
-            const inserted = await connection.insertInto(tProject)
+            const inserted = await connection
+                .insertInto(tProject)
                 .from(sourceProjects)
                 .customizeQuery({
                     afterInsertKeyword: connection.rawFragment`/*+ NO_LOG */`,
-                    afterQuery:         connection.rawFragment` /* batch-clone */`,
+                    afterQuery: connection.rawFragment` /* batch-clone */`,
                 })
                 .executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ NO_LOG */ into project (organization_id, name, slug) select organization_id as organizationId, name + @0 as name, slug + @1 as slug from project where name like (@2 + '%')  /* batch-clone */"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert /*+ NO_LOG */ into project (organization_id, name, slug) select organization_id as organizationId, name + @0 as name, slug + @1 as slug from project where name like (@2 + '%')  /* batch-clone */"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 " (clone)",
@@ -146,17 +159,20 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const row = await connection.insertInto(tProject)
+            const row = await connection
+                .insertInto(tProject)
                 .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
                 .returning({
                     organizationId: tProject.organizationId,
-                    name:           tProject.name,
-                    slug:           tProject.slug,
+                    name: tProject.name,
+                    slug: tProject.slug,
                 })
                 .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
                 .executeInsertOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ into project (name, slug, organization_id) output inserted.organization_id as organizationId, inserted.name as name, inserted.slug as slug values (@0, @1, @2)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert /*+ hint */ into project (name, slug, organization_id) output inserted.organization_id as organizationId, inserted.name as name, inserted.slug as slug values (@0, @1, @2)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Mobile app",
@@ -170,35 +186,35 @@ describe(ctx.label, () => {
     })
 
     // NOT-APPLICABLE: SQL Server has no INSERT…ON CONFLICT (uses MERGE)
-//     test('customize-insert-on-conflict-returning-object-with-hooks', async () => {
-//         // The ON CONFLICT returning × customizeQuery composition — the
-//         // returning×customize combination is covered for plain / from-select /
-//         // UPDATE / DELETE, but the on-conflict returning builder was the one
-//         // source whose returning×customize pairing was unasserted. The hook
-//         // lands on the same statement and the optional (None-or-One) result
-//         // type is preserved. No unique key collides, so the insert succeeds and
-//         // the row comes back.
-//         const expected = { organizationId: 1, name: 'Mobile app', slug: 'mobile-app' }
-//         ctx.mockNext(expected)
-//         const connection = ctx.conn
-//         await ctx.withRollback(async () => {
-//             const row = await connection.insertInto(tProject)
-//                 .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
-//                 .onConflictDoNothing()
-//                 .returning({
-//                     organizationId: tProject.organizationId,
-//                     name:           tProject.name,
-//                     slug:           tProject.slug,
-//                 })
-//                 .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
-//                 .executeInsertNoneOrOne()
+    //     test('customize-insert-on-conflict-returning-object-with-hooks', async () => {
+    //         // The ON CONFLICT returning × customizeQuery composition — the
+    //         // returning×customize combination is covered for plain / from-select /
+    //         // UPDATE / DELETE, but the on-conflict returning builder was the one
+    //         // source whose returning×customize pairing was unasserted. The hook
+    //         // lands on the same statement and the optional (None-or-One) result
+    //         // type is preserved. No unique key collides, so the insert succeeds and
+    //         // the row comes back.
+    //         const expected = { organizationId: 1, name: 'Mobile app', slug: 'mobile-app' }
+    //         ctx.mockNext(expected)
+    //         const connection = ctx.conn
+    //         await ctx.withRollback(async () => {
+    //             const row = await connection.insertInto(tProject)
+    //                 .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
+    //                 .onConflictDoNothing()
+    //                 .returning({
+    //                     organizationId: tProject.organizationId,
+    //                     name:           tProject.name,
+    //                     slug:           tProject.slug,
+    //                 })
+    //                 .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
+    //                 .executeInsertNoneOrOne()
 
-//             expect(ctx.lastSql).toMatchInlineSnapshot()
-//             expect(ctx.lastParams).toMatchInlineSnapshot()
-//             assertType<Exact<typeof row, { organizationId: number; name: string; slug: string } | null>>()
-//             expect(row).toEqual(expected)
-//         })
-//     })
+    //             expect(ctx.lastSql).toMatchInlineSnapshot()
+    //             expect(ctx.lastParams).toMatchInlineSnapshot()
+    //             assertType<Exact<typeof row, { organizationId: number; name: string; slug: string } | null>>()
+    //             expect(row).toEqual(expected)
+    //         })
+    //     })
     test('customize-insert-returning-one-column-with-hooks', async () => {
         // The single-column RETURNING + `customizeQuery` arm on INSERT:
         // `.returningOneColumn(col)` yields a composable customizable executable,
@@ -209,13 +225,16 @@ describe(ctx.label, () => {
         ctx.mockNext('mobile-app')
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const slug = await connection.insertInto(tProject)
+            const slug = await connection
+                .insertInto(tProject)
                 .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
                 .returningOneColumn(tProject.slug)
                 .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
                 .executeInsertOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert /*+ hint */ into project (name, slug, organization_id) output inserted.slug as result values (@0, @1, @2)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"insert /*+ hint */ into project (name, slug, organization_id) output inserted.slug as result values (@0, @1, @2)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Mobile app",
@@ -236,7 +255,8 @@ describe(ctx.label, () => {
         ctx.mockNext(501)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const id = await connection.insertInto(tProject)
+            const id = await connection
+                .insertInto(tProject)
                 .values({ name: 'Mobile app', slug: 'mobile-app', organizationId: 1 })
                 .returningLastInsertedId()
                 .customizeQuery({ afterInsertKeyword: connection.rawFragment`/*+ hint */` })
@@ -346,12 +366,13 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         const connection = ctx.conn
         await ctx.withRollback(async () => {
-            const affected = await connection.insertInto(tLedgerEntry)
+            const affected = await connection
+                .insertInto(tLedgerEntry)
                 .defaultValues()
                 .customizeQuery({
-                    beforeQuery:        connection.rawFragment`/* head */ `,
+                    beforeQuery: connection.rawFragment`/* head */ `,
                     afterInsertKeyword: connection.rawFragment`/*+ hint */`,
-                    afterQuery:         connection.rawFragment` /* tail */`,
+                    afterQuery: connection.rawFragment` /* tail */`,
                 })
                 .executeInsert()
 

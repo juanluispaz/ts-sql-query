@@ -18,7 +18,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('min-value-clamps-priority-up', async () => {
         // priority values in the seed are [2, 1, 3, 2]. minValue(2) means
@@ -31,9 +33,10 @@ describe(ctx.label, () => {
             { id: 4, clamped: 2 },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .select({
-                id:      tIssue.id,
+                id: tIssue.id,
                 clamped: tIssue.priority.minValue(2),
             })
             .orderBy('id')
@@ -59,9 +62,10 @@ describe(ctx.label, () => {
             { id: 4, clamped: 2 },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .select({
-                id:      tIssue.id,
+                id: tIssue.id,
                 clamped: tIssue.priority.maxValue(2),
             })
             .orderBy('id')
@@ -87,10 +91,11 @@ describe(ctx.label, () => {
             { id: 4, n: 2 },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .select({
                 id: tIssue.id,
-                n:  tIssue.priority.minValue(tIssue.number),
+                n: tIssue.priority.minValue(tIssue.number),
             })
             .orderBy('id')
             .executeSelectMany()
@@ -110,9 +115,10 @@ describe(ctx.label, () => {
             { id: 4, score: 3 },
         ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .select({
-                id:    tIssue.id,
+                id: tIssue.id,
                 score: tIssue.priority.maxValue(2).add(1),
             })
             .orderBy('id')

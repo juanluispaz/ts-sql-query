@@ -23,13 +23,18 @@ import { ctx } from './setup.js'
 // Every test in this cell is NOT-APPLICABLE (see each block below); the
 // imports are kept identical to the live cells for cross-cell symmetry, and
 // these sentinels satisfy noUnusedLocals while the tests stay commented out.
-void expect; void test; void assertType; void tProject
+void expect
+void test
+void assertType
+void tProject
 void function (_exact: Exact<unknown, unknown>) {}
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: SQL Server has no INSERT…ON CONFLICT (uses MERGE)
     /*
@@ -548,7 +553,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-APPLICABLE: SQL Server has no INSERT…ON CONFLICT (uses MERGE)
     /*
     test('shaped-on-conflict-do-update-set-skips-payload-keys-outside-the-shape', async () => {
@@ -579,7 +583,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-APPLICABLE: SQL Server has no INSERT…ON CONFLICT (uses MERGE)
     /*
     test('shaped-on-conflict-do-update-set-if-value-skips-payload-keys-outside-the-shape', async () => {
@@ -607,7 +610,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-APPLICABLE: SQL Server has no INSERT…ON CONFLICT (uses MERGE)
     /*
@@ -639,7 +641,6 @@ describe(ctx.label, () => {
     })
     */
 
-
     // NOT-APPLICABLE: SQL Server has no INSERT…ON CONFLICT (uses MERGE), so the bare `onConflictDoUpdateSet` / `onConflictDoNothing` form is not typed on SqlServerConnection.
     /*
     test('shaped-bare-on-conflict-do-update-set-skips-payload-keys-outside-the-shape', async () => {
@@ -667,7 +668,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-APPLICABLE: SQL Server has no INSERT…ON CONFLICT (uses MERGE), so the bare `onConflictDoUpdateSet` / `onConflictDoNothing` form is not typed on SqlServerConnection.
     /*

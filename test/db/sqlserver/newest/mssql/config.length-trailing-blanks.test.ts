@@ -21,7 +21,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('exclude-trailing-blanks: emits the bare native len(x) and drops the trailing blanks', async () => {
         // With the flag on, `.length()` drops the sentinel: `'Draft  '` (7 chars,
@@ -29,7 +31,8 @@ describe(ctx.label, () => {
         const conn = ctx.withExcludeTrailingBlanksInLength()
         const expected = [{ len: 5 }]
         ctx.mockNext(expected)
-        const result = await conn.selectFromNoTable()
+        const result = await conn
+            .selectFromNoTable()
             .select({ len: conn.const('Draft  ', 'string').length() })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select len(@0) as len"`)
@@ -47,7 +50,8 @@ describe(ctx.label, () => {
         // `len(@0 + '.') - 1` counts the trailing blanks, so `'Draft  '` = 7.
         const expected = [{ len: 7 }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFromNoTable()
+        const result = await ctx.conn
+            .selectFromNoTable()
             .select({ len: ctx.conn.const('Draft  ', 'string').length() })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select len(@0 + '.') - 1 as len"`)

@@ -9,7 +9,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     // NOT-APPLICABLE: SQL Server has no INSERT…ON CONFLICT (uses MERGE)
     /*
@@ -260,7 +262,7 @@ describe(ctx.label, () => {
     })
     */
 
-// NOT-APPLICABLE: SQL Server has no INSERT…ON CONFLICT (uses MERGE); `onConflictOn` and the DO UPDATE `where` are narrowed away.
+    // NOT-APPLICABLE: SQL Server has no INSERT…ON CONFLICT (uses MERGE); `onConflictOn` and the DO UPDATE `where` are narrowed away.
     /*
     test('on-conflict-on-columns-do-update-where-returning-object', async () => {
         // `onConflictOn(cols).doUpdateSet(...).where(cond).returning({obj})` --
@@ -288,7 +290,7 @@ describe(ctx.label, () => {
     })
     */
 
-// NOT-APPLICABLE: SQL Server has no INSERT…ON CONFLICT (uses MERGE); `onConflictOn` is narrowed away.
+    // NOT-APPLICABLE: SQL Server has no INSERT…ON CONFLICT (uses MERGE); `onConflictOn` is narrowed away.
     /*
     test('multi-row-on-conflict-on-columns-do-update-returning-object', async () => {
         // Multi-row VALUES + targeted on-conflict + `returning({obj})`
@@ -320,7 +322,7 @@ describe(ctx.label, () => {
     })
     */
 
-// NOT-APPLICABLE: SQL Server has no INSERT…ON CONFLICT (uses MERGE); `onConflictOn` is narrowed away.
+    // NOT-APPLICABLE: SQL Server has no INSERT…ON CONFLICT (uses MERGE); `onConflictOn` is narrowed away.
     /*
     test('multi-row-on-conflict-on-columns-do-update-returning-one-column', async () => {
         // Multi-row VALUES + targeted on-conflict + `returningOneColumn(...)`.
@@ -428,7 +430,6 @@ describe(ctx.label, () => {
         })
     })
     */
-
 
     // NOT-APPLICABLE: SQL Server has no INSERT…ON CONFLICT (uses MERGE)
     /*

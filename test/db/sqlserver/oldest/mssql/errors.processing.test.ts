@@ -22,7 +22,9 @@ function reasonOf(e: unknown): string | undefined {
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('delete without where throws MISSING_WHERE', async () => {
         let caught: unknown
@@ -48,7 +50,8 @@ describe(ctx.label, () => {
         ctx.mockNext([])
         let caught: unknown
         try {
-            await ctx.conn.selectFrom(tProject)
+            await ctx.conn
+                .selectFrom(tProject)
                 .select({ id: tProject.id })
                 // The OrderByMode union excludes 'bananas', cast to bypass
                 // the static check and reach the runtime guard.
@@ -64,10 +67,7 @@ describe(ctx.label, () => {
         ctx.mockNext([])
         let caught: unknown
         try {
-            await (ctx.conn.selectFrom(tProject)
-                .select({ id: tProject.id }) as any)
-                .orderBy('notSelected')
-                .executeSelectMany()
+            await (ctx.conn.selectFrom(tProject).select({ id: tProject.id }) as any).orderBy('notSelected').executeSelectMany()
         } catch (e) {
             caught = e
         }
@@ -83,10 +83,7 @@ describe(ctx.label, () => {
         ctx.mockNext([])
         let caught: unknown
         try {
-            await (ctx.conn.selectFrom(tProject)
-                .select({ id: tProject.id }) as any)
-                .groupBy('notSelected')
-                .executeSelectMany()
+            await (ctx.conn.selectFrom(tProject).select({ id: tProject.id }) as any).groupBy('notSelected').executeSelectMany()
         } catch (e) {
             caught = e
         }

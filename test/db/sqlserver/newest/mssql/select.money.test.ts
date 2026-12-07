@@ -9,18 +9,22 @@ import { scaledBigInt, withSqlDataType, type ScaledBigInt, Table } from '#ts-sql
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
-const tCash = new class TCash extends Table<DBConnection, 'TCash'> {
-    id      = this.primaryKey('id', 'int')
-    text    = this.optionalColumn('cash', 'stringDecimal', withSqlDataType({ family: 'money', scale: 4 }))
-    scaled  = this.optionalColumn('cash', 'ScaledBigInt<4>', withSqlDataType({ family: 'money', scale: 4 }))
-    number  = this.optionalColumn('cash', 'double', withSqlDataType({ family: 'money', scale: 4 }))
-    constructor() { super('exact_amount') }
-}()
+const tCash = new (class TCash extends Table<DBConnection, 'TCash'> {
+    id = this.primaryKey('id', 'int')
+    text = this.optionalColumn('cash', 'stringDecimal', withSqlDataType({ family: 'money', scale: 4 }))
+    scaled = this.optionalColumn('cash', 'ScaledBigInt<4>', withSqlDataType({ family: 'money', scale: 4 }))
+    number = this.optionalColumn('cash', 'double', withSqlDataType({ family: 'money', scale: 4 }))
+    constructor() {
+        super('exact_amount')
+    }
+})()
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('money/reads-every-digit-as-a-string-decimal', async () => {
         const expected = [
@@ -37,10 +41,7 @@ describe(ctx.label, () => {
             { id: 4, cash: null },
             { id: 5, cash: '1234.5678' },
         ])
-        const rows = await ctx.conn.selectFrom(tCash)
-            .select({ id: tCash.id, cash: tCash.text })
-            .orderBy('id')
-            .executeSelectMany()
+        const rows = await ctx.conn.selectFrom(tCash).select({ id: tCash.id, cash: tCash.text }).orderBy('id').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, convert(nvarchar(41), cash, 2) as cash from exact_amount order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; cash?: string }>>>()
@@ -58,12 +59,15 @@ describe(ctx.label, () => {
             { id: 2, cash: '-12.3456' },
             { id: 5, cash: '1234.5678' },
         ])
-        const rows = await ctx.conn.selectFrom(tCash)
+        const rows = await ctx.conn
+            .selectFrom(tCash)
             .where(tCash.id.in([1, 2, 5]))
             .select({ id: tCash.id, cash: tCash.scaled })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, convert(nvarchar(41), cash, 2) as cash from exact_amount where id in (@0, @1, @2) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, convert(nvarchar(41), cash, 2) as cash from exact_amount where id in (@0, @1, @2) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -84,7 +88,8 @@ describe(ctx.label, () => {
             { id: 2, cash: -12.3456 },
             { id: 5, cash: 1234.5678 },
         ])
-        const rows = await ctx.conn.selectFrom(tCash)
+        const rows = await ctx.conn
+            .selectFrom(tCash)
             .where(tCash.id.in([2, 5]))
             .select({ id: tCash.id, cash: tCash.number })
             .orderBy('id')
@@ -103,7 +108,8 @@ describe(ctx.label, () => {
     test('money/reads-every-digit-in-an-array-aggregate', async () => {
         const expected = ['-12.3456', '1234.5678', '922337203685477.5807']
         ctx.mockNext(JSON.stringify(['-12.3456', '1234.5678', '922337203685477.5807']))
-        const values = await ctx.conn.selectFrom(tCash)
+        const values = await ctx.conn
+            .selectFrom(tCash)
             .where(tCash.id.in([1, 2, 5]))
             .selectOneColumn(ctx.conn.aggregateAsArrayOfOneColumn(tCash.text))
             .executeSelectOne()
@@ -122,7 +128,8 @@ describe(ctx.label, () => {
     test('money/reads-as-a-double-in-an-array-aggregate', async () => {
         const expected = [-12.3456, 1234.5678]
         ctx.mockNext(JSON.stringify([-12.3456, 1234.5678]))
-        const values = await ctx.conn.selectFrom(tCash)
+        const values = await ctx.conn
+            .selectFrom(tCash)
             .where(tCash.id.in([2, 5]))
             .selectOneColumn(ctx.conn.aggregateAsArrayOfOneColumn(tCash.number))
             .executeSelectOne()
@@ -140,7 +147,8 @@ describe(ctx.label, () => {
     test('money/writes-a-scaled-bigint-and-reads-it-back', async () => {
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const updated = await ctx.conn.update(tCash)
+            const updated = await ctx.conn
+                .update(tCash)
                 .set({ scaled: scaledBigInt(-98765432109n, 4) })
                 .where(tCash.id.equals(3))
                 .executeUpdate()
@@ -154,10 +162,7 @@ describe(ctx.label, () => {
             expect(updated).toBe(1)
 
             ctx.mockNext('-9876543.2109')
-            const value = await ctx.conn.selectFrom(tCash)
-                .where(tCash.id.equals(3))
-                .selectOneColumn(tCash.text)
-                .executeSelectOne()
+            const value = await ctx.conn.selectFrom(tCash).where(tCash.id.equals(3)).selectOneColumn(tCash.text).executeSelectOne()
             expect(ctx.lastSql).toMatchInlineSnapshot(`"select convert(nvarchar(41), cash, 2) as result from exact_amount where id = @0"`)
             assertType<Exact<typeof value, string | null>>()
             expect(value).toBe('-9876543.2109')

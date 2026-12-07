@@ -15,7 +15,9 @@ import { ctx } from './setup.js'
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
-    beforeEach(() => { ctx.reset() })
+    beforeEach(() => {
+        ctx.reset()
+    })
 
     test('update-from-old-values-with-two-columns-from-same-from-table-sorts-by-column-name', async () => {
         // RETURNING references both `organization.name` and
@@ -24,7 +26,7 @@ describe(ctx.label, () => {
         // precedes `plan` in the emitted SQL.
         // project 1 → org 1 (Acme Corp, plan='pro' per seed).
         const expectedRow = {
-            id:      1,
+            id: 1,
             oldName: 'Marketing site',
             newName: 'Marketing site / Acme',
             orgName: 'Acme Corp',
@@ -34,7 +36,8 @@ describe(ctx.label, () => {
 
         await ctx.withRollback(async () => {
             const oldProject = tProject.oldValues()
-            const row = await ctx.conn.update(tProject)
+            const row = await ctx.conn
+                .update(tProject)
                 .from(tOrganization)
                 .set({
                     name: tProject.name.concat(' / Acme'),
@@ -42,7 +45,7 @@ describe(ctx.label, () => {
                 .where(tProject.id.equals(1))
                 .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
-                    id:      tProject.id,
+                    id: tProject.id,
                     oldName: oldProject.name,
                     newName: tProject.name,
                     orgName: tOrganization.name,
@@ -50,20 +53,27 @@ describe(ctx.label, () => {
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = project.name + @0 output inserted.id as id, deleted.name as oldName, inserted.name as newName, organization.name as orgName, organization.[plan] as orgPlan from organization where project.id = @1 and project.organization_id = organization.id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = project.name + @0 output inserted.id as id, deleted.name as oldName, inserted.name as newName, organization.name as orgName, organization.[plan] as orgPlan from organization where project.id = @1 and project.organization_id = organization.id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 " / Acme",
                 1,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:      number
-                oldName: string
-                newName: string
-                orgName: string
-                orgPlan: string
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        oldName: string
+                        newName: string
+                        orgName: string
+                        orgPlan: string
+                    }
+                >
+            >()
             expect(row).toEqual(expectedRow)
         })
     })
@@ -76,17 +86,18 @@ describe(ctx.label, () => {
         // issue 1: title='Update hero copy', assignee 1 (Ada Lovelace),
         // project 1 → org 1 (Acme Corp).
         const expectedRow = {
-            id:        1,
-            oldTitle:  'Update hero copy',
-            newTitle:  'Update hero copy / Ada @ Acme',
-            assignee:  'Ada Lovelace',
-            orgName:   'Acme Corp',
+            id: 1,
+            oldTitle: 'Update hero copy',
+            newTitle: 'Update hero copy / Ada @ Acme',
+            assignee: 'Ada Lovelace',
+            orgName: 'Acme Corp',
         }
         ctx.mockNext(expectedRow)
 
         await ctx.withRollback(async () => {
             const oldIssue = tIssue.oldValues()
-            const row = await ctx.conn.update(tIssue)
+            const row = await ctx.conn
+                .update(tIssue)
                 .from(tAppUser)
                 .from(tOrganization)
                 .from(tProject)
@@ -98,28 +109,35 @@ describe(ctx.label, () => {
                 .where(tIssue.projectId.equals(tProject.id))
                 .where(tProject.organizationId.equals(tOrganization.id))
                 .returning({
-                    id:       tIssue.id,
+                    id: tIssue.id,
                     oldTitle: oldIssue.title,
                     newTitle: tIssue.title,
                     assignee: tAppUser.fullName,
-                    orgName:  tOrganization.name,
+                    orgName: tOrganization.name,
                 })
                 .executeUpdateOne()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set title = issue.title + @0 output inserted.id as id, deleted.title as oldTitle, inserted.title as newTitle, app_user.full_name as assignee, organization.name as orgName from app_user, organization, project where issue.id = @1 and issue.assignee_id = app_user.id and issue.project_id = project.id and project.organization_id = organization.id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue set title = issue.title + @0 output inserted.id as id, deleted.title as oldTitle, inserted.title as newTitle, app_user.full_name as assignee, organization.name as orgName from app_user, organization, project where issue.id = @1 and issue.assignee_id = app_user.id and issue.project_id = project.id and project.organization_id = organization.id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 " / Ada @ Acme",
                 1,
               ]
             `)
-            assertType<Exact<typeof row, {
-                id:       number
-                oldTitle: string
-                newTitle: string
-                assignee: string
-                orgName:  string
-            }>>()
+            assertType<
+                Exact<
+                    typeof row,
+                    {
+                        id: number
+                        oldTitle: string
+                        newTitle: string
+                        assignee: string
+                        orgName: string
+                    }
+                >
+            >()
             expect(row).toEqual(expectedRow)
         })
     })

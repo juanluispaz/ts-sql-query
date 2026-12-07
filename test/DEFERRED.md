@@ -285,6 +285,19 @@ Each entry says what it is, why it waits, and what is already known.
 - **Known:** each one needs a check in `tests:where-is:check` that fails before
   the change and passes after, as the other findings of the review have.
 
+## The second pass of `fmt`
+
+- **What:** [`scripts/fmt.sh`](../scripts/fmt.sh) runs oxfmt twice; remove the
+  second pass (and its note in `fmt --help` and in CLAUDE.md, "in two passes")
+  when oxfmt reaches its own format in one.
+- **Why deferred:** oxfmt 0.81.0, the version pinned in `package.json`, doesn't:
+  a few member chains change again in a second pass. `fmt:check` runs one pass in
+  check mode, so it passes only on what two passes wrote.
+- **Known:** check it on each new version of oxfmt: from the tree before a
+  format (`git show <rev>:<file>` to a scratch folder, with `.oxfmtrc.json`), run
+  one pass and then `--check`; if every file passes on the whole of `src`, `test`
+  and `scripts`, drop the second pass.
+
 ## Geometry types
 
 - **What:** data types for geometries (points, lines, polygons) and their

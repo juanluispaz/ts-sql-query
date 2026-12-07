@@ -134,10 +134,10 @@ export function newSqlOperationIsNullValueSource(
 /** What an operation of the receiver with one operand is and reaches, applied always or only when the operand has a value */
 export abstract class SqlOperation1BaseNode extends ReceiverNode {
     readonly operation: keyof SqlOperation1
-    readonly value: any
+    readonly value: unknown
     readonly valuePart: QueryPart | undefined
 
-    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: keyof SqlOperation1, value: any) {
+    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: keyof SqlOperation1, value: unknown) {
         super(optionalType, receiver)
         this.operation = operation
         this.value = operandOf(value)
@@ -188,7 +188,7 @@ export type SqlOperation1ValueSource = ValueSourceOf<SqlOperation1Node>
 export function newSqlOperation1ValueSource(
     operation: keyof SqlOperation1,
     valueSource: AnyType | NodeValueSource,
-    value: any,
+    value: unknown,
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): SqlOperation1ValueSource {
@@ -198,9 +198,9 @@ export function newSqlOperation1ValueSource(
 /** What `in` / `notIn` with a list, a value source or a select is and reaches, applied always or only with a value */
 export abstract class SqlOperationInBaseNode extends ReceiverNode {
     readonly operation: '_in' | '_notIn'
-    readonly value: any
+    readonly value: unknown
 
-    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: '_in' | '_notIn', value: any) {
+    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: '_in' | '_notIn', value: unknown) {
         super(optionalType, receiver)
         this.operation = operation
         this.value = Array.isArray(value) ? operandsOf(value) : operandOf(value)
@@ -331,7 +331,7 @@ class SqlOperationInNode extends SqlOperationInBaseNode {}
 export function newSqlOperationInValueSource(
     operation: '_in' | '_notIn',
     valueSource: AnyType | NodeValueSource,
-    value: any,
+    value: unknown,
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): NodeValueSource {
@@ -341,12 +341,12 @@ export function newSqlOperationInValueSource(
 /** What a function of the receiver with two operands is and reaches, applied always or only when the operands have a value */
 export abstract class SqlOperation2BaseNode extends ReceiverNode {
     readonly operation: keyof SqlOperation2
-    readonly value: any
-    readonly value2: any
+    readonly value: unknown
+    readonly value2: unknown
     readonly valuePart: QueryPart | undefined
     readonly value2Part: QueryPart | undefined
 
-    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: keyof SqlOperation2, value: any, value2: any) {
+    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: keyof SqlOperation2, value: unknown, value2: unknown) {
         super(optionalType, receiver)
         this.operation = operation
         this.value = operandOf(value)
@@ -411,8 +411,8 @@ export type SqlOperation2ValueSource = ValueSourceOf<SqlOperation2Node>
 export function newSqlOperation2ValueSource(
     operation: keyof SqlOperation2,
     valueSource: AnyType | NodeValueSource,
-    value: any,
-    value2: any,
+    value: unknown,
+    value2: unknown,
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): SqlOperation2ValueSource {
@@ -437,7 +437,7 @@ export function operation0(valueSource: AnyType | AnyValueSource, operation: key
 }
 
 /** An operation of the value source with a value, whose result has the class given (with its type adapter, if any) */
-export function operation1(valueSource: AnyType | AnyValueSource, operation: keyof SqlOperation1, value: any, typeClass: DataTypeClass): any {
+export function operation1(valueSource: AnyType | AnyValueSource, operation: keyof SqlOperation1, value: unknown, typeClass: DataTypeClass): any {
     const vs = asNodeValueSource(valueSource)
     return newSqlOperation1ValueSource(operation, vs, value, typeClass, getOptionalType2(vs, value))
 }

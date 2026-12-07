@@ -26,7 +26,7 @@ export class SqlOperation1IfValueNode extends SqlOperation1BaseNode {
     /** Without a value it is its receiver; otherwise the neutral */
     readonly receiverWhenNoValue: boolean
 
-    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: keyof SqlOperation1, value: any, receiverWhenNoValue: boolean) {
+    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: keyof SqlOperation1, value: unknown, receiverWhenNoValue: boolean) {
         super(optionalType, receiver, operation, value)
         this.receiverWhenNoValue = receiverWhenNoValue
     }
@@ -91,7 +91,7 @@ export type SqlOperation1ValueSourceIfValueOrIgnore = ValueSourceOf<SqlOperation
 export function newSqlOperation1ValueSourceIfValueOrNoop(
     operation: keyof SqlOperation1,
     valueSource: AnyType | NodeValueSource,
-    value: any,
+    value: unknown,
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): NodeValueSource {
@@ -101,7 +101,7 @@ export function newSqlOperation1ValueSourceIfValueOrNoop(
 export function newSqlOperation1ValueSourceIfValueOrIgnore(
     operation: keyof SqlOperation1,
     valueSource: AnyType | NodeValueSource,
-    value: any,
+    value: unknown,
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): SqlOperation1ValueSourceIfValueOrIgnore {
@@ -163,7 +163,7 @@ class SqlOperationInIfValueNode extends SqlOperationInBaseNode {
 export function newSqlOperationInValueSourceIfValueOrNoop(
     operation: '_in' | '_notIn',
     valueSource: AnyType | NodeValueSource,
-    value: any,
+    value: unknown,
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): NodeValueSource {
@@ -231,8 +231,8 @@ class SqlOperation2IfValueNode extends SqlOperation2BaseNode {
 export function newSqlOperation2ValueSourceIfValueOrIgnore(
     operation: keyof SqlOperation2,
     valueSource: AnyType | NodeValueSource,
-    value: any,
-    value2: any,
+    value: unknown,
+    value2: unknown,
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): NodeValueSource {

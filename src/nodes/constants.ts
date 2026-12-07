@@ -56,10 +56,10 @@ class SqlOperationStaticBooleanNode extends ValueSourceNode {
 /** A function of the database of one value, without a receiver */
 class SqlOperationStatic1Node extends ValueSourceNode {
     readonly operation: keyof SqlOperationStatic1
-    readonly value: any
+    readonly value: unknown
     readonly valuePart: QueryPart | undefined
 
-    constructor(optionalType: OptionalType, operation: keyof SqlOperationStatic1, value: any) {
+    constructor(optionalType: OptionalType, operation: keyof SqlOperationStatic1, value: unknown) {
         super(optionalType)
         this.operation = operation
         this.value = operandOf(value)
@@ -94,7 +94,12 @@ class SqlOperationStatic1Node extends ValueSourceNode {
     }
 }
 
-export function newSqlOperationStatic1ValueSource(operation: keyof SqlOperationStatic1, value: any, typeClass: DataTypeClass, optionalType: OptionalType): any {
+export function newSqlOperationStatic1ValueSource(
+    operation: keyof SqlOperationStatic1,
+    value: unknown,
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+): any {
     return newValueSource(typeClass, new SqlOperationStatic1Node(optionalType, operation, value))
 }
 
@@ -104,11 +109,11 @@ export function newSqlOperationStatic1ValueSource(operation: keyof SqlOperationS
  * gives a type to: see SqlBuilder._typedOperand)
  */
 abstract class ConstBaseNode extends ValueSourceNode {
-    readonly value: any
+    readonly value: unknown
     readonly valuePart: QueryPart | undefined
     forceTypeCast: boolean
 
-    constructor(optionalType: OptionalType, value: any, forceTypeCast: boolean) {
+    constructor(optionalType: OptionalType, value: unknown, forceTypeCast: boolean) {
         super(optionalType)
         this.value = operandOf(value)
         this.valuePart = this.value instanceof QueryPart ? this.value : undefined
@@ -172,7 +177,7 @@ export class ConstNode extends ConstBaseNode {
 
 export type SqlOperationConstValueSource = ValueSourceOf<ConstNode>
 
-export function newSqlOperationConstValueSource(value: any, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperationConstValueSource {
+export function newSqlOperationConstValueSource(value: unknown, typeClass: DataTypeClass, optionalType: OptionalType): SqlOperationConstValueSource {
     return newValueSource(typeClass, new ConstNode(optionalType, value, false))
 }
 
@@ -184,7 +189,7 @@ class ReusedConstNode extends ConstBaseNode {
     /** Shared with the copies made of it (a copy written with its type, ...) */
     readonly reused: { sql: string | undefined }
 
-    constructor(optionalType: OptionalType, value: any, forceTypeCast: boolean, reused: { sql: string | undefined }) {
+    constructor(optionalType: OptionalType, value: unknown, forceTypeCast: boolean, reused: { sql: string | undefined }) {
         super(optionalType, value, forceTypeCast)
         this.reused = reused
     }

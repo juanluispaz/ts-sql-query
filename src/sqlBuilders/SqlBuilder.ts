@@ -15,7 +15,6 @@ import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { Discovery, SqlPart } from '../nodes/queryPart.js'
 import type { AggregateValueAsArrayNode } from '../nodes/aggregatedArrays.js'
 import type { ValueSourceNode } from '../nodes/ValueSourceNode.js'
-import type { PlainTemporalRoundingMode } from '../typeSystem/temporalOptions/plainTemporalRounding.js'
 
 export type QueryColumns = { [property: string]: AnyValueSource | QueryColumns }
 export type FlatQueryColumns = { [property: string]: AnyValueSource }
@@ -441,21 +440,21 @@ export interface SqlFunction1 {
     _zonedSubtractDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
     _zonedAddDurationRejecting(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
     _zonedSubtractDurationRejecting(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _zonedRoundToDay(context: SqlBuildContext, valueSource: SqlPart, value: PlainTemporalRoundingMode, typeClass: DataTypeClass): string
+    _zonedRoundToDay(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
 }
 export interface SqlFunction2 {
     // String
     _substr(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
     _substring(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
     // The duration between two dates, times or dates and times, with the semantics of Temporal's until and since
-    _until(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string
+    _until(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
     _plainDateTimeToZoned(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
     // A wall clock (the receiver) in the zone of a zoned date and time, as Temporal interprets it (see ZonedInterpretation)
     _zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
     // The duration between two zoned dates and times in days or larger units, with the semantics of Temporal
-    _zonedUntil(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string
-    _zonedSince(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string
-    _since(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string
+    _zonedUntil(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
+    _zonedSince(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
+    _since(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
     _durationTotal(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
     _replaceAll(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
     _replaceAllInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string

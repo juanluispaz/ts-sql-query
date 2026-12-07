@@ -3,9 +3,10 @@ import type { SqlBuilder, SqlOperation, AggregateFunctions0, AggregateFunctions1
 import type { AnyTableOrView, WithViewLike } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
-import type { OptionalType } from '../typeSystem/valueSource.js'
-import { ValueSourceNode, newValueSource } from './ValueSourceNode.js'
-import { type Discovery, QueryPart, operandOf } from './queryPart.js'
+import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
+import type { AnyType, LogicalOperand } from '../typeSystem/base.js'
+import { ValueSourceNode, newValueSource, nodeOf } from './ValueSourceNode.js'
+import type { Discovery } from './queryPart.js'
 
 /** An aggregate function without a value: `count(*)` */
 class AggregateFunctions0Node extends ValueSourceNode {
@@ -33,14 +34,12 @@ export function newAggregateFunctions0ValueSource(operation: keyof AggregateFunc
 /** An aggregate function of a value: `count`, `sum`, `max`, ... */
 class AggregateFunctions1Node extends ValueSourceNode {
     readonly operation: keyof AggregateFunctions1
-    readonly value: any
-    readonly valuePart: QueryPart | undefined
+    readonly value: ValueSourceNode
 
-    constructor(optionalType: OptionalType, operation: keyof AggregateFunctions1, value: any) {
+    constructor(optionalType: OptionalType, operation: keyof AggregateFunctions1, value: AnyValueSource | LogicalOperand | AnyType) {
         super(optionalType)
         this.operation = operation
-        this.value = operandOf(value)
-        this.valuePart = this.value instanceof QueryPart ? this.value : undefined
+        this.value = nodeOf(value)
     }
     override hasAggregation(_discovery: Discovery): boolean {
         return true
@@ -52,29 +51,34 @@ class AggregateFunctions1Node extends ValueSourceNode {
         return this.operation
     }
     override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
-        this.valuePart?.addWiths(discovery, withs)
+        this.value.addWiths(discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this.valuePart?.registerTableOrView(discovery, requiredTablesOrViews)
+        this.value.registerTableOrView(discovery, requiredTablesOrViews)
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         if (discovery.outsideAggregates) {
             return // its columns are inside the aggregate
         }
-        this.valuePart?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        this.value.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this.valuePart?.getOldValues(discovery)
+        return this.value.getOldValues(discovery)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this.valuePart?.getValuesForInsert(discovery)
+        return this.value.getValuesForInsert(discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
-        return this.valuePart === undefined || this.valuePart.isAllowed(discovery)
+        return this.value.isAllowed(discovery)
     }
 }
 
-export function newAggregateFunctions1ValueSource(operation: keyof AggregateFunctions1, value: any, typeClass: DataTypeClass, optionalType: OptionalType): any {
+export function newAggregateFunctions1ValueSource(
+    operation: keyof AggregateFunctions1,
+    value: AnyValueSource | LogicalOperand | AnyType,
+    typeClass: DataTypeClass,
+    optionalType: OptionalType,
+): any {
     return newValueSource(typeClass, new AggregateFunctions1Node(optionalType, operation, value))
 }
 
@@ -82,15 +86,18 @@ export function newAggregateFunctions1ValueSource(operation: keyof AggregateFunc
 class AggregateFunctions1or2Node extends ValueSourceNode {
     readonly operation: keyof AggregateFunctions1or2
     readonly separator: string | undefined
-    readonly value: any
-    readonly valuePart: QueryPart | undefined
+    readonly value: ValueSourceNode
 
-    constructor(optionalType: OptionalType, operation: keyof AggregateFunctions1or2, separator: string | undefined, value: any) {
+    constructor(
+        optionalType: OptionalType,
+        operation: keyof AggregateFunctions1or2,
+        separator: string | undefined,
+        value: AnyValueSource | LogicalOperand | AnyType,
+    ) {
         super(optionalType)
         this.operation = operation
         this.separator = separator
-        this.value = operandOf(value)
-        this.valuePart = this.value instanceof QueryPart ? this.value : undefined
+        this.value = nodeOf(value)
     }
     override hasAggregation(_discovery: Discovery): boolean {
         return true
@@ -102,32 +109,32 @@ class AggregateFunctions1or2Node extends ValueSourceNode {
         return this.operation
     }
     override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
-        this.valuePart?.addWiths(discovery, withs)
+        this.value.addWiths(discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this.valuePart?.registerTableOrView(discovery, requiredTablesOrViews)
+        this.value.registerTableOrView(discovery, requiredTablesOrViews)
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         if (discovery.outsideAggregates) {
             return // its columns are inside the aggregate
         }
-        this.valuePart?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        this.value.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this.valuePart?.getOldValues(discovery)
+        return this.value.getOldValues(discovery)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this.valuePart?.getValuesForInsert(discovery)
+        return this.value.getValuesForInsert(discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
-        return this.valuePart === undefined || this.valuePart.isAllowed(discovery)
+        return this.value.isAllowed(discovery)
     }
 }
 
 export function newAggregateFunctions1or2ValueSource(
     operation: keyof AggregateFunctions1or2,
     separator: string | undefined,
-    value: any,
+    value: AnyValueSource | LogicalOperand | AnyType,
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): any {

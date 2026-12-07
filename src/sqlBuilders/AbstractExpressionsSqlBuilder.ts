@@ -15,7 +15,7 @@ import { ZonedTextInstantOperand, zonedTextInstantValue } from './temporalSql.js
 import { AbstractSqlBuilderCore } from './AbstractSqlBuilderCore.js'
 import type { SqlPart } from '../nodes/queryPart.js'
 import { ColumnNode } from '../nodes/column.js'
-import { ValueSourceNode, nodeOf } from '../nodes/ValueSourceNode.js'
+import { ValueSourceNode, expectSqlPart, nodeOf } from '../nodes/ValueSourceNode.js'
 import { SqlOperation1Node, type SqlOperation1BaseNode } from '../nodes/operations.js'
 import { SqlOperation1IfValueNode } from '../nodes/ifValue.js'
 import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
@@ -108,12 +108,12 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         const node = value.valueSource
         return node.isConstValue() && node.getConstValue() === ''
     }
-    protected _isNullValue(value: any): boolean {
-        if (!this._isValueKnownWhenTheQueryIsBuilt(value)) {
-            return false
-        }
+    protected _isNullValue(value: unknown): boolean {
         if (value === null || value === undefined) {
             return true
+        }
+        if (!(value instanceof ValueSourceNode) || !value.isConstValue()) {
+            return false
         }
         const valueSourceValue = value.getConstValue()
         return valueSourceValue === null || valueSourceValue === undefined
@@ -1400,7 +1400,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     protected _minAndMaxValueBetweenTwoValuesPoisoningNull(
         context: SqlBuildContext,
         valueSource: SqlPart,
-        value: any,
+        value: unknown,
         typeClass: DataTypeClass,
         userFunction: string | undefined,
         functionName: string,
@@ -1437,11 +1437,11 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         // Build the null check first so its parameters are appended before the inner's.
         let nullCheck: string
         if (receiverOptional && operandOptional) {
-            nullCheck = this._isNull(context, valueSource) + ' or ' + this._isNull(context, value)
+            nullCheck = this._isNull(context, valueSource) + ' or ' + this._isNull(context, expectSqlPart(value))
         } else if (receiverOptional) {
             nullCheck = this._isNull(context, valueSource)
         } else {
-            nullCheck = this._isNull(context, value)
+            nullCheck = this._isNull(context, expectSqlPart(value))
         }
         return (
             'case when ' +
@@ -1663,8 +1663,8 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     protected _replaceAllOrEmptyFind(
         context: SqlBuildContext,
         valueSource: SqlPart,
-        value: any,
-        value2: any,
+        value: unknown,
+        value2: unknown,
         typeClass: DataTypeClass,
         insensitive: boolean,
     ): string {

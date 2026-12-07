@@ -13,6 +13,7 @@ import type {
 } from '../typeSystem/valueSource.js'
 import { impl } from './impl.js'
 import { type Discovery, LibraryObject, SqlPart, operandOf } from './queryPart.js'
+import { expectSqlPart } from './ValueSourceNode.js'
 
 export type RawFragmentParam =
     | AnyValueSource
@@ -20,6 +21,13 @@ export type RawFragmentParam =
     | ExecutableInsertQueryLike<any, any>
     | ExecutableUpdateQueryLike<any, any>
     | ExecutableDeleteQueryLike<any, any>
+
+/** Each value replaced in place by its part (`operandOf`): a value that isn't a part of the query is an internal error */
+function classifyAsSqlParts(values: unknown[]): asserts values is SqlPart[] {
+    for (let i = 0, length = values.length; i < length; i++) {
+        values[i] = expectSqlPart(operandOf(values[i]))
+    }
+}
 
 /** The `[impl]` of a raw fragment: its template and its parameters, which the SQL builder writes */
 export class RawFragmentPart extends SqlPart {
@@ -29,12 +37,10 @@ export class RawFragmentPart extends SqlPart {
     /** The parameters are the array of the rest parameter of `rawFragment`, classified in place */
     constructor(template: TemplateStringsArray, params: Array<RawFragmentParam>) {
         super()
-        const parts = params as unknown[]
-        for (let i = 0, length = parts.length; i < length; i++) {
-            parts[i] = operandOf(parts[i])
-        }
+        const parts: unknown[] = params
+        classifyAsSqlParts(parts)
         this.template = template
-        this.params = parts as SqlPart[]
+        this.params = parts
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder._rawFragment(context, this.template, this.params)

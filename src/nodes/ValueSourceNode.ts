@@ -127,6 +127,17 @@ export function asNodeValueSource(valueSource: AnyValueSource | LogicalOperand |
     return valueSource as unknown as NodeValueSource
 }
 
+/**
+ * An operand that is always a part of the query (a value source) where its operation reads it: the operations reached by
+ * their name receive their operands as unknown
+ */
+export function expectSqlPart(value: unknown): SqlPart {
+    if (value instanceof SqlPart) {
+        return value
+    }
+    throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'unexpected value' }, 'Expected a part of the query')
+}
+
 /** The node of a value source of the public types, of a condition or of `this` in a method of a class */
 export function nodeOf(valueSource: AnyValueSource | LogicalOperand | AnyType | NodeValueSource): ValueSourceNode {
     return (valueSource as unknown as NodeValueSource)[impl]

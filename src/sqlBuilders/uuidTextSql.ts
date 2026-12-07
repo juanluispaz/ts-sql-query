@@ -21,7 +21,7 @@ export class UuidTextAsTextOperand extends SqlPart {
 }
 
 /** The value is the text of a uuid in the database (`asString()`, UuidTextType) */
-export function isUuidText(value: unknown): boolean {
+export function isUuidText(value: unknown): value is ValueSourceNode {
     return value instanceof ValueSourceNode && isUuidTextClass(classOf(value.valueSource))
 }
 
@@ -85,7 +85,7 @@ export function hasUuidText(value: unknown): boolean {
 /** The operand of a comparison with the text of a uuid in the database written as a text; each one of a list */
 export function uuidTextAsTextValue(value: unknown): unknown {
     if (isUuidText(value)) {
-        return new UuidTextAsTextOperand(value as SqlPart)
+        return new UuidTextAsTextOperand(value)
     }
     if (Array.isArray(value) && hasUuidText(value)) {
         const result: unknown[] = []

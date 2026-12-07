@@ -7,7 +7,7 @@ import { AbstractSqlBuilder } from '../AbstractSqlBuilder.js'
 import { endOfQuotedNamePart } from '../AbstractSqlBuilderCore.js'
 import { secondsOfNanosecondsText, type PlainTemporalDifferenceSql, type ZonedDurationPartsSql } from '../temporalSql.js'
 import type { ZonedDisambiguation, ZonedInterpretation } from '../../typeSystem/temporalOptions/zonedOptions.js'
-import { plainTemporalRoundingOf, type PlainTemporalRounding, type PlainTemporalRoundingMode } from '../../typeSystem/temporalOptions/plainTemporalRounding.js'
+import { expectPlainTemporalRoundingMode, plainTemporalRoundingOf, type PlainTemporalRounding } from '../../typeSystem/temporalOptions/plainTemporalRounding.js'
 import { instantRoundingOf } from '../../typeSystem/temporalOptions/instantOptions.js'
 import { type DBColumn, getColumnOfObject } from '../../tables/Column.js'
 import { columnPathsOf } from '../../tables/columnPaths.js'
@@ -16,7 +16,7 @@ import { postgreSqlParamType } from '../../queryRunners/postgreSql/postgreSqlPar
 import { isPostgreSqlReservedWord } from './postgreSqlReservedWords.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
 import { asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
-import { asNodeValueSource, type ReceiverNode, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
+import { asNodeValueSource, type ReceiverNode, ValueSourceNode, expectSqlPart, nodeOf } from '../../nodes/ValueSourceNode.js'
 import { isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { NoopNode, type SqlOperation1BaseNode, type SqlOperation2BaseNode } from '../../nodes/operations.js'
 import { typedConstOf, ConstNode } from '../../nodes/constants.js'
@@ -648,7 +648,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             const id = new (temporalFor('zonedDateTime').ZonedDateTime)(0n, zone).timeZoneId
             return (id.startsWith('+') || id.startsWith('-') ? "interval '" : "'") + id.replaceAll("'", "''") + "'"
         }
-        return this._appendSqlParenthesis(value as SqlPart, context, false)
+        return this._appendSqlParenthesis(expectSqlPart(value), context, false)
     }
     /** The text of a zone (see _zonedTimeZoneSql): its name, its offset, or the string of the query */
     private _pgZoneText(zone: string): string {
@@ -892,7 +892,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     }
     override _plainDateTimeToZoned(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
         const wall = this._appendSqlParenthesis(valueSource, context, this._isConstOperand(valueSource))
-        const zone = this._isZonedOperandWrittenInPlace(value) ? this._zonedTimeZoneSql(context, value) : 'tsq_z.z'
+        const zone = this._isComputedZonedOperand(value) ? 'tsq_z.z' : this._zonedTimeZoneSql(context, value)
         return this._zonedComputedOnce(context, this._pgInstantOfWall(wall, zone, value2 as ZonedDisambiguation, undefined), undefined, 'w', value, 'z')
     }
     override _zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
@@ -901,8 +901,9 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             // The wall clock with the offset, without a disambiguation
             return super._zonedOfWallClockIn(context, valueSource, value, value2, typeClass)
         }
-        const zoned = this._zonedOperandSql(context, value as SqlPart, 'x')
-        const zone = this._pgZoneOf(context, value as SqlPart)
+        const operand = expectSqlPart(value)
+        const zoned = this._zonedOperandSql(context, operand, 'x')
+        const zone = this._pgZoneOf(context, operand)
         const wall = this._appendSqlParenthesis(valueSource, context, false)
         let offset: string | undefined
         if (interpretation.offset === 'prefer') {
@@ -966,7 +967,8 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return this._zonedComputedOnce(context, hours, valueSource, 'x')
     }
     /** Rounded to a day, as Temporal's `round('day')`: the start of its day or of the next one in its zone, the nearer one by the length of the day */
-    override _zonedRoundToDay(context: SqlBuildContext, valueSource: SqlPart, value: PlainTemporalRoundingMode, _typeClass: DataTypeClass): string {
+    override _zonedRoundToDay(context: SqlBuildContext, valueSource: SqlPart, value: unknown, _typeClass: DataTypeClass): string {
+        const mode = expectPlainTemporalRoundingMode(value)
         if (this._libraryFunctionsInstalled()) {
             return (
                 'tsq_zoned_round_day(' +
@@ -974,7 +976,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
                 ', ' +
                 this._pgZoneText(this._pgZoneOf(context, valueSource)) +
                 ", '" +
-                value +
+                mode +
                 "')"
             )
         }
@@ -982,7 +984,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         const zone = this._pgZoneOf(context, valueSource)
         const start = this._pgStartOfDay(zoned, zone, false)
         let rounded: string
-        switch (value) {
+        switch (mode) {
             case 'trunc':
                 rounded = start
                 break
@@ -992,7 +994,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             default: {
                 // halfTrunc, and halfEven, whose even multiple is the start of the day (no day from it), take the start at the half
                 const end = this._pgStartOfDay(zoned, zone, true)
-                const comparison = value === 'halfExpand' ? ' >= ' : ' > '
+                const comparison = mode === 'halfExpand' ? ' >= ' : ' > '
                 rounded = '(case when (' + zoned + ' - ' + start + ') * 2' + comparison + end + ' - ' + start + ' then ' + end + ' else ' + start + ' end)'
             }
         }
@@ -1081,7 +1083,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
                 hasDate: parts.hasDate,
             }
         }
-        const sql = this._isZonedOperandWrittenInPlace(duration) ? this._appendSqlParenthesis(duration, context, false) : 'tsq_z.d'
+        const sql = this._isComputedZonedOperand(duration) ? 'tsq_z.d' : this._appendSqlParenthesis(duration, context, false)
         const negative = sign < 0 ? '-' : ''
         if (this._isDurationKeptAsText(duration)) {
             const months = this._durationPartFunctionName() + '(' + sql + ", 'M')::integer"
@@ -1239,11 +1241,11 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * The duration from one zoned date and time to another in days or larger units, as Temporal's `until` (or `since`),
      * with the function of the library tsq_zoned_until, which receives the instant and the zone of each one
      */
-    override _zonedUntil(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, _typeClass: DataTypeClass): string {
-        return this._pgZonedDifference(context, valueSource, value, value2, false)
+    override _zonedUntil(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
+        return this._pgZonedDifference(context, valueSource, expectSqlPart(value), value2, false)
     }
-    override _zonedSince(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, _typeClass: DataTypeClass): string {
-        return this._pgZonedDifference(context, valueSource, value, value2, true)
+    override _zonedSince(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
+        return this._pgZonedDifference(context, valueSource, expectSqlPart(value), value2, true)
     }
     private _pgZonedDifference(context: SqlBuildContext, valueSource: SqlPart, other: SqlPart, options: unknown, since: boolean): string {
         const difference = plainTemporalDifferenceOf(options, 'timestamp', since, 'hour')

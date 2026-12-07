@@ -18,6 +18,7 @@ import { ColumnNode } from '../nodes/column.js'
 import { ValueSourceNode, nodeOf } from '../nodes/ValueSourceNode.js'
 import { SqlOperation1Node, type SqlOperation1BaseNode } from '../nodes/operations.js'
 import { SqlOperation1IfValueNode } from '../nodes/ifValue.js'
+import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
 
 // The characters of the names of collations written without quotes on MariaDB and MySQL (`utf8mb4_bin`): `#` would
 // start a comment there
@@ -26,7 +27,7 @@ const collationName = /^[\p{L}\p{N}_$]+$/u
 /** A character that a pattern of like reads as a wildcard (`%`, `_`) or as its escape (the backslash) */
 const likeWildcardOrEscape = /[\\%_]/
 
-export abstract class AbstractExpressionsSqlBuilder extends AbstractSqlBuilderCore {
+export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionConfiguration = ConnectionConfiguration> extends AbstractSqlBuilderCore<CONFIG> {
     /**
      * The text of a uuid (`asString()`) keeps the type of the uuid of the database (SQL Server's uniqueidentifier,
      * MariaDB's native UUID): where it meets a text that isn't a uuid it must be converted to a text, in a column of a

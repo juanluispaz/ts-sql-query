@@ -58,8 +58,11 @@ import { AbstractExpressionsSqlBuilder } from './AbstractExpressionsSqlBuilder.j
 import type { SqlPart } from '../nodes/queryPart.js'
 import { ColumnNode } from '../nodes/column.js'
 import { ValueSourceNode, nodeOf } from '../nodes/ValueSourceNode.js'
+import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
 
-export abstract class AbstractTemporalSqlBuilder extends AbstractExpressionsSqlBuilder {
+export abstract class AbstractTemporalSqlBuilder<
+    CONFIG extends ConnectionConfiguration = ConnectionConfiguration,
+> extends AbstractExpressionsSqlBuilder<CONFIG> {
     // The date-part family. PostgreSQL is the dialect that reaches it — it declares no
     // override of its own — so this family is written in PostgreSQL's form: the
     // `_appendSqlForDatePartArgument` receiver, the `::integer` casts, and `_monthFromZero`'s

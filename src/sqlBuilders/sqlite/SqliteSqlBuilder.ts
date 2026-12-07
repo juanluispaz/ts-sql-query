@@ -37,6 +37,7 @@ import { ConstNode } from '../../nodes/constants.js'
 import { ColumnNode } from '../../nodes/column.js'
 import { SqlPart } from '../../nodes/queryPart.js'
 import type { database } from '../../vocabulary/marks.js'
+import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
 
 /**
  * The canonical text of a decimal: no zeros before the integer part ('0' when it is zero), none at the end of the
@@ -61,21 +62,28 @@ function canonicalDecimalText(text: string): string {
 const unquotedNameRun = /(?:[\p{L}\p{M}\p{N}_][\p{L}\p{M}\p{N}_$]*|\.)+/uy
 const collationName = /^[\p{L}\p{N}_][\p{L}\p{N}_$]*$/u
 
-export class SqliteSqlBuilder extends AbstractSqlBuilder {
+/** What the connection of SQLite gives its SQL builder */
+interface SqliteConnectionConfiguration extends ConnectionConfiguration {
+    getDateTimeFormat(type: SqliteDateTimeFormatType): SqliteDateTimeFormat
+    readonly uuidStrategy?: 'string' | 'string as sent' | 'uuid-extension'
+    readonly decimalStrategy?: SqliteDecimalStrategy
+}
+
+export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfiguration> {
     declare [database]: 'sqlite'
     protected override _operationsThatNeedParenthesis() {
         return sqliteOperationsThatNeedParenthesis
     }
     private _getDateTimeFormat(type: SqliteDateTimeFormatType): SqliteDateTimeFormat {
-        return this.connectionConfiguration.getDateTimeFormat!(type) as any
+        return this.connectionConfiguration.getDateTimeFormat(type)
     }
     protected _getUuidStrategy(): 'string' | 'uuid-extension' {
         // 'string as sent' stores a uuid as 'string' does; only the connection reads it otherwise
         const strategy = this.connectionConfiguration.uuidStrategy
-        return strategy === 'string as sent' ? 'string' : (strategy as 'string' | 'uuid-extension' | undefined) || 'uuid-extension'
+        return strategy === 'string as sent' ? 'string' : strategy || 'uuid-extension'
     }
     private _getDecimalStrategy(): SqliteDecimalStrategy {
-        return (this.connectionConfiguration.decimalStrategy as SqliteDecimalStrategy | undefined) || 'decimal-extension and tsq-functions with canonical text'
+        return this.connectionConfiguration.decimalStrategy || 'decimal-extension and tsq-functions with canonical text'
     }
     private _getDecimalBaseStrategy(): 'text' | 'decimal-functions' | 'decimal-extension and tsq-functions' {
         const strategy = this._getDecimalStrategy()

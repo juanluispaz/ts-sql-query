@@ -90,6 +90,10 @@ are `abstract` and nothing outside this folder imports them. The rules of the ch
   order; only the first link has a constructor, which makes the three `Discovery` of the SQL builder (`discovery`,
   `discoveryOfThisQueryOnly`, `discoveryOutsideAggregates`, see
   [the README of the nodes](../nodes/README.md#the-protocol-of-the-parts-of-a-query)), once per SQL builder.
+- **The configuration of the connection** (`connectionConfiguration`, the connection itself) is the `CONFIG` of the
+  chain: the public `ConnectionConfiguration` by default, and in a dialect an interface of its own that says what its
+  connection gives (the literal strategies of MariaDB, MySQL, Oracle and SQLite, the formats of SQLite), so the dialect
+  reads them without casts.
 - **`AbstractSqlBuilder` `implements SqlBuilder`**, which checks that the chain is complete. The core is not a
   `SqlBuilder` for TypeScript (to be one it would declare `abstract` the 221 members the later links write), so
   `_appendSql`, `_appendConditionSql` and the raw fragments hand themselves to `toSql` as

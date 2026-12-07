@@ -49,12 +49,12 @@ export function endOfQuotedNamePart(identifier: string, i: number, open: string,
     return end + 1
 }
 
-export abstract class AbstractSqlBuilderCore {
+export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfiguration = ConnectionConfiguration> {
     defaultTypeAdapter!: DefaultTypeAdapter
     /** The next a type adapter receives: the type adapter of the requested type, if any, and then the connection */
     nextTypeAdapter!: DefaultTypeAdapter
     queryRunner!: QueryRunner
-    connectionConfiguration!: ConnectionConfiguration
+    connectionConfiguration!: CONFIG
     connectionClassId!: number
     keepsEscapedNames!: boolean
     readonly discovery: Discovery

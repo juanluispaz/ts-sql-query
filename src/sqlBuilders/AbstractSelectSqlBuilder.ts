@@ -39,6 +39,7 @@ import { ValuesImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractTemporalSqlBuilder } from './AbstractTemporalSqlBuilder.js'
 import { SqlPart, operandOf } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
+import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
 
 function isIntersectOperator(operator: CompoundOperator): boolean {
     return operator === 'intersect' || operator === 'intersectAll'
@@ -118,7 +119,7 @@ class OrderByEntryOperand extends SqlPart {
     }
 }
 
-export abstract class AbstractSelectSqlBuilder extends AbstractTemporalSqlBuilder {
+export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfiguration = ConnectionConfiguration> extends AbstractTemporalSqlBuilder<CONFIG> {
     protected _buildWith(withData: WithQueryData, context: SqlBuildContext): string {
         let withs = withData.withs
         if (context.withGenerated) {

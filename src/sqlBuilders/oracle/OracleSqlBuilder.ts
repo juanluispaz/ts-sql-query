@@ -46,6 +46,7 @@ import { impl } from '../../nodes/impl.js'
 import type { SqlOperation1BaseNode } from '../../nodes/operations.js'
 import { ConstNode } from '../../nodes/constants.js'
 import type { database } from '../../vocabulary/marks.js'
+import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
 
 // A run of the characters of a name without quotes, with the dots between the parts of a name: `$` and `#`
 // (`V$SESSION`, `T#1`) and the `@` of a database link (`emp@remote`)
@@ -54,7 +55,12 @@ const collationName = /^[\p{L}\p{N}_$#]+$/u
 // A name without quotes starts with a letter: `_x` is rejected (ORA-00911)
 const plainIdentifier = /^[a-zA-Z][a-zA-Z0-9_]*$/
 
-export class OracleSqlBuilder extends AbstractSqlBuilder {
+/** What the connection of Oracle gives its SQL builder */
+interface OracleConnectionConfiguration extends ConnectionConfiguration {
+    readonly uuidStrategy?: 'string' | 'string as sent' | 'custom-functions' | 'built-in'
+}
+
+export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfiguration> {
     // Oracle truncates a fractional scale of round
     protected override _roundnTruncatesTheScale(): boolean {
         return true
@@ -103,7 +109,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder {
     protected _getUuidStrategy(): 'string' | 'custom-functions' | 'built-in' {
         // 'string as sent' stores a uuid as 'string' does; only the connection reads it otherwise
         const strategy = this.connectionConfiguration.uuidStrategy
-        return strategy === 'string as sent' ? 'string' : (strategy as 'string' | 'custom-functions' | 'built-in' | undefined) || 'built-in'
+        return strategy === 'string as sent' ? 'string' : strategy || 'built-in'
     }
     /**
      * The functions that convert a uuid to its RAW(16) and back: Oracle's own UUID_TO_RAW and RAW_TO_UUID (from 23.9,

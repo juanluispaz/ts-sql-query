@@ -25,6 +25,7 @@ import { type SqlPart, LibraryObject, registerRequiredColumnOf } from '../../nod
 import { impl } from '../../nodes/impl.js'
 import { SelectColumnReferenceNode } from '../../nodes/selectColumnReference.js'
 import { ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
+import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
 
 interface UpdateAssignment {
     readonly property: string
@@ -32,7 +33,7 @@ interface UpdateAssignment {
     readonly value: any
 }
 
-export class AbstractMySqlMariaDBSqlBuilder extends AbstractSqlBuilder {
+export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfiguration = ConnectionConfiguration> extends AbstractSqlBuilder<CONFIG> {
     override _currentInstant(_context: SqlBuildContext): string {
         // The UTC date and time of now with its microseconds, whatever the zone of the session
         return 'utc_timestamp(6)'

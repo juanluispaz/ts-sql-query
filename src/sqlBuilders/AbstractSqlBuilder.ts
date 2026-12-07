@@ -20,8 +20,12 @@ import { AbstractSelectSqlBuilder } from './AbstractSelectSqlBuilder.js'
 import { registerRequiredColumnOf, registerTableOrViewOf } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
 import { nodeOf } from '../nodes/ValueSourceNode.js'
+import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
 
-export class AbstractSqlBuilder extends AbstractSelectSqlBuilder implements SqlBuilder {
+export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = ConnectionConfiguration>
+    extends AbstractSelectSqlBuilder<CONFIG>
+    implements SqlBuilder
+{
     _buildInsertMultiple(query: InsertData, context: SqlBuildContext): string {
         const multiple = query.multiple
         if (!multiple) {

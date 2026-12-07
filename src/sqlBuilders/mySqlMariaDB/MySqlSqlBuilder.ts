@@ -15,8 +15,14 @@ import { asNodeValueSource, nodeOf, ValueSourceNode } from '../../nodes/ValueSou
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import type { SqlPart } from '../../nodes/queryPart.js'
 import type { database } from '../../vocabulary/marks.js'
+import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
 
-export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
+/** What the connection of MySQL gives its SQL builder */
+interface MySqlConnectionConfiguration extends ConnectionConfiguration {
+    readonly uuidStrategy?: 'string' | 'string as sent' | 'binary'
+}
+
+export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlConnectionConfiguration> {
     declare [database]: 'mySql'
     // MySQL 8.0.17 added DOUBLE (and FLOAT / REAL) as cast targets.
     protected override _supportCastAsDouble(): boolean {
@@ -25,7 +31,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     protected _getUuidStrategy(): 'string' | 'binary' {
         // 'string as sent' stores a uuid as 'string' does; only the connection reads it otherwise
         const strategy = this.connectionConfiguration.uuidStrategy
-        return strategy === 'string as sent' ? 'string' : (strategy as 'string' | 'binary' | undefined) || 'binary'
+        return strategy === 'string as sent' ? 'string' : strategy || 'binary'
     }
     override _isReservedKeyword(word: string): boolean {
         return isMySqlReservedWord(word)

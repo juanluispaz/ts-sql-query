@@ -11,8 +11,14 @@ import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import type { SqlPart } from '../../nodes/queryPart.js'
 import { impl } from '../../nodes/impl.js'
 import type { database } from '../../vocabulary/marks.js'
+import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
 
-export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
+/** What the connection of MariaDB gives its SQL builder */
+interface MariaDBConnectionConfiguration extends ConnectionConfiguration {
+    readonly uuidStrategy?: 'string' | 'string as sent' | 'uuid'
+}
+
+export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBConnectionConfiguration> {
     // MariaDB 10.5+ reads a column of the row in its on duplicate key update with a subquery over a derived table of
     // the table (measured on 10.5.29 and 13.0.2; 10.4 and 10.3 reject the outer reference, 1054)
     protected override _supportOldRowReadInOnDuplicateKeyUpdate(): boolean {
@@ -29,7 +35,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder {
     protected _getUuidStrategy(): 'string' | 'uuid' {
         // 'string as sent' stores a uuid as 'string' does; only the connection reads it otherwise
         const strategy = this.connectionConfiguration.uuidStrategy
-        return strategy === 'string as sent' ? 'string' : (strategy as any) || 'uuid'
+        return strategy === 'string as sent' ? 'string' : strategy || 'uuid'
     }
     /**
      * A uuid is in a native UUID column (MariaDB 10.7+): an expression whose operands are a UUID and a text that isn't a

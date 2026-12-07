@@ -110,6 +110,23 @@ Its exceptions, in `.oxlintrc.json` with their reason:
 The rules with types of the category `correctness` that the library didn't choose are off, with their reason in the
 configuration.
 
+## Rules that keep what is already true
+
+Rules that entered with 0 reports: what the code already does, which nothing checked before. They apply to the whole
+repository (the ones with types, under `lint:types`, to `src/` and the tooling), but two only to `src/`, which have
+reports in the tooling.
+
+| Group | Rules | Why |
+|---|---|---|
+| No garbage | `oxc/no-accumulating-spread`, `no-useless-call`, `unicorn/no-useless-promise-resolve-reject`, `unicorn/prefer-date-now`; in `src/`, `oxc/no-map-spread` | CLAUDE.md: no intermediate objects nor calls the work doesn't need |
+| TypeScript of today | `typescript/ban-ts-comment`, `typescript/prefer-ts-expect-error`, `typescript/no-namespace`, `oxc/no-const-enum`, `typescript/no-require-imports`, `typescript/no-unnecessary-type-constraint`, `typescript/no-confusing-non-null-assertion`, `typescript/no-non-null-asserted-nullish-coalescing`, `unicorn/prefer-node-protocol`, `no-var`; with types, `typescript/no-unnecessary-template-expression`, `typescript/no-unsafe-enum-comparison`, `typescript/related-getter-setter-pairs` | CLAUDE.md: what stays in the code makes sense today; the compiler is not silenced: no `@ts-ignore` nor `@ts-nocheck`, and a `@ts-expect-error` (the negative-type cells) only with its description |
+| Errors and promises | `no-throw-literal`, `preserve-caught-error` (an error thrown again in a `catch` keeps its `cause`), `promise/no-return-in-finally`, `promise/no-multiple-resolved`, `prefer-promise-reject-errors`; in `src/`, with types, `typescript/prefer-promise-reject-errors` | CONVENTIONS §5: an error is an `Error` |
+| Correctness | `symbol-description` (CONVENTIONS §4: `Symbol('ts-sql-query.…')`), `radix`, `no-implied-eval`, `no-unmodified-loop-condition`, `no-self-compare`, `no-prototype-builtins`, `no-constructor-return`, `no-inner-declarations`, `no-new-wrappers`, `no-object-constructor`, `no-sequences`, `no-proto`, `no-empty`, `no-unexpected-multiline`, `oxc/misrefactored-assign-op`, `oxc/bad-bitwise-operator`, `unicorn/no-accessor-recursion`, `unicorn/no-array-fill-with-reference-type` | What is almost always a mistake |
+
+The plugin `promise` of oxlint, which these rules need, brings its rules of the category `correctness`;
+`promise/no-callback-in-promise` is off: it takes for a callback of Node any function named `callback` called in a
+promise, as the function of a transaction a runner hands to the driver.
+
 ## Adding a rule
 
 A native rule goes in `.oxlintrc.json`, in the profile it applies to. A rule of the plugin goes in `plugin.ts`, with a

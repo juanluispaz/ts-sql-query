@@ -4,7 +4,7 @@
 // the project (ts-sql-query/…) are described in test/lib/lint/README.md.
 {
     "$schema": "./node_modules/oxlint/configuration_schema.json",
-    "plugins": ["typescript", "unicorn", "oxc", "import"],
+    "plugins": ["typescript", "unicorn", "oxc", "import", "promise"],
     "jsPlugins": ["./test/lib/lint/plugin.ts"],
     "categories": { "correctness": "error" },
     "options": { "reportUnusedDisableDirectives": "error" },
@@ -22,6 +22,9 @@
         "typescript/no-import-type-side-effects": "error",
         // `new Array(length)` creates an array of the size it will have: the code that runs on each query uses it
         "unicorn/no-new-array": "off",
+        // A heuristic on the name: it takes for a callback of Node any function named `callback` called inside a
+        // promise, as the function of a transaction that a runner hands to the driver (`reserved.begin(callback)`)
+        "promise/no-callback-in-promise": "off",
         // A void doesn't silence a promise: without types, void only on a name or a function written in place, which
         // calls nothing (lint:types also checks no-floating-promises with ignoreVoid: false)
         "ts-sql-query/no-void-call": "error",
@@ -29,7 +32,53 @@
         // own (CLAUDE.md, Testing strategy; test/lib/ownProcess.ts)
         "ts-sql-query/no-foreign-mutation": "error",
         "no-global-assign": "error",
-        "no-extend-native": "error"
+        "no-extend-native": "error",
+        // What is already true, kept so (each entered with 0 reports; the groups and their reason in
+        // test/lib/lint/README.md, "Rules that keep what is already true"). No garbage:
+        "oxc/no-accumulating-spread": "error",
+        "no-useless-call": "error",
+        "unicorn/no-useless-promise-resolve-reject": "error",
+        "unicorn/prefer-date-now": "error",
+        // TypeScript of today: no suppression of the compiler, no syntax that isn't erasable, imports of ES modules
+        "typescript/ban-ts-comment": "error",
+        "typescript/prefer-ts-expect-error": "error",
+        "typescript/no-namespace": "error",
+        "oxc/no-const-enum": "error",
+        "typescript/no-require-imports": "error",
+        "typescript/no-unnecessary-type-constraint": "error",
+        "typescript/no-confusing-non-null-assertion": "error",
+        "typescript/no-non-null-asserted-nullish-coalescing": "error",
+        "unicorn/prefer-node-protocol": "error",
+        "no-var": "error",
+        // Errors and promises: an Error is thrown and rejected, its cause kept when it is thrown again
+        "no-throw-literal": "error",
+        "preserve-caught-error": "error",
+        "promise/no-return-in-finally": "error",
+        "promise/no-multiple-resolved": "error",
+        "prefer-promise-reject-errors": "error",
+        // Correctness: a symbol says its owner (src/CONVENTIONS.md §4), and what is almost always a mistake
+        "symbol-description": "error",
+        "radix": "error",
+        "no-implied-eval": "error",
+        "no-unmodified-loop-condition": "error",
+        "no-self-compare": "error",
+        "no-prototype-builtins": "error",
+        "no-constructor-return": "error",
+        "no-inner-declarations": "error",
+        "no-new-wrappers": "error",
+        "no-object-constructor": "error",
+        "no-sequences": "error",
+        "no-proto": "error",
+        "no-empty": "error",
+        "no-unexpected-multiline": "error",
+        "oxc/misrefactored-assign-op": "error",
+        "oxc/bad-bitwise-operator": "error",
+        "unicorn/no-accessor-recursion": "error",
+        "unicorn/no-array-fill-with-reference-type": "error",
+        // With types (lint:types)
+        "typescript/no-unnecessary-template-expression": "error",
+        "typescript/no-unsafe-enum-comparison": "error",
+        "typescript/related-getter-setter-pairs": "error"
     },
     "overrides": [
         {
@@ -82,6 +131,9 @@
                 "typescript/restrict-template-expressions": "error",
                 "typescript/only-throw-error": "error",
                 "typescript/require-array-sort-compare": "error",
+                "typescript/prefer-promise-reject-errors": "error",
+                // A spread in a map creates an object per element: no intermediate objects in the library (CLAUDE.md)
+                "oxc/no-map-spread": "error",
                 // A rule with types of the category correctness not chosen for the library: `void x` reads a parameter
                 // named only for its documentation (the rule accepts void only before a call, which no-void-call rejects)
                 "typescript/no-meaningless-void-operator": "off"

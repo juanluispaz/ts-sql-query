@@ -8,7 +8,7 @@
  * would fork an auto-generated template that drifts on every upgrade of the theme.
  */
 ;(function () {
-    var V1_URL = 'https://ts-sql-query.readthedocs.io/en/v1'
+    const V1_URL = 'https://ts-sql-query.readthedocs.io/en/v1'
 
     function insertVersionSwitcher() {
         // Guard against duplicates (e.g. instant navigation re-runs).
@@ -16,18 +16,18 @@
             return
         }
 
-        var header = document.querySelector('.md-header__inner')
+        const header = document.querySelector('.md-header__inner')
         if (!header) {
             return
         }
 
-        var link = document.createElement('a')
+        const link = document.createElement('a')
         link.className = 'ts-version-switcher'
         link.href = V1_URL
         link.title = 'You are viewing the v2 (beta) documentation. ' + 'Click to switch to the stable v1 documentation.'
         link.innerHTML = '<span class="ts-version-switcher__current">v2 beta</span>' + '<span class="ts-version-switcher__switch">Switch to v1</span>'
 
-        var palette = header.querySelector('[data-md-component="palette"]')
+        const palette = header.querySelector('[data-md-component="palette"]')
         if (palette) {
             header.insertBefore(link, palette)
         } else {

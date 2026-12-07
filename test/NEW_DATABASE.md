@@ -264,7 +264,9 @@ and PGlite (its `query` and `exec` return a promise of the engine; a synchronous
 road would rely on its internals). A copied `await` passes in a `-sync` cell without
 checking that the query runs synchronously, so a body written for the async twin
 goes through `tests:sync-transform`; `tests:audit` (rule `sync-pending`) rejects
-one left behind.
+an `await` of a promise of the connection left behind. What the rule leaves on purpose
+is in [`lib/audit/AUDIT.md` § `sync-pending`](./lib/audit/AUDIT.md#sync-pending--a--sync-cell-file-still-in-the-asynchronous-form)
+and the entry `transaction(async () => …)` of [`DEFERRED.md`](./DEFERRED.md).
 
 To add a `-sync` twin of an existing connector:
 

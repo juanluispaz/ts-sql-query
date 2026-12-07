@@ -280,8 +280,12 @@ re-validate" loop benefits the most. Full flag reference in
 - **In the `-sync` cells**, `sync()` replaces `await`, and
   `await expect(x).rejects…` becomes `expect(() => sync(x)).toThrow('REASON')`.
   A copied `await` passes there without checking that the query runs
-  synchronously: `tests:audit` rejects it (rule `sync-pending`), and
-  `bun run tests:sync-transform <file>` rewrites it.
+  synchronously: `tests:audit` (rule `sync-pending`) rejects the `await` of a
+  promise of the connection (a query, `beginTransaction`, `commit`, `rollback`,
+  `transaction(() => …)`), and `bun run tests:sync-transform <file>` rewrites
+  it. What the rule leaves on purpose is in
+  [`lib/audit/AUDIT.md` § `sync-pending`](./lib/audit/AUDIT.md#sync-pending--a--sync-cell-file-still-in-the-asynchronous-form)
+  and the entry `transaction(async () => …)` of [`DEFERRED.md`](./DEFERRED.md).
 - **On-conflict bodies differ per dialect.** PostgreSQL and SQLite use
   `onConflictOn(...).doUpdateSet(...)`; MySQL and MariaDB use the bare
   `onConflictDoUpdateSet(...)`. A verbatim copy doesn't compile. See

@@ -132,12 +132,19 @@
                 "typescript/only-throw-error": "error",
                 "typescript/require-array-sort-compare": "error",
                 "typescript/prefer-promise-reject-errors": "error",
+                // The library doesn't use its own deprecated API (off in src/exports/v1/, where what is deprecated
+                // re-exports what is deprecated)
+                "typescript/no-deprecated": "error",
                 // A spread in a map creates an object per element: no intermediate objects in the library (CLAUDE.md)
                 "oxc/no-map-spread": "error",
                 // A rule with types of the category correctness not chosen for the library: `void x` reads a parameter
                 // named only for its documentation (the rule accepts void only before a call, which no-void-call rejects)
                 "typescript/no-meaningless-void-operator": "off"
             }
+        },
+        {
+            "files": ["src/exports/v1/**/*.ts"],
+            "rules": { "typescript/no-deprecated": "off" }
         },
         {
             // The one module that does something when it is loaded: it fills the registry of the data types

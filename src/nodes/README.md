@@ -363,9 +363,9 @@ builder changes on the result goes on a copy of its node, in a new value source 
   constant the SQL builder writes once and repeats (`reusedConstOf`, a node of its own), which keeps its SQL,
   written the first time, in an object it shares with its copies; and the name of a column escaped for each class of
   connection, which its node keeps (`escapedNames`).
-- **A field whose initial value is a constant is initialised in its declaration** (`isAggregate = false`), and the
-  others in the constructor: measured, it creates a node faster than writing them all in the constructor, and a
-  `declare` field written in the constructor is slower still.
+- **The constructor of a node writes every field**, always in the same order (`this.isAggregate = false`), so each
+  class of node has one shape; the lint rule `ts-sql-query/no-field-initializer` rejects a field with an initializer
+  ([`CONVENTIONS.md` §2.3](../CONVENTIONS.md#2-internal-state)).
 - **A node never imports a class of a data type, nor `ValueSourceRoot`.** It types a value source as a
   `NodeValueSource` and creates it with the class it receives. `ValueSourceRoot` and the classes of the data types
   import the nodes, never the other way round, and the files of this folder don't import each other in a cycle. The

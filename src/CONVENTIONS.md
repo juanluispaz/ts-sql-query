@@ -108,7 +108,8 @@ An object of the library is anything the library made and the user holds: a valu
    }
    ```
 
-2. **`[impl]` is written once, in the constructor of the root class, and never changes.** On value sources, queries,
+2. **`[impl]` is written once, in the constructor of the root class, and never changes** (lint:
+   `ts-sql-query/impl-written-in-constructor`). On value sources, queries,
    raw fragments and `Default`, by assignment, because `Object.defineProperty` costs on objects created on each query;
    `Default` is one object, and its part is one shared part. On tables, views, values and `with`s, non-enumerable, so
    a spread copies only the columns; on connections too, created once, so a log of the connection shows only its own
@@ -135,13 +136,13 @@ An object of the library is anything the library made and the user holds: a valu
    }
    ```
 
-   One exception, measured: two kinds of object created on each construction of a query, the nodes and the context
-   of the type adapters (`TypeAdapterContextImpl`), initialise a field whose initial value is a constant in
-   its declaration (`isAggregate = false`), and the others in the constructor. They are created faster so (writing
-   every field in the constructor made `build.select-joins` 5 to 8 % slower), and a `declare` field written in the
-   constructor is slower still ([`nodes/README.md`](./nodes/README.md#rules), [`README.md`](./README.md)). The other
-   objects of a construction (`SqlBuildContext`, the contexts of a query, the data of a query) write every field in the
-   constructor at no cost.
+   One exception, measured: the context of the type adapters (`TypeAdapterContextImpl`), created on each construction
+   of a query, initialises a field whose initial value is a constant in its declaration (`param = undefined`), and the
+   others in the constructor. It is created faster so (writing every field in the constructor made
+   `build.select-joins` 5 to 8 % slower), and a `declare` field written in the constructor is slower still
+   ([`README.md`](./README.md)). The nodes and the other objects of a construction (`SqlBuildContext`, the contexts of a
+   query, the data of a query) write every field in the constructor. The lint rule `ts-sql-query/no-field-initializer`
+   checks it, with that exception in `.oxlintrc.json`.
 
 4. **Inside an internal object (an impl, a node, the data of a query, a context, the SQL builder) there are no
    prefixes.** `private`/`protected` say what is private; `src/exports/` says what is public (section 3). The impl
@@ -183,14 +184,15 @@ the library go to its `[impl]`.
 ## 3. Naming
 
 1. **No prefixes.** No `__`, nor any other prefix that says "internal", on a function, constant, type, field or method
-   (the only `_` are those of rules 4 and 5). What is public is what `src/exports/` re-exports (checked by
+   (the only `_` are those of rules 4 and 5; lint: `ts-sql-query/no-dunder-names`). What is public is what `src/exports/` re-exports (checked by
    `PackageExports.test.ts`); a prefix would repeat it.
 
    ```ts
    export function isIntClass(type: DataTypeClass): boolean      // not: __isIntClass
    ```
 
-2. **What is private to a class is marked with `private` or `protected`, never with `#`.** `private` when only the
+2. **What is private to a class is marked with `private` or `protected`, never with `#`** (lint:
+   `ts-sql-query/no-hash-private`). `private` when only the
    class reads it (its copy constructor included), `protected` when a subclass does. A `#` field can't be written by a
    copy constructor that skips the constructor, nor read by the SQL builder, nor through a `Proxy`.
 
@@ -249,7 +251,7 @@ the library go to its `[impl]`.
    const nativeCacheKey: unique symbol = Symbol('ts-sql-query.nativeCacheKey')  // a cache on the object of a SQL data type
    ```
 
-4. **Never `Symbol.for`.** It makes a mark forgeable and lets a cache of another version of the package be read as
+4. **Never `Symbol.for`** (lint: `no-restricted-properties`). It makes a mark forgeable and lets a cache of another version of the package be read as
    ours; one copy of the package per program (section 8).
 
    ```ts
@@ -276,7 +278,7 @@ One way per question; never two spellings for the same question.
 | Which type adapter? Is it our implementation of a public interface? | `instanceof` of the class | A user's subclass counts; a user's mock of the interface doesn't |
 | Is it a value of the platform (`Date`, `Uint8Array`, a value of `globalThis.Temporal`)? | `instanceof`, `Array.isArray`, `Buffer.isBuffer`; one helper per family of Temporal values. Where the code tells a value from an object it walks (the operators of a dynamic filter, a group of columns), `Date` and the Temporal values count alike as values | Same realm and the global Temporal are the documented environment |
 | Is it our error? | `instanceof TsSqlError` (and its subclasses) | The docs promise it to the user |
-| Is it an `Error`? | `instanceof Error` | Node 22, supported, has no `Error.isError` |
+| Is it an `Error`? | `instanceof Error` | Node 22, supported, has no `Error.isError` (lint: `no-restricted-properties`) |
 | Which error of a driver? | The fields the driver documents (`sqlState`, `code`, `number`, `errno`, `name`); `instanceof` of a driver's class only for classes of the runtime (Bun). One exception: the `TimeoutError` of tarn, the pool of mssql, sets neither a `name` nor a `code`, and its message varies, so it is recognised by the name of its class (`error.constructor.name`); a bundler that minifies the names of the classes breaks it. Another: the `DatabaseError` of pg without a SQLSTATE (a response of the server it can't read) is recognised by `name === 'error'` and a numeric `length`, which pg-protocol sets and pg doesn't document; they are accepted because that error has no documented field that tells it apart, and the `instanceof` of the pg the library imports misses the errors of another copy. A version of pg-protocol that changes them sends that error to `UNKNOWN`, which the synthetic test of the mapper catches | A program can have two copies of a driver |
 | Is it a plain object? | The one helper, `isPlainObject` (`values/plainObjects.ts`), which accepts `Object.create(null)`: `Object.getPrototypeOf(v) === Object.prototype \|\| === null` | One spelling |
 

@@ -8,7 +8,14 @@
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
-import { NoopQueryRunner, Table, type IntType, type IfValueSource, type SourceOf, type ValueSource } from '#ts-sql-query'
+import { IntegersType, NoopQueryRunner, Table, type IntType, type IfValueSource, type SourceOf, type StringType, type ValueSource } from '#ts-sql-query'
+
+declare const unitsBrand: unique symbol
+type Units = number & { readonly [unitsBrand]: true }
+
+abstract class UnitsType extends IntegersType<Units, 'Units'> {
+    static override readonly type = 'Units'
+}
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {
     args0 = this.buildFragmentWithArgs().as(() => this.fragmentWithType('int', 'required').sql`1`)
@@ -104,12 +111,21 @@ class DBConnection extends PostgreSqlConnection<'DBConnection'> {
         this.valueArg('int', 'optional'),
         this.arg('int', 'required'),
     ).as((a1, a2, a3, a4, a5) => this.fragmentWithType('int', 'optional').sql`${a1} + ${a2} + ${a3} + ${a4} + ${a5}`)
+    argsText1 = this.buildFragmentWithArgs(this.arg('string', 'optional')).as((a1) => this.fragmentWithType('string', 'required').sql`${a1}`)
+    ifValueText1 = this.buildFragmentWithArgsIfValue(this.arg('string', 'optional')).as((a1) => this.fragmentWithType('boolean', 'required').sql`${a1}`)
+    maybeText1 = this.buildFragmentWithMaybeOptionalArgs(this.arg('string', 'optional')).as((a1) => this.fragmentWithType('string', 'optional').sql`${a1}`)
+    argsUnits1 = this.buildFragmentWithArgs(this.arg(UnitsType, 'optional')).as((a1) => this.fragmentWithType(UnitsType, 'required').sql`${a1}`)
+    ifValueUnits1 = this.buildFragmentWithArgsIfValue(this.arg(UnitsType, 'optional')).as((a1) => this.fragmentWithType('boolean', 'required').sql`${a1}`)
+    maybeUnits1 = this.buildFragmentWithMaybeOptionalArgs(this.arg(UnitsType, 'optional')).as((a1) => this.fragmentWithType(UnitsType, 'optional').sql`${a1}`)
 }
 
 class T1 extends Table<DBConnection, 'T1'> {
     req = this.column('req', 'int')
     opt = this.optionalColumn('opt', 'int')
     name = this.column('name', 'string')
+    units = this.column('units', UnitsType)
+    optUnits = this.optionalColumn('opt_units', UnitsType)
+    optName = this.optionalColumn('opt_name', 'string')
     constructor() {
         super('t1')
     }
@@ -161,6 +177,8 @@ const lj5 = t5.forUseInLeftJoin()
 const aNumber = 1 as number
 const maybeNumber = undefined as number | undefined
 const anything: any = 1
+const flag = aNumber > 0
+const someUnits = 3 as Units
 const constant = conn.const(1, 'int')
 type S0 = SourceOf<typeof constant>
 type S1 = SourceOf<typeof t1.req>
@@ -1237,6 +1255,66 @@ describe('The calls of a fragment built with arguments', () => {
         ).toBe(347)
     })
 
+    test('a-call-with-an-argument-that-is-a-value-source-or-a-value-takes-the-source-of-the-value-source', () => {
+        // An argument whose type is a union of a value source and a value (`flag ? t1.req : 5`) gives the result the
+        // source of that value source, and, in a fragment built with `buildFragmentWithMaybeOptionalArgs`, the
+        // optionality of each member: optional when the value source is optional or the value can be null
+        const r1 = conn.args1(flag ? t1.req : 5)
+        assertType<Exact<typeof r1, ValueSource<S1, IntType, 'required'>>>()
+        const r2 = conn.args1(flag ? t1.opt : null)
+        assertType<Exact<typeof r2, ValueSource<S1, IntType, 'required'>>>()
+        const r3 = conn.args2(flag ? t1.req : aNumber, flag ? t2.opt : undefined)
+        assertType<Exact<typeof r3, ValueSource<S1 | S2, IntType, 'required'>>>()
+        const r4 = conn.ifValue1(flag ? t1.req : 5)
+        assertType<Exact<typeof r4, IfValueSource<S1, 'required'>>>()
+        const r5 = conn.ifValue1(flag ? t1.opt : null)
+        assertType<Exact<typeof r5, IfValueSource<S1, 'required'>>>()
+        const r6 = conn.ifValue2(flag ? t1.req : aNumber, flag ? t2.opt : undefined)
+        assertType<Exact<typeof r6, IfValueSource<S1 | S2, 'required'>>>()
+        const r7 = conn.maybe1(flag ? t1.req : 5)
+        assertType<Exact<typeof r7, ValueSource<S1, IntType, 'required'>>>()
+        const r8 = conn.maybe1(flag ? t1.opt : 5)
+        assertType<Exact<typeof r8, ValueSource<S1, IntType, 'optional'>>>()
+        const r9 = conn.maybe1(flag ? t1.req : null)
+        assertType<Exact<typeof r9, ValueSource<S1, IntType, 'optional'>>>()
+        const r10 = conn.maybe1(flag ? t1.opt : null)
+        assertType<Exact<typeof r10, ValueSource<S1, IntType, 'optional'>>>()
+        const r11 = conn.maybe1(flag ? t1.req : maybeNumber)
+        assertType<Exact<typeof r11, ValueSource<S1, IntType, 'optional'>>>()
+        const r12 = conn.maybe2(flag ? t1.req : aNumber, flag ? t2.req : 5)
+        assertType<Exact<typeof r12, ValueSource<S1 | S2, IntType, 'required'>>>()
+        const r13 = conn.maybe2(5, flag ? t2.opt : 5)
+        assertType<Exact<typeof r13, ValueSource<S2, IntType, 'optional'>>>()
+        // The aggregate builders
+        const r14 = conn.argsAggregate2(flag ? t1.req : 5, 1)
+        assertType<Exact<typeof r14, ValueSource<S1 | SA, IntType, 'required'>>>()
+        const r15 = conn.ifValueAggregate2(1, flag ? t2.opt : null)
+        assertType<Exact<typeof r15, IfValueSource<S2 | SA, 'required'>>>()
+        const r16 = conn.maybeAggregate2(flag ? t1.req : 5, 1)
+        assertType<Exact<typeof r16, ValueSource<S1 | SA, IntType, 'required'>>>()
+        const r17 = conn.maybeAggregate2(1, flag ? t2.opt : 5)
+        assertType<Exact<typeof r17, ValueSource<S2 | SA, IntType, 'optional'>>>()
+        // A text
+        const r18 = conn.argsText1(flag ? t1.name : 'x')
+        assertType<Exact<typeof r18, ValueSource<S1, StringType, 'required'>>>()
+        const r19 = conn.ifValueText1(flag ? t1.name : 'x')
+        assertType<Exact<typeof r19, IfValueSource<S1, 'required'>>>()
+        const r20 = conn.maybeText1(flag ? t1.name : 'x')
+        assertType<Exact<typeof r20, ValueSource<S1, StringType, 'required'>>>()
+        const r21 = conn.maybeText1(flag ? t1.optName : 'x')
+        assertType<Exact<typeof r21, ValueSource<S1, StringType, 'optional'>>>()
+        // A data type of the user
+        const r22 = conn.argsUnits1(flag ? t1.units : someUnits)
+        assertType<Exact<typeof r22, ValueSource<S1, UnitsType, 'required'>>>()
+        const r23 = conn.ifValueUnits1(flag ? t1.units : someUnits)
+        assertType<Exact<typeof r23, IfValueSource<S1, 'required'>>>()
+        const r24 = conn.maybeUnits1(flag ? t1.units : someUnits)
+        assertType<Exact<typeof r24, ValueSource<S1, UnitsType, 'required'>>>()
+        const r25 = conn.maybeUnits1(flag ? t1.optUnits : null)
+        assertType<Exact<typeof r25, ValueSource<S1, UnitsType, 'optional'>>>()
+        expect([r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25].length).toBe(25)
+    })
+
     test('a-call-rejects-an-argument-of-another-data-type-or-optionality', () => {
         // Only for the compiler: never called
         const rejected = () => {
@@ -1330,6 +1408,20 @@ describe('The calls of a fragment built with arguments', () => {
             conn.maybeMixed(1, null, 5, undefined)
             // @ts-expect-error the fragment takes five arguments
             conn.maybeMixed(1, null, 5, undefined, 1, 1)
+            // @ts-expect-error t1 is not in the from of a query over t2
+            conn.selectFrom(t2).select({ x: conn.args1(flag ? t1.req : 5) })
+            conn.selectFrom(t2)
+                // @ts-expect-error t1 is not in the from of a query over t2
+                .where(conn.ifValue1(flag ? t1.req : 5))
+                .select({ x: t2.req })
+            // @ts-expect-error t1 is not in the from of a query over t2
+            conn.selectFrom(t2).select({ x: conn.maybe1(flag ? t1.req : 5) })
+            // @ts-expect-error t1 is not in the from of a query over t2
+            conn.selectFrom(t2).select({ x: conn.maybe1(flag ? t1.opt : null) })
+            // @ts-expect-error t1 is not in the from of a query over t2
+            conn.selectFrom(t2).select({ x: conn.maybeText1(flag ? t1.name : 'x') })
+            // @ts-expect-error t1 is not in the from of a query over t2
+            conn.selectFrom(t2).select({ x: conn.maybeUnits1(flag ? t1.units : someUnits) })
         }
         expect(typeof rejected).toBe('function')
     })

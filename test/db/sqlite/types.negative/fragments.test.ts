@@ -119,6 +119,7 @@ const tIssueDuration = new class TIssueDuration extends Table<DBConnection, 'TIs
 declare const conn: ConnWithRequiredValueArg
 declare const connection: DBConnection
 declare const five: ConnWithFiveArgs
+declare const flag: boolean
 
 function _typeNegatives() {
     // Positive control: a concrete int value for the required valueArg compiles.
@@ -310,6 +311,17 @@ function _typeNegatives() {
     void connection.selectFrom(tProject).select({ x: five.plusFiveMaybeOptional(1, tIssue.assigneeId, 3, undefined, tProject.id) })
     // @ts-expect-error tIssue is not in the FROM of a query over tProject
     void connection.selectFrom(tProject).where(five.equalsFiveIfValue(1, null, 3, undefined, tIssue.id)).select({ x: tProject.id })
+
+    // Rule: an argument that is a value source or a value (a union) carries the table of its value source.
+    void connection.selectFrom(tProject).select({ x: five.plusFiveMaybeOptional(1, null, 3, undefined, flag ? tProject.id : 5) })
+    // @ts-expect-error tIssue is not in the FROM of a query over tProject
+    void connection.selectFrom(tProject).select({ x: five.plusFive(1, null, 3, undefined, flag ? tIssue.id : 5) })
+    // @ts-expect-error tIssue is not in the FROM of a query over tProject
+    void connection.selectFrom(tProject).where(five.equalsFiveIfValue(1, null, 3, undefined, flag ? tIssue.id : 5)).select({ x: tProject.id })
+    // @ts-expect-error tIssue is not in the FROM of a query over tProject
+    void connection.selectFrom(tProject).select({ x: five.plusFiveMaybeOptional(1, null, 3, undefined, flag ? tIssue.id : 5) })
+    // @ts-expect-error tIssue is not in the FROM of a query over tProject
+    void connection.selectFrom(tProject).select({ x: five.plusFiveMaybeOptional(1, flag ? tIssue.assigneeId : null, 3, undefined, 5) })
 }
 
 test('fragments-negative-types', () => {

@@ -41,7 +41,7 @@ const WEAK_BOOL = new Set(['toBeTruthy', 'toBeFalsy'])
 function testCallbackBody(n: ts.CallExpression): ts.Node | null {
     if (!ts.isIdentifier(n.expression) || !TEST_FNS.has(n.expression.text)) return null
     const cb = n.arguments.find((a) => ts.isArrowFunction(a) || ts.isFunctionExpression(a))
-    return cb && (cb as ts.ArrowFunction | ts.FunctionExpression).body ? (cb as ts.ArrowFunction | ts.FunctionExpression).body : null
+    return cb && cb.body ? cb.body : null
 }
 
 // Does this subtree contain at least one assertion, and does it call an execute*?

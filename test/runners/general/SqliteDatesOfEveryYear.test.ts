@@ -64,10 +64,10 @@ describe('SqliteDatesOfEveryYear', () => {
                     .insertInto(tEvent)
                     .set({ id: 1, day: utc(year, 3, 15), moment: utc(year, 3, 15, 9, 15, 30) })
                     .executeInsert()
-                sent[format]!.push(lastParams[1], lastParams[2])
+                sent[format].push(lastParams[1], lastParams[2])
                 rowsToReturn = [{ day: lastParams[1], moment: lastParams[2] }]
                 const row = await sqlite.selectFrom(tEvent).select({ day: tEvent.day, moment: tEvent.moment }).executeSelectOne()
-                read[format]!.push(row.day.toISOString().slice(0, 10), row.moment.toISOString())
+                read[format].push(row.day.toISOString().slice(0, 10), row.moment.toISOString())
             }
         }
         // The process runs in UTC: a localdate format is the wall clock in UTC

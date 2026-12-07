@@ -29,7 +29,7 @@ function described(value: unknown): unknown {
 
 let logged: unknown[][] = []
 console.log = (...args: unknown[]) => {
-    logged.push(args.map(described) as unknown[])
+    logged.push(args.map<unknown>(described))
 }
 
 async function run(opts: ConsoleLogQueryRunnerOpts | undefined, fail = false): Promise<unknown[][]> {

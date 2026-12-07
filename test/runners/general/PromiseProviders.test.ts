@@ -30,7 +30,7 @@ function queryOf(conn: DBConnection, query: string): Promise<unknown> {
 
 const providers: Array<[string, PromiseProvider]> = [
     ['Promise', Promise],
-    ['SynchronousPromise', SynchronousPromise as unknown as PromiseProvider],
+    ['SynchronousPromise', SynchronousPromise],
 ]
 
 for (const [name, promise] of providers) {

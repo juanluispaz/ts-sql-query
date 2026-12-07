@@ -80,10 +80,10 @@ describe.skipIf(!isRealDbEnabled('mariadb', 'docker', 'newest', 'mariadb'))('Mar
                 },
                 catalogTypes: async (table) =>
                     (
-                        (await connection!.query(
+                        await connection!.query<{ t: unknown }[]>(
                             `select column_type as t from information_schema.columns where table_schema = database() and table_name = ? order by ordinal_position`,
                             [table],
-                        )) as any[]
+                        )
                     ).map((row) => String(row.t)),
                 dropTable: async (table) => {
                     await connection!.query(`drop table if exists ${table}`)

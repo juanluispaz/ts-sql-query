@@ -42,7 +42,7 @@ function registrationErrorOf(fn: () => void): unknown {
 
 const providers: Array<[string, PromiseProvider]> = [
     ['Promise', Promise],
-    ['SynchronousPromise', SynchronousPromise as unknown as PromiseProvider],
+    ['SynchronousPromise', SynchronousPromise],
 ]
 const beforeCommitShapes: Array<[string, (events: string[], name: string, promise: PromiseProvider) => () => void | Promise<void>]> = [
     [

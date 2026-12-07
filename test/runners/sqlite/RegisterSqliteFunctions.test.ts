@@ -66,7 +66,7 @@ const drivers: Driver[] = [
             if (options?.before === 'uuid of my own') db.function('uuid', () => uuidOfMyOwn)
             registerSqliteFunctions(db, options?.skip ? { skip: options.skip } : undefined)
             return {
-                all: (sql, ...params) => db.prepare(sql).all(...(params as never[])) as Rows,
+                all: (sql, ...params) => db.prepare(sql).all(...(params as never[])),
                 run: (sql) => {
                     db.exec(sql)
                 },
@@ -113,7 +113,7 @@ const drivers: Driver[] = [
             if (options?.before === 'uuid of my own') db.createFunction('uuid', () => uuidOfMyOwn, { arity: 0 })
             registerSqliteFunctions(db, sqlite3, options?.skip ? { skip: options.skip } : undefined)
             return {
-                all: (sql, ...params) => db.selectObjects(sql, params as never) as Rows,
+                all: (sql, ...params) => db.selectObjects(sql, params as never),
                 run: (sql) => {
                     db.exec(sql)
                 },

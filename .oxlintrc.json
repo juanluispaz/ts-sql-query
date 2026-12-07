@@ -132,6 +132,8 @@
                 // What restrict-template-expressions checks in a template, in a concatenation: a value of an unknown
                 // type in a message goes through valueForMessage, never as [object Object]
                 "typescript/restrict-plus-operands": "error",
+                // A cast or a ! the compiler doesn't need: what is left is a cast with its reason (CLAUDE.md, "Lint")
+                "typescript/no-unnecessary-type-assertion": "error",
                 "typescript/only-throw-error": "error",
                 "typescript/require-array-sort-compare": "error",
                 "typescript/prefer-promise-reject-errors": "error",
@@ -236,8 +238,16 @@
             // types of the category correctness apply as they come
             "files": ["test/lib/**/*.ts", "test/runners/**/*.ts", "test/environments/**/*.ts", "test/bench/**/*.ts"],
             "rules": {
-                "typescript/no-floating-promises": ["error", { "ignoreVoid": false }]
+                "typescript/no-floating-promises": ["error", { "ignoreVoid": false }],
+                "typescript/no-unnecessary-type-assertion": "error"
             }
+        },
+        {
+            // The group of a table typed as the union of three table classes is cast to the group of the class with an
+            // object literal: the rule takes the cast for one that changes nothing, and without it the projection
+            // doesn't compile (an instance of a class has no index signature)
+            "files": ["test/runners/general/ColumnGroupObjects.test.ts"],
+            "rules": { "typescript/no-unnecessary-type-assertion": "off" }
         },
         {
             // A spread of a value source loses its class: what the test checks is that the library takes the copy as

@@ -664,7 +664,7 @@ export async function extractSrc(ip: IndexProgram, ids: Ids): Promise<SrcExtract
     await Promise.all(
         consts.map(async (c, i) => {
             if (!constTypes[i]) return
-            const signatures = await ip.checker.getSignaturesOfType(constTypes[i]!, SignatureKind.Construct)
+            const signatures = await ip.checker.getSignaturesOfType(constTypes[i], SignatureKind.Construct)
             if (!signatures.length) return
             const sym = await (await ip.checker.getReturnTypeOfSignature(signatures[0]!)).getSymbol()
             const cls = sym ? await resolver.symbolRowOf(sym) : null

@@ -740,7 +740,7 @@ async function main(): Promise<void> {
             }
             process.stdout.write(renderSummary(args.patternSummary, matches))
         } else {
-            const re = compileRe(args.pattern!)
+            const re = compileRe(args.pattern)
             if (typeof re === 'string') {
                 console.error(`--search-pattern: ${re}`)
                 process.exit(2)

@@ -986,7 +986,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             // database when the first BEGIN already reached it.
             const runner = r()
             const results = await Promise.allSettled([runner.executeBeginTransaction(), runner.executeBeginTransaction()])
-            const errors = results.filter((result) => result.status === 'rejected').map((result) => (result as PromiseRejectedResult).reason)
+            const errors = results.filter((result) => result.status === 'rejected').map((result) => result.reason)
             expect(errors.length).toBeGreaterThan(0)
             for (const error of errors) {
                 expect(['NESTED_TRANSACTION_NOT_SUPPORTED', 'FORBIDDEN_CONCURRENT_USAGE'].includes(reasonOf(error)!) || runner.isSqlError(error)).toBe(true)

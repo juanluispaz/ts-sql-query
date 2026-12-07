@@ -31,7 +31,7 @@ export function withoutNative(sqlDataType: SqlDataType): SqlDataType {
     if (rest.family === 'collection' && rest.of) {
         return { ...rest, of: withoutNative(rest.of) }
     }
-    return rest as SqlDataType
+    return rest
 }
 
 export async function checkCatalog(engine: CatalogEngine, cases: readonly CatalogCase[], table: string): Promise<void> {

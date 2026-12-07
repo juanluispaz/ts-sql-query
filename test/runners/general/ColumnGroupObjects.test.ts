@@ -18,7 +18,7 @@ class Coords<LAT, LNG> {
 }
 
 function withoutPrototype<T extends object>(value: T): T {
-    return Object.assign(Object.create(null) as object, value) as T
+    return Object.assign<object, T>(Object.create(null), value)
 }
 
 class TPlaceLiteral extends Table<PgConnection, 'TPlace'> {

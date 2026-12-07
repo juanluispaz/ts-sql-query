@@ -369,7 +369,7 @@ export async function extractEmittedSql(ip: IndexProgram, ids: Ids): Promise<Emi
                 node.expression.name.text === 'toMatchInlineSnapshot' &&
                 node.arguments[0]
             ) {
-                const sql = sqlFromSnapshot(node.arguments[0]!)
+                const sql = sqlFromSnapshot(node.arguments[0])
                 if (sql) {
                     const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
                     out.push({ id: ids.next(), source, file: rel, line, sql })

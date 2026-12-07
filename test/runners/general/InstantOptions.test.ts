@@ -52,7 +52,7 @@ describe('InstantOptions', () => {
                         if (roundingMode !== undefined) options['roundingMode'] = roundingMode
                         let expected: string | undefined
                         try {
-                            expected = from.until(to, options as any).toString()
+                            expected = from.until(to, options).toString()
                         } catch {
                             expected = undefined
                         }
@@ -60,10 +60,8 @@ describe('InstantOptions', () => {
                         const accepted = normalized !== undefined && plainTemporalDifferenceOf(normalized, 'timestamp', false) !== undefined
                         if (accepted !== (expected !== undefined)) {
                             differences.push(JSON.stringify(options) + (accepted ? ' accepted' : ' rejected'))
-                        } else if (expected !== undefined && fromInUtc.until(toInUtc, normalized as any).toString() !== expected) {
-                            differences.push(
-                                JSON.stringify(options) + ' gives ' + fromInUtc.until(toInUtc, normalized as any).toString() + ', Temporal ' + expected,
-                            )
+                        } else if (expected !== undefined && fromInUtc.until(toInUtc, normalized).toString() !== expected) {
+                            differences.push(JSON.stringify(options) + ' gives ' + fromInUtc.until(toInUtc, normalized).toString() + ', Temporal ' + expected)
                         }
                     }
         expect(differences).toEqual([])

@@ -240,11 +240,11 @@ async function scenario(): Promise<ScenarioResult> {
         out.currentTimestampDrift = Math.abs((await conn.selectFromNoTable().selectOneColumn(conn.currentTimestamp()).executeSelectOne()).getTime() - before)
         // A localTime constant on the date to convert times between zones: 1972-01-01, and today, the current date of the database
         out.constTime = iso(await conn.selectFromNoTable().selectOneColumn(conn.const(time17, 'localTime')).executeSelectOne())
-        const today = new MadridTodayConnection(conn.queryRunner as QueryRunner)
+        const today = new MadridTodayConnection(conn.queryRunner)
         out.constTimeToday = iso(await today.selectFromNoTable().selectOneColumn(today.const(time17, 'localTime')).executeSelectOne())
         // A localTime on a day of summer, the reference date: written and read with the offset of that day (18:00 in
         // Madrid is 16:00Z in summer)
-        const summerConn = new MadridSummerConnection(conn.queryRunner as QueryRunner)
+        const summerConn = new MadridSummerConnection(conn.queryRunner)
         await summerConn
             .insertInto(tMoment)
             .set({ id: 8, t: new Date('2024-07-14T16:00:00.000Z') })

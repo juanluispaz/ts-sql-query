@@ -38,7 +38,7 @@ const connection = new DB(
 )
 
 function withoutPrototype<T extends object>(value: T): T {
-    return Object.assign(Object.create(null) as object, value) as T
+    return Object.assign<object, T>(Object.create(null), value)
 }
 
 describe('An object without prototype works as an object literal', () => {

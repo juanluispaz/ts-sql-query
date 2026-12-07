@@ -827,6 +827,101 @@ const noVoidCall: Rule = {
     },
 }
 
+// The tests: what the rules of the vitest plugin of oxlint would check, if they saw a `test` or an `expect` imported
+// from another module than vitest (the tests import them from test/lib/testRunner.ts)
+
+const TEST_FUNCTIONS = ['test', 'it', 'describe']
+
+/** The name at the start of a chain of members and calls (`test.only.each(…)` → `test`) */
+function rootNameOf(node: Node): string | undefined {
+    let current = unwrap(node)
+    while (current.type === 'MemberExpression' || current.type === 'CallExpression') {
+        current = unwrap(current.type === 'MemberExpression' ? current.object! : current.callee!)
+    }
+    return current.type === 'Identifier' ? current.name : undefined
+}
+
+const noFocusedTests: Rule = {
+    meta: { type: 'problem', docs: { description: 'No `.only` on a test or a group of tests' } },
+    create(context) {
+        return {
+            MemberExpression(node) {
+                if (memberName(node) !== 'only') {
+                    return
+                }
+                const root = rootNameOf(node.object!)
+                if (root !== undefined && TEST_FUNCTIONS.includes(root)) {
+                    context.report({
+                        node,
+                        message: `\`${root}.only\` runs only this test (or group) and skips every other test of the file without a word: the rest of the file passes by not running. Remove \`.only\`: focusing is for a local run (\`--test-name-pattern\`), never committed.`,
+                    })
+                }
+            },
+        }
+    },
+}
+
+function isExpectCall(node: Node): boolean {
+    if (node.type !== 'CallExpression') {
+        return false
+    }
+    const callee = unwrap(node.callee!)
+    return callee.type === 'Identifier' && callee.name === 'expect'
+}
+
+/** Whether the value of an expression is awaited, returned, or the body of an arrow function */
+function isAwaitedOrReturned(node: Node): boolean {
+    let current = node
+    let parent = current.parent
+    while (parent && (parent.type === 'ParenthesizedExpression' || parent.type === 'TSAsExpression' || parent.type === 'TSNonNullExpression')) {
+        current = parent
+        parent = current.parent
+    }
+    return (
+        !!parent &&
+        (parent.type === 'AwaitExpression' || parent.type === 'ReturnStatement' || (parent.type === 'ArrowFunctionExpression' && parent.body === current))
+    )
+}
+
+const validExpect: Rule = {
+    meta: { type: 'problem', docs: { description: 'An `expect(…)` calls a matcher, and one on `resolves` or `rejects` is awaited or returned' } },
+    create(context) {
+        return {
+            CallExpression(node) {
+                if (!isExpectCall(node)) {
+                    return
+                }
+                // Up the chain of members: `expect(x).not.toBe`, `expect(p).rejects.toThrow`
+                let current: Node = node
+                let async = false
+                while (current.parent && current.parent.type === 'MemberExpression' && current.parent.object === current) {
+                    current = current.parent
+                    const name = memberName(current)
+                    if (name === 'resolves' || name === 'rejects') {
+                        async = true
+                    }
+                }
+                const parent = current.parent
+                if (current === node || !parent || parent.type !== 'CallExpression' || parent.callee !== current) {
+                    context.report({
+                        node,
+                        message:
+                            'This `expect(…)` calls no matcher: it asserts nothing and always passes. Call a matcher (`toEqual`, `toThrow`, `rejects.toThrow`…) or remove it.',
+                    })
+                    return
+                }
+                if (async && !isAwaitedOrReturned(parent)) {
+                    context.report({
+                        node,
+                        message:
+                            'An `expect(…)` on `resolves` or `rejects` gives a promise: without `await` (or `return`) the test ends before the assertion runs, and its failure is lost. Await it.',
+                    })
+                }
+            },
+        }
+    },
+}
+
 // SQL written by a query runner
 
 // The first word of a statement, in lower or in upper case (`SELECT`), followed by a space: a word alone ('insert',
@@ -1224,6 +1319,8 @@ const plugin = {
         'sql-literal-in-runner': sqlLiteralInRunner,
         'no-void-call': noVoidCall,
         'no-foreign-mutation': noForeignMutation,
+        'no-focused-tests': noFocusedTests,
+        'valid-expect': validExpect,
     },
 }
 

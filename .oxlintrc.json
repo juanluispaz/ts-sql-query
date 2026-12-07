@@ -155,9 +155,12 @@
             // The tooling, the query-runner tests and the environment tests: async/await, callbacks and for…of are
             // right here (CLAUDE.md: "The tests and the tooling under test/ aren't bound by this")
             "files": ["test/**/*.ts", "scripts/**/*.ts"],
-            "plugins": ["typescript", "unicorn", "oxc", "import", "vitest"],
             "rules": {
-                "vitest/no-focused-tests": "error",
+                // The rules of the vitest plugin of oxlint don't see a `test` or an `expect` imported from another module
+                // than vitest, and every test imports them from test/lib/testRunner.ts: the plugin of the project checks
+                // the same by their names
+                "ts-sql-query/no-focused-tests": "error",
+                "ts-sql-query/valid-expect": "error",
                 "no-restricted-imports": ["error", { "paths": [{ "name": "typescript", "message": "TypeScript 7 has no API in the root module: reach the API of TypeScript 7.1 through test/lib/tsApi.ts" }] }]
             }
         },
@@ -216,7 +219,6 @@
             // rule of style would be noise repeated in every cell
             "files": ["test/db/**/*.ts", "test/templates/**/*.ts"],
             "rules": {
-                "vitest/valid-expect": "error",
                 "no-unused-vars": "off",
                 "no-unassigned-vars": "off",
                 "no-unused-expressions": "off",

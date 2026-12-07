@@ -484,3 +484,38 @@ run('no-foreign-mutation', {
         { code: `const p = process\np.setUncaughtExceptionCaptureCallback(null)`, errors: 1 },
     ],
 })
+
+run('no-focused-tests', {
+    valid: [
+        `import { test } from '../../lib/testRunner.js'\ntest('a', () => {})`,
+        `test.skip('a', () => {})`,
+        `const config = { only: 1 }\nconfig.only = 2`,
+        `helper.only('a')`,
+    ],
+    invalid: [
+        { code: `import { test } from '../../lib/testRunner.js'\ntest.only('a', () => {})`, errors: 1 },
+        { code: `import { describe } from '../../lib/testRunner.js'\ndescribe.only('a', () => {})`, errors: 1 },
+        { code: `it.only('a', () => {})`, errors: 1 },
+        { code: `test.only.each([1])('a', () => {})`, errors: 1 },
+    ],
+})
+
+run('valid-expect', {
+    valid: [
+        `import { expect } from '../../lib/testRunner.js'\nexpect(1).toBe(1)`,
+        `expect(1).not.toBe(2)`,
+        `async function f() { await expect(p).rejects.toThrow() }`,
+        `function f() { return expect(p).resolves.toBe(1) }`,
+        `const f = () => expect(p).resolves.toBe(1)`,
+        `expect.assertions(1)`,
+        `expect(value).toEqual(expect.any(Number))`,
+    ],
+    invalid: [
+        { code: `import { expect } from '../../lib/testRunner.js'\nexpect(1)`, errors: 1 },
+        { code: `expect(1).toBe`, errors: 1 },
+        { code: `expect(1).not`, errors: 1 },
+        { code: `async function f() { await expect(p).rejects }`, errors: 1 },
+        { code: `expect(p).resolves.toBe(1)`, errors: 1 },
+        { code: `async function f() { expect(p).rejects.toThrow() }`, errors: 1 },
+    ],
+})

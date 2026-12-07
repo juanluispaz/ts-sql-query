@@ -1807,7 +1807,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     _typedConstForCondition(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string {
         return this._constForCondition(context, value, typeClass, true)
     }
-    _typedOperand<T>(operand: T, _operation: string | undefined, _otherOperand?: unknown, _otherOperand2?: unknown): T {
+    _typedOperand(operand: SqlPart, _operation: string | undefined, _otherOperand?: unknown, _otherOperand2?: unknown): SqlPart {
         // The operand of an operation, written with its type when the database can't learn it from the other
         // operands (see PostgreSqlSqlBuilder); no other database needs it
         return operand

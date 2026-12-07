@@ -1171,10 +1171,14 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             }
         }
         const wrapperAlias = context.resultConversionWrapperAlias
-        if (wrapperAlias && this._isConvertedOrderByAlias(entry, query, context)) {
+        const expression = entry.expression
+        if (wrapperAlias && typeof expression === 'string' && this._isConvertedOrderByAlias(entry, query, context)) {
             // Over the query that wraps the select, the column of the wrapped query, not the converted one
-            const name = entry.expression as string
-            return wrapperAlias + '.' + this._appendColumnAlias(context.resultConversionWithAllColumns ? this._resultConversionInnerAlias(name) : name, context)
+            return (
+                wrapperAlias +
+                '.' +
+                this._appendColumnAlias(context.resultConversionWithAllColumns ? this._resultConversionInnerAlias(expression) : expression, context)
+            )
         }
         if (!wrapperAlias && this._isOrderByAliasNeedingTheValue(entry, query, context)) {
             if (query.type === 'plain' && !context.orderByOnWrapper && !context.resultConversionDeferred && this._isCurrentRootQuery(query, context)) {
@@ -1188,7 +1192,6 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 return this._appendOrderByColumnExpression(entry, query, context)
             }
         }
-        const expression = entry.expression
         const columns = query.columns
         if (typeof expression === 'string') {
             const column = getQueryColumn(columns, expression)

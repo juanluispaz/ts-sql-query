@@ -87,11 +87,17 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         return this.connectionConfiguration.decimalStrategy || 'decimal-extension and tsq-functions with canonical text'
     }
     private _getDecimalBaseStrategy(): 'text' | 'decimal-functions' | 'decimal-extension and tsq-functions' {
-        const strategy = this._getDecimalStrategy()
-        if (strategy === 'canonical text') {
-            return 'text'
+        switch (this._getDecimalStrategy()) {
+            case 'text':
+            case 'canonical text':
+                return 'text'
+            case 'decimal-functions':
+            case 'decimal-functions with canonical text':
+                return 'decimal-functions'
+            case 'decimal-extension and tsq-functions':
+            case 'decimal-extension and tsq-functions with canonical text':
+                return 'decimal-extension and tsq-functions'
         }
-        return strategy.replace(' with canonical text', '') as 'text' | 'decimal-functions' | 'decimal-extension and tsq-functions'
     }
     /**
      * A canonical text variant: the library writes every exact decimal in its canonical text (see canonicalDecimalText)
@@ -323,7 +329,8 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
      * turns every term around. The nulls go where the ordering says, by the first term.
      */
     private _decimalOrderByTerms(sql: string, descending: boolean, nulls: '' | ' nulls first' | ' nulls last', canonical: boolean): string {
-        const parts = canonical ? this._decimalCanonicalParts(sql) : this._decimalParts(sql)
+        const canonicalParts = canonical ? this._decimalCanonicalParts(sql) : undefined
+        const parts = canonicalParts ?? this._decimalParts(sql)
         const direction = descending ? ' desc' : ' asc'
         const opposite = descending ? ' asc' : ' desc'
         let nullsTerm = ''
@@ -333,8 +340,8 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
             nulls = ''
         }
         // A zero has no digits nor place of the point, whatever its sign: the equal numbers are equal in every term
-        const sign = canonical
-            ? '(case when ' + sql + ' is null then null when ' + (parts as { zero: string }).zero + ' then 0 when ' + parts.negative + ' then -1 else 1 end)'
+        const sign = canonicalParts
+            ? '(case when ' + sql + ' is null then null when ' + canonicalParts.zero + ' then 0 when ' + canonicalParts.negative + ' then -1 else 1 end)'
             : this._decimalSign(sql)
         return (
             nullsTerm +

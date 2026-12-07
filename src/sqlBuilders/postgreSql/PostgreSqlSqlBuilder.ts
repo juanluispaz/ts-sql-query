@@ -16,9 +16,9 @@ import { postgreSqlParamType } from '../../queryRunners/postgreSql/postgreSqlPar
 import { isPostgreSqlReservedWord } from './postgreSqlReservedWords.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
 import { asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
-import { asNodeValueSource, type ReceiverNode, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
+import { asNodeValueSource, ReceiverNode, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 import { isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
-import { NoopNode, type SqlOperation1BaseNode, type SqlOperation2BaseNode, SqlOperationOfPart2Node } from '../../nodes/operations.js'
+import { NoopNode, SqlOperation1BaseNode, SqlOperation2BaseNode, SqlOperationOfPart2Node } from '../../nodes/operations.js'
 import { typedConstOf, ConstNode } from '../../nodes/constants.js'
 import { isZonedDateTimeValue } from '../../values/temporal/instantValues.js'
 import { zonedDateTimeText } from '../../values/temporal/plainDateTimeText.js'
@@ -163,7 +163,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return super._appendColumnValue(value, context, isOutermostQuery)
     }
-    override _typedOperand<T>(operand: T, operation: string | undefined, otherOperand?: unknown, otherOperand2?: unknown): T {
+    override _typedOperand(operand: SqlPart, operation: string | undefined, otherOperand?: unknown, otherOperand2?: unknown): SqlPart {
         // A const is a parameter, `unknown` to PostgreSQL until something next to it gives it a type: a column, an
         // expression. When every other operand is a parameter too, some operations fail or compute on text
         // (`$1 + $2`, `$1 < $2`, `coalesce($1, $2)`, `greatest($1, $2)`, `sum($1)`, a uuid or a date compared with
@@ -189,7 +189,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         if (this._isTypedOperand(otherOperand) || this._isTypedOperand(otherOperand2)) {
             return operand
         }
-        return nodeOf(typedConstOf(nodeOperand)) as T
+        return nodeOf(typedConstOf(nodeOperand))
     }
     protected override _typesTemporalConsts(): boolean {
         // The parts of a const are taken with extract, and two dates subtracted: they need its type
@@ -615,15 +615,21 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             switch (node.operationName()) {
                 case '_instantToZoned':
                 case '_plainDateTimeToZoned':
-                    return this._zonedTimeZoneSql(context, (node as SqlOperation1BaseNode | SqlOperation2BaseNode).value)
+                    if (node instanceof SqlOperation1BaseNode || node instanceof SqlOperation2BaseNode) {
+                        return this._zonedTimeZoneSql(context, node.value)
+                    }
+                    break
                 case '_zonedAddDuration':
                 case '_zonedSubtractDuration':
                 case '_zonedAddDurationRejecting':
                 case '_zonedSubtractDurationRejecting':
                 case '_zonedRoundToDay':
                 case '_zonedOperandReference':
-                    node = (node as ReceiverNode).receiver
-                    continue
+                    if (node instanceof ReceiverNode) {
+                        node = node.receiver
+                        continue
+                    }
+                    break
                 default:
                     break
             }

@@ -218,7 +218,7 @@ export interface SqlBuilder extends SqlOperation {
     _isInsertOnConflictUpdateSetEmpty(query: InsertData): boolean
     _buildUpdate(query: UpdateData, context: SqlBuildContext): string
     _buildDelete(query: DeleteData, context: SqlBuildContext): string
-    _typedOperand<T>(operand: T, operation: string | undefined, otherOperand?: unknown, otherOperand2?: unknown): T
+    _typedOperand(operand: SqlPart, operation: string | undefined, otherOperand?: unknown, otherOperand2?: unknown): SqlPart
     _appendSelectColumnReference(column: AnyValueSource, context: SqlBuildContext): string
     _appendSelectColumnReferenceForCondition(column: AnyValueSource, context: SqlBuildContext): string
     _typedConst(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string

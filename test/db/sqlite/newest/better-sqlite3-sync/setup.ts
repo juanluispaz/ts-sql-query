@@ -6,7 +6,7 @@
 // `SynchronousPromise`, so every query is unwrapped with the `sync()` helper
 // instead of `await`. Same SQL, params and values as the async
 // `better-sqlite3` cell; only the execution style differs. See
-// docs/advanced/synchronous-query-runners.md.
+// docs/advanced/running-queries/synchronous-query-runners.md.
 
 import { createBetterSqlite3SyncTestContext } from '../../runners.js'
 

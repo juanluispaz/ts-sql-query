@@ -304,6 +304,6 @@ matrix is extended:
 - `docs/about/*` — narrative.
 - `docs/about/changelog/`, `docs/index.md` — meta.
 
-`docs/advanced/synchronous-query-runners.md` is a feature page: its tests are
+`docs/advanced/running-queries/synchronous-query-runners.md` is a feature page: its tests are
 `docs.advanced.running-queries.synchronous-query-runners.test.ts`, in every cell, and the sync
 runners run in the `<connector>-sync` cells.

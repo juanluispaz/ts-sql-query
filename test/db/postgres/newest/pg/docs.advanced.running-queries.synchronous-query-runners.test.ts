@@ -1,5 +1,5 @@
 // Documentation behaviour for the Synchronous query runners page
-// (docs/advanced/synchronous-query-runners.md). Covers the `sync()` helper
+// (docs/advanced/running-queries/synchronous-query-runners.md). Covers the `sync()` helper
 // contract from `ts-sql-query/extras/sync`: it unwraps a promise that has
 // resolved synchronously (the shape `synchronous-promise` produces with a
 // synchronous query runner) in a blocking manner — and throws

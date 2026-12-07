@@ -1,6 +1,6 @@
 // `tests:sync-transform` — turn the asynchronous form of a test into the form of
 // the `-sync` cells, where the queries run on SynchronousPromise and `sync()`
-// unwraps them (see docs/advanced/synchronous-query-runners.md):
+// unwraps them (see docs/advanced/running-queries/synchronous-query-runners.md):
 //
 //   await <query>.execute…()                    → sync(<query>.execute…())
 //   expect(() => <query>.execute…())             → expect(() => sync(<query>.execute…()))

@@ -1054,30 +1054,41 @@ NARROWING_FLAGS=()
 # run began and not written by it, is left as it is; the files are listed.
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FMT_SCRIPT="$REPO_ROOT/scripts/fmt.sh"
-# Each file of test/ that git sees changed or new, as `<hash> <path>`
-__changed_test_files_with_hash() {
-    local files
-    files="$({ git -C "$REPO_ROOT" diff --name-only -- test && git -C "$REPO_ROOT" ls-files --others --exclude-standard -- test; } | sort -u)" || return 1
-    [ -n "$files" ] || return 0
-    paste -d ' ' <(cd "$REPO_ROOT" && printf '%s\n' "$files" | while IFS= read -r f; do if [ -f "$f" ]; then git hash-object -- "$f"; else echo deleted; fi; done) <(printf '%s\n' "$files")
-}
+# Each file of test/ that git sees changed or new, as `<hash> <path>`, sorted; it
+# fails when git can't tell (no git, not a repository). A subshell, for pipefail:
+# a failure anywhere in a pipe must reach the caller. `-z` gives the paths as
+# they are, without the quotes core.quotePath puts around a name with a special
+# character.
+__changed_test_files_with_hash() (
+    set -o pipefail
+    cd "$REPO_ROOT" || exit 1
+    command -v git > /dev/null || exit 1
+    files="$({ git diff --name-only -z -- test && git ls-files --others --exclude-standard -z -- test; } 2> /dev/null | tr '\0' '\n' | sort -u)" || exit 1
+    [ -n "$files" ] || exit 0
+    printf '%s\n' "$files" | while IFS= read -r f; do
+        if [ -f "$f" ]; then hash="$(git hash-object -- "$f")" || exit 1; else hash=deleted; fi
+        printf '%s %s\n' "$hash" "$f"
+    done | sort
+)
 SNAPSHOTS_BEFORE=
 if [ "$UPDATE_SNAPSHOTS" = "on" ]; then
-    SNAPSHOTS_BEFORE="$(__changed_test_files_with_hash | sort)" || SNAPSHOTS_BEFORE=unknown
+    SNAPSHOTS_BEFORE="$(__changed_test_files_with_hash)" || SNAPSHOTS_BEFORE=unknown
 fi
 __format_updated_snapshots() {
     [ "$UPDATE_SNAPSHOTS" = "on" ] || return 0
-    local after written
-    if [ "$SNAPSHOTS_BEFORE" = unknown ] || ! after="$(__changed_test_files_with_hash | sort)"; then
+    local after f
+    local written=()
+    if [ "$SNAPSHOTS_BEFORE" = unknown ] || ! after="$(__changed_test_files_with_hash)"; then
         echo "Warning: git can't tell which files --update-snapshots wrote; run bun run fmt on them." >&2
         return 0
     fi
-    written="$(comm -13 <(printf '%s\n' "$SNAPSHOTS_BEFORE") <(printf '%s\n' "$after") | cut -d ' ' -f 2- | grep -E '\.(ts|mts|cts|js|mjs|cjs)$')"
-    [ -n "$written" ] || return 0
+    while IFS= read -r f; do
+        written+=("$f")
+    done < <(comm -13 <(printf '%s\n' "$SNAPSHOTS_BEFORE") <(printf '%s\n' "$after") | cut -d ' ' -f 2- | grep -E '\.(ts|mts|cts|js|mjs|cjs)$')
+    [ "${#written[@]}" -gt 0 ] || return 0
     echo "--update-snapshots: formatting the files of test/ the run changed:" >&2
-    printf '  %s\n' $written >&2
-    # shellcheck disable=SC2086
-    (cd "$REPO_ROOT" && bash "$FMT_SCRIPT" $written > /dev/null) || echo "Warning: fmt after --update-snapshots failed; run bun run fmt on them." >&2
+    printf '  %s\n' "${written[@]}" >&2
+    (cd "$REPO_ROOT" && bash "$FMT_SCRIPT" "${written[@]}" > /dev/null) || echo "Warning: fmt after --update-snapshots failed; run bun run fmt on them." >&2
 }
 trap __format_updated_snapshots EXIT
 if [ "$UPDATE_SNAPSHOTS" = "on" ] || [ -n "$TEST_NAME_PATTERN" ]; then

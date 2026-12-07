@@ -2504,7 +2504,7 @@ export abstract class AbstractTemporalSqlBuilder<
             const interval = this._appendSqlParenthesis(valueSource, context, false)
             return 'case when ' + interval + " < interval '0' then " + negatedSql(interval) + ' else ' + interval + ' end'
         }
-        let result =
+        const result =
             'case when ' +
             this._textFirstCharacter(this._appendSql(valueSource, context, false)) +
             " in ('-', '+') then " +

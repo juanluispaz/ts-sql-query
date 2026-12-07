@@ -24,7 +24,7 @@ function extractTree(
     ancestors: object[],
 ): any {
     const result: any = {}
-    for (let key in obj) {
+    for (const key in obj) {
         const path = prefix + key
         if (path in ignore) {
             continue
@@ -45,7 +45,7 @@ function extractTree(
 }
 
 function extractPaths(obj: any, prefix: string, ignore: any, accept: (value: any) => boolean, ancestors: object[], target: string[]): string[] {
-    for (let key in obj) {
+    for (const key in obj) {
         const path = prefix + key
         if (path in ignore) {
             continue

@@ -214,7 +214,7 @@ export function deepOmit<TYPE extends object, PATHS extends DeepPickPaths<TYPE>>
 
     const o: any = obj
     const result: any = {}
-    for (let key in o) {
+    for (const key in o) {
         if (key in wholeKeys) {
             continue
         }

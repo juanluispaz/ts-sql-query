@@ -177,7 +177,7 @@ export class UpdateData extends MutationData {
         const withs = this.withs
         addWithsOf(this.table, sqlBuilder.discovery, withs)
         const sets = this.sets
-        for (let prop in sets) {
+        for (const prop in sets) {
             addWithsOf(sets[prop], sqlBuilder.discovery, withs)
         }
         const froms = this.froms
@@ -202,7 +202,7 @@ export class UpdateData extends MutationData {
             return false
         }
         const sets = this.sets
-        for (let prop in sets) {
+        for (const prop in sets) {
             const set = sets[prop]!
             const result = isAllowedIn(set, discovery)
             if (!result) {
@@ -252,7 +252,7 @@ export class UpdateData extends MutationData {
     }
     override hasAggregation(discovery: Discovery): boolean {
         const sets = this.sets
-        for (let prop in sets) {
+        for (const prop in sets) {
             if (hasAggregationIn(sets[prop]!, discovery)) {
                 return true
             }

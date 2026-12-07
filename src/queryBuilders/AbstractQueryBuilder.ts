@@ -394,7 +394,7 @@ function transformRootObject(
     index?: number,
 ): any {
     const result: any = {}
-    for (let prop in columns) {
+    for (const prop in columns) {
         const valueSource = columns[prop]!
         let transformed
         if (isUsableValueSource(valueSource)) {
@@ -528,7 +528,7 @@ function transformAggregatedArray(
         }
     } else if (nodeValueSource[impl].aggregatedArray?.mode === 'ResultObject') {
         for (let i = 0, length = json.length; i < length; i++) {
-            let row = json[i]
+            const row = json[i]
             const resultObject = transformRootObject(
                 data,
                 !!nodeValueSource[impl].aggregatedArray?.projectingOptionalValuesAsNullable,
@@ -701,7 +701,7 @@ function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBui
     const keys: string[] = []
     const parts: string[][] = []
 
-    for (let prop in columns) {
+    for (const prop in columns) {
         const valueSource = columns[prop]!
         if (!isUsableValue(valueSource, columns)) {
             continue

@@ -832,7 +832,7 @@ export class PlainSelectData extends AbstractSelectData {
         const outer = new PlainSelectData(sqlBuilder, [view], false)
         const columns = outer.columns
         const currentColumns = this.columns
-        for (let columnName in currentColumns) {
+        for (const columnName in currentColumns) {
             columns[columnName] = view[columnName] as QueryColumns[string]
         }
         outer.oneColumn = this.oneColumn

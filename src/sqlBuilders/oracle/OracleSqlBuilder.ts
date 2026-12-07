@@ -1551,7 +1551,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
                 'Invalid options of ' + (since ? 'since' : 'until') + ': ' + JSON.stringify(options),
             )
         }
-        let result = 'tsq_zoned_until(' + this._appendSql(valueSource, context, false) + ', ' + this._appendSql(other, context, false) + ', '
+        const result = 'tsq_zoned_until(' + this._appendSql(valueSource, context, false) + ', ' + this._appendSql(other, context, false) + ', '
         return (
             result +
             "'" +
@@ -2042,7 +2042,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         if (this._isYearToMonthDuration(valueSource)) {
             return 'extract(year from ' + interval + ') * 12 + extract(month from ' + interval + '), 0, 0, 0, 0'
         }
-        let result =
+        const result =
             '0, 0, extract(day from ' +
             interval +
             '), extract(hour from ' +

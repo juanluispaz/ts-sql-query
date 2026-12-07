@@ -94,7 +94,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         // A column with a sequence set in at least one row is written with the used columns, a row that doesn't set it
         // gets the next value of the sequence there
         let columns = this._appendInsertSequenceColumns(table, usedColumns, false, context)
-        for (let columnName in usedColumns) {
+        for (const columnName in usedColumns) {
             const column = getColumnOfObject(table, columnName)
             if (!column) {
                 continue
@@ -116,7 +116,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
 
             const sets = multiple[i]!
 
-            for (let columnName in usedColumns) {
+            for (const columnName in usedColumns) {
                 const column = getColumnOfObject(table, columnName)
                 if (!column) {
                     continue
@@ -242,7 +242,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
             return undefined
         }
         const columnsInShape: { [columnName: string]: boolean } = {}
-        for (let property in shape) {
+        for (const property in shape) {
             const columnName = shape[property]
             if (typeof columnName === 'string') {
                 columnsInShape[columnName] = true
@@ -767,7 +767,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         const result = new Set<AnyTableOrView>()
 
         const sets = query.sets
-        for (let property in sets) {
+        for (const property in sets) {
             registerTableOrViewOf(sets[property], this.discovery, result)
         }
 
@@ -776,7 +776,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
             // Flatten first: a table referenced only through a nested object of the projection is found too
             const flatColumns: FlatQueryColumns = {}
             flattenQueryColumns(columns, flatColumns, '')
-            for (let property in flatColumns) {
+            for (const property in flatColumns) {
                 registerTableOrViewOf(flatColumns[property], this.discovery, result)
             }
         }
@@ -800,7 +800,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         const result = new Set<DBColumn>()
 
         const sets = query.sets
-        for (let property in sets) {
+        for (const property in sets) {
             registerRequiredColumnOf(sets[property], this.discovery, result, requiredTables)
         }
 
@@ -809,7 +809,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
             // Flatten first: a column of another table in a nested object of the projection goes into the `_old_` subquery too
             const flatColumns: FlatQueryColumns = {}
             flattenQueryColumns(columns, flatColumns, '')
-            for (let property in flatColumns) {
+            for (const property in flatColumns) {
                 registerRequiredColumnOf(flatColumns[property], this.discovery, result, requiredTables)
             }
         }

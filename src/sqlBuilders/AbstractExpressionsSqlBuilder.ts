@@ -1026,8 +1026,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         const adapterContext = this._typeAdapterContextOf(context)
         adapterContext.prepareParam(undefined, undefined, false, typeClass, sqlDataTypeOf(typeClass))
         adapterContext.valueSentToDB = null
-        let result
-        result = this.nextTypeAdapter.transformPlaceholder('null', adapterContext)
+        const result = this.nextTypeAdapter.transformPlaceholder('null', adapterContext)
         adapterContext.clearParam()
         return result
     }

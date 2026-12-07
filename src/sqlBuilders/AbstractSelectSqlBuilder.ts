@@ -1891,7 +1891,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
 
             const separator = this._jsonObjectKeyValueSeparator()
             let object = ''
-            for (let prop in columns) {
+            for (const prop in columns) {
                 if (object) {
                     object += ', '
                 }
@@ -1928,7 +1928,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
 
             const separator = this._jsonObjectKeyValueSeparator()
             let result = ''
-            for (let prop in columns) {
+            for (const prop in columns) {
                 if (result) {
                     result += ', '
                 }

@@ -131,7 +131,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                     continue
                 }
 
-                let condition = this.processAdditionalColumnFilter(value, extension[key], column + '.' + key)
+                const condition = this.processAdditionalColumnFilter(value, extension[key], column + '.' + key)
                 result = result.and(condition)
                 continue
             }
@@ -201,7 +201,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                     continue
                 }
 
-                let condition = this.processAdditionalColumnFilter(value, extension[key], path + '.' + key)
+                const condition = this.processAdditionalColumnFilter(value, extension[key], path + '.' + key)
                 result = result.and(condition)
                 continue
             }

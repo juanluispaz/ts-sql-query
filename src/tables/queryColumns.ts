@@ -39,7 +39,7 @@ export function getQueryColumn(columns: QueryColumns, prop: string): AnyValueSou
 }
 
 export function flattenQueryColumns(columns: QueryColumns, target: FlatQueryColumns, prefix: string) {
-    for (let prop in columns) {
+    for (const prop in columns) {
         const column = columns[prop]!
         if (isUsableValueSource(column)) {
             const name = prefix + prop
@@ -66,7 +66,7 @@ export function queryColumnPosition(columns: QueryColumns, name: string): number
 
 // The position of the column when it is found; otherwise, minus the number of columns walked
 function queryColumnPositionFrom(columns: QueryColumns, name: string, prefix: string, walked: number): number {
-    for (let prop in columns) {
+    for (const prop in columns) {
         const column = columns[prop]!
         if (isUsableValueSource(column)) {
             walked++
@@ -85,7 +85,7 @@ function queryColumnPositionFrom(columns: QueryColumns, name: string, prefix: st
 }
 
 export function isAllowedQueryColumns(columns: QueryColumns, discovery: Discovery) {
-    for (let prop in columns) {
+    for (const prop in columns) {
         const column = columns[prop]!
         if (isUsableValueSource(column)) {
             const result = asNodeValueSource(column)[impl].isAllowed(discovery)
@@ -103,7 +103,7 @@ export function isAllowedQueryColumns(columns: QueryColumns, discovery: Discover
 }
 
 export function hasAggregationQueryColumns(columns: QueryColumns, discovery: Discovery): boolean {
-    for (let prop in columns) {
+    for (const prop in columns) {
         const column = columns[prop]!
         if (isUsableValueSource(column)) {
             if (asNodeValueSource(column)[impl].hasAggregation(discovery)) {

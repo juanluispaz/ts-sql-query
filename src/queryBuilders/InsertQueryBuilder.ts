@@ -356,14 +356,14 @@ export class InsertData extends MutationData {
         addWithsOf(this.table, sqlBuilder.discovery, withs)
         addWithsOf(this.from, sqlBuilder.discovery, withs)
         const sets = this.sets
-        for (let prop in sets) {
+        for (const prop in sets) {
             addWithsOf(sets[prop], sqlBuilder.discovery, withs)
         }
         const multiple = this.multiple
         if (multiple) {
             for (let i = 0, length = multiple.length; i < length; i++) {
                 const row = multiple[i]!
-                for (let prop in row) {
+                for (const prop in row) {
                     addWithsOf(row[prop], sqlBuilder.discovery, withs)
                 }
             }
@@ -379,7 +379,7 @@ export class InsertData extends MutationData {
         addWithsOf(this.onConflictOnColumnsWhere, sqlBuilder.discovery, withs)
         const onConflictUpdateSets = this.onConflictUpdateSets
         if (onConflictUpdateSets) {
-            for (let prop in onConflictUpdateSets) {
+            for (const prop in onConflictUpdateSets) {
                 addWithsOf(onConflictUpdateSets[prop], sqlBuilder.discovery, withs)
             }
         }
@@ -401,7 +401,7 @@ export class InsertData extends MutationData {
             return false
         }
         const sets = this.sets
-        for (let prop in sets) {
+        for (const prop in sets) {
             const set = sets[prop]!
             const result = isAllowedIn(set, discovery)
             if (!result) {
@@ -412,7 +412,7 @@ export class InsertData extends MutationData {
         if (multiple) {
             for (let i = 0, length = multiple.length; i < length; i++) {
                 const sets = multiple[i]!
-                for (let prop in sets) {
+                for (const prop in sets) {
                     const set = sets[prop]!
                     const result = isAllowedIn(set, discovery)
                     if (!result) {
@@ -448,7 +448,7 @@ export class InsertData extends MutationData {
         }
         const updateSets = this.onConflictUpdateSets
         if (updateSets) {
-            for (let prop in updateSets) {
+            for (const prop in updateSets) {
                 const set = updateSets[prop]!
                 const result = isAllowedIn(set, discovery)
                 if (!result) {
@@ -482,7 +482,7 @@ export class InsertData extends MutationData {
             return true
         }
         const sets = this.sets
-        for (let prop in sets) {
+        for (const prop in sets) {
             if (hasAggregationIn(sets[prop]!, discovery)) {
                 return true
             }
@@ -491,7 +491,7 @@ export class InsertData extends MutationData {
         if (multiple) {
             for (let i = 0, length = multiple.length; i < length; i++) {
                 const multipleSets = multiple[i]!
-                for (let prop in multipleSets) {
+                for (const prop in multipleSets) {
                     if (hasAggregationIn(multipleSets[prop]!, discovery)) {
                         return true
                     }
@@ -518,7 +518,7 @@ export class InsertData extends MutationData {
         }
         const updateSets = this.onConflictUpdateSets
         if (updateSets) {
-            for (let prop in updateSets) {
+            for (const prop in updateSets) {
                 if (hasAggregationIn(updateSets[prop]!, discovery)) {
                     return true
                 }
@@ -598,7 +598,7 @@ export class InsertQueryBuilder
             const idColumn = this[impl].idColumn
             const multiple = this[impl].multiple
             let result
-            let returningLastInsertedId = !!idColumn
+            const returningLastInsertedId = !!idColumn
             if (multiple && multiple.length <= 0) {
                 // See README.md, "Executing a query and reading its rows" (nothing to send)
                 if (idColumn) {

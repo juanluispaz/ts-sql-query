@@ -2236,7 +2236,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             flattenQueryColumns(aggregatedArrayColumns, columns, '')
 
             let result = ''
-            for (let prop in columns) {
+            for (const prop in columns) {
                 if (result) {
                     result +=
                         ', ' +
@@ -2360,7 +2360,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             flattenQueryColumns(aggregatedArrayColumns, columns, '')
 
             let result = ''
-            for (let prop in columns) {
+            for (const prop in columns) {
                 if (result) {
                     result +=
                         ', ' +

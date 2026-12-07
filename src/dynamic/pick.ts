@@ -83,7 +83,7 @@ export function dynamicPick<TYPE extends Pickable, MANDATORY extends PickablePat
     const o: any = obj
     const p: any = pick || {}
 
-    for (let prop in o) {
+    for (const prop in o) {
         if (!o[prop]) {
             // Do nothing
         } else if (prop in required) {
@@ -107,7 +107,7 @@ function internalDynamicPick(o: any, p: any, required: any, prefix: string): any
     const result: any = {}
     let hasContent = false
 
-    for (let prop in o) {
+    for (const prop in o) {
         if (!o[prop]) {
             // Do nothing
         } else if (prefix + '.' + prop in required) {
@@ -162,7 +162,7 @@ export function dynamicPickPaths<TYPE extends Pickable, MANDATORY extends Pickab
 
     const o: any = obj
 
-    for (let prop in o) {
+    for (const prop in o) {
         if (!o[prop]) {
             // Do nothing
         } else if (prop in required) {
@@ -181,7 +181,7 @@ function internalDynamicPickPaths(o: any, required: any, prefix: string): any {
     const result: any = {}
     let hasContent = false
 
-    for (let prop in o) {
+    for (const prop in o) {
         if (!o[prop]) {
             // Do nothing
         } else if (prefix + '.' + prop in required) {

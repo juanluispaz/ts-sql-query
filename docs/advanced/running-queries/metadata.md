@@ -89,7 +89,7 @@ With the connection created on a `HidingLoggingQueryRunner` that wraps the query
 
 ## Hiding the columns of the result
 
-The same adapter can mark the column too, in its `transformProjection`, so the logger hides the values of that column in the rows it logs, in `onQueryResult`.
+The same adapter can mark the column too, in its `transformProjection`, so the logger hides the values of that column in the rows it logs, in `onQueryResult`. A query of one column (`selectOneColumn`, a `returningOneColumn`) gives the values of that column instead of rows: its only column is `context.resultColumns[0]`.
 
 ```ts
 import { InterceptorQueryRunner } from "ts-sql-query";
@@ -109,8 +109,11 @@ const personalDataAdapter: TypeAdapter = {
     },
 }
 
-// The row, with the values of the columns marked as personal data hidden
-function hidden(row: unknown, context: QueryContext): unknown {
+// The row, with the values of the columns marked as personal data hidden; in a query of one column, its value
+function hidden(row: unknown, queryType: QueryType, context: QueryContext): unknown {
+    if (queryType.includes('OneColumn')) {
+        return context.resultColumns?.[0]?.getMetadata?.(personalData) ? '***' : row
+    }
     if (typeof row !== 'object' || row === null) {
         return row
     }
@@ -127,7 +130,7 @@ class HidingLoggingQueryRunner extends InterceptorQueryRunner<void> {
         // Your HidingLoggingQueryRunner's onQuery implementation ...
     }
     onQueryResult(queryType: QueryType, _query: string, _params: readonly unknown[], result: unknown, _payload: void, context: QueryContext): void {
-        const rows = Array.isArray(result) ? result.map((row) => hidden(row, context)) : hidden(result, context)
+        const rows = Array.isArray(result) ? result.map((row) => hidden(row, queryType, context)) : hidden(result, queryType, context)
         console.log(queryType, rows)
     }
     onQueryError(): void {
@@ -150,6 +153,12 @@ const customers = connection.selectFrom(tCustomerPersonal)
         firstName: tCustomerPersonal.firstName
     })
     .executeSelectMany()
+
+// A query of one column gives the values of that column
+const firstNames = connection.selectFrom(tCustomerPersonal)
+    .where(tCustomerPersonal.id.equals(1))
+    .selectOneColumn(tCustomerPersonal.firstName)
+    .executeSelectMany()
 ```
 
 ```postgresql
@@ -158,14 +167,26 @@ from customer
 where id = $1
 ```
 
-The parameters are: `[ 1 ]`
+```postgresql
+select first_name as result 
+from customer 
+where id = $1
+```
 
-The result type is:
+The parameters of each query are: `[ 1 ]`
+
+The result types are:
 ```tsx
 const customers: Promise<{
     id: number;
     firstName: string;
 }[]>
+
+const firstNames: Promise<string[]>
 ```
 
-With the connection created on a `HidingLoggingQueryRunner` that wraps the query runner of your driver, the rows are logged as `selectManyRows [ { id: 1, firstName: '***' } ]`. The query receives the rows as they are: `[ { id: 1, firstName: 'John' } ]`.
+With the connection created on a `HidingLoggingQueryRunner` that wraps the query runner of your driver, the rows of the first query are logged as `selectManyRows [ { id: 1, firstName: '***' } ]`, and the values of the second one as `selectOneColumnManyRows [ '***' ]`. The queries receive the values as they are: `[ { id: 1, firstName: 'John' } ]` and `[ 'John' ]`.
+
+!!! warning "An aggregated array isn't hidden"
+
+    A value inside an [aggregated array](../../queries/aggregate-as-object-array.md) isn't a column of the result, so it has no mark: the database gives the whole array as one column, which the adapter didn't mark, and the logger above writes it as it comes, with the personal data in it. Hide such a column in the logger by its name, or leave the personal data out of the aggregated array.

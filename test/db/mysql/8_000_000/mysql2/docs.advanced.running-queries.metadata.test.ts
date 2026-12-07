@@ -53,6 +53,13 @@ function loggedRows(rows: readonly { id: number; name: string }[]) {
     )
 }
 
+// What the logger of the page writes of the values of the last query of one column: hidden when its column is marked
+// as personal data
+function loggedValues(values: readonly unknown[]) {
+    const marked = ctx.lastContext.resultColumns?.[0]?.getMetadata?.(personalData)
+    return values.map((value) => (marked ? '***' : value))
+}
+
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)
@@ -107,6 +114,49 @@ describe(ctx.label, () => {
         // The column of the personal data is marked, the other isn't
         expect(loggedRows(organizations)).toEqual([{ id: 1, name: '***' }])
         expect(ctx.lastContext.getResultColumn('id')?.getMetadata?.(personalData)).toBeUndefined()
+    })
+
+    test('docs:metadata/personal-data-out-of-a-logged-column', async () => {
+        ctx.mockNext(['Acme Corp'])
+        const connection = ctx.conn
+        // doc-start
+        const names = await connection
+            .selectFrom(tOrganizationPersonal)
+            .where(tOrganizationPersonal.id.equals(1))
+            .selectOneColumn(tOrganizationPersonal.name)
+            .executeSelectMany()
+        // doc-end
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as result from organization where id = ?"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+        assertType<Exact<typeof names, string[]>>()
+        expect(names).toEqual(['Acme Corp'])
+        expect(ctx.lastType).toBe('selectOneColumnManyRows')
+        expect(loggedValues(names)).toEqual(['***'])
+
+        // A value inside an aggregated array isn't a column of the result: the column of the array has no mark
+        ctx.mockNext([{ id: 1, names: '["Acme Corp"]' }])
+        const aggregated = await connection
+            .selectFrom(tOrganizationPersonal)
+            .where(tOrganizationPersonal.id.equals(1))
+            .select({
+                id: tOrganizationPersonal.id,
+                names: connection.aggregateAsArrayOfOneColumn(tOrganizationPersonal.name),
+            })
+            .groupBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(json_arrayagg(name) as char) as names from organization where id = ? group by id"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+        assertType<Exact<typeof aggregated, { id: number; names: string[] }[]>>()
+        expect(aggregated).toEqual([{ id: 1, names: ['Acme Corp'] }])
+        expect(ctx.lastContext.getResultColumn('names')?.getMetadata?.(personalData)).toBeUndefined()
     })
 
     test('docs:metadata/a-query-without-the-column-has-no-mark', async () => {

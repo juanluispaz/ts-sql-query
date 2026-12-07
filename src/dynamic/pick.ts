@@ -5,6 +5,7 @@ import type { ResultObjectValuesProjectedAsNullable } from '../complexProjection
 import type { Expand } from '../vocabulary/objectTypes.js'
 import type { DeepPick } from '../extras/deepUtilities.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
+import { isObjectLike } from '../objects/plainObjects.js'
 
 /**
  * What a map of available fields of a dynamic pick must be: an object whose values are columns, expressions, or nested
@@ -93,7 +94,7 @@ export function dynamicPick<TYPE extends Pickable, MANDATORY extends PickablePat
             if (isRequired === true) {
                 result[prop] = o[prop]
             } else if (!isValueSource(o[prop])) {
-                const content = internalDynamicPick(o[prop], isRequired && typeof isRequired === 'object' ? isRequired : {}, required, prop)
+                const content = internalDynamicPick(o[prop], isObjectLike(isRequired) ? isRequired : {}, required, prop)
                 if (content !== undefined) {
                     result[prop] = content
                 }
@@ -119,7 +120,7 @@ function internalDynamicPick(o: any, p: any, required: any, prefix: string): any
                 hasContent = true
                 result[prop] = o[prop]
             } else if (!isValueSource(o[prop])) {
-                const content = internalDynamicPick(o[prop], isRequired && typeof isRequired === 'object' ? isRequired : {}, required, prefix + '.' + prop)
+                const content = internalDynamicPick(o[prop], isObjectLike(isRequired) ? isRequired : {}, required, prefix + '.' + prop)
                 if (content !== undefined) {
                     hasContent = true
                     result[prop] = content

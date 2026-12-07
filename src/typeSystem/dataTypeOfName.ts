@@ -1,5 +1,6 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
+import { isPlainObject } from '../objects/plainObjects.js'
 
 /**
  * The statics a family gives the class `of` makes for its options (the values of an enum, the scale of a scaled bigint):
@@ -93,7 +94,7 @@ function sameValue(a: unknown, b: unknown): boolean {
         }
         return true
     }
-    if (a && b && typeof a === 'object' && typeof b === 'object') {
+    if (isPlainObject(a) && isPlainObject(b)) {
         const keysOfA = Object.keys(a)
         if (keysOfA.length !== Object.keys(b).length) {
             return false

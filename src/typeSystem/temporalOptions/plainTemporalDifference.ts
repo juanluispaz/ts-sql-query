@@ -5,6 +5,7 @@
 // the time; the mode, 'trunc' by default. `since` is `until` with the mode negated (floor for ceil), negated.
 
 import { isObjectLike, propertyOf } from '../../objects/plainObjects.js'
+import { temporalOptionText } from './temporalOptionText.js'
 
 /** A unit of a difference, from the largest */
 export type PlainTemporalDifferenceUnit = 'year' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second' | 'millisecond' | 'microsecond' | 'nanosecond'
@@ -117,7 +118,7 @@ export function plainTemporalDifferenceOf(
         return undefined
     }
     const roundingMode = propertyOf(value, 'roundingMode')
-    const modeName = roundingMode === undefined ? 'trunc' : String(roundingMode)
+    const modeName = roundingMode === undefined ? 'trunc' : temporalOptionText(roundingMode)
     if (!isPlainTemporalDifferenceMode(modeName)) {
         return undefined
     }

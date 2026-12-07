@@ -6,6 +6,7 @@
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import { isObjectLike, propertyOf } from '../../objects/plainObjects.js'
 import { isPlainTemporalDifferenceMode, type PlainTemporalDifferenceMode } from './plainTemporalDifference.js'
+import { temporalOptionText } from './temporalOptionText.js'
 
 /** How the time since midnight is rounded */
 export type PlainTemporalRoundingMode = 'trunc' | 'ceil' | 'halfExpand' | 'halfTrunc' | 'halfEven'
@@ -59,7 +60,7 @@ export function plainTemporalRoundingModeOf(roundingMode: unknown): PlainTempora
     if (roundingMode === undefined) {
         return 'halfExpand'
     }
-    const name = String(roundingMode)
+    const name = temporalOptionText(roundingMode)
     return isPlainTemporalDifferenceMode(name) ? roundingModes[name] : undefined
 }
 

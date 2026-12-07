@@ -1,4 +1,5 @@
 import type { TerminalValue } from '../vocabulary/objectTypes.js'
+import { isObjectLike } from '../objects/plainObjects.js'
 
 /**
  * Union of every legal dotted path of `MODEL` (the deep analogue of `keyof MODEL`).
@@ -219,7 +220,7 @@ export function deepOmit<TYPE extends object, PATHS extends DeepPickPaths<TYPE>>
             continue
         }
         const value = o[key]
-        if (key in deeperTails && value && typeof value === 'object') {
+        if (key in deeperTails && isObjectLike(value)) {
             result[key] = deepOmit(value, deeperTails[key])
         } else {
             result[key] = value

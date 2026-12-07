@@ -236,7 +236,7 @@ function postgresJsSessionTimeZone(connection: unknown): SessionTimeZone | undef
     const options = isObjectLike(connection) && 'options' in connection ? connection.options : undefined
     const connectionSettings = isObjectLike(options) && 'connection' in options ? options.connection : undefined
     let session: SessionTimeZone | undefined
-    if (connectionSettings && typeof connectionSettings === 'object') {
+    if (isObjectLike(connectionSettings)) {
         const keys = Object.keys(connectionSettings)
         for (let i = 0, length = keys.length; i < length; i++) {
             const key = keys[i]!

@@ -60,6 +60,7 @@ import {
 } from '../nodes/queryPart.js'
 import { newSelectColumnReference } from '../nodes/selectColumnReference.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
+import { isObjectLike } from '../objects/plainObjects.js'
 
 /** The data of a select and of a compound select */
 export abstract class AbstractSelectData extends SelectQueryData {
@@ -762,7 +763,7 @@ export class PlainSelectData extends AbstractSelectData {
                     this.havingColumnNames = new Set()
                 }
                 this.havingColumnNames.add(column)
-            } else if (column && typeof column === 'object') {
+            } else if (isObjectLike(column)) {
                 result[property] = this.createSelectColumnReferences(column)
             }
         }

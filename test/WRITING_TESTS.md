@@ -279,7 +279,9 @@ re-validate" loop benefits the most. Full flag reference in
   never by `bun run tests`.
 - **In the `-sync` cells**, `sync()` replaces `await`, and
   `await expect(x).rejects…` becomes `expect(() => sync(x)).toThrow('REASON')`.
-  A copied `await` passes silently there.
+  A copied `await` passes there without checking that the query runs
+  synchronously: `tests:audit` rejects it (rule `sync-pending`), and
+  `bun run tests:sync-transform <file>` rewrites it.
 - **On-conflict bodies differ per dialect.** PostgreSQL and SQLite use
   `onConflictOn(...).doUpdateSet(...)`; MySQL and MariaDB use the bare
   `onConflictDoUpdateSet(...)`. A verbatim copy doesn't compile. See

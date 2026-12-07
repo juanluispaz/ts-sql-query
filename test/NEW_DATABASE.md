@@ -261,8 +261,10 @@ is unwrapped with the `sync(...)` helper instead of `await`. See
 Only a runner whose driver answers synchronously has a twin: the four above. The
 other embedded connectors have none: `bun_sql_sqlite` (Bun SQL is asynchronous)
 and PGlite (its `query` and `exec` return a promise of the engine; a synchronous
-road would rely on its internals). A copied `await` passes silently in a `-sync`
-cell, so a body written for the async twin goes through `tests:sync-transform`.
+road would rely on its internals). A copied `await` passes in a `-sync` cell without
+checking that the query runs synchronously, so a body written for the async twin
+goes through `tests:sync-transform`; `tests:audit` (rule `sync-pending`) rejects
+one left behind.
 
 To add a `-sync` twin of an existing connector:
 

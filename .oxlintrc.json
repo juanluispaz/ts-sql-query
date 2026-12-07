@@ -184,12 +184,6 @@
             "rules": { "ts-sql-query/no-void-call": "off" }
         },
         {
-            // A release() of a driver that returns a thenable of its own, not a Promise of the runtime, is what the test
-            // checks
-            "files": ["test/runners/general/ReservedReleaseFailure.test.ts"],
-            "rules": { "unicorn/no-thenable": "off" }
-        },
-        {
             // The literal is the double that JavaScript reads for the number the database holds
             "files": ["test/db/sqlserver/*/mssql/config.aggregate-as-array-json-fallback.test.ts"],
             "rules": { "no-loss-of-precision": "off" }

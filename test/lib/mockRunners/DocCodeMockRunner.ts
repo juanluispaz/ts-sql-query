@@ -132,15 +132,14 @@ export class DocCodeMockRunner extends MockQueryRunner {
     private readonly primed: unknown[] = []
 
     constructor(database?: DatabaseType) {
-        let self!: DocCodeMockRunner
+        // The function runs on each query, after the constructor: `this` is the runner by then
         super((type, query, params): unknown => {
-            self.lastSql = query
-            self.lastParams = params
-            self.history.push(query)
-            self.paramsHistory.push([...params])
-            return self.primed.length ? self.primed.shift() : heuristicResult(type)
+            this.lastSql = query
+            this.lastParams = params
+            this.history.push(query)
+            this.paramsHistory.push([...params])
+            return this.primed.length ? this.primed.shift() : heuristicResult(type)
         }, { database, promise: SynchronousPromise })
-        self = this
     }
 
     /** Clear the captured SQL/history and any primed results (plus the base counters). Called at the start of each test. */

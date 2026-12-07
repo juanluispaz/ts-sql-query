@@ -135,11 +135,6 @@
             }
         },
         {
-            // The function the constructor hands to super() reads the runner, which `this` can't name before super()
-            "files": ["test/lib/mockRunners/DocCodeMockRunner.ts"],
-            "rules": { "typescript/no-this-alias": "off" }
-        },
-        {
             // The cells of the matrix and the templates of the doc-code blocks: a minimal profile. The audit
             // (bun run tests:audit) checks the rules of the tests with finer exemptions, and the compiler
             // (validate:tests) the unused names and the imports; the cells are copied by the propagation tools, so a

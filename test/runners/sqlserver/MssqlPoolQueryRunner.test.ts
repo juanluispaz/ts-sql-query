@@ -3,7 +3,8 @@
 
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import type { QueryRunner } from '#ts-sql-query'
-import { TsSqlProcessingError, createQueryContext } from '#ts-sql-query'
+import { Table, TsSqlProcessingError, TsSqlQueryExecutionError, createQueryContext } from '#ts-sql-query'
+import { SqlServerConnection } from '#ts-sql-query/sqlserver'
 import { MssqlPoolQueryRunner, MssqlPoolPromiseQueryRunner } from '#ts-sql-query/sqlserver/mssql'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/sqlserver/runners.js'
@@ -145,6 +146,16 @@ for (const promisePool of [false, true]) {
     )
 }
 
+class DBConnection extends SqlServerConnection<'DBConnection'> {}
+class TRowsChanged extends Table<DBConnection, 'TRowsChanged'> {
+    id = this.primaryKey('id', 'int')
+    v = this.column('v', 'int')
+    constructor() {
+        super('rt_rows_changed')
+    }
+}
+const tRowsChanged = new TRowsChanged()
+
 // mssql gives in rowsAffected the count of each statement that reports one, the
 // statements of a trigger before the one that fired it
 describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('MssqlPoolQueryRunner: rows affected', () => {
@@ -173,9 +184,20 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
                 'create trigger rt_rows_view_delete on rt_rows_view instead of delete as begin insert into rt_rows_logged (n) select d.id from deleted d cross join (values (1), (2), (3), (4), (5)) x(k) end',
             )
         await pool.request().batch('create procedure rt_rows_without_count as begin set nocount on; update rt_rows_changed set v = v end')
+        await pool.request().batch('create table rt_rows_quiet (id int primary key, v int)')
+        // The most common trigger: it begins with SET NOCOUNT ON, which ends with it
+        await pool
+            .request()
+            .batch(
+                'create trigger rt_rows_quiet_log on rt_rows_quiet after insert, update, delete as begin set nocount on; insert into rt_rows_logged (n) select 100 + x.id from (select id from inserted union all select id from deleted) x cross join (values (1), (2), (3)) y(k) end',
+            )
     }, 300_000)
     afterAll(async () => {
-        await pool?.request().batch('drop procedure rt_rows_without_count; drop view rt_rows_view; drop table rt_rows_changed; drop table rt_rows_logged')
+        await pool
+            ?.request()
+            .batch(
+                'drop procedure rt_rows_without_count; drop view rt_rows_view; drop table rt_rows_quiet; drop table rt_rows_changed; drop table rt_rows_logged',
+            )
         await pool?.close()
         await db?.release()
     }, 300_000)
@@ -213,6 +235,34 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
             const error = await rejectionOf(runner.executeQuery('insert', 'insert into rt_rows_logged (n) values (4)', [], createQueryContext()))
             expect(error instanceof TsSqlProcessingError && error.errorReason).toEqual({ reason: 'INVALID_CONFIGURATION', name: 'NOCOUNT', value: 'on' })
             expect(await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_rows_logged where n = 4', [], createQueryContext())).toBe(1)
+        } finally {
+            await pool!.request().batch('set nocount off')
+        }
+    })
+
+    test('a-trigger-that-sets-nocount-on-gives-the-count-of-the-statement', async () => {
+        const runner = new MssqlPoolQueryRunner(pool!)
+        expect(await runner.executeQuery('insert', 'insert into rt_rows_quiet values (1, 0), (2, 0), (3, 0)', [], createQueryContext())).toBe(3)
+        expect(await runner.executeQuery('update', 'update rt_rows_quiet set v = 1 where id <= 2', [], createQueryContext())).toBe(2)
+        expect(await runner.executeQuery('delete', 'delete from rt_rows_quiet where id = 3', [], createQueryContext())).toBe(1)
+        expect(await runner.executeQuery('update', 'update rt_rows_quiet set v = 1 where id = -1', [], createQueryContext())).toBe(0)
+        // The trigger ran each time: 3 rows for each row it saw (an updated row is in inserted and in deleted)
+        expect(await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_rows_logged where n > 100', [], createQueryContext())).toBe(
+            (3 + 2 * 2 + 1) * 3,
+        )
+    })
+
+    test('an-update-of-the-connection-under-nocount-rejects-with-the-error-of-the-runner-in-its-cause', async () => {
+        const connection = new DBConnection(new MssqlPoolQueryRunner(pool!))
+        await pool!.request().batch('set nocount on')
+        try {
+            const error = await rejectionOf(connection.update(tRowsChanged).set({ v: 5 }).where(tRowsChanged.id.equals(2)).executeUpdate())
+            expect(error).toBeInstanceOf(TsSqlQueryExecutionError)
+            expect(error instanceof TsSqlQueryExecutionError && error.errorReason).toEqual({ reason: 'INVALID_CONFIGURATION', name: 'NOCOUNT', value: 'on' })
+            const cause = error instanceof TsSqlQueryExecutionError ? error.cause : undefined
+            expect(cause).toBeInstanceOf(TsSqlProcessingError)
+            expect(cause instanceof TsSqlProcessingError && cause.errorReason).toEqual({ reason: 'INVALID_CONFIGURATION', name: 'NOCOUNT', value: 'on' })
+            expect(await connection.selectFrom(tRowsChanged).where(tRowsChanged.id.equals(2)).selectOneColumn(tRowsChanged.v).executeSelectOne()).toBe(5)
         } finally {
             await pool!.request().batch('set nocount off')
         }

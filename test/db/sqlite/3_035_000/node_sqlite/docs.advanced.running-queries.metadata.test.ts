@@ -21,6 +21,10 @@ const personalDataAdapter: TypeAdapter = {
         context.setQueryMetadata(personalData, true)
         return next.transformValueToDB(value, context)
     },
+    transformProjection(sql, context, next) {
+        context.setMetadata(personalData, true)
+        return next.transformProjection(sql, context)
+    },
 }
 
 // What the logger of the page writes of the last query: its params without the values marked as personal data, and a
@@ -39,6 +43,15 @@ const tOrganizationPersonal = new (class TOrganizationPersonal extends Table<DBC
         super('organization')
     }
 })()
+
+// What the logger of the page writes of the rows of the last query: the values of the columns marked as personal data
+// hidden
+function loggedRows(rows: readonly { [key: string]: unknown }[]) {
+    const context = ctx.lastContext
+    return rows.map((row) =>
+        Object.fromEntries(Object.entries(row).map(([key, value]) => [key, context.getResultColumn(key)?.getMetadata(personalData) ? '***' : value])),
+    )
+}
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -68,6 +81,32 @@ describe(ctx.label, () => {
         assertType<Exact<typeof organizations, { id: number }[]>>()
         expect(organizations).toEqual([{ id: 1 }])
         expect(logged()).toEqual({ shown: ['***'], note: '(with personal data)' })
+    })
+
+    test('docs:metadata/personal-data-out-of-the-logged-rows', async () => {
+        ctx.mockNext([{ id: 1, name: 'Acme Corp' }])
+        const connection = ctx.conn
+        // doc-start
+        const organizations = await connection
+            .selectFrom(tOrganizationPersonal)
+            .where(tOrganizationPersonal.id.equals(1))
+            .select({
+                id: tOrganizationPersonal.id,
+                name: tOrganizationPersonal.name,
+            })
+            .executeSelectMany()
+        // doc-end
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name from organization where id = ?1"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+        assertType<Exact<typeof organizations, { id: number; name: string }[]>>()
+        expect(organizations).toEqual([{ id: 1, name: 'Acme Corp' }])
+        // The column of the personal data is marked, the other isn't
+        expect(loggedRows(organizations)).toEqual([{ id: 1, name: '***' }])
+        expect(ctx.lastContext.getResultColumn('id')?.getMetadata(personalData)).toBeUndefined()
     })
 
     test('docs:metadata/a-query-without-the-column-has-no-mark', async () => {

@@ -342,6 +342,37 @@ export const cases: readonly BenchCase[] = [
         },
     },
     {
+        name: 'build.dynamic-condition-extension',
+        description: 'select whose where is a dynamicConditionFor filter with an extension: a rule of the filter, a nested rule in a column, or, in',
+        async: false,
+        setup() {
+            const conn = createConnection()
+            const fields = {
+                firstName: tCustomer.firstName,
+                lastName: tCustomer.lastName,
+                companyId: tCustomer.companyId,
+            }
+            const extension = {
+                hasEmail: (has: boolean) => (has ? tCustomer.email.isNotNull() : tCustomer.email.isNull()),
+                text: { sw: (text: string) => tCustomer.lastName.startsWithInsensitive(text) },
+            }
+            return () => {
+                const query = conn
+                    .selectFrom(tCustomer)
+                    .where(
+                        conn.dynamicConditionFor(fields, extension).withValues({
+                            or: [{ firstName: { startsWithInsensitive: 'jo' } }, { lastName: { text: { sw: 'smi' } } }],
+                            hasEmail: true,
+                            companyId: { in: [1, 2, 3, 5, 8] },
+                        }),
+                    )
+                    .select({ id: tCustomer.id, firstName: tCustomer.firstName, lastName: tCustomer.lastName })
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
         name: 'convert.params-date',
         description: 'select with 20 Date parameters (localDate in, localDateTime between)',
         async: false,

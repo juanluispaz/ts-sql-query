@@ -12,6 +12,7 @@ import { SqliteConnection } from '#ts-sql-query/sqlite'
 import { MockQueryRunner, Table, Values } from '#ts-sql-query'
 import { PgLiteQueryRunner } from '#ts-sql-query/postgresql/pglite'
 import { isRealDbEnabled } from '../../lib/backends.js'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 class PostgreSqlDB extends PostgreSqlConnection<'PostgreSqlDB'> {}
 class OracleDB extends OracleConnection<'OracleDB'> {}
@@ -49,31 +50,31 @@ describe('The name of a with', () => {
             const queries = queriesWith(conn, name)
             return [queries.select.query(), queries.values.query()]
         }
-        expect(sqlOf(new PostgreSqlDB(new MockQueryRunner(() => 1, { database: 'postgreSql' })), 'user')).toEqual([
+        expect(sqlOf(new PostgreSqlDB(ofDatabase(new MockQueryRunner(() => 1), 'postgreSql')), 'user')).toEqual([
             'with "user" as (select id as id from item) select id as id from "user" order by id',
             'with "user"(id) as (values ($1::int4), ($2::int4)) select id as id from "user" order by id',
         ])
-        expect(sqlOf(new PostgreSqlDB(new MockQueryRunner(() => 1, { database: 'postgreSql' })), 'my items')).toEqual([
+        expect(sqlOf(new PostgreSqlDB(ofDatabase(new MockQueryRunner(() => 1), 'postgreSql')), 'my items')).toEqual([
             'with "my items" as (select id as id from item) select id as id from "my items" order by id',
             'with "my items"(id) as (values ($1::int4), ($2::int4)) select id as id from "my items" order by id',
         ])
-        expect(sqlOf(new OracleDB(new MockQueryRunner(() => 1, { database: 'oracle' })), 'order')).toEqual([
+        expect(sqlOf(new OracleDB(ofDatabase(new MockQueryRunner(() => 1), 'oracle')), 'order')).toEqual([
             'with "order" as (select id as id from item) select id as "id" from "order" order by "id"',
             'with "order"(id) as (values (:0), (:1)) select id as "id" from "order" order by "id"',
         ])
-        expect(sqlOf(new SqlServerDB(new MockQueryRunner(() => 1, { database: 'sqlServer' })), 'order')).toEqual([
+        expect(sqlOf(new SqlServerDB(ofDatabase(new MockQueryRunner(() => 1), 'sqlServer')), 'order')).toEqual([
             'with [order] as (select id as id from item) select id as id from [order] order by id',
             'with [order] as (select * from (values (@0), (@1)) as [order](id)) select id as id from [order] order by id',
         ])
-        expect(sqlOf(new MySqlDB(new MockQueryRunner(() => 1, { database: 'mySql' })), 'count')).toEqual([
+        expect(sqlOf(new MySqlDB(ofDatabase(new MockQueryRunner(() => 1), 'mySql')), 'count')).toEqual([
             'with `count` as (select id as id from item) select id as id from `count` order by id',
             'with `count`(id) as (values row(?), row(?)) select id as id from `count` order by id',
         ])
-        expect(sqlOf(new MariaDB(new MockQueryRunner(() => 1, { database: 'mariaDB' })), 'system')).toEqual([
+        expect(sqlOf(new MariaDB(ofDatabase(new MockQueryRunner(() => 1), 'mariaDB')), 'system')).toEqual([
             'with `system` as (select id as id from item) select id as id from `system` order by id',
             'with `system`(id) as (values (?), (?)) select id as id from `system` order by id',
         ])
-        expect(sqlOf(new SqliteDB(new MockQueryRunner(() => 1, { database: 'sqlite' })), 'recursive')).toEqual([
+        expect(sqlOf(new SqliteDB(ofDatabase(new MockQueryRunner(() => 1), 'sqlite')), 'recursive')).toEqual([
             'with "recursive" as (select id as id from item) select id as id from "recursive" order by id',
             'with "recursive"(id) as (values (?1), (?2)) select id as id from "recursive" order by id',
         ])

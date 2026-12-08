@@ -14,6 +14,7 @@ import { SqlServerConnection } from '#ts-sql-query/sqlserver'
 import { SqliteConnection } from '#ts-sql-query/sqlite'
 import { CustomBooleanTypeAdapter, MockQueryRunner, Table } from '#ts-sql-query'
 import { reasonOf } from '../lib/runnerContract.js'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 class PostgreSqlDB extends PostgreSqlConnection<'PostgreSqlDB'> {}
 class OracleDB extends OracleConnection<'OracleDB'> {}
@@ -30,12 +31,12 @@ type Database = (typeof databases)[number]
 
 let lastQuery = ''
 function queryRunnerFor(database: Database) {
-    return new MockQueryRunner(
-        (_type, query) => {
+    return ofDatabase(
+        new MockQueryRunner((_type, query) => {
             lastQuery = query
             return 1
-        },
-        { database },
+        }, {}),
+        database,
     )
 }
 

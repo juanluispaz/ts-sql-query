@@ -5,6 +5,7 @@ import { MariaDBQueryRunner, MariaDBPoolQueryRunner } from '#ts-sql-query/mariad
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mariadb/runners.js'
 import { describeDeadlockRollback } from '../lib/deadlockRollback.js'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 for (const pool of [false, true]) {
     describeDeadlockRollback(pool ? 'MariaDBPoolQueryRunner' : 'MariaDBQueryRunner', isRealDbEnabled('mariadb', 'docker', 'newest', 'mariadb'), async () => {
@@ -43,7 +44,7 @@ describeDeadlockRollback(
         })
         const other = await mariadb.createConnection({ host: db.host, port: db.port, user: db.user, password: db.password, database: db.database })
         return {
-            runner: new BunSqlMySqlQueryRunner(sql, { database: 'mariaDB' }),
+            runner: ofDatabase(new BunSqlMySqlQueryRunner(sql), 'mariaDB'),
             other: (statement) => other.query(statement),
             close: async () => {
                 await other.end()

@@ -8,6 +8,7 @@ import { SynchronousPromise } from 'synchronous-promise'
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { SqliteConnection } from '#ts-sql-query/sqlite'
 import { MockQueryRunner, TsSqlQueryExecutionError, type PromiseProvider } from '#ts-sql-query'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 class DBConnection extends SqliteConnection<'DBConnection'> {}
 
@@ -17,15 +18,18 @@ function connectionOf(
     failing?: { readonly statement: 'commit' | 'rollback'; readonly value: unknown },
 ): DBConnection {
     return new DBConnection(
-        new MockQueryRunner(
-            (type) => {
-                statements.push(type)
-                if (failing && type === failing.statement) {
-                    throw failing.value
-                }
-                return undefined
-            },
-            { database: 'sqlite', promise },
+        ofDatabase(
+            new MockQueryRunner(
+                (type) => {
+                    statements.push(type)
+                    if (failing && type === failing.statement) {
+                        throw failing.value
+                    }
+                    return undefined
+                },
+                { promise },
+            ),
+            'sqlite',
         ),
     )
 }

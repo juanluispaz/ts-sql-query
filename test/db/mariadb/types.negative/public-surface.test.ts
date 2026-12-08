@@ -56,6 +56,8 @@ function _typeNegatives() {
     }
     // Rule: the mock imitates a query runner of the library by the name of its class.
     new MockQueryRunner(() => undefined, { queryRunner: 'PostgresQueryRunner' })
+    new MockQueryRunner(() => undefined, { queryRunner: 'MySql2QueryRunner' })
+    // @ts-expect-error the database is the one of the connection that receives the mock
     new MockQueryRunner(() => undefined, { queryRunner: 'MySql2QueryRunner', database: 'mariaDB' })
     // @ts-expect-error not a query runner of the library
     new MockQueryRunner(() => undefined, { queryRunner: 'postgres' })

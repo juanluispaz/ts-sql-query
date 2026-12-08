@@ -4,6 +4,7 @@ import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mariadb/runners.js'
 import { mariadbDialect } from '../lib/dialects.js'
 import { describeRunnerContract } from '../lib/runnerContract.js'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 const isBun = typeof globalThis.Bun !== 'undefined'
 
@@ -30,7 +31,7 @@ describeRunnerContract({
         })
         return {
             runnerClass: BunSqlMySqlQueryRunner,
-            runner: new BunSqlMySqlQueryRunner(sql, { database: 'mariaDB' }),
+            runner: ofDatabase(new BunSqlMySqlQueryRunner(sql), 'mariaDB'),
             close: async () => {
                 await sql.close()
                 await db.release()

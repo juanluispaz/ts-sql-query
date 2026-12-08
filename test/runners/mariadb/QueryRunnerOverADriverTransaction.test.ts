@@ -5,6 +5,7 @@ import { MariaDBQueryRunner } from '#ts-sql-query/mariadb/mariadb'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mariadb/runners.js'
 import { describeOverADriverTransaction, inManualTransaction } from '../lib/overADriverTransaction.js'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 const isBun = typeof globalThis.Bun !== 'undefined'
 
@@ -57,6 +58,6 @@ describeOverADriverTransaction({
     },
     async createRunner(transaction) {
         const { BunSqlMySqlQueryRunner } = await import('#ts-sql-query/mariadb/bun-sql')
-        return new BunSqlMySqlQueryRunner(transaction, { database: 'mariaDB' })
+        return ofDatabase(new BunSqlMySqlQueryRunner(transaction), 'mariaDB')
     },
 })

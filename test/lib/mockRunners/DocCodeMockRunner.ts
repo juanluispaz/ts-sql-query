@@ -144,8 +144,11 @@ export class DocCodeMockRunner extends MockQueryRunner {
                 this.paramsHistory.push([...params])
                 return this.primed.length ? this.primed.shift() : heuristicResult(type)
             },
-            { database, promise: SynchronousPromise },
+            { promise: SynchronousPromise },
         )
+        if (database) {
+            this.useDatabase(database)
+        }
     }
 
     /** Clear the captured SQL/history and any primed results (plus the base counters). Called at the start of each test. */

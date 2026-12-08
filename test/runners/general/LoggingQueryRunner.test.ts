@@ -9,18 +9,19 @@ import { LoggingQueryRunner, type QueryLogger, MockQueryRunner, type QueryRunner
 import { QUERY_CALLS, sampleResult, type RunnerCall } from '../lib/queryRunnerCalls.js'
 import { rejectionOf } from '../lib/runnerContract.js'
 import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 const failure = new Error('database failure')
 
 function mock(fail = false): MockQueryRunner {
     const shapes = new Map(QUERY_CALLS.map((c) => [c.type, c.shape]))
-    return new MockQueryRunner(
-        (type) => {
+    return ofDatabase(
+        new MockQueryRunner((type) => {
             if (fail) throw failure
             const shape = shapes.get(type)
             return shape ? sampleResult(shape) : undefined
-        },
-        { database: 'postgreSql' },
+        }, {}),
+        'postgreSql',
     )
 }
 
@@ -102,7 +103,7 @@ describe('LoggingQueryRunner', () => {
         await runner.executeRollback(undefined, queryContextWithoutConnection())
         expect(events.filter((e) => e.startsWith('query'))).toHaveLength(QUERY_CALLS.length + 4)
         expect(await runner.executeInTransaction(async () => 'r', runner, undefined, queryContextWithoutConnection())).toBe('r')
-        const managed = new LoggingQueryRunner(logger, new ManagedMock(() => undefined, { database: 'postgreSql' }))
+        const managed = new LoggingQueryRunner(logger, ofDatabase(new ManagedMock(() => undefined), 'postgreSql'))
         expect(await managed.executeInTransaction(async () => 'r', managed, undefined, queryContextWithoutConnection())).toBe('r')
     })
 
@@ -120,7 +121,7 @@ describe('LoggingQueryRunner', () => {
 
     test('execute-in-transaction-without-low-level-transactions', async () => {
         const { logger, events } = recordingLogger(['onQuery', 'onQueryResult'])
-        const runner = new LoggingQueryRunner(logger, new ManagedMock(() => undefined, { database: 'postgreSql' }))
+        const runner = new LoggingQueryRunner(logger, ofDatabase(new ManagedMock(() => undefined), 'postgreSql'))
         expect(await runner.executeInTransaction(async () => 'r', runner, ['serializable'], queryContextWithoutConnection())).toBe('r')
         const bodyFailure = new Error('body')
         expect(
@@ -157,7 +158,7 @@ describe('LoggingQueryRunner', () => {
             }
         }
         const { logger, events } = recordingLogger(['onQuery', 'onQueryResult'])
-        const runner = new LoggingQueryRunner(logger, new RefusingMock(() => undefined, { database: 'postgreSql' }))
+        const runner = new LoggingQueryRunner(logger, ofDatabase(new RefusingMock(() => undefined), 'postgreSql'))
 
         await rejectionOf(runner.executeInTransaction(async () => 'r', runner, [], queryContextWithoutConnection()))
 
@@ -165,7 +166,7 @@ describe('LoggingQueryRunner', () => {
     })
 
     test('execute-in-transaction-without-low-level-transactions-and-no-callbacks', async () => {
-        const runner = new LoggingQueryRunner({}, new ManagedMock(() => undefined, { database: 'postgreSql' }))
+        const runner = new LoggingQueryRunner({}, ofDatabase(new ManagedMock(() => undefined), 'postgreSql'))
         expect(await runner.executeInTransaction(async () => 'r', runner, [], queryContextWithoutConnection())).toBe('r')
         const bodyFailure = new Error('body')
         expect(
@@ -258,7 +259,7 @@ describe('LoggingQueryRunner', () => {
                 if (type !== 'beginTransaction') throw new Error('logger')
             },
         }
-        const runner = new LoggingQueryRunner(throwing, new ManagedMock(() => undefined, { database: 'postgreSql' }))
+        const runner = new LoggingQueryRunner(throwing, ofDatabase(new ManagedMock(() => undefined), 'postgreSql'))
         expect(await runner.executeInTransaction(async () => 'r', runner, [], queryContextWithoutConnection())).toBe('r')
         const bodyFailure = new Error('body')
         expect(

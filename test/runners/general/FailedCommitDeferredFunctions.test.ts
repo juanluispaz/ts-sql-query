@@ -8,6 +8,7 @@ import { describe, expect, test } from '../../lib/testRunner.js'
 import { reasonOf, rejectionOf } from '../lib/runnerContract.js'
 import { SqliteConnection } from '#ts-sql-query/sqlite'
 import { MockQueryRunner, type PromiseProvider, TsSqlProcessingError } from '#ts-sql-query'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 class DBConnection extends SqliteConnection<'DBConnection'> {}
 
@@ -18,15 +19,18 @@ const INSIDE_BEFORE_COMMIT = 'You cannot call executeBeforeNextCommit inside an 
 function connectionRejectingFirstCommit(promise: PromiseProvider, statements: string[]): DBConnection {
     let commits = 0
     return new DBConnection(
-        new MockQueryRunner(
-            (type) => {
-                statements.push(type)
-                if (type === 'commit' && commits++ === 0) {
-                    throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'commit rejected')
-                }
-                return undefined
-            },
-            { database: 'sqlite', promise },
+        ofDatabase(
+            new MockQueryRunner(
+                (type) => {
+                    statements.push(type)
+                    if (type === 'commit' && commits++ === 0) {
+                        throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'commit rejected')
+                    }
+                    return undefined
+                },
+                { promise },
+            ),
+            'sqlite',
         ),
     )
 }

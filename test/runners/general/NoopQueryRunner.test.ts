@@ -8,6 +8,7 @@ import { reasonOf, rejectionOf } from '../lib/runnerContract.js'
 import { addParam, typeNameOf, contextOf } from '../lib/params.js'
 import { ComparableType, EnumType, EqualableType, type DataTypeClass, NoopQueryRunner, Table, type DatabaseType, TsSqlProcessingError } from '#ts-sql-query'
 import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
 abstract class BigType extends EqualableType<unknown, 'Big'> {
@@ -117,7 +118,7 @@ describe('NoopQueryRunner', () => {
     ]
     for (const [database, first, second] of PLACEHOLDERS) {
         test(`params-on-${database}`, () => {
-            const runner = new NoopQueryRunner({ database })
+            const runner = ofDatabase(new NoopQueryRunner(), database)
             const params: any[] = []
             expect([addParam(runner, params, 'a', 'string', false), addParam(runner, params, 'b', 'string', false)]).toEqual([first, second])
             expect(runner.database).toBe(database)
@@ -135,12 +136,12 @@ describe('NoopQueryRunner', () => {
     ]
     for (const [database, placeholder] of FORCED) {
         test(`forced-type-on-${database}`, () => {
-            const runner = new NoopQueryRunner({ database })
+            const runner = ofDatabase(new NoopQueryRunner(), database)
             expect(addParam(runner, [], 1, 'int', true)).toBe(placeholder)
         })
     }
     test('forced-type-on-postgreSql-by-the-value', () => {
-        const runner = new NoopQueryRunner({ database: 'postgreSql' })
+        const runner = ofDatabase(new NoopQueryRunner(), 'postgreSql')
         const cases: [unknown, string | DataTypeClass, string][] = [
             [1, StatusType, '$1::int4'],
             [5000000000, BigType, '$1::int8'],
@@ -169,7 +170,7 @@ describe('NoopQueryRunner', () => {
     test('out-params', () => {
         // Only Oracle has them, as oracledb receives them
         const params: any[] = []
-        expect(new NoopQueryRunner({ database: 'oracle' }).addOutParam(params, 'id', 'int', contextOf(params))).toBe(':0')
+        expect(ofDatabase(new NoopQueryRunner(), 'oracle').addOutParam(params, 'id', 'int', contextOf(params))).toBe(':0')
         expect(params).toEqual([{ dir: 3003, as: 'id' }])
         let error: unknown
         try {
@@ -181,7 +182,7 @@ describe('NoopQueryRunner', () => {
     })
 
     test('the-rest-of-the-interface', async () => {
-        const runner = new NoopQueryRunner({ database: 'postgreSql', promise: SynchronousPromise })
+        const runner = ofDatabase(new NoopQueryRunner({ promise: SynchronousPromise }), 'postgreSql')
         expect(runner.database).toBe('postgreSql')
         expect(runner.executeQuery('selectOneRow', 'q', [], queryContextWithoutConnection())).toBeInstanceOf(SynchronousPromise)
         expect(runner.getNativeRunner()).toBeNull()

@@ -14,6 +14,7 @@ import { SqlServerConnection } from '#ts-sql-query/sqlserver'
 import { SqliteConnection } from '#ts-sql-query/sqlite'
 import { MariaDBConnection } from '#ts-sql-query/mariadb'
 import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 class MySqlDBConnection extends MySqlConnection<'MySqlDBConnection'> {}
@@ -117,12 +118,12 @@ describe('ResultColumnAliases', () => {
             .executeSelectMany()
         const mySqlQueries: string[] = []
         const mySqlConn = new MySqlDBConnection(
-            new UpperCaseBacktickAliasRunner(
-                (_type, query) => {
+            ofDatabase(
+                new UpperCaseBacktickAliasRunner((_type, query) => {
                     mySqlQueries.push(query)
                     return []
-                },
-                { database: 'mySql' },
+                }, {}),
+                'mySql',
             ),
         )
         // The having of MySQL and MariaDB refers to a column of the select by its alias
@@ -142,12 +143,12 @@ describe('ResultColumnAliases', () => {
     test('a-reference-from-a-subquery-of-the-having-uses-the-alias-its-list-writes', async () => {
         const queries: string[] = []
         const conn = new MySqlDBConnection(
-            new UpperCaseBacktickAliasRunner(
-                (_type, query) => {
+            ofDatabase(
+                new UpperCaseBacktickAliasRunner((_type, query) => {
                     queries.push(query)
                     return []
-                },
-                { database: 'mySql' },
+                }, {}),
+                'mySql',
             ),
         )
         const other = tMySqlCustomer.as('other')
@@ -187,11 +188,11 @@ describe('ResultColumnAliases', () => {
             queries.push(query)
             return []
         }
-        expect(await queriesOf(new MockQueryRunner(record, { database: 'sqlServer' }), queries)).toEqual([
+        expect(await queriesOf(ofDatabase(new MockQueryRunner(record), 'sqlServer'), queries)).toEqual([
             'select convert(nvarchar(41), o_2_.cost_tsq_raw) as cost, o_2_.* from (select * from (select id as extra_id,  price as cost_tsq_raw from exact_amount where id = @0 order by cost_tsq_raw offset 0 rows fetch next @1 rows only) _t_1_ union select id as extra_id,  price as cost_tsq_raw from exact_amount where id = @2) as o_2_',
         ])
         queries.length = 0
-        expect(await queriesOf(new UpperCaseAliasRunner(record, { database: 'sqlServer' }), queries)).toEqual([
+        expect(await queriesOf(ofDatabase(new UpperCaseAliasRunner(record), 'sqlServer'), queries)).toEqual([
             'select convert(nvarchar(41), o_2_.cost_tsq_raw) as "COST", o_2_.* from (select * from (select id as extra_id,  price as cost_tsq_raw from exact_amount where id = @0 order by cost_tsq_raw offset 0 rows fetch next @1 rows only) _t_1_ union select id as extra_id,  price as cost_tsq_raw from exact_amount where id = @2) as o_2_',
         ])
     })
@@ -216,12 +217,12 @@ describe('ResultColumnAliases', () => {
     test('sql-written-by-hand-gets-the-alias-the-library-writes-with-the-context-of-the-connection', () => {
         const names = ['id', 'firstName', 'Mixed Case', 'select']
         const connections = {
-            mariaDB: new (class extends MariaDBConnection<'C'> {})(new MockQueryRunner(() => undefined, { database: 'mariaDB' })),
-            mySql: new (class extends MySqlConnection<'C'> {})(new MockQueryRunner(() => undefined, { database: 'mySql' })),
-            oracle: new (class extends OracleConnection<'C'> {})(new MockQueryRunner(() => undefined, { database: 'oracle' })),
-            postgreSql: new (class extends PostgreSqlConnection<'C'> {})(new MockQueryRunner(() => undefined, { database: 'postgreSql' })),
-            sqlite: new (class extends SqliteConnection<'C'> {})(new MockQueryRunner(() => undefined, { database: 'sqlite' })),
-            sqlServer: new (class extends SqlServerConnection<'C'> {})(new MockQueryRunner(() => undefined, { database: 'sqlServer' })),
+            mariaDB: new (class extends MariaDBConnection<'C'> {})(ofDatabase(new MockQueryRunner(() => undefined), 'mariaDB')),
+            mySql: new (class extends MySqlConnection<'C'> {})(ofDatabase(new MockQueryRunner(() => undefined), 'mySql')),
+            oracle: new (class extends OracleConnection<'C'> {})(ofDatabase(new MockQueryRunner(() => undefined), 'oracle')),
+            postgreSql: new (class extends PostgreSqlConnection<'C'> {})(ofDatabase(new MockQueryRunner(() => undefined), 'postgreSql')),
+            sqlite: new (class extends SqliteConnection<'C'> {})(ofDatabase(new MockQueryRunner(() => undefined), 'sqlite')),
+            sqlServer: new (class extends SqlServerConnection<'C'> {})(ofDatabase(new MockQueryRunner(() => undefined), 'sqlServer')),
         }
         const aliases: { [database: string]: { connection: string[]; loose: string[] } } = {}
         for (const [database, connection] of Object.entries(connections)) {

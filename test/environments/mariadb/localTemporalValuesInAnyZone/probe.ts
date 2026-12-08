@@ -15,6 +15,7 @@ import {
     timeGetterOf,
     type TemporalColumnOps,
 } from '../../lib/localTemporalValuesProbe.js'
+import { ofDatabase } from '../../../lib/ofDatabase.js'
 
 interface Config {
     mode: 'cases' | 'create'
@@ -33,7 +34,7 @@ async function createRunner(): Promise<{ runner: QueryRunner; close: () => Promi
             const { MySql2QueryRunner } = await import('#ts-sql-query/mariadb/mysql2')
             const connection = mysql2.createConnection(db)
             return {
-                runner: new MySql2QueryRunner(connection, { database: 'mariaDB' }),
+                runner: ofDatabase(new MySql2QueryRunner(connection), 'mariaDB'),
                 close: () => new Promise<void>((resolve) => connection.end(() => resolve())),
             }
         }
@@ -41,19 +42,19 @@ async function createRunner(): Promise<{ runner: QueryRunner; close: () => Promi
             const { default: mysql2 } = await import('mysql2')
             const { MySql2PoolQueryRunner } = await import('#ts-sql-query/mariadb/mysql2')
             const pool = mysql2.createPool({ ...db, connectionLimit: 2 })
-            return { runner: new MySql2PoolQueryRunner(pool, { database: 'mariaDB' }), close: () => new Promise<void>((resolve) => pool.end(() => resolve())) }
+            return { runner: ofDatabase(new MySql2PoolQueryRunner(pool), 'mariaDB'), close: () => new Promise<void>((resolve) => pool.end(() => resolve())) }
         }
         case 'MariaDBQueryRunner': {
             const { default: mariadb } = await import('mariadb')
             const { MariaDBQueryRunner } = await import('#ts-sql-query/mariadb/mariadb')
             const connection = await mariadb.createConnection({ ...db, allowPublicKeyRetrieval: true })
-            return { runner: new MariaDBQueryRunner(connection, { database: 'mariaDB' }), close: () => connection.end() }
+            return { runner: ofDatabase(new MariaDBQueryRunner(connection), 'mariaDB'), close: () => connection.end() }
         }
         case 'MariaDBPoolQueryRunner': {
             const { default: mariadb } = await import('mariadb')
             const { MariaDBPoolQueryRunner } = await import('#ts-sql-query/mariadb/mariadb')
             const pool = mariadb.createPool({ ...db, allowPublicKeyRetrieval: true, connectionLimit: 2, minimumIdle: 0 })
-            return { runner: new MariaDBPoolQueryRunner(pool, { database: 'mariaDB' }), close: () => pool.end() }
+            return { runner: ofDatabase(new MariaDBPoolQueryRunner(pool), 'mariaDB'), close: () => pool.end() }
         }
         case 'BunSqlMySqlQueryRunner': {
             const { SQL } = await import('bun')
@@ -69,7 +70,7 @@ async function createRunner(): Promise<{ runner: QueryRunner; close: () => Promi
                 allowPublicKeyRetrieval: true,
                 max: 2,
             })
-            return { runner: new BunSqlMySqlQueryRunner(sql, { database: 'mariaDB' }), close: () => sql.close() }
+            return { runner: ofDatabase(new BunSqlMySqlQueryRunner(sql), 'mariaDB'), close: () => sql.close() }
         }
         default:
             throw new Error('Unknown runner ' + config.runner)

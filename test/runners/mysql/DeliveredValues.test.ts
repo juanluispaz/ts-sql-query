@@ -43,12 +43,19 @@ function describeBoolean(
             try {
                 await runner.executeQuery('insert', `insert into ${table} values (1, ?), (2, ?)`, [true, false], queryContextWithoutConnection())
                 expect(
-                    await runner.executeQuery('selectManyRows', `select id, b, cast(b as char) as txt from ${table} order by id`, [], queryContextWithoutConnection()),
+                    await runner.executeQuery(
+                        'selectManyRows',
+                        `select id, b, cast(b as char) as txt from ${table} order by id`,
+                        [],
+                        queryContextWithoutConnection(),
+                    ),
                 ).toEqual([
                     { id: 1, b: 1, txt: '1' },
                     { id: 2, b: 0, txt: '0' },
                 ])
-                expect(await runner.executeQuery('selectOneRow', 'select true as t, false as f, ? as p', [true], queryContextWithoutConnection())).toEqual(expression)
+                expect(await runner.executeQuery('selectOneRow', 'select true as t, false as f, ? as p', [true], queryContextWithoutConnection())).toEqual(
+                    expression,
+                )
             } finally {
                 await runner.executeQuery('executeDatabaseSchemaModification', `drop table ${table}`, [], queryContextWithoutConnection())
             }

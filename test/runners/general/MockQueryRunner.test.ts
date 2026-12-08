@@ -19,6 +19,7 @@ import {
     TsSqlProcessingError,
 } from '#ts-sql-query'
 import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
 abstract class BigType extends EqualableType<unknown, 'Big'> {
@@ -227,7 +228,7 @@ describe('MockQueryRunner', () => {
     ]
     for (const [database, first, second] of PLACEHOLDERS) {
         test(`params-on-${database}`, () => {
-            const runner = new MockQueryRunner(() => undefined, { database })
+            const runner = ofDatabase(new MockQueryRunner(() => undefined), database)
             const params: any[] = []
             expect([addParam(runner, params, 'a', 'string', false), addParam(runner, params, 'b', 'string', false)]).toEqual([first, second])
             expect(params).toEqual(['a', 'b'])
@@ -246,12 +247,12 @@ describe('MockQueryRunner', () => {
     ]
     for (const [database, placeholder] of FORCED) {
         test(`forced-type-on-${database}`, () => {
-            const runner = new MockQueryRunner(() => undefined, { database })
+            const runner = ofDatabase(new MockQueryRunner(() => undefined), database)
             expect(addParam(runner, [], 1, 'int', true)).toBe(placeholder)
         })
     }
     test('forced-type-on-postgreSql-by-the-value', () => {
-        const runner = new MockQueryRunner(() => undefined, { database: 'postgreSql' })
+        const runner = ofDatabase(new MockQueryRunner(() => undefined), 'postgreSql')
         const cases: [unknown, string | DataTypeClass, string][] = [
             [1, StatusType, '$1::int4'],
             [5000000000, BigType, '$1::int8'],
@@ -291,7 +292,7 @@ describe('MockQueryRunner', () => {
     })
 
     test('out-params', () => {
-        const oracle = new MockQueryRunner(() => undefined, { database: 'oracle' })
+        const oracle = ofDatabase(new MockQueryRunner(() => undefined), 'oracle')
         const params: any[] = []
         expect(addOutParam(oracle, params, 'id', 'int', false)).toBe(':0')
         expect(addOutParam(oracle, params, '', 'int', false)).toBe(':1')
@@ -317,7 +318,7 @@ describe('MockQueryRunner', () => {
             sqlServer: '[My `Col`]]"]',
         }
         for (const database of Object.keys(expected) as DatabaseType[]) {
-            const runner = new MockQueryRunner(() => undefined, { database })
+            const runner = ofDatabase(new MockQueryRunner(() => undefined), database)
             const context = queryContextWithoutConnection()
             expect({ database, alias: runner.addResultColumn('My `Col`]"', 'localDate', context) }).toEqual({ database, alias: expected[database] })
             expect(runner.addResultColumn('n', undefined, context)).toBe(
@@ -338,7 +339,7 @@ describe('MockQueryRunner', () => {
     })
 
     test('without-a-function-it-answers-as-a-database-without-rows', async () => {
-        const runner = new MockQueryRunner({ database: 'postgreSql' })
+        const runner = ofDatabase(new MockQueryRunner(), 'postgreSql')
         expect(runner.database).toBe('postgreSql')
         expect(runner.queryExecutor).toBe(noopQueryExecutor)
         expect(await runner.executeQuery('selectManyRows', 'select 1', [], queryContextWithoutConnection())).toEqual([])
@@ -369,7 +370,9 @@ describe('MockQueryRunner', () => {
                 return 'not rows'
             }
         }
-        expect(reasonOf(await rejectionOf(new WrongMock().executeQuery('selectManyRows', 'q', [], queryContextWithoutConnection())))).toBe('INVALID_MOCKED_VALUE')
+        expect(reasonOf(await rejectionOf(new WrongMock().executeQuery('selectManyRows', 'q', [], queryContextWithoutConnection())))).toBe(
+            'INVALID_MOCKED_VALUE',
+        )
     })
 
     test('sql-errors', () => {
@@ -415,7 +418,7 @@ describe('MockQueryRunner', () => {
 
     test('promise-provider', async () => {
         const executor: MockQueryExecutor = () => ({ id: 1 })
-        const runner = new MockQueryRunner(executor, { database: 'sqlite', promise: SynchronousPromise })
+        const runner = ofDatabase(new MockQueryRunner(executor, { promise: SynchronousPromise }), 'sqlite')
         expect(runner.executeQuery('selectOneRow', 'q', [], queryContextWithoutConnection())).toBeInstanceOf(SynchronousPromise)
         expect(runner.createResolvedPromise(1)).toBeInstanceOf(SynchronousPromise)
         expect(await runner.executeQuery('selectOneRow', 'q', [], queryContextWithoutConnection())).toEqual({ id: 1 })

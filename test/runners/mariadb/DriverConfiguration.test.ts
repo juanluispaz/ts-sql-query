@@ -48,9 +48,9 @@ describe.skipIf(!isRealDbEnabled('mariadb', 'docker', 'newest', 'mariadb'))('mar
                 [],
                 queryContextWithoutConnection(),
             )
-            expect(await runner.executeQuery('insertReturningLastInsertedId', 'insert into rt_conf_ids (v) values (1)', [], queryContextWithoutConnection())).toBe(
-                9007199254740993n,
-            )
+            expect(
+                await runner.executeQuery('insertReturningLastInsertedId', 'insert into rt_conf_ids (v) values (1)', [], queryContextWithoutConnection()),
+            ).toBe(9007199254740993n)
             // The connection keeps its options for its own queries
             const own = await connection.query(SQL)
             expect(Array.isArray(own[0])).toBe(true)

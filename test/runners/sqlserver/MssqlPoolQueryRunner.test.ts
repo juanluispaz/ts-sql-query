@@ -139,7 +139,9 @@ for (const promisePool of [false, true]) {
                 const r = runner!
                 await r.executeBeginTransaction(['snapshot'], queryContextWithoutConnection())
                 expect(
-                    r.isSqlError(await rejectionOf(r.executeQuery('selectOneColumnOneRow', 'select count(*) from organization', [], queryContextWithoutConnection()))),
+                    r.isSqlError(
+                        await rejectionOf(r.executeQuery('selectOneColumnOneRow', 'select count(*) from organization', [], queryContextWithoutConnection())),
+                    ),
                 ).toBe(true)
                 await r.executeRollback([], queryContextWithoutConnection()).catch(() => undefined)
                 expect(r.isTransactionActive()).toBe(false)
@@ -237,7 +239,9 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
         try {
             const error = await rejectionOf(runner.executeQuery('insert', 'insert into rt_rows_logged (n) values (4)', [], queryContextWithoutConnection()))
             expect(error instanceof TsSqlProcessingError && error.errorReason).toEqual({ reason: 'INVALID_CONFIGURATION', name: 'NOCOUNT', value: 'on' })
-            expect(await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_rows_logged where n = 4', [], queryContextWithoutConnection())).toBe(1)
+            expect(
+                await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_rows_logged where n = 4', [], queryContextWithoutConnection()),
+            ).toBe(1)
         } finally {
             await pool!.request().batch('set nocount off')
         }
@@ -250,9 +254,9 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
         expect(await runner.executeQuery('delete', 'delete from rt_rows_quiet where id = 3', [], queryContextWithoutConnection())).toBe(1)
         expect(await runner.executeQuery('update', 'update rt_rows_quiet set v = 1 where id = -1', [], queryContextWithoutConnection())).toBe(0)
         // The trigger ran each time: 3 rows for each row it saw (an updated row is in inserted and in deleted)
-        expect(await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_rows_logged where n > 100', [], queryContextWithoutConnection())).toBe(
-            (3 + 2 * 2 + 1) * 3,
-        )
+        expect(
+            await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_rows_logged where n > 100', [], queryContextWithoutConnection()),
+        ).toBe((3 + 2 * 2 + 1) * 3)
     })
 
     test('an-update-of-the-connection-under-nocount-rejects-with-the-error-of-the-runner-in-its-cause', async () => {

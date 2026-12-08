@@ -8,19 +8,23 @@ import { reasonOf, rejectionOf } from '../lib/runnerContract.js'
 import { SqliteConnection } from '#ts-sql-query/sqlite'
 import { InterceptorQueryRunner, MockQueryRunner, type PromiseProvider, TsSqlProcessingError, TsSqlQueryExecutionError } from '#ts-sql-query'
 import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 class DBConnection extends SqliteConnection<'DBConnection'> {}
 
 function connectionWith(promise: PromiseProvider): DBConnection {
     return new DBConnection(
-        new MockQueryRunner(
-            (type, query) => {
-                if (query === 'fail') {
-                    throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'fail')
-                }
-                return type === 'selectOneColumnOneRow' ? 1 : undefined
-            },
-            { database: 'sqlite', promise },
+        ofDatabase(
+            new MockQueryRunner(
+                (type, query) => {
+                    if (query === 'fail') {
+                        throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'fail')
+                    }
+                    return type === 'selectOneColumnOneRow' ? 1 : undefined
+                },
+                { promise },
+            ),
+            'sqlite',
         ),
     )
 }
@@ -115,7 +119,7 @@ class FailingResultInterceptor extends InterceptorQueryRunner<undefined> {
 for (const [name, promise] of providers) {
     describe(`interceptor with ${name}`, () => {
         test('an-on-query-result-that-throws-does-not-call-on-query-error', async () => {
-            const runner = new FailingResultInterceptor(new MockQueryRunner(() => 1, { database: 'sqlite', promise }))
+            const runner = new FailingResultInterceptor(ofDatabase(new MockQueryRunner(() => 1, { promise }), 'sqlite'))
             const caught = await rejectionOf(runner.executeQuery('selectOneColumnOneRow', 'q', [], queryContextWithoutConnection()))
             expect((caught as Error).message).toBe('interceptor')
             expect(runner.calls).toEqual(['result'])

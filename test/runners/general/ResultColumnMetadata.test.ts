@@ -12,6 +12,7 @@ import { describe, expect, test } from '../../lib/testRunner.js'
 import { MockQueryRunner, Table, sync, type QueryContext, type TypeAdapter } from '#ts-sql-query'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { SqliteConnection } from '#ts-sql-query/sqlite'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 const personal = Symbol('personal')
 
@@ -233,14 +234,17 @@ describe('ResultColumnMetadata', () => {
 
     test('a-value-reads-its-column-when-another-query-is-read-in-the-middle-of-its-row', () => {
         const conn = new SyncConnection(
-            new MockQueryRunner(
-                (_type, query) => {
-                    if (query.includes('company')) {
-                        return [{ id: 1, company: 'Acme', name: 'Ann', last: 'Lee' }]
-                    }
-                    return [{ last: 'Ray', other: 'x', name: 'Bob' }]
-                },
-                { database: 'sqlite', promise: SynchronousPromise },
+            ofDatabase(
+                new MockQueryRunner(
+                    (_type, query) => {
+                        if (query.includes('company')) {
+                            return [{ id: 1, company: 'Acme', name: 'Ann', last: 'Lee' }]
+                        }
+                        return [{ last: 'Ray', other: 'x', name: 'Bob' }]
+                    },
+                    { promise: SynchronousPromise },
+                ),
+                'sqlite',
             ),
         )
         let innerRows: unknown
@@ -271,15 +275,18 @@ describe('ResultColumnMetadata', () => {
 
     test('a-value-reads-its-column-when-another-query-failed-to-be-read-in-the-middle-of-its-row', () => {
         const conn = new SyncConnection(
-            new MockQueryRunner(
-                (_type, query) => {
-                    if (query.includes('company')) {
-                        return [{ id: 1, company: 'Acme', last: 'Lee' }]
-                    }
-                    // The required id of the inner query has no value: its reading fails on its first column
-                    return [{ id: null, name: 'Bob' }]
-                },
-                { database: 'sqlite', promise: SynchronousPromise },
+            ofDatabase(
+                new MockQueryRunner(
+                    (_type, query) => {
+                        if (query.includes('company')) {
+                            return [{ id: 1, company: 'Acme', last: 'Lee' }]
+                        }
+                        // The required id of the inner query has no value: its reading fails on its first column
+                        return [{ id: null, name: 'Bob' }]
+                    },
+                    { promise: SynchronousPromise },
+                ),
+                'sqlite',
             ),
         )
         let innerError: unknown
@@ -304,14 +311,17 @@ describe('ResultColumnMetadata', () => {
 
     test('a-value-is-converted-with-its-context-when-another-query-is-read-before-it-is-converted', () => {
         const conn = new SyncConnection(
-            new MockQueryRunner(
-                (_type, query) => {
-                    if (query.includes('visits')) {
-                        return [{ id: 1, visits: 5, last: 'Lee' }]
-                    }
-                    return [{ id: 2, name: 'Bob' }]
-                },
-                { database: 'sqlite', promise: SynchronousPromise },
+            ofDatabase(
+                new MockQueryRunner(
+                    (_type, query) => {
+                        if (query.includes('visits')) {
+                            return [{ id: 1, visits: 5, last: 'Lee' }]
+                        }
+                        return [{ id: 2, name: 'Bob' }]
+                    },
+                    { promise: SynchronousPromise },
+                ),
+                'sqlite',
             ),
         )
         let innerRows: unknown

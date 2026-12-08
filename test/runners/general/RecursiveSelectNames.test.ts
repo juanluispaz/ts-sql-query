@@ -8,6 +8,7 @@ import { SqliteConnection } from '#ts-sql-query/sqlite'
 import { MockQueryRunner, Table } from '#ts-sql-query'
 import { PgLiteQueryRunner } from '#ts-sql-query/postgresql/pglite'
 import { isRealDbEnabled } from '../../lib/backends.js'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 class PostgreSqlDB extends PostgreSqlConnection<'PostgreSqlDB'> {}
 class SqliteDB extends SqliteConnection<'SqliteDB'> {}
@@ -59,7 +60,7 @@ const expectedRows = [{ id: 1 }, { id: 2, parentId: 1 }, { id: 3, parentId: 2 }]
 
 describe('The name of a recursive select', () => {
     test('two-recursive-selects-of-a-query-get-different-names-whatever-was-executed-between-them', async () => {
-        const conn = new PostgreSqlDB(new MockQueryRunner((type) => (type === 'selectManyRows' ? [] : 0), { database: 'postgreSql' }))
+        const conn = new PostgreSqlDB(ofDatabase(new MockQueryRunner((type) => (type === 'selectManyRows' ? [] : 0)), 'postgreSql'))
         const { query } = await ancestorsUnionDescendants(conn, new TPgItem())
         expect(query).toBe(
             'with recursive recursive_select_1 as (select id as id, parent_id as parentId from item where id = $1 union all select item.id as id, item.parent_id as parentId from item join recursive_select_1 on item.id = recursive_select_1.parentId), recursive_select_2 as (select id as id, parent_id as parentId from item where id = $2 union all select item.id as id, item.parent_id as parentId from item join recursive_select_2 on item.parent_id = recursive_select_2.id) select id as id, parentId as "parentId" from recursive_select_1 union select id as id, parentId as "parentId" from recursive_select_2 order by id',
@@ -67,7 +68,7 @@ describe('The name of a recursive select', () => {
     })
 
     test('the-name-does-not-depend-on-the-queries-defined-before', () => {
-        const conn = new PostgreSqlDB(new MockQueryRunner(() => 0, { database: 'postgreSql' }))
+        const conn = new PostgreSqlDB(ofDatabase(new MockQueryRunner(() => 0), 'postgreSql'))
         const tItem = new TPgItem()
         const recursive = () =>
             conn

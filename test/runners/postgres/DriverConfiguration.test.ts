@@ -108,7 +108,9 @@ describe('PostgreSQL runners: the configuration of the driver', () => {
         // anything reaches pg
         for (const config of rejectedPg) {
             expect(
-                reasonOf(await rejectionOf(new PgQueryRunner(new pg.Client(config)).executeQuery('selectManyRows', 'select 1', [], queryContextWithoutConnection()))),
+                reasonOf(
+                    await rejectionOf(new PgQueryRunner(new pg.Client(config)).executeQuery('selectManyRows', 'select 1', [], queryContextWithoutConnection())),
+                ),
             ).toBe('INVALID_CONFIGURATION')
         }
         for (const config of acceptedPg) {
@@ -130,9 +132,9 @@ describe('PostgreSQL runners: the configuration of the driver', () => {
             postgres(uri + '?TimeZone=UTC'),
         ]
         for (const sql of rejected) {
-            expect(reasonOf(await rejectionOf(new PostgresQueryRunner(sql).executeQuery('selectManyRows', 'select 1', [], queryContextWithoutConnection())))).toBe(
-                'INVALID_CONFIGURATION',
-            )
+            expect(
+                reasonOf(await rejectionOf(new PostgresQueryRunner(sql).executeQuery('selectManyRows', 'select 1', [], queryContextWithoutConnection()))),
+            ).toBe('INVALID_CONFIGURATION')
         }
         for (const sql of accepted) {
             expect(new PostgresQueryRunner(sql).database).toBe('postgreSql')
@@ -433,7 +435,9 @@ describe.skipIf(!isRealDbEnabled('postgres', 'wasm', 'newest', 'pglite'))('PGlit
             const expected = { ...EXPECTED_DATES, i8: 'USER INT8 42' }
             expect(await new PgLiteQueryRunner(db).executeQuery('selectOneRow', SQL, [], queryContextWithoutConnection())).toEqual(expected)
             // Also on the transaction PGlite gives, which takes the same options
-            expect(await db.transaction((tx) => new PgLiteQueryRunner(tx).executeQuery('selectOneRow', SQL, [], queryContextWithoutConnection()))).toEqual(expected)
+            expect(await db.transaction((tx) => new PgLiteQueryRunner(tx).executeQuery('selectOneRow', SQL, [], queryContextWithoutConnection()))).toEqual(
+                expected,
+            )
             // The database keeps its parsers for its own queries
             expect((await db.query<{ ts: unknown }>(SQL)).rows[0]!.ts).toBe('USER TIMESTAMP')
         } finally {

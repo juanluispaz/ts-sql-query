@@ -29,6 +29,7 @@ import {
 import { closestImage, imageForCell, newestImage } from '../../lib/dockerImages.js'
 import { createTestContext, type TestContext } from '../../lib/testContext.js'
 import { DBConnection } from './domain/connection.js'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 /**
  * `TestContext<DBConnection>` extended with MariaDB-specific connection
@@ -457,7 +458,7 @@ export function createBunSqlMariaDBTestContext(spec: MariaDBTestSpec): MariaDBTe
             connectionTimeout: 30,
         })
         return {
-            runner: new BunSqlMySqlQueryRunner(sql, { database: 'mariaDB' }),
+            runner: ofDatabase(new BunSqlMySqlQueryRunner(sql), 'mariaDB'),
             shutdown: async () => {
                 await sql.close()
             },

@@ -36,7 +36,12 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
             [],
             queryContextWithoutConnection(),
         )
-        await single.executeQuery('executeDatabaseSchemaModification', 'create table rt_commit (id number(10) primary key)', [], queryContextWithoutConnection())
+        await single.executeQuery(
+            'executeDatabaseSchemaModification',
+            'create table rt_commit (id number(10) primary key)',
+            [],
+            queryContextWithoutConnection(),
+        )
     }, 300_000)
     afterAll(async () => {
         await connection?.close()
@@ -120,7 +125,12 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
             await connection!.rollback()
             expect(
                 Number(
-                    await r.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_commit where id between 311 and 314', [], queryContextWithoutConnection()),
+                    await r.executeQuery(
+                        'selectOneColumnOneRow',
+                        'select count(*) from rt_commit where id between 311 and 314',
+                        [],
+                        queryContextWithoutConnection(),
+                    ),
                 ),
             ).toBe(0)
         })

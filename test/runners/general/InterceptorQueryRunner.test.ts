@@ -20,18 +20,19 @@ import { QUERY_CALLS, sampleResult } from '../lib/queryRunnerCalls.js'
 import { rejectionOf } from '../lib/runnerContract.js'
 import { addOutParam, addParam } from '../lib/params.js'
 import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 const failure = new Error('database failure')
 
 function mock(fail = false): MockQueryRunner {
     const shapes = new Map(QUERY_CALLS.map((c) => [c.type, c.shape]))
-    return new MockQueryRunner(
-        (type) => {
+    return ofDatabase(
+        new MockQueryRunner((type) => {
             if (fail) throw failure
             const shape = shapes.get(type)
             return shape ? sampleResult(shape) : undefined
-        },
-        { database: 'postgreSql' },
+        }, {}),
+        'postgreSql',
     )
 }
 
@@ -182,7 +183,7 @@ describe('InterceptorQueryRunner', () => {
             }
         }
         const bodyFailure = new Error('body')
-        for (const inner of [mock(), new ManagedMock(() => undefined, { database: 'postgreSql' })]) {
+        for (const inner of [mock(), ofDatabase(new ManagedMock(() => undefined), 'postgreSql')]) {
             const runner = new Recorder(inner)
             expect(await runner.executeInTransaction(async () => 'r', runner, ['serializable'], queryContextWithoutConnection())).toBe('r')
             expect(
@@ -227,7 +228,7 @@ describe('InterceptorQueryRunner', () => {
             onQueryError(): void {}
         }
         const bodyFailure = new Error('body')
-        for (const inner of [mock(), new ManagedMock(() => undefined, { database: 'postgreSql' })]) {
+        for (const inner of [mock(), ofDatabase(new ManagedMock(() => undefined), 'postgreSql')]) {
             const runner = new ContextRecorder(inner)
             const committed = queryContextWithoutConnection()
             expect(await runner.executeInTransaction(async () => 'r', runner, ['serializable'], committed)).toBe('r')
@@ -264,7 +265,7 @@ describe('InterceptorQueryRunner', () => {
                 return fn()
             }
         }
-        const inner = new ManagedMock(() => undefined, { database: 'postgreSql' })
+        const inner = ofDatabase(new ManagedMock(() => undefined), 'postgreSql')
         const runner = new Recorder(inner)
         expect(await runner.executeInTransaction(async () => 'r', runner, [], queryContextWithoutConnection())).toBe('r')
         const bodyFailure = new Error('body')
@@ -332,12 +333,12 @@ describe('The context of each execution of a query', () => {
             onQueryResult(): void {}
             onQueryError(): void {}
         }
-        const database = new MockQueryRunner(
-            (_type, _query, _params, index, context) => {
+        const database = ofDatabase(
+            new MockQueryRunner((_type, _query, _params, index, context) => {
                 received.push(context)
                 return [{ id: index + 1, birthday: new Date(Date.UTC(2024, 0, 15)) }]
-            },
-            { database: 'postgreSql' },
+            }, {}),
+            'postgreSql',
         )
         const connection = new DBConnection(new FirstWaits(database))
         const query = connection

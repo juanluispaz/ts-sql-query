@@ -161,7 +161,12 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('P
         const sql = postgres(db.uri, { max: 1, onnotice: () => {} })
         try {
             const runner = new PostgresQueryRunner(sql)
-            await runner.executeQuery('executeDatabaseSchemaModification', 'create temporary table runner_count_several (a int)', [], queryContextWithoutConnection())
+            await runner.executeQuery(
+                'executeDatabaseSchemaModification',
+                'create temporary table runner_count_several (a int)',
+                [],
+                queryContextWithoutConnection(),
+            )
             await runner.executeQuery('insert', 'insert into runner_count_several values (1), (2), (3)', [], queryContextWithoutConnection())
             const changed = await runner.executeQuery(
                 'update',

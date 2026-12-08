@@ -10,6 +10,7 @@ import { MySql2PoolQueryRunner } from '#ts-sql-query/mysql/mysql2'
 import { MssqlPoolPromiseQueryRunner } from '#ts-sql-query/sqlserver/mssql'
 import type { TsSqlError } from '#ts-sql-query'
 import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 interface FakeState {
     /** Times the configuration was read: each query runner created over the connection or the pool reads it */
@@ -197,7 +198,7 @@ describe('PoolQueryRunnerReuse', () => {
     test('MySql2PoolQueryRunner/runners-of-other-databases-over-the-same-pool-get-a-query-runner-of-their-database', async () => {
         const { pool, state } = fakeMySql2Pool()
         const mySql = new MySql2PoolQueryRunner(pool)
-        const mariaDB = new MySql2PoolQueryRunner(pool, { database: 'mariaDB' })
+        const mariaDB = ofDatabase(new MySql2PoolQueryRunner(pool), 'mariaDB')
         await mySql.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())
         const readsOfOneQueryRunner = state.configReads
         await mariaDB.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())

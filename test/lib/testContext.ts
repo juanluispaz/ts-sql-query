@@ -376,7 +376,6 @@ export function createTestContext<CONN extends TestConnection>(opts: TestContext
             return mockQueue.shift()
         },
         {
-            database: opts.database,
             ...(opts.mockQueryRunner ? { queryRunner: opts.mockQueryRunner } : {}),
             // Sync cells hand results back through SynchronousPromise so `sync()`
             // can unwrap them in the mock loop; every other cell omits it (native
@@ -385,6 +384,7 @@ export function createTestContext<CONN extends TestConnection>(opts: TestContext
             ...(opts.promiseProvider ? { promise: opts.promiseProvider } : {}),
         },
     )
+    mockRunner.useDatabase(opts.database)
 
     let shutdownReal: (() => Promise<void>) | null = null
     // Sits between the capture interceptor and the runner it wraps, so a

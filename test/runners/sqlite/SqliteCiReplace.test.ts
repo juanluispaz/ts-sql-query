@@ -42,7 +42,6 @@ class SqliteFunctionsDB extends SqliteConnection<'SqliteFunctionsDB'> {
     protected override libraryFunctions = 'installed' as const
 }
 
-
 /** The params of these queries, texts or null, as bun:sqlite binds them */
 function textsOf(params: unknown[]): (string | null)[] {
     return params.map((param) => {

@@ -172,7 +172,9 @@ const postgresScenarios: readonly ErrorScenario[] = [
         run: ({ runner }) =>
             runner.executeInTransaction(
                 async () => {
-                    await runner.executeQuery('insert', `insert into rt_probe (id, name) values (1, 'dup')`, [], queryContextWithoutConnection()).catch(() => undefined)
+                    await runner
+                        .executeQuery('insert', `insert into rt_probe (id, name) values (1, 'dup')`, [], queryContextWithoutConnection())
+                        .catch(() => undefined)
                 },
                 runner,
                 [],
@@ -450,7 +452,8 @@ const postgresScenarios: readonly ErrorScenario[] = [
     },
     {
         name: 'rollback-to-a-missing-savepoint',
-        run: ({ runner }) => inTransaction(runner, () => runner.executeQuery('update', 'rollback to savepoint rt_err_missing', [], queryContextWithoutConnection())),
+        run: ({ runner }) =>
+            inTransaction(runner, () => runner.executeQuery('update', 'rollback to savepoint rt_err_missing', [], queryContextWithoutConnection())),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'invalid savepoint' },
     },
     {
@@ -835,7 +838,8 @@ const mysqlLikeScenarios: readonly ErrorScenario[] = [
     },
     {
         name: 'rollback-to-a-missing-savepoint',
-        run: ({ runner }) => inTransaction(runner, () => runner.executeQuery('update', 'rollback to savepoint rt_err_missing', [], queryContextWithoutConnection())),
+        run: ({ runner }) =>
+            inTransaction(runner, () => runner.executeQuery('update', 'rollback to savepoint rt_err_missing', [], queryContextWithoutConnection())),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'invalid savepoint' },
     },
     {
@@ -1240,7 +1244,8 @@ const sqlServerScenarios: readonly ErrorScenario[] = [
     },
     {
         name: 'rollback-to-a-missing-savepoint',
-        run: ({ runner }) => inTransaction(runner, () => runner.executeQuery('update', 'rollback transaction rt_err_missing', [], queryContextWithoutConnection())),
+        run: ({ runner }) =>
+            inTransaction(runner, () => runner.executeQuery('update', 'rollback transaction rt_err_missing', [], queryContextWithoutConnection())),
         expected: { reason: 'TRANSACTION_ERROR', transactionErrorType: 'invalid savepoint' },
     },
     {
@@ -1752,7 +1757,12 @@ const oracleScenarios: readonly ErrorScenario[] = [
         run: async (ctx) => {
             const other = await ctx.otherSession()
             const connection = ctx.runner.getNativeRunner() as { break(): Promise<void> }
-            const sid = await ctx.runner.executeQuery('selectOneColumnOneRow', `select sys_context('USERENV', 'SID') from dual`, [], queryContextWithoutConnection())
+            const sid = await ctx.runner.executeQuery(
+                'selectOneColumnOneRow',
+                `select sys_context('USERENV', 'SID') from dual`,
+                [],
+                queryContextWithoutConnection(),
+            )
             const sleeping = failureOf(ctx.runner.executeQuery('update', 'begin dbms_session.sleep(5); end;', [], queryContextWithoutConnection()))
             // The user of the tests reads v$session through SELECT_CATALOG_ROLE
             await waitForTheEngine(

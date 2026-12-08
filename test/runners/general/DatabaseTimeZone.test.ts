@@ -13,6 +13,7 @@ import { SqlServerConnection } from '#ts-sql-query/sqlserver'
 import { SqliteConnection } from '#ts-sql-query/sqlite'
 import { MockQueryRunner, Table } from '#ts-sql-query'
 import { reasonOf } from '../lib/runnerContract.js'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 class MariaDBMadrid extends MariaDBConnection<'MariaDBMadrid'> {
     protected override databaseTimeZone = 'Europe/Madrid'
@@ -34,7 +35,7 @@ class PostgreSqlEtcUtc extends PostgreSqlConnection<'PostgreSqlEtcUtc'> {
 }
 class OracleOfZone extends OracleConnection<'OracleOfZone'> {
     constructor(databaseTimeZone: string) {
-        super(new MockQueryRunner(() => 1, { database: 'oracle' }))
+        super(ofDatabase(new MockQueryRunner(() => 1), 'oracle'))
         this.databaseTimeZone = databaseTimeZone
     }
 }
@@ -65,12 +66,12 @@ describe('The databaseTimeZone of the connection', () => {
     test('a-zone-other-than-utc-is-rejected-where-the-database-cant-complete-it', async () => {
         const sent: string[] = []
         const runner = (database: 'mariaDB' | 'mySql' | 'sqlServer' | 'sqlite') =>
-            new MockQueryRunner(
-                (_type, query) => {
+            ofDatabase(
+                new MockQueryRunner((_type, query) => {
                     sent.push(query)
                     return 1
-                },
-                { database },
+                }, {}),
+                database,
             )
         const mariaDB = new MariaDBMadrid(runner('mariaDB'))
         const mySql = new MySqlMadrid(runner('mySql'))
@@ -92,8 +93,8 @@ describe('The databaseTimeZone of the connection', () => {
     })
 
     test('a-zone-other-than-utc-is-accepted-on-postgresql-and-oracle-and-a-name-of-utc-everywhere', async () => {
-        const madrid = new PostgreSqlMadrid(new MockQueryRunner(() => 1, { database: 'postgreSql' }))
-        const etcUtc = new PostgreSqlEtcUtc(new MockQueryRunner(() => 1, { database: 'postgreSql' }))
+        const madrid = new PostgreSqlMadrid(ofDatabase(new MockQueryRunner(() => 1), 'postgreSql'))
+        const etcUtc = new PostgreSqlEtcUtc(ofDatabase(new MockQueryRunner(() => 1), 'postgreSql'))
         const oracle = new OracleOfZone('Europe/Madrid')
         expect(await outcomeOf(() => madrid.selectFromNoTable().selectOneColumn(madrid.const(1, 'int')).executeSelectOne())).toBe('executed')
         expect(await outcomeOf(() => oracle.selectFromNoTable().selectOneColumn(oracle.const(1, 'int')).executeSelectOne())).toBe('executed')
@@ -101,7 +102,7 @@ describe('The databaseTimeZone of the connection', () => {
     })
 
     test('a-date-to-convert-times-between-zones-that-is-neither-a-date-nor-today-is-rejected', async () => {
-        const conn = new PostgreSqlBadReferenceDate(new MockQueryRunner(() => 1, { database: 'postgreSql' }))
+        const conn = new PostgreSqlBadReferenceDate(ofDatabase(new MockQueryRunner(() => 1), 'postgreSql'))
         expect(await outcomeOf(() => conn.selectFromNoTable().selectOneColumn(conn.const(1, 'int')).executeSelectOne())).toBe('rejected: INVALID_CONFIGURATION')
     })
 

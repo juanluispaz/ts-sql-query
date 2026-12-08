@@ -5,6 +5,7 @@
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { OracleConnection } from '#ts-sql-query/oracle'
 import { Table, TsSqlError, MockQueryRunner } from '#ts-sql-query'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 class OracleTimes extends OracleConnection<'OracleTimes'> {}
 class OracleTimesOfVersion1 extends OracleConnection<'OracleTimesOfVersion1'> {
@@ -49,7 +50,7 @@ describe('OracleStoredTimes', () => {
     test('a-time-of-the-day-is-stored-on-the-date-of-stored-times', async () => {
         const time = new Date('1970-01-01T09:15:30.000Z')
         // By default on 1972-01-01: the Date the connection gives the driver, and the current time
-        const conn = new OracleTimes(new MockQueryRunner(executor, { database: 'oracle' }))
+        const conn = new OracleTimes(ofDatabase(new MockQueryRunner(executor), 'oracle'))
         await conn
             .insertInto(tShift)
             .set({ id: 1, startsAt: time, endsAt: Temporal.PlainTime.from('17:00') })
@@ -59,7 +60,7 @@ describe('OracleStoredTimes', () => {
             'select timestamp \'1972-01-01 00:00:00\' + (localtimestamp - trunc(localtimestamp)) as "v" from dual',
         )
         // On the date of version 1 of the library when the connection says it
-        const ofVersion1 = new OracleTimesOfVersion1(new MockQueryRunner(executor, { database: 'oracle' }))
+        const ofVersion1 = new OracleTimesOfVersion1(ofDatabase(new MockQueryRunner(executor), 'oracle'))
         await ofVersion1
             .insertInto(tShiftOfVersion1)
             .set({ id: 1, startsAt: time, endsAt: Temporal.PlainTime.from('17:00') })
@@ -71,7 +72,7 @@ describe('OracleStoredTimes', () => {
     })
 
     test('a-date-of-stored-times-that-isnt-a-date-is-rejected', async () => {
-        const conn = new OracleTimesToday(new MockQueryRunner(executor, { database: 'oracle' }))
+        const conn = new OracleTimesToday(ofDatabase(new MockQueryRunner(executor), 'oracle'))
         let reason = 'sent'
         try {
             await conn

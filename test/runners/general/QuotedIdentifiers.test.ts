@@ -13,6 +13,7 @@ import { SqliteConnection } from '#ts-sql-query/sqlite'
 import { MockQueryRunner, Table } from '#ts-sql-query'
 import { PgLiteQueryRunner } from '#ts-sql-query/postgresql/pglite'
 import { isRealDbEnabled } from '../../lib/backends.js'
+import { ofDatabase } from '../../lib/ofDatabase.js'
 
 class PostgreSqlDB extends PostgreSqlConnection<'PostgreSqlDB'> {}
 class OracleDB extends OracleConnection<'OracleDB'> {}
@@ -108,32 +109,32 @@ describe('Identifiers declared quoted', () => {
                 super('"Organization"')
             }
         }
-        expect(sqlOf(new PostgreSqlDB(new MockQueryRunner(() => 1, { database: 'postgreSql' })), new TPgOrganization())).toEqual([
+        expect(sqlOf(new PostgreSqlDB(ofDatabase(new MockQueryRunner(() => 1), 'postgreSql')), new TPgOrganization())).toEqual([
             'select id as id, "Plan" as plan from "Organization" where "Plan" = $1',
             'insert into "Organization" (id, "Plan") values ($1, $2), ($3, $4)',
             'update "Organization" set "Plan" = $1 where id = $2',
         ])
-        expect(sqlOf(new OracleDB(new MockQueryRunner(() => 1, { database: 'oracle' })), new TOracle())).toEqual([
+        expect(sqlOf(new OracleDB(ofDatabase(new MockQueryRunner(() => 1), 'oracle')), new TOracle())).toEqual([
             'select id as "id", "Plan" as "plan" from "Organization" where "Plan" = :0',
             'begin insert into "Organization" (id, "Plan") values (:0, :1); insert into "Organization" (id, "Plan") values (:2, :3); end;',
             'update "Organization" set "Plan" = :0 where id = :1',
         ])
-        expect(sqlOf(new SqlServerDB(new MockQueryRunner(() => 1, { database: 'sqlServer' })), new TSqlServer())).toEqual([
+        expect(sqlOf(new SqlServerDB(ofDatabase(new MockQueryRunner(() => 1), 'sqlServer')), new TSqlServer())).toEqual([
             'select id as id, [Plan] as [plan] from [Organization] where [Plan] = @0',
             'insert into [Organization] (id, [Plan]) values (@0, @1), (@2, @3)',
             'update [Organization] set [Plan] = @0 where id = @1',
         ])
-        expect(sqlOf(new MySqlDB(new MockQueryRunner(() => 1, { database: 'mySql' })), new TMySql())).toEqual([
+        expect(sqlOf(new MySqlDB(ofDatabase(new MockQueryRunner(() => 1), 'mySql')), new TMySql())).toEqual([
             'select id as id, `Plan` as plan from `Organization` where `Plan` = ?',
             'insert into `Organization` (id, `Plan`) values (?, ?), (?, ?)',
             'update `Organization` set `Plan` = ? where id = ?',
         ])
-        expect(sqlOf(new MariaDB(new MockQueryRunner(() => 1, { database: 'mariaDB' })), new TMariaDB())).toEqual([
+        expect(sqlOf(new MariaDB(ofDatabase(new MockQueryRunner(() => 1), 'mariaDB')), new TMariaDB())).toEqual([
             'select id as id, `Plan` as plan from `Organization` where `Plan` = ?',
             'insert into `Organization` (id, `Plan`) values (?, ?), (?, ?)',
             'update `Organization` set `Plan` = ? where id = ?',
         ])
-        expect(sqlOf(new SqliteDB(new MockQueryRunner(() => 1, { database: 'sqlite' })), new TSqlite())).toEqual([
+        expect(sqlOf(new SqliteDB(ofDatabase(new MockQueryRunner(() => 1), 'sqlite')), new TSqlite())).toEqual([
             'select id as id, "Plan" as plan from "Organization" where "Plan" = ?1',
             'insert into "Organization" (id, "Plan") values (?1, ?2), (?3, ?4)',
             'update "Organization" set "Plan" = ?1 where id = ?2',
@@ -141,7 +142,7 @@ describe('Identifiers declared quoted', () => {
     })
 
     test('a-name-composed-with-a-quoted-one-takes-it-without-its-quotes', () => {
-        const conn = new PostgreSql17DB(new MockQueryRunner(() => 1, { database: 'postgreSql' }))
+        const conn = new PostgreSql17DB(ofDatabase(new MockQueryRunner(() => 1), 'postgreSql'))
         expect(updateWithOldValues(conn).query()).toBe(
             'update "Organization" as _new_ set "Plan" = _old_.Other__Label from (select _old_.*, "Other"."Label" as Other__Label from "Organization" as _old_, "Other" where _old_.other_id = "Other".id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _old_."Plan" as "oldPlan", _new_."Plan" as plan, _old_.Other__Label as label',
         )

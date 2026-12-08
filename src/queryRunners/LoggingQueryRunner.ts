@@ -2,6 +2,7 @@ import type { QueryRunner, QueryType } from './QueryRunner.js'
 import type { QueryContext } from './QueryContext.js'
 import { InterceptorQueryRunner } from './InterceptorQueryRunner.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
+import { isObjectLike } from '../objects/plainObjects.js'
 
 /**
  * The functions of a QueryLogger, as methods: a property of QueryLogger takes its type from here, so a function that
@@ -80,6 +81,12 @@ export class LoggingQueryRunner<T extends QueryRunner> extends InterceptorQueryR
                     'LoggingQueryRunner requires the query runner it wraps, after the logger',
                 )
             }
+            if (!isObjectLike(first)) {
+                throw new TsSqlProcessingError(
+                    { reason: 'INVALID_CONFIGURATION', name: 'logger', value: first },
+                    'LoggingQueryRunner requires a logger, an object with the functions that log, before the query runner',
+                )
+            }
             super(queryRunner)
             this.logger = first
         }
@@ -128,7 +135,7 @@ export class LoggingQueryRunner<T extends QueryRunner> extends InterceptorQueryR
 
 /** Whether the first argument of the constructor is the query runner, and not a logger, which has no executeQuery */
 function isQueryRunnerArgument<T extends QueryRunner>(value: QueryLogger | T): value is T {
-    return 'executeQuery' in value && typeof value.executeQuery === 'function'
+    return isObjectLike(value) && 'executeQuery' in value && typeof value.executeQuery === 'function'
 }
 
 /** The logger of a LoggingQueryRunner created without one: it calls nothing */

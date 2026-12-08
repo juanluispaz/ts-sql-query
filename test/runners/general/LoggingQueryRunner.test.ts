@@ -5,7 +5,7 @@
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { resultOfOwnProcess } from '../../lib/ownProcess.js'
-import { LoggingQueryRunner, type QueryLogger, MockQueryRunner, type QueryRunner, type QueryType, createQueryContext } from '#ts-sql-query'
+import { LoggingQueryRunner, type QueryLogger, MockQueryRunner, type QueryRunner, type QueryType, TsSqlError, createQueryContext } from '#ts-sql-query'
 import { QUERY_CALLS, sampleResult, type RunnerCall } from '../lib/queryRunnerCalls.js'
 import { rejectionOf } from '../lib/runnerContract.js'
 
@@ -232,6 +232,23 @@ describe('LoggingQueryRunner', () => {
         expect(runner instanceof LoggingQueryRunner && (await runner.executeQuery('selectManyRows', 'select 1', [], createQueryContext()))).toEqual(
             sampleResult('rows'),
         )
+    })
+
+    test('arguments-that-are-not-objects-are-an-invalid-configuration', () => {
+        // What code without types can give: no query runner, or a logger that isn't an object
+        const reasonOfCreating = (forwardedArguments: unknown[]): unknown => {
+            try {
+                Reflect.construct(LoggingQueryRunner, forwardedArguments)
+            } catch (error) {
+                return error instanceof TsSqlError ? error.errorReason : error
+            }
+            return 'created'
+        }
+        expect(reasonOfCreating([])).toEqual({ reason: 'INVALID_CONFIGURATION', name: 'queryRunner', value: undefined })
+        expect(reasonOfCreating([undefined])).toEqual({ reason: 'INVALID_CONFIGURATION', name: 'queryRunner', value: undefined })
+        expect(reasonOfCreating(['log'])).toEqual({ reason: 'INVALID_CONFIGURATION', name: 'queryRunner', value: undefined })
+        expect(reasonOfCreating([undefined, mock()])).toEqual({ reason: 'INVALID_CONFIGURATION', name: 'logger', value: undefined })
+        expect(reasonOfCreating([7, mock()])).toEqual({ reason: 'INVALID_CONFIGURATION', name: 'logger', value: 7 })
     })
 
     test('a-failing-logger-does-not-change-how-the-transaction-ends', async () => {

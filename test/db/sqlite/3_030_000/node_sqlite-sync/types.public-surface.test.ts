@@ -169,11 +169,13 @@ describe(ctx.label, () => {
         // with the adapter goes with its type, converted by the library as without it
         const adapter = new ForceTypeCast()
         ctx.mockNext([{ id: 1 }])
-        const rows = await ctx.conn
-            .selectFrom(tProject)
-            .where(tProject.id.equals(ctx.conn.const(1, 'int')).and(tProject.id.equals(ctx.conn.const(1, 'int', adapter))))
-            .select({ id: tProject.id })
-            .executeSelectMany()
+        const rows = sync(
+            ctx.conn
+                .selectFrom(tProject)
+                .where(tProject.id.equals(ctx.conn.const(1, 'int')).and(tProject.id.equals(ctx.conn.const(1, 'int', adapter))))
+                .select({ id: tProject.id })
+                .executeSelectMany(),
+        )
         expect(rows).toEqual([{ id: 1 }])
         expect(ctx.lastParams).toEqual([1, 1])
         expect([ctx.lastContext.getParam(0)?.forceTypeCast, ctx.lastContext.getParam(1)?.forceTypeCast]).toEqual([false, true])

@@ -200,6 +200,35 @@ export const cases: readonly BenchCase[] = [
         },
     },
     {
+        name: 'build.insert-many-shaped',
+        description: 'insert of 100 rows of 7 columns with shapedAs, two of them in a group',
+        async: false,
+        setup() {
+            const conn = createConnection()
+            const shape = {
+                name: { first: 'firstName', last: 'lastName' },
+                email: 'email',
+                birthday: 'birthday',
+                registeredAt: 'registeredAt',
+                balance: 'balance',
+                companyId: 'companyId',
+            } as const
+            const rows = Array.from({ length: ROWS }, (_, i) => ({
+                name: { first: 'First' + i, last: 'Last' + i },
+                email: i % 3 === 0 ? null : 'user' + i + '@example.com',
+                birthday: dateAt(i),
+                registeredAt: dateAt(i + 7),
+                balance: decimalText(i),
+                companyId: i % 5,
+            }))
+            return () => {
+                const query = conn.insertInto(tCustomer).shapedAs(shape).values(rows)
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
         name: 'build.update-set-variants',
         description: 'update with set, setIfValue, setIfNotSet and ignoreIfSet',
         async: false,

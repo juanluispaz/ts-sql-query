@@ -145,7 +145,7 @@ export class PgQueryRunner extends SqlTransactionQueryRunner {
  * localDate, a localTime or a localDateTime, the same way the parser above does.
  */
 function pgQueryTypes(connection: ClientBase, asText: boolean): CustomTypesConfig {
-    const getTypeParser = (oid: number, format?: 'text' | 'binary'): any => {
+    const getTypeParser = (oid: number, format?: 'text' | 'binary'): unknown => {
         if (asText && (oid === 1082 || oid === 1083 || oid === 1114 || oid === 1184 || oid === 1186) && format !== 'binary') {
             return keepText
         }

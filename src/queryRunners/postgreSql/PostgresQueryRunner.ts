@@ -167,11 +167,10 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql | T
     protected override driverBeginsTheTransaction(): boolean {
         return this.givenConnection !== 'reserved'
     }
-    // The callback gives any, as postgres.js unwraps the array a transaction gives (UnwrapPromiseArray)
     protected beginNativeTransaction<T>(
         _opts: BeginTransactionOpts,
         options: string | undefined,
-        callback: (transaction: TransactionSql) => Promise<any>,
+        callback: (transaction: TransactionSql) => Promise<T>,
     ): Promise<T> {
         // Only a pool begins: a transaction given can't begin inside it, and a reserved connection begins with SQL
         const pool = this.pool

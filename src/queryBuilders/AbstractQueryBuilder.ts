@@ -101,7 +101,7 @@ export function executionContextOf(
     built: QueryContext | undefined,
     sqlBuilder: SqlBuilder,
     resultColumns: readonly QueryResultColumn[] | undefined,
-    queryMetadata?: { queryExecutionName?: string; queryExecutionMetadata?: any },
+    queryMetadata?: { queryExecutionName?: string; queryExecutionMetadata?: unknown },
     isSelectPageCountQuery?: boolean,
 ): QueryContextImpl {
     sqlBuilder._checkConnectionConfiguration()

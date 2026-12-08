@@ -4,6 +4,7 @@ import { isColumn } from '../nodes/nodeQuestions.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { isTemporalValue } from '../values/temporal/temporal.js'
 import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
+import type { DBColumn } from './Column.js'
 
 /*
  * The columns of a table, view or values can be grouped in objects:
@@ -173,7 +174,7 @@ function flattenInto(info: ColumnsInfo, values: object, prefix: string, target: 
     }
 }
 
-function flatten(info: ColumnsInfo, values: unknown): unknown {
+function flatten<VALUES>(info: ColumnsInfo, values: VALUES): VALUES | Record<string, unknown> {
     if (info.groups.size === 0 || !isObjectLike(values) || typeof values === 'function') {
         return values
     }
@@ -194,7 +195,7 @@ function flatten(info: ColumnsInfo, values: unknown): unknown {
 }
 
 /** The values of a set, with the columns in a group by its path. When there is a shape, it says what is a group. */
-export function flattenSets(table: object, shape: object | undefined, values: unknown): unknown {
+export function flattenSets<VALUES>(table: object, shape: object | undefined, values: VALUES): VALUES | Record<string, unknown> {
     return flatten(shape ? shapeInfoOf(shape) : columnsInfoOf(table), values)
 }
 
@@ -229,23 +230,23 @@ function flattenShapeInto(shape: object, prefix: string, target: Record<string, 
     }
 }
 
-/** A shape with groups, with the properties in a group by its path. */
-export function flattenShape(shape: object | undefined): any {
+/**
+ * A shape with groups, with the properties in a group by its path. The shape is the one the user gives to shapedAs or
+ * extendShape, whose types check that its values are names of columns (or columns, in an update)
+ */
+export function flattenShape<VALUE extends string | DBColumn>(shape: object): { [property: string]: VALUE } {
     if (!shape) {
         return shape
     }
+    let flat = shape
     const properties = Object.getOwnPropertyNames(shape)
-    let hasGroup = false
     for (let i = 0, length = properties.length; i < length; i++) {
         if (isColumnsGroupCandidate(propertyOf(shape, properties[i]!))) {
-            hasGroup = true
+            const result: Record<string, unknown> = {}
+            flattenShapeInto(shape, '', result)
+            flat = result
             break
         }
     }
-    if (!hasGroup) {
-        return shape
-    }
-    const result: Record<string, unknown> = {}
-    flattenShapeInto(shape, '', result)
-    return result
+    return flat as { [property: string]: VALUE }
 }

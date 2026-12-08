@@ -165,7 +165,7 @@ export function getOldValueOfColumns(discovery: Discovery, columns: QueryColumns
     return undefined
 }
 
-export function getValuesForInsertOfColumns(discovery: Discovery, columns: { [property: string]: any } | undefined): AnyTableOrView | undefined {
+export function getValuesForInsertOfColumns(discovery: Discovery, columns: { readonly [property: string]: unknown } | undefined): AnyTableOrView | undefined {
     for (const property in columns) {
         const column = columns[property]!
         if (isValueSource(column)) {

@@ -228,7 +228,7 @@ export class Values<
         const root = valuesRootOf(result)
         setColumnsName(root, '')
         // The rows, with the columns named by their path
-        const rows: any[] = []
+        const rows: object[] = []
         for (let i = 0, length = values.length; i < length; i++) {
             const row: unknown = values[i]
             if (!isObjectLike(row) || typeof row === 'function' || Array.isArray(row)) {

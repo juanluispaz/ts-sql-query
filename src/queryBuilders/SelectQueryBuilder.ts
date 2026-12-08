@@ -222,7 +222,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
         }
         return undefined
     }
-    addOrderBy(column: any, mode?: OrderByMode) {
+    addOrderBy(column: OrderByEntry['expression'], mode?: OrderByMode) {
         const entry = { expression: column, order: mode || null }
         if (this.orderBy) {
             this.orderBy.push(entry)
@@ -447,7 +447,7 @@ abstract class AbstractSelect<DATA extends AbstractSelectData = AbstractSelectDa
         })
     }
 
-    orderBy(column: unknown, mode?: OrderByMode): AbstractSelect<DATA> {
+    orderBy(column: OrderByEntry['expression'], mode?: OrderByMode): AbstractSelect<DATA> {
         if (typeof column === 'string' && !this[impl].getColumnFromColumnsObject(column)) {
             throw new TsSqlProcessingError(
                 { reason: 'ORDER_BY_COLUMN_NOT_IN_SELECT', column },

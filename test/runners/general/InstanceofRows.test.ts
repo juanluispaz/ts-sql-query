@@ -4,7 +4,7 @@
 // every module of src/ (but src/undistributed/, not distributed):
 // - `x instanceof C`, `x.constructor === C`, `C.prototype.isPrototypeOf(x)` (also through `.call` or `.apply`, the
 //   prototype being its first argument), `Object.getPrototypeOf(x) === C.prototype` and the class itself compared
-//   (`x === C`, `C !== x`) with a class of a data type (one that extends BaseType) only where the bits of the families
+//   (`x === C`, `C !== x`, `case C:`, `Object.is(x, C)`, `[C, D].includes(x)`, `new Set([C]).has(x)`) with a class of a data type (one that extends BaseType) only where the bits of the families
 //   are computed, in the public `static is`, and in DATA_TYPE_SITES with their reason;
 // - every comparison with a class is of a row of the table of §5 (ROWS below), by the classes its class extends: one
 //   that fits no row is fixed, or the row it answers is added to the table with its reason. Object and Function answer
@@ -183,6 +183,38 @@ function comparisonsOf(source: ts.SourceFile): { readonly site: ts.Node; readonl
                         if (ts.isIdentifier(side) || ts.isPropertyAccessExpression(side) || ts.isElementAccessExpression(side)) {
                             result.push({ site: node, classExpression: side, form: '=== C' })
                         }
+                    }
+                }
+            }
+        } else if (ts.isCaseClause(node)) {
+            // `case C:` compares by identity, as `x === C`
+            const tested = unwrap(node.expression)
+            if (ts.isIdentifier(tested) || ts.isPropertyAccessExpression(tested) || ts.isElementAccessExpression(tested)) {
+                result.push({ site: node.expression, classExpression: tested, form: '=== C' })
+            }
+        } else if (ts.isCallExpression(node) && /^Object\.is$/.test(node.expression.getText(source))) {
+            // `Object.is(x, C)`, the comparison by identity under another name
+            for (const argument of node.arguments) {
+                const side = unwrap(argument)
+                if (ts.isIdentifier(side) || ts.isPropertyAccessExpression(side) || ts.isElementAccessExpression(side)) {
+                    result.push({ site: node, classExpression: side, form: '=== C' })
+                }
+            }
+        } else if (
+            ts.isCallExpression(node) &&
+            ts.isPropertyAccessExpression(node.expression) &&
+            ['includes', 'indexOf', 'has'].includes(node.expression.name.text)
+        ) {
+            // `[A, B].includes(x)`, `new Set([A]).has(x)`: the comparison with each element of a list written there
+            let list = unwrap(node.expression.expression)
+            if (ts.isNewExpression(list) && ts.isIdentifier(list.expression) && list.expression.text === 'Set' && list.arguments?.[0]) {
+                list = unwrap(list.arguments[0])
+            }
+            if (ts.isArrayLiteralExpression(list)) {
+                for (const element of list.elements) {
+                    const side = unwrap(element)
+                    if (ts.isIdentifier(side) || ts.isPropertyAccessExpression(side) || ts.isElementAccessExpression(side)) {
+                        result.push({ site: node, classExpression: side, form: '=== C' })
                     }
                 }
             }
@@ -377,11 +409,18 @@ describe('InstanceofRows', () => {
             "        value === 'text'",
             '    )',
             '}',
+            'export function g(value: unknown): boolean {',
+            '    switch (value) {',
+            '        case Alias:',
+            '            return true',
+            '    }',
+            '    return Object.is(value, IntType) || [IntType].includes(value as IntClass) || new Set<unknown>([Mine]).has(value)',
+            '}',
         ].join('\n')
         const { program, checker, dispose } = await openProgramOverTexts(api, TSCONFIG, [file], new Map([[file, text]]))
         try {
             const reports = await comparisonsOutsideTheirRow(program, checker, [file])
-            expect(reports.map((report) => report.replace(/^src\/instanceofRowsFixture\.ts f: /, ''))).toEqual([
+            expect(reports.map((report) => report.replace(/^src\/instanceofRowsFixture\.ts [fg]: /, ''))).toEqual([
                 'value instanceof types.IntType :: a class of a data type: ask the family bits of its class (isIntClass(classOf(vs)))',
                 'value instanceof Alias :: a class of a data type: ask the family bits of its class (isIntClass(classOf(vs)))',
                 '(value as object).constructor === IntType :: a class of a data type: ask the family bits of its class (isIntClass(classOf(vs)))',
@@ -395,6 +434,10 @@ describe('InstanceofRows', () => {
                 'value === Mine :: of no row of the table of src/CONVENTIONS.md §5: fix it, or add its row to ROWS with its reason',
                 'value instanceof Object :: of no row of the table of src/CONVENTIONS.md §5: fix it, or add its row to ROWS with its reason',
                 '(value as object).constructor === Function :: of no row of the table of src/CONVENTIONS.md §5: fix it, or add its row to ROWS with its reason',
+                'Alias :: a class of a data type: ask the family bits of its class (isIntClass(classOf(vs)))',
+                'Object.is(value, IntType) :: a class of a data type: ask the family bits of its class (isIntClass(classOf(vs)))',
+                '[IntType].includes(value as IntClass) :: a class of a data type: ask the family bits of its class (isIntClass(classOf(vs)))',
+                'new Set<unknown>([Mine]).has(value) :: of no row of the table of src/CONVENTIONS.md §5: fix it, or add its row to ROWS with its reason',
             ])
         } finally {
             await dispose()

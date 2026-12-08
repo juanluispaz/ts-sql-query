@@ -1272,11 +1272,45 @@ const oneSpelling: Rule = {
                     }
                 }
             },
+            SwitchCase(node) {
+                // switch (x) { case IntType: … }: a comparison by identity with the class
+                const name = node.test ? dataTypeClassName(node.test) : undefined
+                if (name !== undefined) {
+                    reportDataTypeClass(node, '`case ' + name + '`')
+                }
+            },
             CallExpression(node) {
-                // IntType.prototype.isPrototypeOf(x), and through call or apply, whose first argument is the prototype
-                // asked: IntType.prototype.isPrototypeOf.call(IntType.prototype, x), Object.prototype.isPrototypeOf.call(…)
                 const callee = unwrap(node.callee!)
                 const method = memberName(callee)
+                const args = node.arguments ?? []
+                // Object.is(x, IntType): the comparison by identity under another name
+                if (isCallOf(node, 'Object', ['is'])) {
+                    for (let i = 0, length = args.length; i < length; i++) {
+                        const name = dataTypeClassName(args[i]!)
+                        if (name !== undefined) {
+                            reportDataTypeClass(node, '`Object.is(x, ' + name + ')`')
+                            return
+                        }
+                    }
+                }
+                // [IntType, DoubleType].includes(x), new Set([IntType]).has(x): the comparison with each class of a list
+                if ((method === 'includes' || method === 'indexOf' || method === 'has') && callee.object) {
+                    let list = unwrap(callee.object)
+                    if (list.type === 'NewExpression' && list.callee?.type === 'Identifier' && list.callee.name === 'Set' && list.arguments?.[0]) {
+                        list = unwrap(list.arguments[0])
+                    }
+                    const elements = list.type === 'ArrayExpression' ? ((list as { elements?: readonly (Node | null)[] }).elements ?? []) : []
+                    for (let i = 0, length = elements.length; i < length; i++) {
+                        const element = elements[i]
+                        const name = element ? dataTypeClassName(element) : undefined
+                        if (name !== undefined) {
+                            reportDataTypeClass(node, '`[' + name + ', …].' + method + '(x)`')
+                            return
+                        }
+                    }
+                }
+                // IntType.prototype.isPrototypeOf(x), and through call or apply, whose first argument is the prototype
+                // asked: IntType.prototype.isPrototypeOf.call(IntType.prototype, x), Object.prototype.isPrototypeOf.call(…)
                 let prototype: Node | undefined
                 if (method === 'isPrototypeOf') {
                     prototype = unwrap(callee.object!)

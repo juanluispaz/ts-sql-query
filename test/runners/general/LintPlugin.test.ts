@@ -644,6 +644,9 @@ run('one-spelling', {
         `if (Object.getPrototypeOf(value) === Base.prototype) { f() }`,
         `if (value === Other) { f() }`,
         `if (Object.prototype.isPrototypeOf.call(base.prototype, value)) { f() }`,
+        `switch (c) { case Other: f() }`,
+        `if (Object.is(c, other)) { f() }`,
+        `if ([a, b].includes(c) || new Set([a]).has(c)) { f() }`,
         {
             // A class compared by identity where the question is the class, in the allow list
             code: `export function f(c: unknown) { return c === IntType || c === DoubleType }`,
@@ -672,6 +675,11 @@ run('one-spelling', {
         { code: `if (IntType.prototype.isPrototypeOf.call(IntType.prototype, value)) { f() }`, errors: 1 },
         { code: `if (Object.prototype.isPrototypeOf.call(types.IntType.prototype, value)) { f() }`, errors: 1 },
         { code: `if (Object.prototype.isPrototypeOf.apply(IntType.prototype, [value])) { f() }`, errors: 1 },
+        // The comparison by identity under other forms: a case, Object.is, a list or a set of classes
+        { code: `switch (c) { case IntType: f() }`, errors: 1 },
+        { code: `if (Object.is(c, IntType)) { f() }`, errors: 1 },
+        { code: `if ([IntType, DoubleType].includes(c)) { f() }`, errors: 1 },
+        { code: `if (new Set([types.IntType]).has(c)) { f() }`, errors: 1 },
         {
             // One more than the count of its entry, and an entry with nothing left
             code: `export function f(c: unknown) { return c === IntType || c === DoubleType }`,

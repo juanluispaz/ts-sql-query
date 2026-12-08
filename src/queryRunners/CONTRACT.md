@@ -477,8 +477,8 @@ driver executes it and gives that count:
 - Refused by the library before anything is sent, with `UNSUPPORTED_QUERY`: better-sqlite3 (its prepared statement
   rejects more than one), bun:sqlite and node:sqlite (theirs runs only the first and ignores the rest without an
   error) and Bun SQL SQLite (it runs all and gives the sum of their counts). SQL of several statements is told by a
-  `;` outside a text, a quoted name and a comment followed by another statement; a `create trigger` with its body
-  counts as several. A change of the schema without params still runs whole (`exec`, or Bun SQL itself).
+  `;` outside a text, a quoted name, a comment and the body of a `create trigger` (whose statements end with `;`
+  too), followed by another statement, as SQLite separates them. A change of the schema without params still runs whole (`exec`, or Bun SQL itself).
 
 Tests: `update-of-several-statements-gives-the-count-of-the-last` and
 `update-with-a-semicolon-in-a-text-a-name-or-a-comment-is-one-statement` of `test/runners/lib/runnerContract.ts` (every

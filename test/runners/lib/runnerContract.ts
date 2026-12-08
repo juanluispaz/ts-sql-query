@@ -475,6 +475,54 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             ])
         })
 
+        test.skipIf(dialect.database !== 'sqlite')('update-of-a-create-trigger-with-its-body-is-one-statement', async () => {
+            // The statements of the body of a trigger end with `;` too, and they belong to the create trigger
+            try {
+                await r().executeQuery(
+                    'update',
+                    `create trigger rt_probe_renames after update of amount on rt_probe begin update rt_probe set name = 'by trigger' where id = new.id; select 1; END`,
+                    [],
+                    createQueryContext(),
+                )
+                expect(await r().executeQuery('update', 'update rt_probe set amount = 5 where id = 2', [], createQueryContext())).toBe(1)
+                expect(await r().executeQuery('selectOneColumnManyRows', 'select name from rt_probe order by id', [], createQueryContext())).toEqual([
+                    'one',
+                    'by trigger',
+                    'three',
+                ])
+            } finally {
+                await r().executeQuery('executeDatabaseSchemaModification', 'drop trigger if exists rt_probe_renames', [], createQueryContext())
+            }
+        })
+
+        test.skipIf(dialect.database !== 'sqlite')('update-of-a-create-trigger-followed-by-another-statement-is-several', async () => {
+            const outcome = await r()
+                .executeQuery(
+                    'update',
+                    `create trigger rt_probe_renames after update of amount on rt_probe begin update rt_probe set name = 'by trigger' where id = new.id; end; update rt_probe set name = 'several'`,
+                    [],
+                    createQueryContext(),
+                )
+                .then(
+                    (changed: unknown) => changed,
+                    (e: unknown) => e,
+                )
+            try {
+                if (opts.severalStatements === 'refused by the library') {
+                    expect(reasonOf(outcome)).toBe('UNSUPPORTED_QUERY')
+                    expect(await r().executeQuery('selectOneColumnManyRows', 'select name from rt_probe order by id', [], createQueryContext())).toEqual([
+                        'one',
+                        'two',
+                        'three',
+                    ])
+                } else {
+                    expect(outcome).toBe(3)
+                }
+            } finally {
+                await r().executeQuery('executeDatabaseSchemaModification', 'drop trigger if exists rt_probe_renames', [], createQueryContext())
+            }
+        })
+
         // ---- deletes -----------------------------------------------------
 
         test('delete-reports-deleted-rows', async () => {

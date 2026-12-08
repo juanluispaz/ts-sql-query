@@ -293,14 +293,14 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
      * an instance of the class of impl given (see README.md, "The state of a connection")
      */
     constructor(queryRunner: QueryRunner, sqlBuilder: SqlBuilder, implClass: ConnectionImplClass) {
-        this.defaultTypeAdapter = this as any
+        this.defaultTypeAdapter = this as never
         sqlBuilder.defaultTypeAdapter = this.defaultTypeAdapter
         sqlBuilder.nextTypeAdapter = new NextTypeAdapter(this.defaultTypeAdapter)
         // Not enumerable: a connection of the user shows only its own properties
-        Object.defineProperty(this, impl, { value: new implClass(this as any, queryRunner, sqlBuilder) })
+        Object.defineProperty(this, impl, { value: new implClass(this as never, queryRunner, sqlBuilder) })
         this.queryRunner = queryRunner
         sqlBuilder.queryRunner = queryRunner
-        sqlBuilder.connectionConfiguration = this as any
+        sqlBuilder.connectionConfiguration = this as never
         sqlBuilder.connectionClassId = connectionClassIdOf(this)
         // An override of these can depend on the instance: see src/sqlBuilders/README.md, "The escaped names, kept"
         sqlBuilder.keepsEscapedNames =

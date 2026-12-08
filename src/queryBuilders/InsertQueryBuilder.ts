@@ -610,7 +610,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> {
                     })
             }
             if (min !== undefined || max !== undefined) {
-                result = result.then((result: any) => {
+                result = result.then((result: unknown) => {
                     let count: number
                     if (Array.isArray(result)) {
                         count = result.length
@@ -620,8 +620,10 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> {
                         } else {
                             count = 1
                         }
-                    } else {
+                    } else if (typeof result === 'number') {
                         count = result
+                    } else {
+                        return result
                     }
                     checkRowCount(source, count, min, max, 'insert', 'inserted')
                     return result

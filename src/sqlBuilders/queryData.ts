@@ -2,7 +2,8 @@ import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { WithData, WithValuesData } from './SqlBuilder.js'
 import { impl } from '../nodes/impl.js'
 import { TableOrViewRoot } from '../tables/TableOrViewRoot.js'
-import { ValuesImpl, WithSelectImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
+import { ValuesImpl, WithSelectImpl } from '../tables/TableOrViewImpl.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 
 /** What a `with` (of a select or of values) writes, when the value is one; undefined for anything else */
 export function withDataOf(value: unknown): WithData | undefined {
@@ -21,5 +22,9 @@ export function isWithValuesData(withData: WithData): withData is WithValuesData
 }
 
 export function getWithData(withView: AnyTableOrView): WithData {
-    return tableOrViewImplOf(withView) as WithSelectImpl | ValuesImpl
+    const withData = withDataOf(withView)
+    if (withData === undefined) {
+        throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'A with that is neither a select nor values')
+    }
+    return withData
 }

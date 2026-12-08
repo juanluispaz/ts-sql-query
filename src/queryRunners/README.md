@@ -186,7 +186,9 @@ then, outside a transaction, the connection goes back to the pool (`connectionUs
 [Pool runners](#pool-runners).
 
 **`AbstractReservingSqlQueryRunner`.** A runner over a `Sql` of postgres.js or Bun SQL, which can be a pool, a
-reserved connection or a transaction (`givenConnection`). Queries run on `getSql()`: the transaction of
+reserved connection or a transaction (`givenConnection`): the subclass gives the constructor that `Sql` also as the
+`pool` or as the reserved connection it is, each with the type of the driver, so the base reserves from the pool and
+recognises the reserved connection of the caller without a cast. Queries run on `getSql()`: the transaction of
 `executeInTransaction`, else the connection reserved for a low-level transaction, else the `Sql` given. See
 [Reserving runners](#reserving-runners).
 

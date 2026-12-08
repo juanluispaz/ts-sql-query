@@ -7,6 +7,7 @@ import { AbstractReservingSqlQueryRunner, countOf, resultItself } from './Abstra
 import type { BeginTransactionOpts, DatabaseType } from './QueryRunner.js'
 import type { SQL, TransactionSQL, ReservedSQL } from 'bun'
 import { isObjectLike } from '../objects/plainObjects.js'
+import { getGivenSqlConnection } from './givenSqlConnection.js'
 
 /**
  * The base of the query runners of Bun SQL (`SQL` of `bun`), over a pool, a reserved connection or a transaction of
@@ -14,12 +15,13 @@ import { isObjectLike } from '../objects/plainObjects.js'
  * runs the transaction there; a transaction begun with connection.beginTransaction() runs on a connection reserved
  * from the pool.
  */
-export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQueryRunner<SQL, TransactionSQL, ReservedSQL> {
+export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQueryRunner<SQL, SQL, TransactionSQL, ReservedSQL> {
     /** The database the SQL is written for */
     protected currentDatabase: DatabaseType
 
     constructor(connection: SQL, database: DatabaseType) {
-        super(connection)
+        const given = getGivenSqlConnection(connection)
+        super(connection, given === 'pool' ? connection : undefined, given === 'reserved' ? reservedBunSql(connection) : undefined)
         // The library reads each column of a row by its name: a transform that renames the columns of the results
         // (`transform: SQL.camel`, `SQL.toCamel`, a function, or `column.from`) can't be undone per query. The names it
         // sends (`column.to`, used only by the helpers of sql``) and `undefined` don't change what the library reads.
@@ -88,4 +90,9 @@ export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQuer
 interface BunSqlBegin<TRANSACTION> {
     begin<T>(callback: (transaction: TRANSACTION) => Promise<T>): Promise<T>
     begin<T>(options: string, callback: (transaction: TRANSACTION) => Promise<T>): Promise<T>
+}
+
+/** A `SQL` that is a connection the caller reserved (it has release): the types of Bun give it as a `SQL` */
+function reservedBunSql(sql: SQL): ReservedSQL {
+    return sql as ReservedSQL
 }

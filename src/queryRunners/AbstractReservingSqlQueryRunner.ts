@@ -2,7 +2,7 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { propertyOf } from '../objects/plainObjects.js'
 import type { QueryContext } from './QueryContext.js'
 import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
-import { getGivenSqlConnection, type GivenSqlConnection } from './givenSqlConnection.js'
+import type { GivenSqlConnection } from './givenSqlConnection.js'
 import type { BeginTransactionOpts, QueryRunner } from './QueryRunner.js'
 
 /**
@@ -11,7 +11,7 @@ import type { BeginTransactionOpts, QueryRunner } from './QueryRunner.js'
  * by its executions, are given as they are
  */
 export interface UnsafeSql {
-    unsafe(query: string, params?: readonly unknown[]): Promise<any>
+    unsafe(query: string, params?: readonly unknown[]): Promise<unknown>
 }
 
 /** What the query runner uses of the `Sql` it was created with: it reserves a connection of the pool */
@@ -26,12 +26,14 @@ export interface ReservingUnsafeSql<RESERVED extends UnsafeSql> extends UnsafeSq
  * transaction in the function the driver receives; a transaction begun with executeBeginTransaction runs, with SQL, on a
  * connection reserved from the pool until it ends.
  *
- * A subclass runs the queries (on getSql) and begins the transaction of the driver (beginNativeTransaction). It doesn't
- * declare again connection, transaction or lowLevelTransaction: a field declared in a subclass is set to undefined
- * after the constructor of the base.
+ * A subclass runs the queries (on getSql) and begins the transaction of the driver (beginNativeTransaction). It gives
+ * the constructor the `Sql` it was created with, and the same `Sql` as the pool or as the reserved connection it is,
+ * each with its type. It doesn't declare again connection, transaction or lowLevelTransaction: a field declared in a
+ * subclass is set to undefined after the constructor of the base.
  */
 export abstract class AbstractReservingSqlQueryRunner<
-    CONNECTION extends ReservingUnsafeSql<RESERVED>,
+    CONNECTION extends UnsafeSql,
+    POOL extends ReservingUnsafeSql<RESERVED>,
     TRANSACTION extends UnsafeSql,
     RESERVED extends UnsafeSql,
 > extends SqlTransactionQueryRunner {
@@ -43,11 +45,18 @@ export abstract class AbstractReservingSqlQueryRunner<
     lowLevelTransaction?: RESERVED | undefined
     /** What the `Sql` given to the constructor is: a pool, a reserved connection or a transaction */
     protected readonly givenConnection: GivenSqlConnection
+    /** The `Sql` the query runner was created with when it is a pool */
+    protected readonly pool: POOL | undefined
+    /** The `Sql` the query runner was created with when it is a connection the caller reserved */
+    private readonly givenReserved: RESERVED | undefined
 
-    constructor(connection: CONNECTION) {
+    /** pool and reserved: connection, when it is a pool or a reserved connection; undefined for a transaction */
+    constructor(connection: CONNECTION, pool: POOL | undefined, reserved: RESERVED | undefined) {
         super()
         this.connection = connection
-        this.givenConnection = getGivenSqlConnection(connection)
+        this.pool = pool
+        this.givenReserved = reserved
+        this.givenConnection = pool !== undefined ? 'pool' : reserved !== undefined ? 'reserved' : 'transaction'
     }
     getNativeRunner(): CONNECTION {
         return this.connection
@@ -61,12 +70,13 @@ export abstract class AbstractReservingSqlQueryRunner<
         if (transaction) {
             return fn(transaction)
         }
-        if (this.givenConnection !== 'pool') {
+        const pool = this.pool
+        if (pool === undefined) {
             // A connection the caller reserved, or a transaction the caller began: it already is a dedicated one
             return fn(this.connection)
         }
         // Outside a transaction, a connection reserved for fn alone
-        return this.connection.reserve().then((reserved) =>
+        return pool.reserve().then((reserved) =>
             fn(reserved).finally(() => {
                 this.releaseReservedConnection(reserved)
             }),
@@ -161,18 +171,19 @@ export abstract class AbstractReservingSqlQueryRunner<
         }
     }
     private reserveForTransaction(): Promise<RESERVED> {
-        if (this.givenConnection === 'transaction') {
-            return this.createRejectedPromise(transactionInsideGivenTransactionError(this.constructor.name, this.driverName()))
+        const pool = this.pool
+        if (pool !== undefined) {
+            return pool.reserve()
         }
-        if (this.givenConnection === 'reserved') {
-            return this.createResolvedPromise(this.connection as unknown as RESERVED)
+        const reserved = this.givenReserved
+        if (reserved !== undefined) {
+            return this.createResolvedPromise(reserved)
         }
-        return this.connection.reserve()
+        return this.createRejectedPromise(transactionInsideGivenTransactionError(this.constructor.name, this.driverName()))
     }
     private releaseReserved(reserved: RESERVED): void {
         // A connection the caller reserved is theirs to release
-        const connection: unknown = this.connection
-        if (reserved !== connection) {
+        if (reserved !== this.givenReserved) {
             this.releaseReservedConnection(reserved)
         }
     }

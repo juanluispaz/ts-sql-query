@@ -97,27 +97,27 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * The column is converted in the outermost query, and its converted SQL doesn't compare like the value
      * (its `comparison` is `'none'`): where the query compares it, it must use the value, not the converted SQL
      */
-    private _needsTheValueOfResultColumnToCompare(value: AnyValueSource, context: SqlBuildContext): boolean {
-        return this._isConvertedResultColumn(value, context) && this._projectionComparison(value, 'resultColumn') === 'none'
+    private needsTheValueOfResultColumnToCompare(value: AnyValueSource, context: SqlBuildContext): boolean {
+        return this._isConvertedResultColumn(value, context) && this.projectionComparison(value, 'resultColumn') === 'none'
     }
     /**
      * The column is converted in the outermost query, and its converted SQL doesn't compare like the value of another
      * column or expression (its `comparison` is `'columnEquality'` or `'none'`): where the query compares it with
      * other values, like the arms of a compound query, it must use the value
      */
-    private _needsTheValueOfResultColumnToCompareAcrossColumns(value: AnyValueSource, context: SqlBuildContext): boolean {
+    private needsTheValueOfResultColumnToCompareAcrossColumns(value: AnyValueSource, context: SqlBuildContext): boolean {
         if (!this._isConvertedResultColumn(value, context)) {
             return false
         }
-        const comparison = this._projectionComparison(value, 'resultColumn')
+        const comparison = this.projectionComparison(value, 'resultColumn')
         return comparison === 'none' || comparison === 'columnEquality'
     }
     /**
      * The column is converted in the outermost query, and its converted SQL doesn't order like the value
      * (its `comparison` isn't `'value'`): where the query orders it, it must use the value, not the converted SQL
      */
-    private _needsTheValueOfResultColumnToOrder(value: AnyValueSource, context: SqlBuildContext): boolean {
-        return this._isConvertedResultColumn(value, context) && this._projectionComparison(value, 'resultColumn') !== 'value'
+    private needsTheValueOfResultColumnToOrder(value: AnyValueSource, context: SqlBuildContext): boolean {
+        return this._isConvertedResultColumn(value, context) && this.projectionComparison(value, 'resultColumn') !== 'value'
     }
     /** A select of the query, or of one of its compound queries, adds columns of its own (`beforeColumns`) */
     protected _hasCustomizedColumns(query: SelectData): boolean {
@@ -191,21 +191,21 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         if (!identifier.includes(this._identifierOpenQuote())) {
             return false
         }
-        return this._nameParts(identifier, false) === 2
+        return this.nameParts(identifier, false) === 2
     }
     /**
      * The name (of a table, a function, a sequence...) can be written as it is: made of characters the databases accept
      * without quotes, or of parts quoted well with any quotes the database reads as the quotes of a name
      */
     _isNameWrittenAsItIs(identifier: string): boolean {
-        return this._nameParts(identifier, true) !== 0
+        return this.nameParts(identifier, true) !== 0
     }
     /**
      * 0 when the identifier isn't a sequence of parts without quotes and parts quoted well; 1 when it is, without quoted
      * parts; 2 with some. `alternativeQuotes` also takes the quotes of a name the database reads besides its own;
      * without them (a column, an alias) a quoted part is only next to a dot or an end of the name
      */
-    private _nameParts(identifier: string, alternativeQuotes: boolean): 0 | 1 | 2 {
+    private nameParts(identifier: string, alternativeQuotes: boolean): 0 | 1 | 2 {
         const unquotedRun = this._unquotedNameRun()
         let result: 0 | 1 | 2 = 0
         let i = 0
@@ -286,7 +286,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         return escaped
     }
     /** The alias of the table or view escaped (strict), kept in its `[impl]` */
-    private _escapedTableOrViewAlias(tableOrViewImpl: TableOrViewImpl, as: string): string {
+    private escapedTableOrViewAlias(tableOrViewImpl: TableOrViewImpl, as: string): string {
         if (!this.keepsEscapedNames) {
             return this._escape(as, true)
         }
@@ -396,7 +396,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
 
         if (tableOrViewImpl.as) {
-            return this._escapedTableOrViewAlias(tableOrViewImpl, tableOrViewImpl.as) + '.' + this._escapedColumnName(nodeColumn)
+            return this.escapedTableOrViewAlias(tableOrViewImpl, tableOrViewImpl.as) + '.' + this._escapedColumnName(nodeColumn)
         } else if (context.safeTableOrView === tableOrView) {
             return this._escapedColumnName(nodeColumn)
         } else {
@@ -460,7 +460,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
             } else {
                 result += ' '
             }
-            result += this._escapedTableOrViewAlias(t, t.as)
+            result += this.escapedTableOrViewAlias(t, t.as)
         } else {
             const alias = this._appendTableOrViewNoAliasForFrom(table, context)
             if (alias) {
@@ -618,7 +618,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      */
     _transformValueFromDB(value: unknown, valueSource: AnyValueSource, output: ProjectionOutput | undefined, column?: QueryResultColumnImpl): unknown {
         if (this.readingValue) {
-            return this._transformValueFromDBWith(new TypeAdapterContextImpl(this.connectionConfiguration), value, valueSource, output, column)
+            return this.transformValueFromDBWith(new TypeAdapterContextImpl(this.connectionConfiguration), value, valueSource, output, column)
         }
         let context = this.typeAdapterReadContext
         if (!context) {
@@ -627,12 +627,12 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         this.readingValue = true
         try {
-            return this._transformValueFromDBWith(context, value, valueSource, output, column)
+            return this.transformValueFromDBWith(context, value, valueSource, output, column)
         } finally {
             this.readingValue = false
         }
     }
-    private _transformValueFromDBWith(
+    private transformValueFromDBWith(
         context: TypeAdapterContextImpl,
         value: unknown,
         valueSource: AnyValueSource,
@@ -705,16 +705,16 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * addResultColumn gave it (see README.md, "The aliases of the result columns")
      */
     protected _appendResultColumnAlias(index: number, name: string, context: SqlBuildContext): string {
-        const declared = this._writesTheDeclaredAlias(name, context) ? context.resultColumnAliasAt(index, name) : undefined
+        const declared = this.writesTheDeclaredAlias(name, context) ? context.resultColumnAliasAt(index, name) : undefined
         return declared ?? this._appendColumnAlias(name, context)
     }
     /** The alias of a column of the result of the outermost query referred to by its name, like in its order by */
     protected _appendResultColumnAliasOf(name: string, context: SqlBuildContext): string {
-        const declared = this._writesTheDeclaredAlias(name, context) ? context.resultColumnAliasOf(name) : undefined
+        const declared = this.writesTheDeclaredAlias(name, context) ? context.resultColumnAliasOf(name) : undefined
         return declared ?? this._appendColumnAlias(name, context)
     }
     /** Not in a with clause, nor in the query that wraps an aggregated array, nor a name the user already quoted */
-    private _writesTheDeclaredAlias(name: string, context: SqlBuildContext): boolean {
+    private writesTheDeclaredAlias(name: string, context: SqlBuildContext): boolean {
         return context.withGeneratedFinished && !context.aggregateArrayWrapped && !(this._quoteColumnAliasToKeepItsCase() && this._isQuotedIdentifier(name))
     }
     _resultColumnAlias(name: string): string {
@@ -784,7 +784,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     }
     /** `_appendResultColumnProjection` of a value already known to be a value source */
     protected _appendResultColumnProjectionOfValueSource(value: AnyValueSource, sql: string, context: SqlBuildContext): string {
-        return this._appendValueSourceProjection(value, sql, 'resultColumn', sql ? context : undefined)
+        return this.appendValueSourceProjection(value, sql, 'resultColumn', sql ? context : undefined)
     }
     /**
      * A value inside the JSON of an aggregated array, as the JSON function of the database receives it: the
@@ -796,7 +796,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * expression of the column, not by the leaf).
      */
     protected _appendAggregatedArrayValueProjection(value: AnyValueSource, sql: string, context?: SqlBuildContext): string {
-        return this._appendValueProjection(value, sql, 'aggregatedArrayValue', context)
+        return this.appendValueProjection(value, sql, 'aggregatedArrayValue', context)
     }
     /** The value inside the JSON of an aggregated array is converted (`_appendAggregatedArrayValueProjection` changes it) */
     protected _isConvertedAggregatedArrayValue(value: AnyValueSource): boolean {
@@ -807,34 +807,34 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * value (its `comparison` is `'none'`)
      */
     protected _needsTheValueOfAggregatedArrayValueToCompare(value: AnyValueSource): boolean {
-        return this._isConvertedAggregatedArrayValue(value) && this._projectionComparison(value, 'aggregatedArrayValue') === 'none'
+        return this._isConvertedAggregatedArrayValue(value) && this.projectionComparison(value, 'aggregatedArrayValue') === 'none'
     }
     /**
      * The value inside the JSON of an aggregated array is converted, and its converted SQL doesn't order like the
      * value (its `comparison` isn't `'value'`)
      */
     protected _needsTheValueOfAggregatedArrayValueToOrder(value: AnyValueSource): boolean {
-        return this._isConvertedAggregatedArrayValue(value) && this._projectionComparison(value, 'aggregatedArrayValue') !== 'value'
+        return this._isConvertedAggregatedArrayValue(value) && this.projectionComparison(value, 'aggregatedArrayValue') !== 'value'
     }
     /**
-     * How the SQL of `_appendValueProjection` compares with the value, as the `transformProjection` of the type adapter
+     * How the SQL of `appendValueProjection` compares with the value, as the `transformProjection` of the type adapter
      * of the value, or of the connection, says in its context for `output`
      */
-    private _projectionComparison(value: AnyValueSource, output: ProjectionOutput): ProjectionComparison {
+    private projectionComparison(value: AnyValueSource, output: ProjectionOutput): ProjectionComparison {
         if (!isValueSource(value)) {
             return 'value'
         }
-        this._appendValueProjection(value, '', output)
+        this.appendValueProjection(value, '', output)
         return this._typeAdapterContextOf(undefined).comparison
     }
     /**
-     * Writes in `into` the type of the value the SQL of `_appendValueProjection` gives for `output`: the one its
+     * Writes in `into` the type of the value the SQL of `appendValueProjection` gives for `output`: the one its
      * `transformProjection` requests when it converts the value, otherwise the original one; and the SQL data type it
      * requests, also when it doesn't convert the SQL
      */
     _resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryValueImpl): void {
         const adapterContext = this._typeAdapterContextOf(undefined)
-        if (this._appendValueProjection(value, '', output) === '') {
+        if (this.appendValueProjection(value, '', output) === '') {
             into.requestedType = into.originalType
             into.requestedSqlDataType = adapterContext.requestedSqlDataType
         } else {
@@ -857,14 +857,14 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * the construction of a query, what the transformation keeps of the query goes to its context; without it (a call
      * only to learn what the transformation says), it is discarded
      */
-    private _appendValueProjection(value: AnyValueSource, sql: string, output: ProjectionOutput, context?: SqlBuildContext): string {
+    private appendValueProjection(value: AnyValueSource, sql: string, output: ProjectionOutput, context?: SqlBuildContext): string {
         if (!isValueSource(value)) {
             return sql
         }
-        return this._appendValueSourceProjection(value, sql, output, context)
+        return this.appendValueSourceProjection(value, sql, output, context)
     }
-    /** `_appendValueProjection` of a value already known to be a value source */
-    private _appendValueSourceProjection(value: AnyValueSource, sql: string, output: ProjectionOutput, context?: SqlBuildContext): string {
+    /** `appendValueProjection` of a value already known to be a value source */
+    private appendValueSourceProjection(value: AnyValueSource, sql: string, output: ProjectionOutput, context?: SqlBuildContext): string {
         const adapterContext = this._typeAdapterContextOf(undefined)
         const nodeValueSource = asNodeValueSource(value)
         adapterContext.prepareProjection(classOf(nodeValueSource), sqlDataTypeOf(classOf(nodeValueSource)), output, context?.queryContext)
@@ -875,7 +875,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * because the conversion can't be written in the query itself: in the arms of a compound, a conversion would
      * change how the rows are compared, and the order by of the alias of a column would order the converted value.
      * True when a column of the query is converted and its conversion doesn't compare like the value of the other arm
-     * (`_needsTheValueOfResultColumnToCompareAcrossColumns`), or the order by names a column whose conversion doesn't
+     * (`needsTheValueOfResultColumnToCompareAcrossColumns`), or the order by names a column whose conversion doesn't
      * order like the value (`_isOrderByAliasNeedingTheValue`); any other conversion is written in the query itself.
      */
     protected _needsResultConversionWrap(query: SelectData, context: SqlBuildContext): boolean {
@@ -886,7 +886,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         const columns: FlatQueryColumns = {}
         flattenQueryColumns(queryColumns, columns, '')
         for (const property in columns) {
-            if (this._needsTheValueOfResultColumnToCompareAcrossColumns(columns[property]!, context)) {
+            if (this.needsTheValueOfResultColumnToCompareAcrossColumns(columns[property]!, context)) {
                 return true
             }
         }
@@ -908,7 +908,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     /**
      * A distinct select must be wrapped in a select that converts its columns: the distinct of the select itself would
      * compare the converted SQL of a column whose conversion doesn't compare like the value
-     * (`_needsTheValueOfResultColumnToCompare`, a distinct compares the values of each column with each other, so
+     * (`needsTheValueOfResultColumnToCompare`, a distinct compares the values of each column with each other, so
      * `'columnEquality'` doesn't need it), or order by the converted SQL of a column named by the order by whose
      * conversion doesn't order like the value (`_isOrderByAliasNeedingTheValue`). The distinct is applied to the values,
      * and the wrapper converts them.
@@ -924,7 +924,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
             return false
         }
         for (const property in columns) {
-            if (this._needsTheValueOfResultColumnToCompare(columns[property]!, context)) {
+            if (this.needsTheValueOfResultColumnToCompare(columns[property]!, context)) {
                 return true
             }
         }
@@ -1059,7 +1059,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     }
     /**
      * The order by names a column of the select that is converted in the outermost query, and its conversion doesn't
-     * order like the value (`_needsTheValueOfResultColumnToOrder`): a bare alias would order by the converted value
+     * order like the value (`needsTheValueOfResultColumnToOrder`): a bare alias would order by the converted value
      */
     protected _isOrderByAliasNeedingTheValue(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): boolean {
         const expression = entry.expression
@@ -1067,6 +1067,6 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
             return false
         }
         const column = getQueryColumn(query.columns, expression)
-        return !!column && this._needsTheValueOfResultColumnToOrder(column, context)
+        return !!column && this.needsTheValueOfResultColumnToOrder(column, context)
     }
 }

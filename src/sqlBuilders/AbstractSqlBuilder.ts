@@ -112,7 +112,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
 
         // A column with a sequence set in at least one row is written with the used columns, a row that doesn't set it
         // gets the next value of the sequence there
-        let columns = this._appendInsertSequenceColumns(table, usedColumns, false, context)
+        let columns = this.appendInsertSequenceColumns(table, usedColumns, false, context)
         for (const columnName in usedColumns) {
             const column = getColumnOfObject(table, columnName)
             if (!column) {
@@ -128,7 +128,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         insertQuery += ' (' + columns + ')'
         insertQuery += this._buildInsertOutput(query, context)
 
-        const sequenceValues = this._appendInsertSequenceColumns(table, usedColumns, true, context)
+        const sequenceValues = this.appendInsertSequenceColumns(table, usedColumns, true, context)
         let multipleValues = ''
         for (let i = 0, length = multiple.length; i < length; i++) {
             let values = sequenceValues
@@ -187,13 +187,13 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
 
         let insertQuery = this._buildInsertStart(query, context)
 
-        const columns = this._appendInsertSequenceColumns(table, undefined, false, context)
+        const columns = this.appendInsertSequenceColumns(table, undefined, false, context)
         if (columns) {
             insertQuery += ' (' + columns + ')'
         }
         insertQuery += this._buildInsertOutput(query, context)
 
-        const values = this._appendInsertSequenceColumns(table, undefined, true, context)
+        const values = this.appendInsertSequenceColumns(table, undefined, true, context)
         if (values) {
             insertQuery += ' values (' + values + ')'
         } else {
@@ -273,7 +273,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
      * The columns with a sequence that an insert doesn't set (it sets the ones in setColumns), separated by commas:
      * their names, or the next values of their sequences when nextValues is true
      */
-    private _appendInsertSequenceColumns(
+    private appendInsertSequenceColumns(
         table: TableLike<NSource>,
         setColumns: { [columnName: string]: unknown } | undefined,
         nextValues: boolean,
@@ -323,7 +323,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         const shape = query.shape
         const setColumns = columnsInShape || sets
         const properties = Object.getOwnPropertyNames(shape || sets)
-        let columns = this._appendInsertSequenceColumns(table, setColumns, false, context)
+        let columns = this.appendInsertSequenceColumns(table, setColumns, false, context)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
             const column = getColumnOfObject(table, shape ? shape[property]! : property)
@@ -339,7 +339,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         let result = ' (' + columns + ')'
         result += this._buildInsertOutput(query, context)
 
-        let values = this._appendInsertSequenceColumns(table, setColumns, true, context)
+        let values = this.appendInsertSequenceColumns(table, setColumns, true, context)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
             const column = getColumnOfObject(table, shape ? shape[property]! : property)
@@ -625,8 +625,8 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         }
 
         const oldValues = query.oldValues
-        const requiredTables = this._extractAdditionalRequiredTablesForUpdate(query, context)
-        const requiredColumns = this._extractAdditionalRequiredColumnsForUpdate(query, requiredTables, context)
+        const requiredTables = this.extractAdditionalRequiredTablesForUpdate(query, context)
+        const requiredColumns = this.extractAdditionalRequiredColumnsForUpdate(query, requiredTables, context)
         context.fakeNamesOf = requiredTables
 
         let updateQuery = ''
@@ -771,7 +771,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
     protected _updateSetPropertiesInOrder(_query: UpdateData, _context: SqlBuildContext): string[] | undefined {
         return undefined
     }
-    private _extractAdditionalRequiredTablesForUpdate(query: UpdateData, _context: SqlBuildContext): Set<AnyTableOrView> | undefined {
+    private extractAdditionalRequiredTablesForUpdate(query: UpdateData, _context: SqlBuildContext): Set<AnyTableOrView> | undefined {
         if (!this._usesUpdateOldValueInFrom() || !query.oldValues) {
             return undefined
         }
@@ -805,7 +805,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         }
         return result
     }
-    private _extractAdditionalRequiredColumnsForUpdate(
+    private extractAdditionalRequiredColumnsForUpdate(
         query: UpdateData,
         requiredTables: Set<AnyTableOrView> | undefined,
         _context: SqlBuildContext,

@@ -391,7 +391,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
             return undefined
         }
         const multipleTables = (!!query.froms && query.froms.length > 0) || (!!query.joins && query.joins.length > 0)
-        const analysis = this._analyzeAssignments(query.table, this._updateAssignmentsOf(query), multipleTables)
+        const analysis = this.analyzeAssignments(query.table, this.updateAssignmentsOf(query), multipleTables)
         if (!analysis) {
             return undefined
         }
@@ -415,7 +415,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
         return undefined
     }
     /**
-     * The on duplicate key update has the same order of the assignments as an update (see _analyzeAssignments): they
+     * The on duplicate key update has the same order of the assignments as an update (see analyzeAssignments): they
      * are reordered, or the columns involved are read with their value before the insert where the database can do it
      * (_supportOldRowReadInOnDuplicateKeyUpdate)
      */
@@ -424,7 +424,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
             return super._buildInsertOnConflictUpdateSetColumns(query, context)
         }
         let assignments = this._resolveInsertOnConflictUpdateSetColumns(query)
-        const analysis = this._analyzeAssignments(query.table, assignments, false)
+        const analysis = this.analyzeAssignments(query.table, assignments, false)
         const oldRowColumns = context.updateOldRowColumns
         if (analysis && analysis.ordered) {
             assignments = analysis.ordered
@@ -460,7 +460,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
      * assignments reordered when that is enough (one table, no cycle); otherwise the columns to read with the value
      * they had before (it needs the primary key of the table)
      */
-    private _analyzeAssignments(
+    private analyzeAssignments(
         table: AnyTableOrView,
         assignments: UpdateAssignment[],
         multipleTables: boolean,
@@ -517,12 +517,12 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
             }
         }
         if (!multipleTables) {
-            const ordered = this._orderUpdateAssignmentsReadingFirst(assignments, reads)
+            const ordered = this.orderUpdateAssignmentsReadingFirst(assignments, reads)
             if (ordered) {
                 return { ordered, oldRowColumns }
             }
         }
-        if (!this._hasPrimaryKey(table)) {
+        if (!this.hasPrimaryKey(table)) {
             throw new TsSqlProcessingError(
                 { reason: 'UNSUPPORTED_QUERY' },
                 'MySQL and MariaDB give to a value of the set the value an earlier assignment wrote: reading the value before the change needs the primary key of the table, and this table has none',
@@ -534,7 +534,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
      * The assignments of the set of an update that are columns of the table, in the order given: the properties of
      * the shape that the set has, or the properties of the set
      */
-    private _updateAssignmentsOf(query: UpdateData): UpdateAssignment[] {
+    private updateAssignmentsOf(query: UpdateData): UpdateAssignment[] {
         const table = query.table
         const sets = query.sets
         const shape = query.shape
@@ -558,7 +558,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
      * The assignments in an order where each one that reads a column goes before the one that writes it, keeping the
      * given order where it can; undefined when there is no such order (a cycle)
      */
-    private _orderUpdateAssignmentsReadingFirst(assignments: UpdateAssignment[], reads: Array<Set<DBColumn> | undefined>): UpdateAssignment[] | undefined {
+    private orderUpdateAssignmentsReadingFirst(assignments: UpdateAssignment[], reads: Array<Set<DBColumn> | undefined>): UpdateAssignment[] | undefined {
         const count = assignments.length
         // before[i]: the assignments that must be written before assignment i (they read the column i writes)
         const before: number[][] = []
@@ -606,7 +606,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
      * (context.updateOldRowColumns, _updateSetPropertiesInOrder): a subquery over a derived table of that table, which the database fills before it
      * changes any row, correlated with the row by its primary key
      */
-    private _appendUpdateOldRowColumn(column: DBColumn, context: SqlBuildContext): string {
+    private appendUpdateOldRowColumn(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = asDBColumnValueSource(column)
         const tableOrView = nodeColumn[impl].tableOrView
         const tableOrViewImpl = tableOrViewImplOf(tableOrView)
@@ -664,11 +664,11 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
     }
     protected override _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
         if (context.updateOldRowColumns && context.updateOldRowColumns.has(column)) {
-            return this._appendUpdateOldRowColumn(column, context)
+            return this.appendUpdateOldRowColumn(column, context)
         }
         return super._appendRawColumnName(column, context)
     }
-    private _hasPrimaryKey(table: AnyTableOrView): boolean {
+    private hasPrimaryKey(table: AnyTableOrView): boolean {
         const properties = columnPathsOf(table)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
@@ -755,7 +755,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
      * back to an exact type to keep the tie-breaking rule portable and independent of what
      * came before it in the chain.
      */
-    private _appendRoundOperandAsExact(context: SqlBuildContext, valueSource: SqlPart): string {
+    private appendRoundOperandAsExact(context: SqlBuildContext, valueSource: SqlPart): string {
         const sql = this._appendSql(valueSource, context, false)
         if (this.connectionConfiguration.usePlatformDependentRound) {
             return sql
@@ -768,10 +768,10 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
         return 'cast(' + sql + ' as decimal(65, 30))'
     }
     override _round(context: SqlBuildContext, valueSource: SqlPart): string {
-        return 'round(' + this._appendRoundOperandAsExact(context, valueSource) + ')'
+        return 'round(' + this.appendRoundOperandAsExact(context, valueSource) + ')'
     }
     override _roundn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        return 'round(' + this._appendRoundOperandAsExact(context, valueSource) + ', ' + this._appendRoundnScale(value, context, typeClass) + ')'
+        return 'round(' + this.appendRoundOperandAsExact(context, valueSource) + ', ' + this._appendRoundnScale(value, context, typeClass) + ')'
     }
     override _valueWhenNull(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         return 'ifnull(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValueOperand(value, context, typeClass) + ')'
@@ -1054,13 +1054,13 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
     override _concat(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         let result = 'concat('
         if (valueSource instanceof ValueSourceNode) {
-            result += this._appendMaybeInnerConcat(valueSource, context)
+            result += this.appendMaybeInnerConcat(valueSource, context)
         } else {
             result += this._appendSql(valueSource, context, false)
         }
         result += ', '
         if (value instanceof ValueSourceNode) {
-            result += this._appendMaybeInnerConcat(value, context)
+            result += this.appendMaybeInnerConcat(value, context)
         } else if (value === '') {
             result += "''"
         } else {
@@ -1069,14 +1069,14 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
         result += ')'
         return result
     }
-    private _appendMaybeInnerConcat(valueSource: ValueSourceNode, context: SqlBuildContext): string {
+    private appendMaybeInnerConcat(valueSource: ValueSourceNode, context: SqlBuildContext): string {
         if (this._isConcatOfOneOperand(valueSource)) {
-            let result = this._appendMaybeInnerConcat(valueSource.receiver, context)
+            let result = this.appendMaybeInnerConcat(valueSource.receiver, context)
             const value = valueSource.value
             if (!this._concatIgnoresItsOperand(valueSource)) {
                 result += ', '
                 if (value instanceof ValueSourceNode) {
-                    result += this._appendMaybeInnerConcat(value, context)
+                    result += this.appendMaybeInnerConcat(value, context)
                 } else if (value === '') {
                     result += "''"
                 } else {
@@ -1185,7 +1185,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
         )
     }
     /** The seconds of the offset of the text of a zoned date and time, 0 for a `Z` */
-    private _mySqlZonedTextOffsetSeconds(context: SqlBuildContext, valueSource: SqlPart): string {
+    private mySqlZonedTextOffsetSeconds(context: SqlBuildContext, valueSource: SqlPart): string {
         return (
             'if(' +
             this._mySqlZonedTextDateTime(context, valueSource) +
@@ -1202,7 +1202,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
         if (this._libraryFunctionsInstalled()) {
             return 'tsq_zoned_utc(' + this._appendSql(valueSource, context, false) + ')'
         }
-        return '(' + this._zonedTextWall(context, valueSource) + ' - interval ' + this._mySqlZonedTextOffsetSeconds(context, valueSource) + ' second)'
+        return '(' + this._zonedTextWall(context, valueSource) + ' - interval ' + this.mySqlZonedTextOffsetSeconds(context, valueSource) + ' second)'
     }
     protected override _zonedTextMinOrMax(kind: 'min' | 'max', context: SqlBuildContext, value: SqlPart): string {
         // The instant in UTC with its 6 digits, 26 characters, orders as the instants do
@@ -1229,7 +1229,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
         )
     }
     protected override _zonedTextOffsetNanoseconds(context: SqlBuildContext, valueSource: SqlPart): string {
-        return '(' + this._mySqlZonedTextOffsetSeconds(context, valueSource) + ' * 1000000000)'
+        return '(' + this.mySqlZonedTextOffsetSeconds(context, valueSource) + ' * 1000000000)'
     }
     protected override _datePlusMonths(context: SqlBuildContext, valueSource: SqlPart, months: string): string {
         return 'date_add(' + this._appendSql(valueSource, context, false) + ', interval ' + months + ' month)'
@@ -1340,7 +1340,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
         if (!hasOnlyConstantFields(given)) {
             // A field of the query is written where it is used, taken to its range or checked; without the function of
             // the library, which takes a null field as one not given
-            return this._withFieldsOfTheQueryChecked(context, this._mySqlWithFields(context, valueSource, given, fields, reject), given, reject, fields)
+            return this._withFieldsOfTheQueryChecked(context, this.mySqlWithFields(context, valueSource, given, fields, reject), given, reject, fields)
         }
         if (fields !== 'date' && withChangesOnlyWholeTime(given)) {
             return this._withWholeTime(context, valueSource, given, fields)
@@ -1353,10 +1353,10 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
                 this._integerOrNull(given.year) + ', ' + this._integerOrNull(given.month) + ', ' + this._integerOrNull(given.day) + ', ' + (reject ? '1' : '0'),
             )
         }
-        return this._mySqlWithFields(context, valueSource, given, fields, reject)
+        return this.mySqlWithFields(context, valueSource, given, fields, reject)
     }
     /** with built from the parts of the value and the fields given, each written where it is used (see _appendWithFields) */
-    private _mySqlWithFields(
+    private mySqlWithFields(
         context: SqlBuildContext,
         valueSource: SqlPart,
         given: PlainTemporalFields,
@@ -1364,35 +1364,35 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
         reject: boolean,
     ): string {
         if (fields === 'time') {
-            return this._mySqlTimeWith(context, valueSource, given, reject)
+            return this.mySqlTimeWith(context, valueSource, given, reject)
         }
         const mayNotFit = given.day === undefined ? given.year !== undefined || given.month !== undefined : typeof given.day !== 'number' || given.day > 28
         // The first day of the month, then the days after it, up to the last day of the month; rejecting a day the month
         // hasn't with an error of the query (MariaDB and MySQL have no date that fails): a subquery of two rows
-        let date = 'date_add(' + this._mySqlFirstOfMonthWith(context, valueSource, given, reject) + ', interval '
+        let date = 'date_add(' + this.mySqlFirstOfMonthWith(context, valueSource, given, reject) + ', interval '
         if (!mayNotFit) {
-            date += this._mySqlDayWith(context, valueSource, given, reject) + ' - 1 day)'
+            date += this.mySqlDayWith(context, valueSource, given, reject) + ' - 1 day)'
         } else if (reject) {
             date +=
                 'case when ' +
-                this._mySqlDayWith(context, valueSource, given, reject) +
+                this.mySqlDayWith(context, valueSource, given, reject) +
                 ' > day(last_day(' +
-                this._mySqlFirstOfMonthWith(context, valueSource, given, reject) +
+                this.mySqlFirstOfMonthWith(context, valueSource, given, reject) +
                 ')) then (select 1 union all select 1) else ' +
-                this._mySqlDayWith(context, valueSource, given, reject) +
+                this.mySqlDayWith(context, valueSource, given, reject) +
                 ' end - 1 day)'
         } else {
             date +=
                 'least(' +
-                this._mySqlDayWith(context, valueSource, given, reject) +
+                this.mySqlDayWith(context, valueSource, given, reject) +
                 ', day(last_day(' +
-                this._mySqlFirstOfMonthWith(context, valueSource, given, reject) +
+                this.mySqlFirstOfMonthWith(context, valueSource, given, reject) +
                 '))) - 1 day)'
         }
         if (fields === 'date') {
             return date
         }
-        return 'timestamp(' + date + ', ' + this._mySqlTimeWith(context, valueSource, given, reject) + ')'
+        return 'timestamp(' + date + ', ' + this.mySqlTimeWith(context, valueSource, given, reject) + ')'
     }
     /** The whole difference of two dates and times: their microseconds apart, as timestampdiff counts them */
     protected override _differenceTotal(context: SqlBuildContext, d: PlainTemporalDifferenceSql): string {
@@ -1475,7 +1475,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
     protected override _dateTimeOfDatabaseTicks(_context: SqlBuildContext, date: string, ticks: string): string {
         return 'date_add(' + date + ', interval ' + ticks + ' microsecond)'
     }
-    private _mySqlDayWith(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, reject: boolean): string {
+    private mySqlDayWith(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, reject: boolean): string {
         return given.day === undefined ? 'day(' + this._appendSql(valueSource, context, false) + ')' : this._withFieldSql(context, given.day, 'day', reject)
     }
     /**
@@ -1515,7 +1515,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
         )
     }
     /** The first day of the month of the value with the year and the month given */
-    private _mySqlFirstOfMonthWith(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, reject: boolean): string {
+    private mySqlFirstOfMonthWith(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, reject: boolean): string {
         const year =
             given.year === undefined ? 'year(' + this._appendSql(valueSource, context, false) + ')' : this._withFieldSql(context, given.year, 'year', reject)
         const month =
@@ -1525,7 +1525,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
         return 'date_add(makedate(' + year + ', 1), interval ' + month + ' - 1 month)'
     }
     /** The time of the day of the value with the fields of a time given */
-    private _mySqlTimeWith(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, reject: boolean): string {
+    private mySqlTimeWith(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalFields, reject: boolean): string {
         const hour =
             given.hour === undefined ? 'hour(' + this._appendSql(valueSource, context, false) + ')' : this._withFieldSql(context, given.hour, 'hour', reject)
         const minute =

@@ -267,7 +267,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         this._resetRootQuery(query, context)
         return result
     }
-    private _appendCompoundOperator(compoundOperator: CompoundOperator, _context: SqlBuildContext): string {
+    private appendCompoundOperator(compoundOperator: CompoundOperator, _context: SqlBuildContext): string {
         switch (compoundOperator) {
             case 'union':
                 return ' union '
@@ -401,7 +401,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         if (selectColumn.paramsStart === selectColumn.paramsEnd) {
             return selectColumn.sql
         }
-        return this._appendGroupByPosition(selectColumn)
+        return this.appendGroupByPosition(selectColumn)
     }
     _appendSelectColumnReference(column: AnyValueSource, context: SqlBuildContext): string {
         // A column of the select the having refers to (having(columns => ...))
@@ -420,7 +420,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         // The same SQL as the select list, with the same parameters: the same expression for the database
         return selectColumn.sql
     }
-    private _appendGroupByPosition(selectColumn: SelectColumnSql): string {
+    private appendGroupByPosition(selectColumn: SelectColumnSql): string {
         return '' + selectColumn.position
     }
     protected _buildSelectGroupBy(
@@ -457,7 +457,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         isOutermostQuery: boolean,
     ): string {
         if (this._uuidTextKeepsTheUuidType()) {
-            const uuidTexts = this._uuidTextsMixedWithOtherTexts(query)
+            const uuidTexts = this.uuidTextsMixedWithOtherTexts(query)
             if (uuidTexts) {
                 const previous = context.uuidTextsAsText
                 if (previous) {
@@ -467,13 +467,13 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 }
                 context.uuidTextsAsText = uuidTexts
                 try {
-                    return this._buildCompoundCoreArms(query, context, columnsForInsert, isOutermostQuery)
+                    return this.buildCompoundCoreArms(query, context, columnsForInsert, isOutermostQuery)
                 } finally {
                     context.uuidTextsAsText = previous
                 }
             }
         }
-        return this._buildCompoundCoreArms(query, context, columnsForInsert, isOutermostQuery)
+        return this.buildCompoundCoreArms(query, context, columnsForInsert, isOutermostQuery)
     }
     /**
      * The text of a uuid received in a column of the result (`asString()`) is lowered by the library: the database
@@ -483,7 +483,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         return false
     }
     /** The uuid texts of the columns of the arms of a compound query where another arm has a text that isn't a uuid */
-    private _uuidTextsMixedWithOtherTexts(query: CompoundSelectData): Set<AnyValueSource> | undefined {
+    private uuidTextsMixedWithOtherTexts(query: CompoundSelectData): Set<AnyValueSource> | undefined {
         const arms: FlatQueryColumns[] = []
         collectFlatColumnsOfArms(query, arms)
         let result: Set<AnyValueSource> | undefined
@@ -514,7 +514,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         }
         return result
     }
-    private _buildCompoundCoreArms(
+    private buildCompoundCoreArms(
         query: CompoundSelectData,
         context: SqlBuildContext,
         columnsForInsert: { [name: string]: DBColumn | undefined },
@@ -528,7 +528,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             isOutermostQuery,
             this._compoundOperandNeedsGrouping(query.firstQuery, 'first', query.compoundOperator),
         )
-        compoundCore += this._appendCompoundOperator(query.compoundOperator, context)
+        compoundCore += this.appendCompoundOperator(query.compoundOperator, context)
         compoundCore += this._buildSelectWithColumnsInfoForCompound(
             query.secondQuery,
             context,
@@ -952,7 +952,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
     }
     protected _appendSelectColumn(value: AnyValueSource, context: SqlBuildContext, columnForInsert: DBColumn | undefined, isOutermostQuery: boolean): string {
         if (columnForInsert) {
-            const sql = this._appendCustomBooleanRemapForColumnIfRequired(columnForInsert, nodeOf(value), context, false)
+            const sql = this.appendCustomBooleanRemapForColumnIfRequired(columnForInsert, nodeOf(value), context, false)
             if (sql) {
                 return sql
             }
@@ -976,17 +976,17 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 if (orderByColumns) {
                     orderByColumns += ', '
                 }
-                orderByColumns += this._appendOrderByEntry(orderBy[i]!, query, context)
+                orderByColumns += this.appendOrderByEntry(orderBy[i]!, query, context)
             }
         }
 
-        return this._completeSelectOrderBy(orderByColumns, query, context)
+        return this.completeSelectOrderBy(orderByColumns, query, context)
     }
     /**
      * The order by clause from the items already written (the customization that goes before them and the entries):
      * it adds the customization that goes after them
      */
-    private _completeSelectOrderBy(orderByColumns: string, query: SelectData, context: SqlBuildContext): string {
+    private completeSelectOrderBy(orderByColumns: string, query: SelectData, context: SqlBuildContext): string {
         const customization = query.customization
         if (customization && customization.afterOrderByItems) {
             if (orderByColumns) {
@@ -1005,7 +1005,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             return ' order by ' + orderByColumns
         }
     }
-    private _appendOrderByEntry(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
+    private appendOrderByEntry(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
         const entryExpression = entry.expression
         if (context.orderByOnWrapper && query.type === 'plain' && isValueSource(entryExpression)) {
             // Over the query that wraps the select only its columns are visible: a value source of the select is its column
@@ -1044,7 +1044,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 if (sqlOrder) {
                     sqlOrder = ' ' + sqlOrder
                 }
-                return this._appendOrderByColumnAliasInsensitive(entry, query, context) + sqlOrder
+                return this.appendOrderByColumnAliasInsensitive(entry, query, context) + sqlOrder
             }
             default:
                 throw new TsSqlProcessingError(
@@ -1071,17 +1071,17 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         switch (order) {
             case 'asc':
             case 'asc nulls first':
-                return this._appendOrderByEmulatedColumn(entry, asExpression, query, context) + ' asc'
+                return this.appendOrderByEmulatedColumn(entry, asExpression, query, context) + ' asc'
             case 'desc':
             case 'desc nulls last':
-                return this._appendOrderByEmulatedColumn(entry, asExpression, query, context) + ' desc'
+                return this.appendOrderByEmulatedColumn(entry, asExpression, query, context) + ' desc'
             case 'asc nulls last': {
-                const nullsTerm = this._appendOrderByEmulatedNullsTerm(entry, ' is null', asExpression, query, context)
-                return nullsTerm + ', ' + this._appendOrderByEmulatedColumn(entry, asExpression, query, context) + ' asc'
+                const nullsTerm = this.appendOrderByEmulatedNullsTerm(entry, ' is null', asExpression, query, context)
+                return nullsTerm + ', ' + this.appendOrderByEmulatedColumn(entry, asExpression, query, context) + ' asc'
             }
             case 'desc nulls first': {
-                const nullsTerm = this._appendOrderByEmulatedNullsTerm(entry, ' is not null', asExpression, query, context)
-                return nullsTerm + ', ' + this._appendOrderByEmulatedColumn(entry, asExpression, query, context) + ' desc'
+                const nullsTerm = this.appendOrderByEmulatedNullsTerm(entry, ' is not null', asExpression, query, context)
+                return nullsTerm + ', ' + this.appendOrderByEmulatedColumn(entry, asExpression, query, context) + ' desc'
             }
             case 'insensitive':
                 return this._appendOrderByEmulatedColumnInsensitive(entry, asExpression, query, context)
@@ -1093,11 +1093,11 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 return this._appendOrderByEmulatedColumnInsensitive(entry, asExpression, query, context) + ' desc'
             case 'asc nulls last insensitive': {
                 // Only the sort term is folded: the null check is a boolean, lowercasing it would be pointless work
-                const nullsTerm = this._appendOrderByEmulatedNullsTerm(entry, ' is null', asExpression, query, context)
+                const nullsTerm = this.appendOrderByEmulatedNullsTerm(entry, ' is null', asExpression, query, context)
                 return nullsTerm + ', ' + this._appendOrderByEmulatedColumnInsensitive(entry, asExpression, query, context) + ' asc'
             }
             case 'desc nulls first insensitive': {
-                const nullsTerm = this._appendOrderByEmulatedNullsTerm(entry, ' is not null', asExpression, query, context)
+                const nullsTerm = this.appendOrderByEmulatedNullsTerm(entry, ' is not null', asExpression, query, context)
                 return nullsTerm + ', ' + this._appendOrderByEmulatedColumnInsensitive(entry, asExpression, query, context) + ' desc'
             }
             default:
@@ -1107,19 +1107,13 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 )
         }
     }
-    private _appendOrderByEmulatedColumn(entry: OrderByEntry, asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
+    private appendOrderByEmulatedColumn(entry: OrderByEntry, asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
         return asExpression ? this._appendOrderByColumnExpression(entry, query, context) : this._appendOrderByColumnAlias(entry, query, context)
     }
     protected _appendOrderByEmulatedColumnInsensitive(entry: OrderByEntry, _asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
-        return this._appendOrderByColumnAliasInsensitive(entry, query, context)
+        return this.appendOrderByColumnAliasInsensitive(entry, query, context)
     }
-    private _appendOrderByEmulatedNullsTerm(
-        entry: OrderByEntry,
-        nullCheck: string,
-        asExpression: boolean,
-        query: SelectData,
-        context: SqlBuildContext,
-    ): string {
+    private appendOrderByEmulatedNullsTerm(entry: OrderByEntry, nullCheck: string, asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
         // Whether the text of a uuid is null doesn't need it as a text
         const previousUuidTextAsText = context.orderByUuidTextAsText
         context.orderByUuidTextAsText = true
@@ -1149,7 +1143,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
      * The order by names a column of the select that is converted in the outermost query
      * (`_isConvertedResultColumn`)
      */
-    private _isConvertedOrderByAlias(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): boolean {
+    private isConvertedOrderByAlias(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): boolean {
         const expression = entry.expression
         if (typeof expression !== 'string') {
             return false
@@ -1158,7 +1152,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         return !!column && this._isConvertedResultColumn(column, context)
     }
     protected _appendOrderByColumnAlias(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
-        if (!context.orderByZonedAsInstant && this._isZonedTextOrderByEntry(entry, query)) {
+        if (!context.orderByZonedAsInstant && this.isZonedTextOrderByEntry(entry, query)) {
             // Ordered by its instant, as Temporal's compare (its text orders by its wall clock)
             context.orderByZonedAsInstant = true
             try {
@@ -1167,7 +1161,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 context.orderByZonedAsInstant = false
             }
         }
-        if (!context.orderByUuidTextAsText && this._isUuidTextOrderByEntry(entry, query, context.uuidTextsAsText)) {
+        if (!context.orderByUuidTextAsText && this.isUuidTextOrderByEntry(entry, query, context.uuidTextsAsText)) {
             // The database would order the uuid, not its text
             context.orderByUuidTextAsText = true
             try {
@@ -1178,7 +1172,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         }
         const wrapperAlias = context.resultConversionWrapperAlias
         const expression = entry.expression
-        if (wrapperAlias && typeof expression === 'string' && this._isConvertedOrderByAlias(entry, query, context)) {
+        if (wrapperAlias && typeof expression === 'string' && this.isConvertedOrderByAlias(entry, query, context)) {
             // Over the query that wraps the select, the column of the wrapped query, not the converted one
             return (
                 wrapperAlias +
@@ -1218,7 +1212,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             return result
         }
     }
-    private _appendOrderByColumnAliasInsensitive(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
+    private appendOrderByColumnAliasInsensitive(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
         const collation = this.connectionConfiguration.insensitiveCollation
         const stringColumn = this._isStringOrderByColumn(entry, query)
         if (!stringColumn || collation === '') {
@@ -1300,7 +1294,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         ) {
             return true
         }
-        return this._distinctOrdersOnlyBySelectedExpressions() && this._hasDistinctOrderByTermInExpression(query, query.orderBy, context)
+        return this._distinctOrdersOnlyBySelectedExpressions() && this.hasDistinctOrderByTermInExpression(query, query.orderBy, context)
     }
     /**
      * The database orders a distinct select only by the expressions it selects: a term of the order by that wraps a
@@ -1313,7 +1307,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
      * The order by of a distinct select wraps a column of the select in an expression, and each entry is a column of
      * the select (by its name, or the same value source), so it can be written over a query that wraps the select
      */
-    private _hasDistinctOrderByTermInExpression(query: PlainSelectData, orderBy: readonly OrderByEntry[], context: SqlBuildContext): boolean {
+    private hasDistinctOrderByTermInExpression(query: PlainSelectData, orderBy: readonly OrderByEntry[], context: SqlBuildContext): boolean {
         const customization = query.customization
         if (customization && (customization.beforeOrderByItems || customization.afterOrderByItems)) {
             // A raw fragment can refer to the columns of the tables, which aren't visible over the wrapping query
@@ -1334,14 +1328,14 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 // A raw fragment or an expression that isn't a column of the select refers to the tables
                 return false
             }
-            if (this._isOrderByTermInExpression(column, entry.order, context)) {
+            if (this.isOrderByTermInExpression(column, entry.order, context)) {
                 result = true
             }
         }
         return result
     }
     /** The ordering of a column of the select wraps it in an expression: the text of a uuid, insensitive, nulls emulated */
-    private _isOrderByTermInExpression(column: AnyValueSource, order: OrderByMode | null | undefined, context: SqlBuildContext): boolean {
+    private isOrderByTermInExpression(column: AnyValueSource, order: OrderByMode | null | undefined, context: SqlBuildContext): boolean {
         if (this._uuidTextKeepsTheUuidType() && isUuidTextClass(classOf(column)) && !context.uuidTextsAsText?.has(column)) {
             return true
         }
@@ -1368,7 +1362,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         return result
     }
     protected _appendOrderByColumnExpression(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
-        if (!context.orderByUuidTextAsText && this._isUuidTextOrderByEntry(entry, query, context.uuidTextsAsText)) {
+        if (!context.orderByUuidTextAsText && this.isUuidTextOrderByEntry(entry, query, context.uuidTextsAsText)) {
             context.orderByUuidTextAsText = true
             try {
                 return this._appendUuidTextAsText(this._appendOrderByColumnExpression(entry, query, context))
@@ -1420,7 +1414,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
     protected _supportCollateInCompoundOrderBy(): boolean {
         return false
     }
-    private _needsCompoundInsensitiveOrderByWrap(query: SelectData): boolean {
+    private needsCompoundInsensitiveOrderByWrap(query: SelectData): boolean {
         if (query.type !== 'compound') {
             return false
         }
@@ -1451,7 +1445,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         }
         return false
     }
-    private _needsCompoundExpressionOrderByWrap(query: SelectData): boolean {
+    private needsCompoundExpressionOrderByWrap(query: SelectData): boolean {
         if (query.type !== 'compound') {
             return false
         }
@@ -1480,21 +1474,21 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
     /** See README.md, "The order by and its wrappers" */
     protected _needsCompoundOrderByWrap(query: SelectData): boolean {
         return (
-            this._needsCompoundInsensitiveOrderByWrap(query) ||
-            this._needsCompoundExpressionOrderByWrap(query) ||
+            this.needsCompoundInsensitiveOrderByWrap(query) ||
+            this.needsCompoundExpressionOrderByWrap(query) ||
             this._needsCompoundNullsEmulationOrderByWrap(query) ||
-            this._needsCompoundZonedOrderByWrap(query) ||
-            this._needsCompoundUuidTextOrderByWrap(query)
+            this.needsCompoundZonedOrderByWrap(query) ||
+            this.needsCompoundUuidTextOrderByWrap(query)
         )
     }
     /** A compound query can only order by its columns: the text of a uuid is ordered as a text over a query that wraps it */
-    private _needsCompoundUuidTextOrderByWrap(query: SelectData): boolean {
+    private needsCompoundUuidTextOrderByWrap(query: SelectData): boolean {
         const orderBy = query.orderBy
         if (query.type !== 'compound' || !orderBy || this._supportFunctionInCompoundOrderBy()) {
             return false
         }
         for (let i = 0, length = orderBy.length; i < length; i++) {
-            if (this._isUuidTextOrderByEntry(orderBy[i]!, query, undefined)) {
+            if (this.isUuidTextOrderByEntry(orderBy[i]!, query, undefined)) {
                 return true
             }
         }
@@ -1505,7 +1499,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
      * would order it as a uuid. A column of a compound query is one when it is in every arm; a column already converted
      * to a text (`uuidTextsAsText`) isn't.
      */
-    private _isUuidTextOrderByEntry(entry: OrderByEntry, query: SelectData, uuidTextsAsText: Set<AnyValueSource> | undefined): boolean {
+    private isUuidTextOrderByEntry(entry: OrderByEntry, query: SelectData, uuidTextsAsText: Set<AnyValueSource> | undefined): boolean {
         if (!this._uuidTextKeepsTheUuidType()) {
             return false
         }
@@ -1521,20 +1515,20 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         return column !== undefined && isUuidTextValueSource(column) && !uuidTextsAsText?.has(column)
     }
     /** A compound query can only order by its columns: a zoned date and time kept as text is ordered by its instant over a query that wraps it */
-    private _needsCompoundZonedOrderByWrap(query: SelectData): boolean {
+    private needsCompoundZonedOrderByWrap(query: SelectData): boolean {
         const orderBy = query.orderBy
         if (query.type !== 'compound' || !orderBy) {
             return false
         }
         for (let i = 0, length = orderBy.length; i < length; i++) {
-            if (this._isZonedTextOrderByEntry(orderBy[i]!, query)) {
+            if (this.isZonedTextOrderByEntry(orderBy[i]!, query)) {
                 return true
             }
         }
         return false
     }
     /** The order by names a zoned date and time kept as text (see _zonedKeptAsText) */
-    private _isZonedTextOrderByEntry(entry: OrderByEntry, query: SelectData): boolean {
+    private isZonedTextOrderByEntry(entry: OrderByEntry, query: SelectData): boolean {
         if (!this._zonedKeptAsText()) {
             return false
         }
@@ -1572,7 +1566,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
     protected _usesInsertSupportWith(): boolean {
         return true
     }
-    private _appendCustomBooleanRemapForColumnIfRequired(column: DBColumn, value: unknown, context: SqlBuildContext, forceTypeCast: boolean): string | null {
+    private appendCustomBooleanRemapForColumnIfRequired(column: DBColumn, value: unknown, context: SqlBuildContext, forceTypeCast: boolean): string | null {
         const nodeColumn = asDBColumnValueSource(column)
         const columnTypeAdapter = typeAdapterOfValueSource(nodeColumn)
 
@@ -1741,7 +1735,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         }
     }
     protected _appendValueForColumn(column: DBColumn, value: unknown, context: SqlBuildContext, forceTypeCast: boolean): string {
-        const sql = this._appendCustomBooleanRemapForColumnIfRequired(column, value, context, forceTypeCast)
+        const sql = this.appendCustomBooleanRemapForColumnIfRequired(column, value, context, forceTypeCast)
         if (sql) {
             return sql
         }
@@ -1801,7 +1795,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
      * An inline select used as an aggregated array whose columns are aggregates of the select, without group by,
      * having, distinct, order by, limit or offset: it gives exactly one row, as it is
      */
-    private _isAggregateArrayOfOneRow(query: SelectData, _context: SqlBuildContext): boolean {
+    private isAggregateArrayOfOneRow(query: SelectData, _context: SqlBuildContext): boolean {
         if (!this._supportAggregateArrayOfOneRow() || !query.asInlineAggregatedArrayValue || query.type !== 'plain') {
             return false
         }
@@ -1814,8 +1808,8 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         return hasAggregationQueryColumns(query.columns, this.discoveryOfThisQueryOnly)
     }
     /** The function that builds the array of an inline select: the aggregate, or the array of the values given for a select of one row */
-    private _aggregateArrayFunction(query: SelectData | undefined, context: SqlBuildContext): string {
-        return query && this._isAggregateArrayOfOneRow(query, context) ? this._jsonArrayFunction() : this._jsonArrayAggregateFunction()
+    private aggregateArrayFunction(query: SelectData | undefined, context: SqlBuildContext): string {
+        return query && this.isAggregateArrayOfOneRow(query, context) ? this._jsonArrayFunction() : this._jsonArrayAggregateFunction()
     }
     protected _needsAggregateArrayWrapper(query: SelectData, _context: SqlBuildContext): boolean {
         if (!query.asInlineAggregatedArrayValue) {
@@ -1835,9 +1829,9 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         }
         // A select of aggregates without group by: written inside the aggregate of the array, its aggregates would be
         // nested, which no database accepts. When it gives its one row as it is, the array is built from that row
-        // without the wrapping select (see _isAggregateArrayOfOneRow)
+        // without the wrapping select (see isAggregateArrayOfOneRow)
         if (hasAggregationQueryColumns(query.columns, this.discoveryOfThisQueryOnly)) {
-            return !this._isAggregateArrayOfOneRow(query, _context)
+            return !this.isAggregateArrayOfOneRow(query, _context)
         }
         if (!this._supportOrderByWhenAggregateArray()) {
             if (this._hasOrderBy(query)) {
@@ -1889,7 +1883,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         query: SelectData | undefined,
     ): string {
         const distinct = aggregatedArrayDistinct ? 'distinct ' : ''
-        let result = this._aggregateArrayFunction(query, context) + '(' + distinct
+        let result = this.aggregateArrayFunction(query, context) + '(' + distinct
         if (isValueSource(aggregatedArrayColumns)) {
             result += this._appendAggregatedArrayValueProjection(
                 aggregatedArrayColumns,

@@ -146,7 +146,7 @@ function addsSomething(field: unknown): boolean {
     return field !== undefined && field !== 0
 }
 
-/** Whether a duration of fields of the query adds something in the part given (see AbstractTemporalSqlBuilder._durationOfFieldsPart) */
+/** Whether a duration of fields of the query adds something in the part given (see AbstractTemporalSqlBuilder.durationOfFieldsPart) */
 export function durationOfFieldsHasPart(fields: DurationFieldsGiven, part: 'M' | 'D' | 'S' | 'N'): boolean {
     const ms = fields.milliseconds
     const us = fields.microseconds
@@ -249,7 +249,7 @@ export function durationComputedFrom(valueSource: SqlPart): SqlPart | undefined 
     return undefined
 }
 
-/** The difference of two values of a date, a time or a date and time to write (see _appendDifference) */
+/** The difference of two values of a date, a time or a date and time to write (see appendDifference) */
 export interface PlainTemporalDifferenceSql {
     readonly one: SqlPart
     readonly two: SqlPart

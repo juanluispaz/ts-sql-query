@@ -227,7 +227,7 @@ the library go to its `[impl]`.
    _equals(context: SqlBuildContext, receiver: SqlPart, value: unknown, typeClass: DataTypeClass): string
                                                      // an operation: in the SqlBuilder interface, the nodes call it
    protected _supportTableAliasWithAs(): boolean     // a hook: a dialect overrides it
-   private _appendCompoundOperator(…): string        // a helper of its file
+   private appendCompoundOperator(…): string        // a helper of its file
    ```
 
 5. **A parameter that isn't used starts with `_`,** as `noUnusedParameters` expects.

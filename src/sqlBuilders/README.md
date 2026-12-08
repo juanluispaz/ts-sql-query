@@ -33,7 +33,7 @@ value source is typed is in [`src/typeSystem/README.md`](../typeSystem/README.md
 | [`mySqlMariaDB/MariaDBSqlBuilder.ts`](./mySqlMariaDB/MariaDBSqlBuilder.ts), [`mySqlMariaDB/MySqlSqlBuilder.ts`](./mySqlMariaDB/MySqlSqlBuilder.ts) | What only one of them does |
 | [`oracle/OracleSqlBuilder.ts`](./oracle/OracleSqlBuilder.ts), [`postgreSql/PostgreSqlSqlBuilder.ts`](./postgreSql/PostgreSqlSqlBuilder.ts), [`sqlServer/SqlServerSqlBuilder.ts`](./sqlServer/SqlServerSqlBuilder.ts), [`sqlite/SqliteSqlBuilder.ts`](./sqlite/SqliteSqlBuilder.ts) | One dialect each |
 | `<db>/<db>ReservedWords.ts` (`mySqlReservedWords.ts` and `mariaDBReservedWords.ts` in `mySqlMariaDB/`), `<db>/<db>OperationsThatNeedParenthesis.ts` (all but PostgreSQL) | The reserved words of each database, built with `reservedWordsOf`; its list of the operations wrapped in parenthesis, spread from the base one |
-| [`oracle/OracleDateAsTimestampTypeAdapter.ts`](./oracle/OracleDateAsTimestampTypeAdapter.ts) | The public type adapter of a `localDateTime` or a `localTime` Oracle keeps in a `DATE`: it marks its parameters (`oracleDateParam`) and answers `keptByValueWhenNull` of [`typeAdapters/adapterQuestions.ts`](../typeAdapters/adapterQuestions.ts); `OracleSqlBuilder` recognises it (`_isDateReadAsTimestamp`) |
+| [`oracle/OracleDateAsTimestampTypeAdapter.ts`](./oracle/OracleDateAsTimestampTypeAdapter.ts) | The public type adapter of a `localDateTime` or a `localTime` Oracle keeps in a `DATE`: it marks its parameters (`oracleDateParam`) and answers `keptByValueWhenNull` of [`typeAdapters/adapterQuestions.ts`](../typeAdapters/adapterQuestions.ts); `OracleSqlBuilder` recognises it (`isDateReadAsTimestamp`) |
 | [`oracle/oracleInstantSql.ts`](./oracle/oracleInstantSql.ts) | The date and time in UTC that the SQL of an instant written as `from_tz(<it>, '+00:00')` starts from, read back from that SQL (the connection of Oracle uses it too) |
 | [`temporalSql.ts`](./temporalSql.ts) | Pure helpers and types of the SQL of the temporal operations, shared by the base and the dialects |
 | [`uuidTextSql.ts`](./uuidTextSql.ts) | The operand `UuidTextAsTextOperand` and the questions of a comparison with the text of a uuid (see [The text of a uuid in a comparison](#the-text-of-a-uuid-in-a-comparison)) |
@@ -133,7 +133,7 @@ the data of the query keeps for its executions.
 | `uuidTextsAsText` | The `asString()` of a uuid in a column of a compound select whose other arm has another text | `_buildCompoundCore`, when `_uuidTextKeepsTheUuidType()`; restored in a `finally` |
 | `orderByDecimalAsReal` | SQLite: an exact decimal of the order by is being written by its key or its terms, so the column inside them is written as it is (guard against recursion) | `_appendOrderByColumnAlias` and `_appendOrderByEntryTerms` of `SqliteSqlBuilder` |
 | `orderByZonedAsInstant` | A zoned date and time kept as text is being ordered by its instant (guard against recursion) | `_appendOrderByColumnAlias` |
-| `orderByUuidTextAsText` | The text of a uuid of the order by is being written as a text, or where it isn't ordered (the null check of the nulls emulation, the insensitive term): it isn't converted there | `_appendOrderByColumnAlias`, `_appendOrderByColumnExpression`, `_appendOrderByEmulatedNullsTerm`, `_appendOrderByColumnAliasInsensitive` |
+| `orderByUuidTextAsText` | The text of a uuid of the order by is being written as a text, or where it isn't ordered (the null check of the nulls emulation, the insensitive term): it isn't converted there | `_appendOrderByColumnAlias`, `_appendOrderByColumnExpression`, `appendOrderByEmulatedNullsTerm`, `appendOrderByColumnAliasInsensitive` |
 | `generateUnique()`, `generatedNameOf()` | A number unique in this query (the aliases `o_N_`, `a_N_`, `_t_N_`, `c_N_`); the name in this query of a generated name (`recursive_select_<n>`), so the SQL doesn't depend on the queries defined before | Callers |
 
 The discipline is the same for every field: **save the old value, set it, write the part, restore it**, even when
@@ -255,13 +255,13 @@ The hooks that shape a query, by topic:
 | Values and params | `_appendValue`, `_appendSql`, `_appendCondition…`, `_appendParam`, `_appendConditionParam`, `_addOutParam`, `_transformParamToDB`, `_typedOperand` (PostgreSQL types a constant only where every other operand is a parameter too and the operation needs it), `_appendLiteralValue` / `_appendUnsafeLiteralValue` |
 | The result columns | `_appendColumnValue`, `_appendResultColumnProjection`, `_finalizeAggregatedArrayResult`, `_appendSelectColumn` |
 | `with` | `_buildWith`, `_buildWithValues`, `_withValuesRowConstructorKeyword` (MySQL: `row(...)`), `_appendWithColumns`, `_appendWithKeyword`, `_usesInsertSupportWith` |
-| Compound selects | `_appendCompoundOperator`, `_exceptKeyword`, `_compoundIntersectHasPrecedence`, `_compoundOperandNeedsGrouping`, `_buildSelectWithColumnsInfoForCompound`, `_wrapCompoundArm`, `_hasOrderBy`, `_buildCompoundCore`, `_uuidTextKeepsTheUuidType` / `_appendUuidTextAsText` |
-| Group by and having | `_buildSelectGroupBy`, `_appendGroupBySelectColumn`, `_appendGroupByPosition`, `_appendHavingCondition`, `_appendSelectColumnReference…` |
-| Order by | `_buildSelectOrderBy`, `_appendOrderByEntry`, `_appendOrderByEntryTerms`, `_supportOrderByNullsFirstLast` / `_appendOrderByEntryEmulatingNulls` / `_appendOrderByNullsTerm`, `_appendOrderByColumnAlias`, `_appendOrderByColumnAliasInsensitive`, `_appendInsensitiveOrderByCollateReceiver`, `_appendOrderByColumnForExpression`, `_supportOrderByColumnAliasInExpression`, `_needsSelectOrderByWrap`, `_distinctOrdersOnlyBySelectedExpressions` / `_isOrderByTermInExpression`, `_needsCompound…OrderByWrap`, `_isUuidTextOrderByEntry` |
+| Compound selects | `appendCompoundOperator`, `_exceptKeyword`, `_compoundIntersectHasPrecedence`, `_compoundOperandNeedsGrouping`, `_buildSelectWithColumnsInfoForCompound`, `_wrapCompoundArm`, `_hasOrderBy`, `_buildCompoundCore`, `_uuidTextKeepsTheUuidType` / `_appendUuidTextAsText` |
+| Group by and having | `_buildSelectGroupBy`, `_appendGroupBySelectColumn`, `appendGroupByPosition`, `_appendHavingCondition`, `_appendSelectColumnReference…` |
+| Order by | `_buildSelectOrderBy`, `appendOrderByEntry`, `_appendOrderByEntryTerms`, `_supportOrderByNullsFirstLast` / `_appendOrderByEntryEmulatingNulls` / `_appendOrderByNullsTerm`, `_appendOrderByColumnAlias`, `appendOrderByColumnAliasInsensitive`, `_appendInsensitiveOrderByCollateReceiver`, `_appendOrderByColumnForExpression`, `_supportOrderByColumnAliasInExpression`, `_needsSelectOrderByWrap`, `_distinctOrdersOnlyBySelectedExpressions` / `isOrderByTermInExpression`, `_needsCompound…OrderByWrap`, `isUuidTextOrderByEntry` |
 | Limit and offset | `_buildSelectLimitOffset`, `_supportFetchWithoutOffset`, `_needsOffsetToOrderSubquery` |
-| Insert | `_buildInsertStart` / `_buildInsertInto` / `_buildInsertEnd`, `_buildInsertColumnsAndValues`, `_appendInsertSequenceColumns`, `_buildInsertSelectSource`, `_buildInsertOnConflictBeforeInto` / `…BeforeReturning`, `_buildInsertOnConflictUpdateSetColumns`, `_buildInsertOutput` / `_buildInsertReturning`, `_nextSequenceValue` |
+| Insert | `_buildInsertStart` / `_buildInsertInto` / `_buildInsertEnd`, `_buildInsertColumnsAndValues`, `appendInsertSequenceColumns`, `_buildInsertSelectSource`, `_buildInsertOnConflictBeforeInto` / `…BeforeReturning`, `_buildInsertOnConflictUpdateSetColumns`, `_buildInsertOutput` / `_buildInsertReturning`, `_nextSequenceValue` |
 | Update and delete | `_buildAfterUpdateTable`, `_updateSetPropertiesInOrder`, `_usesUpdateOldValueInFrom`, `_buildUpdateFrom`, `_appendUpdateOldValueForUpdate`, `_buildDeleteUsing`, `_build…Output` / `_build…Returning`, `_buildQueryReturning` |
-| Aggregated arrays | `_needsAggregateArrayWrapper`, `_isAggregateArrayOfOneRow`, `_jsonArrayAggregateFunction`, `_jsonArrayFunction`, `_jsonObjectFunction`, `_jsonObjectKeyValueSeparator`, `_appendAggregateArrayValue`, `_appendAggregateArrayClauses`, `_isSelectOfAggregatedArrayValues`, `_buildSelectAsAggregatedArray` |
+| Aggregated arrays | `_needsAggregateArrayWrapper`, `isAggregateArrayOfOneRow`, `_jsonArrayAggregateFunction`, `_jsonArrayFunction`, `_jsonObjectFunction`, `_jsonObjectKeyValueSeparator`, `_appendAggregateArrayValue`, `_appendAggregateArrayClauses`, `_isSelectOfAggregatedArrayValues`, `_buildSelectAsAggregatedArray` |
 
 ### Constants of a dialect, marks and state
 
@@ -384,10 +384,10 @@ writing it on the query itself is right:
   the value (`_needsSelectOrderByWrap`): the order by works on the values, the wrapper converts them.
 - **A distinct select on a database that orders it only by the expressions it selects**
   (`_distinctOrdersOnlyBySelectedExpressions`: SQL Server, error 145; PostgreSQL) whose order by wraps a column of the
-  select in an expression (`_isOrderByTermInExpression`: the text of a uuid written as a text, an insensitive term, the
+  select in an expression (`isOrderByTermInExpression`: the text of a uuid written as a text, an insensitive term, the
   null check of the nulls emulation), when every entry is a column of the select, by its name or as the same value
   source (or the `asString()` of the same uuid); otherwise it is written as before. Over the wrapper an entry that is a
-  value source of the select is written as its column (`_appendOrderByEntry`). This wrapper is also written inside
+  value source of the select is written as its column (`appendOrderByEntry`). This wrapper is also written inside
   the wrapper of an aggregated array.
 - **MySQL**: an order by of a column of the select that is grouped by its position, whose SQL has parameters, used
   inside an expression (`MySqlSqlBuilder._needsSelectOrderByWrap`).
@@ -456,7 +456,7 @@ wrapper converts:
 In a plain select without distinct, an order by that names such a column writes the column's own SQL, not its alias.
 
 How a conversion compares (`'value'`, `'columnEquality'`, `'none'`) is what its `transformProjection` says in its
-context (`_projectionComparison`). When a customization adds columns, the wrapper passes on `wrapper.*` and the
+context (`projectionComparison`). When a customization adds columns, the wrapper passes on `wrapper.*` and the
 converted columns get the inner alias `<name>_tsq_raw` (`resultConversionWithAllColumns`).
 
 ### Compound selects
@@ -512,7 +512,7 @@ text built with `string_agg`.
 When the aggregate can't go around the select's own clauses, the select is wrapped
 (`select <aggregate of a_N_.col> from (<select>) a_N_`, `_needsAggregateArrayWrapper`): a compound, a distinct, a group
 by, a having, a select of aggregates (unless it gives one row as it is: then the array of one value,
-`_isAggregateArrayOfOneRow`), and an order by or a limit where the aggregate can't take them (only MariaDB writes them
+`isAggregateArrayOfOneRow`), and an order by or a limit where the aggregate can't take them (only MariaDB writes them
 inside the aggregate: `_supportOrderByWhenAggregateArray`, `_supportLimitWhenAggregateArray`). A value inside the JSON
 is converted by `_appendAggregatedArrayValueProjection` (the connection converts a double on SQLite and SQL Server,
 whose JSON keeps fewer digits than a double needs: [the contract, Reading](../queryRunners/CONTRACT.md#reading)); the outermost aggregated array is finalized to text on
@@ -531,7 +531,7 @@ returning, customization). A shape (`shape`) maps the properties of the values t
 column of the table is skipped. A column with a sequence that the insert doesn't set gets `_nextSequenceValue`.
 
 **`_nextSequenceValue` must not write parameters.** In a multi-row insert, the SQL of the sequences that no row sets
-is computed once (`_appendInsertSequenceColumns(..., true, ...)`) and repeated in every row: a parameter would be
+is computed once (`appendInsertSequenceColumns(..., true, ...)`) and repeated in every row: a parameter would be
 pushed once and placed many times. Each dialect writes it as text (`nextval('<seq>')`, `next value for <seq>`,
 `nextval(<seq>)`, `<seq>.nextval`).
 
@@ -571,11 +571,11 @@ others `from …`.
 **The order of the assignments on MariaDB and MySQL.** Every other database computes each value of the set with the row
 as it was before the update; MariaDB and MySQL compute them from left to right, and each one reads the value an earlier
 assignment already wrote (with several tables, in no order MySQL promises). `_updateSetPropertiesInOrder` (and the same
-analysis for `on duplicate key update`, `_analyzeAssignments`) reorders the assignments when that is enough (one table,
+analysis for `on duplicate key update`, `analyzeAssignments`) reorders the assignments when that is enough (one table,
 no cycle: one that reads a column goes before the one that writes it, the SQL otherwise the same); otherwise (a cycle
 such as `set a = b, b = a`, or several tables) the columns involved are read with their value
 before the update through a subquery correlated by the primary key (`updateOldRowColumns`,
-`_appendUpdateOldRowColumn`). Nothing changes with `useSimultaneousAssignment` (MariaDB's `SIMULTANEOUS_ASSIGNMENT`).
+`appendUpdateOldRowColumn`). Nothing changes with `useSimultaneousAssignment` (MariaDB's `SIMULTANEOUS_ASSIGNMENT`).
 When it can't be done (no primary key; an update with returning, which MariaDB answers without its rows; in
 `on duplicate key update`, MySQL and MariaDB before 10.5, `_supportOldRowReadInOnDuplicateKeyUpdate`) it is
 `UNSUPPORTED_QUERY`.
@@ -624,10 +624,10 @@ where JavaScript gives a text. It costs one comparison per operand of these oper
 - **`concat`, `concatIgnoringNull`**: the literal `''` takes the place of the operand (`t || ''`, `concat(t, '')`,
   `t + ''`), not dropped, so the conversion of the other operand stays (the text of a uuid on SQL Server). Oracle
   drops it instead: `''` is null there, and `concat_strict(t, '')` or the null check of the `case` would make it null.
-  `_concat` of `OracleSqlBuilder` writes the other operand alone; in a chain, `_concatChainDropsValue` drops a value
-  `''` and `_concatChainSql` skips a receiver `''`. Its `concatIgnoringNull` writes `''` with the native `||`.
+  `_concat` of `OracleSqlBuilder` writes the other operand alone; in a chain, `concatChainDropsValue` drops a value
+  `''` and `concatChainSql` skips a receiver `''`. Its `concatIgnoringNull` writes `''` with the native `||`.
 - **The affix predicates** (`contains`, `startsWith`, `endsWith`, their `not` and `Insensitive` forms):
-  `_likeAnyText` writes `<receiver> like '%'` (`not like '%'`), true for every text and null for a null one, with no
+  `likeAnyText` writes `<receiver> like '%'` (`not like '%'`), true for every text and null for a null one, with no
   escape, `lower`, `ilike` nor `collate`. The base predicates check it first; the insensitive ones then call
   `_…InsensitiveText`, the hook a dialect overrides (MariaDB and MySQL, SQL Server). So the null emulation of Oracle's
   affix patterns never sees an empty text.
@@ -636,7 +636,7 @@ where JavaScript gives a text. It costs one comparison per operand of these oper
 
 A comparison with null is not a text operation: there an empty text known when the query is built is what the
 connection sends, null without `allowEmptyString` (`_isNullWhenSent`), and on Oracle always, where an empty text is
-null; the conversion of its position decides it (`_emptyTextSent`): a type adapter that sends an empty text as another
+null; the conversion of its position decides it (`emptyTextSent`): a type adapter that sends an empty text as another
 value makes it that value. It decides `isNull` and `isNotNull` of a constant, settled while the query is built, and the null check of the
 `is` and `isNot` of SQL Server, so they give the rows of `is not distinct from` on the other databases. The conversion
 runs while the SQL is built: a type adapter that throws for an empty text throws when the SQL of
@@ -711,12 +711,12 @@ it is, there and as a value of a fragment (`_appendFragmentParam`, `_appendRawFr
 text of a uuid is written as a char.
 
 The `order by` of the text of a uuid writes it as a text (`_appendUuidTextAsText`) where the database would order the
-uuid (`_isUuidTextOrderByEntry`: an `asString()` named by its column, written as an expression, or a column of a
+uuid (`isUuidTextOrderByEntry`: an `asString()` named by its column, written as an expression, or a column of a
 compound that is one in every arm; not a column already converted by `uuidTextsAsText`). `_appendOrderByColumnAlias`
 and `_appendOrderByColumnExpression` convert it once, guarded by `orderByUuidTextAsText`; the null check of the
 `nulls first/last` emulation and the insensitive `lower(...)` / `collate` set that flag too, because they don't need
 the text or already give it. On SQL Server a compound select is ordered over a wrapper
-(`_needsCompoundUuidTextOrderByWrap`), and so is a distinct select (see the order by and its wrappers). In a distinct
+(`needsCompoundUuidTextOrderByWrap`), and so is a distinct select (see the order by and its wrappers). In a distinct
 select that orders only by what it selects, an `asString()` expression that isn't ordered over a wrapper is left as it
 is, because only then is it the expression of the select.
 
@@ -730,21 +730,21 @@ difference. Each call picks one of three ways (per call, because the connection 
 after its constructor):
 
 - with `libraryFunctions`, the function of the library that gives null for a null operand
-  (`_oracleConcatFunction`, written by `_concatSql`; the affix patterns nest it): it writes each operand once, and
+  (`oracleConcatFunction`, written by `_concatSql`; the affix patterns nest it): it writes each operand once, and
   needs no parenthesis around it (`_needsParenthesis`);
 - with `ignoreNullInConcat`, the native `||`, Oracle's own meaning;
 - otherwise, null is given as on the other databases: `case when <a> is null or <b> is null … then null else a || b
-  || … end`, one flat `case` over the whole chain. `_appendConcatNullCheck` writes the check over the operands that
-  can be null when the query runs, with their params, before the ones of the value; `_concatChainSql` writes the
+  || … end`, one flat `case` over the whole chain. `appendConcatNullCheck` writes the check over the operands that
+  can be null when the query runs, with their params, before the ones of the value; `concatChainSql` writes the
   value with no null handling. Both walk the operands of the chain directly, descending into a `_concat` operand: an
   operand that is any other operation (a concat inside `valueWhenNull`) is one leaf, with its own `case`. Without an
   operand that can be null the check is empty, no param has been pushed, and the bare `||` is written; a chain that
-  already holds a null (`_concatChainIsNull`) is null. The affix patterns wrap their pattern the same way
-  (`_poisonAffixPattern`), with the term written twice.
+  already holds a null (`concatChainIsNull`) is null. The affix patterns wrap their pattern the same way
+  (`poisonAffixPattern`), with the term written twice.
 
 The `case` writes each operand that can be null twice, with its own params each time (the library never reuses a
 placeholder): free for a column; the function of the library is there for an expensive operand. A `.concatIfValue()`
-is a link of the chain even without a value, when only its operand goes (`_concatChainDropsValue`): as a leaf, a
+is a link of the chain even without a value, when only its operand goes (`concatChainDropsValue`): as a leaf, a
 receiver that is a concat would come back with its own `case`, which this level then writes twice, once per branch.
 `concatIgnoringNull` is the native `||` whatever the configuration: it never gives null for a null operand.
 
@@ -781,7 +781,7 @@ with `libraryFunctions`: a PL/SQL function would lose the collation forced on it
   it. What a construction keeps lives in its context, not in the builder (beyond the two reused type adapter contexts
   above).
 - **The escaped names, kept.** The escaped name of a column (`_escapedColumnName`), of a table or view
-  (`_escapedTableOrViewName`, not for a generated name) and of its alias (`_escapedTableOrViewAlias`) is computed once
+  (`_escapedTableOrViewName`, not for a generated name) and of its alias (`escapedTableOrViewAlias`) is computed once
   and kept in an array indexed by `connectionClassId` (the small id of the class of the connection, `connectionClassIdOf` in
   [sqlDataTypes](../sqlDataTypes/README.md#the-native-name-of-a-sql-data-type-kept)): what the library's `escape` gives depends
   only on the database. The array is a field of the `[impl]` of the table or view (`escapedNames`, `escapedAliases`) and

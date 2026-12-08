@@ -42,30 +42,30 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBCon
      * uuid has the type UUID and gives NULL for that text (measured on 13.0.2), and a UUID doesn't order as its text.
      * Where the text of a uuid is written as a char: README.md, "The text of a uuid in a comparison".
      */
-    private _hasNativeUuid(): boolean {
+    private hasNativeUuid(): boolean {
         return this._getUuidStrategy() === 'uuid' && this.connectionConfiguration.compatibilityVersion >= 10_007_000
     }
     // The text of a constant uuid is its parameter, sent as a text: it has no UUID type to convert
-    private _isUuidText(value: unknown): boolean {
+    private isNonConstantUuidText(value: unknown): boolean {
         return isUuidText(value) && !(value instanceof SqlOperation0Node && value.receiver.isConstValue())
     }
-    private _appendUuidTextAsChar(sql: string): string {
+    private appendUuidTextAsChar(sql: string): string {
         return 'cast(' + sql + ' as char(36))'
     }
     override _valueWhenNull(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._hasNativeUuid() && (this._isUuidText(valueSource) || this._isUuidText(value))) {
-            return this._appendUuidTextFunction2AsChar('ifnull(', context, valueSource, value, typeClass)
+        if (this.hasNativeUuid() && (this.isNonConstantUuidText(valueSource) || this.isNonConstantUuidText(value))) {
+            return this.appendUuidTextFunction2AsChar('ifnull(', context, valueSource, value, typeClass)
         }
         return super._valueWhenNull(context, valueSource, value, typeClass)
     }
     override _nullIfValue(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._hasNativeUuid() && (this._isUuidText(valueSource) || this._isUuidText(value))) {
-            return this._appendUuidTextFunction2AsChar('nullif(', context, valueSource, value, typeClass)
+        if (this.hasNativeUuid() && (this.isNonConstantUuidText(valueSource) || this.isNonConstantUuidText(value))) {
+            return this.appendUuidTextFunction2AsChar('nullif(', context, valueSource, value, typeClass)
         }
         return super._nullIfValue(context, valueSource, value, typeClass)
     }
-    /** A function of two operands, each text of a uuid written as a char (see _hasNativeUuid) */
-    private _appendUuidTextFunction2AsChar(
+    /** A function of two operands, each text of a uuid written as a char (see hasNativeUuid) */
+    private appendUuidTextFunction2AsChar(
         functionStart: string,
         context: SqlBuildContext,
         valueSource: SqlPart,
@@ -76,31 +76,31 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBCon
         const operand = this._appendValueOperand(value, context, typeClass)
         return (
             functionStart +
-            (this._isUuidText(valueSource) ? this._appendUuidTextAsChar(receiver) : receiver) +
+            (this.isNonConstantUuidText(valueSource) ? this.appendUuidTextAsChar(receiver) : receiver) +
             ', ' +
-            (this._isUuidText(value) ? this._appendUuidTextAsChar(operand) : operand) +
+            (this.isNonConstantUuidText(value) ? this.appendUuidTextAsChar(operand) : operand) +
             ')'
         )
     }
     protected override _isUuidTextOfTheUuidType(value: unknown): boolean {
-        return this._hasNativeUuid() && this._isUuidText(value)
+        return this.hasNativeUuid() && this.isNonConstantUuidText(value)
     }
     protected override _uuidTextKeepsTheUuidType(): boolean {
-        return this._hasNativeUuid()
+        return this.hasNativeUuid()
     }
     override _appendUuidTextAsText(sql: string): string {
-        return this._appendUuidTextAsChar(sql)
+        return this.appendUuidTextAsChar(sql)
     }
     protected override _appendFragmentParam(value: SqlPart, context: SqlBuildContext): string {
         // The SQL around a value of a fragment is the user's: a uuid text is written as a char
-        if (this._hasNativeUuid() && this._isUuidText(value)) {
-            return this._appendUuidTextAsChar(this._appendConditionSql(value, context, false))
+        if (this.hasNativeUuid() && this.isNonConstantUuidText(value)) {
+            return this.appendUuidTextAsChar(this._appendConditionSql(value, context, false))
         }
         return super._appendFragmentParam(value, context)
     }
     protected override _appendRawFragmentParam(value: SqlPart, context: SqlBuildContext): string {
-        if (this._hasNativeUuid() && this._isUuidText(value)) {
-            return this._appendUuidTextAsChar(this._appendSql(value, context, false))
+        if (this.hasNativeUuid() && this.isNonConstantUuidText(value)) {
+            return this.appendUuidTextAsChar(this._appendSql(value, context, false))
         }
         return super._appendRawFragmentParam(value, context)
     }

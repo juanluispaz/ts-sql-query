@@ -125,9 +125,11 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
      *   oracledb builds it with the zone of the process, and the converter takes its local getters back (see
      *   utcDateOfLocalGetters);
      * - a CLOB or an NCLOB is fetched as text, and a BLOB as a Buffer, not as a Lob to read;
-     * - every other column as oracledb gives its type.
+     * - every other column as oracledb gives its type (undefined, oracledb's own processing, for a column without one).
      */
-    protected fetchTypeHandlerFor(context: QueryContext): (metadata: Metadata<any>, rowsetMetaData: ReadonlyArray<Metadata<any>>) => FetchTypeResponse {
+    protected fetchTypeHandlerFor(
+        context: QueryContext,
+    ): (metadata: Metadata<any>, rowsetMetaData: ReadonlyArray<Metadata<any>>) => FetchTypeResponse | undefined {
         const columns = context.resultColumns
         let unnamed = false
         let unnamedDecimals: number | undefined
@@ -792,7 +794,7 @@ function decimalsOfOutBind(queryContext: QueryContext | undefined, name: string)
 }
 
 /** The fetch type of every column that is not expected as text (see fetchTypeHandlerFor) */
-function oracleFetchTypeHandler(metadata: Metadata<any>): FetchTypeResponse {
+function oracleFetchTypeHandler(metadata: Metadata<any>): FetchTypeResponse | undefined {
     const dbType = metadata.dbType
     switch (dbType) {
         case oracleDb.DB_TYPE_DATE:
@@ -804,7 +806,7 @@ function oracleFetchTypeHandler(metadata: Metadata<any>): FetchTypeResponse {
         case oracleDb.DB_TYPE_BLOB:
             return { type: oracleDb.BUFFER }
         default:
-            return { type: dbType as DbType }
+            return dbType === undefined ? undefined : { type: dbType }
     }
 }
 

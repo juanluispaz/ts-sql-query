@@ -1,6 +1,7 @@
 import type { Sql } from 'postgres'
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
 import { getPostgresEngineErrorReason, isPostgresSqlStateOfError } from './PostgresErrorMapper.js'
+import { propertyOf } from '../../../objects/plainObjects.js'
 import { stringOrNumberValue, stringValue, withDatabaseErrorNumber, type TsSqlErrorReasonWithNumber } from '../../errorMappers/errorReasonUtils.js'
 
 /**
@@ -209,22 +210,22 @@ function getKnownPostgresJsDriverErrorReasonWithoutNumber(error: PostgresJsError
 
 /** Gives the name of the schema of an error of the server (`schema_name`), or `undefined`. */
 function getSchemaName(error: PostgresJsError): string | undefined {
-    return stringValue(asDatabaseError(error)?.schema_name)
+    return stringValue(databaseErrorProperty(error, 'schema_name'))
 }
 
 /** Gives the name of the table of an error of the server (`table_name`), or `undefined`. */
 function getTableName(error: PostgresJsError): string | undefined {
-    return stringValue(asDatabaseError(error)?.table_name)
+    return stringValue(databaseErrorProperty(error, 'table_name'))
 }
 
 /** Gives the name of the column of an error of the server (`column_name`), or `undefined`. */
 function getColumnName(error: PostgresJsError): string | undefined {
-    return stringValue(asDatabaseError(error)?.column_name)
+    return stringValue(databaseErrorProperty(error, 'column_name'))
 }
 
 /** Gives the name of the constraint of an error of the server (`constraint_name`), or `undefined`. */
 function getConstraintName(error: PostgresJsError): string | undefined {
-    return stringValue(asDatabaseError(error)?.constraint_name)
+    return stringValue(databaseErrorProperty(error, 'constraint_name'))
 }
 
 /**
@@ -234,13 +235,19 @@ function getConstraintName(error: PostgresJsError): string | undefined {
 function getTypeName(error: PostgresJsError): string | undefined {
     // postgres.js 3 names the field 'data type_name' (with a space) although its types say type_name; 4 names it
     // data_type_name
-    const databaseError = asDatabaseError(error) as Record<string, unknown> | undefined
-    return stringValue(databaseError?.['data_type_name']) || stringValue(databaseError?.['data type_name']) || stringValue(databaseError?.['type_name'])
+    return (
+        stringValue(databaseErrorProperty(error, 'data_type_name')) ||
+        stringValue(databaseErrorProperty(error, 'data type_name')) ||
+        stringValue(databaseErrorProperty(error, 'type_name'))
+    )
 }
 
-/** Gives the error as an error of the server when it is named `PostgresError`, otherwise `undefined`. */
-function asDatabaseError(error: PostgresJsError): PostgresJsDatabaseError | undefined {
-    return error.name === 'PostgresError' ? (error as PostgresJsDatabaseError) : undefined
+/**
+ * Gives the property of an error of the server (named `PostgresError`), otherwise `undefined`. The error is recognised
+ * by its name, so it can come from another copy or version of postgres.js: each property is checked where it is read.
+ */
+function databaseErrorProperty(error: PostgresJsError, name: string): unknown {
+    return error.name === 'PostgresError' ? propertyOf(error, name) : undefined
 }
 
 /**

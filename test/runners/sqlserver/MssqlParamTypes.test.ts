@@ -263,6 +263,18 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
         expect(await boundBy(declared, 12.5, MoneyType)).toBe('money')
     })
 
+    test('driverTypeOf/a-value-that-is-not-a-type-of-mssql-is-rejected', async () => {
+        // The types of mssql declare a type factory as an empty interface: a text compiles as one
+        const declared = new MssqlPoolQueryRunner(pool!, { driverTypeOf: (param) => (param.requestedType === MoneyType ? 'Money' : undefined) })
+        let error: unknown
+        try {
+            await boundBy(declared, 12.5, MoneyType)
+        } catch (e) {
+            error = e
+        }
+        expect(error instanceof TsSqlError ? error.errorReason : error).toEqual({ reason: 'INVALID_CONFIGURATION', name: 'driverTypeOf', value: 'Money' })
+    })
+
     test('ownDecimal/hand-written-sql-adds-two-parameters-as-numbers', async () => {
         // Bound as nvarchar, two parameters would be concatenated as text: each is cast to a decimal with its digits
         const params: any[] = []

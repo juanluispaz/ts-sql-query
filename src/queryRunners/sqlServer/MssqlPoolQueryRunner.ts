@@ -347,8 +347,19 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
                 // A type factory, like TYPES.NVarChar
                 return { type: declared }
             }
-            // A type with its arguments, like TYPES.Decimal(18, 4)
-            return declared as ISqlType
+            if (isSqlTypeWithArguments(declared)) {
+                return declared
+            }
+            // The types of mssql declare a type factory as an empty interface, which any value but null and undefined
+            // satisfies
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_CONFIGURATION', name: 'driverTypeOf', value: declared },
+                'driverTypeOf gave ' +
+                    valueForMessage(declared) +
+                    ' for the parameter ' +
+                    index +
+                    ': give a type of mssql, a type factory like TYPES.NVarChar or a type with its arguments like TYPES.Decimal(18, 4), or undefined',
+            )
         }
         return this.getTypeOfSqlDataType(params, context, index) ?? { type: this.getType(params, context, index) }
     }
@@ -526,6 +537,11 @@ function driverValueOf(type: ISqlType, value: unknown): unknown {
     }
     // A Temporal value without zone goes as the Date tedious binds with all its digits
     return sqlServerTemporalDate(value) ?? value
+}
+
+/** Whether what driverTypeOf gives is a type of mssql with its arguments, like TYPES.Decimal(18, 4): an object with its type factory */
+function isSqlTypeWithArguments(declared: ISqlTypeFactory | ISqlType): declared is ISqlType {
+    return isObjectLike(declared) && 'type' in declared && typeof declared.type === 'function'
 }
 
 /** The rows of the result of a query */

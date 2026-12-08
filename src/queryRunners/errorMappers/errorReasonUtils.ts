@@ -1,4 +1,5 @@
 import type { TsSqlDatabaseErrorNumber, TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
+import { propertyOf } from '../../objects/plainObjects.js'
 
 /** A reason that carries the number of the error of the database */
 export type TsSqlErrorReasonWithNumber = Extract<TsSqlErrorReason, { databaseErrorNumber?: unknown }>
@@ -44,10 +45,10 @@ export function stringOrNumberValue(value: unknown): string | number | undefined
 
 /** Gives the property of the error with that name when it is a text, otherwise `undefined`. */
 export function getStringProperty(error: object, property: string): string | undefined {
-    return stringValue((error as Record<string, unknown>)[property])
+    return stringValue(propertyOf(error, property))
 }
 
 /** Gives the property of the error with that name when it is a text or a number, otherwise `undefined`. */
 export function getStringOrNumberProperty(error: object, property: string): string | number | undefined {
-    return stringOrNumberValue((error as Record<string, unknown>)[property])
+    return stringOrNumberValue(propertyOf(error, property))
 }

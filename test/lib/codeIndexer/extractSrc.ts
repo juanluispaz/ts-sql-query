@@ -19,10 +19,11 @@
 // invocation callees, and in the test/doc extractors for their refs.
 
 import * as ts from 'typescript/ast'
-import { SignatureKind, SymbolFlags, TypeFlags } from 'typescript/async'
+import { SignatureKind, SymbolFlags } from 'typescript/async'
 import type { Type } from 'typescript/async'
 import { readFileSync } from 'node:fs'
 import { Resolver, isResolveEnabled, sourceFilesOf } from './resolve.js'
+import { literalTextsOf } from '../sqlBuilderOperationNames.js'
 import type { DeclMap, IndexProgram } from './resolve.js'
 import { SIMPLIFIED_TO_ROOT } from './reconcileSimplified.js'
 import type { Access, ConstructsRow, ExportPathRow, HeritageRow, Ids, InvocationRow, MemberRow, ModuleRow, SymbolRow } from './model.js'
@@ -458,21 +459,17 @@ interface SqlBuilderOfIndex {
 
 // Whether every text of a type (a literal, or a union of literals with undefined or null) names a member
 // of the SqlBuilder, by the type the checker resolves
-function namesOnlyMembers(checker: Resolver['checker'], sqlBuilder: SqlBuilderOfIndex, type: Type, parts: readonly Type[]): Promise<boolean> {
+function namesOnlyMembers(checker: Resolver['checker'], sqlBuilder: SqlBuilderOfIndex, type: Type): Promise<boolean> {
     const { onlyMembersByType } = sqlBuilder
     let known = onlyMembersByType.get(type.id)
     if (!known) {
         known = (async () => {
-            let texts = 0
-            for (const part of parts) {
-                if (part.isStringLiteralType()) {
-                    texts++
-                    if (!(await checker.getPropertyOfType(sqlBuilder.type, part.value))) return false
-                } else if (!(part.flags & (TypeFlags.Undefined | TypeFlags.Null))) {
-                    return false
-                }
+            const texts = await literalTextsOf(type)
+            if (!texts || texts.length === 0) return false
+            for (const text of texts) {
+                if (!(await checker.getPropertyOfType(sqlBuilder.type, text))) return false
             }
-            return texts > 0
+            return true
         })()
         onlyMembersByType.set(type.id, known)
     }
@@ -499,7 +496,7 @@ async function operationMember(
     // it is one when every text of the type names a member of the SqlBuilder (a keyof of its interfaces,
     // as the checker resolves it) or the parameter receives an operation by its name
     const parameter = (await (await checker.getResolvedSignature(call)).getParameters())[index]
-    if (!/operation/i.test(parameter?.name ?? '') && !(await namesOnlyMembers(checker, sqlBuilder, type, parts))) return null
+    if (!/operation/i.test(parameter?.name ?? '') && !(await namesOnlyMembers(checker, sqlBuilder, type))) return null
     const prop = await checker.getPropertyOfType(sqlBuilder.type, arg.text)
     if (!prop) return null
     return (await resolver.rowOfSymbol(prop))?.member_id ?? null

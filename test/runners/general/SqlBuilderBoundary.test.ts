@@ -17,6 +17,7 @@ import { join } from 'node:path'
 import * as ts from 'typescript/ast'
 import { type API, type Checker, type Program, type Type, TypeFlags } from 'typescript/async'
 import { openProgram, openTsApi } from '../../lib/tsApi.js'
+import { literalTextsOf } from '../../lib/sqlBuilderOperationNames.js'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import { ROOT, SRC, modulesIn, srcPath } from '../lib/srcModules.js'
 
@@ -72,18 +73,8 @@ async function admitsAnyText(type: Type): Promise<boolean> {
 
 /** Whether a type is a literal text or a union of literal texts (with undefined or null): a name a type gives */
 async function isUnionOfLiterals(type: Type): Promise<boolean> {
-    if (type.flags & TypeFlags.StringLiteral) {
-        return true
-    }
-    if (!type.isUnionType()) {
-        return false
-    }
-    for (const constituent of await type.getTypes()) {
-        if (!(constituent.flags & (TypeFlags.StringLiteral | TypeFlags.Undefined | TypeFlags.Null))) {
-            return false
-        }
-    }
-    return true
+    const texts = await literalTextsOf(type)
+    return texts !== undefined && texts.length > 0
 }
 
 /** The classes of the SQL builders: the classes of src/sqlBuilders/ whose name ends in SqlBuilder or SqlBuilderCore */

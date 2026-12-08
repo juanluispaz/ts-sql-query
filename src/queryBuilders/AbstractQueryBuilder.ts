@@ -602,6 +602,7 @@ function transformProjectedObject(
     const props = info.props
     const paths = info.paths
     const firstColumns = info.firstColumns
+    let nestedIndex = 0
     for (let p = 0, propsLength = props.length; p < propsLength; p++) {
         const prop = props[p]!
         const valueSource = columns[prop]!
@@ -657,7 +658,7 @@ function transformProjectedObject(
                 data,
                 projectOptionalValuesAsNullable,
                 errorPrefix,
-                info.nested[p]!,
+                info.nested[nestedIndex++]!,
                 valueSource,
                 row,
                 output,
@@ -700,8 +701,8 @@ interface ProjectedObjectInfo {
     parts: string[][]
     /** The index of the first column of the result of each property, from the first one of the object */
     firstColumns: number[]
-    /** The analysis of each property that is a nested object */
-    nested: (ProjectedObjectInfo | undefined)[]
+    /** The analysis of each property that is a nested object, in the order of props */
+    nested: ProjectedObjectInfo[]
     /** The number of columns of the result of the object, its nested objects included */
     columnCount: number
     allFromSameLeftJoin: boolean
@@ -726,7 +727,7 @@ function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBui
     const keys: string[] = []
     const parts: string[][] = []
     const firstColumns: number[] = []
-    const nested: (ProjectedObjectInfo | undefined)[] = []
+    const nested: ProjectedObjectInfo[] = []
     let columnCount = 0
 
     for (const prop in columns) {
@@ -747,7 +748,6 @@ function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBui
             columnCount += nestedInfo.columnCount
             continue
         }
-        nested.push(undefined)
         columnCount++
         paths.push(propName)
         keys.push(sqlBuilder._resultColumnKey(propName))

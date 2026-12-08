@@ -268,7 +268,7 @@ describe('the native name, built once for each class of connection', () => {
         expect(Object.keys({ ...type })).toEqual(['family', 'precision', 'scale'])
     })
     test('a-sql-data-type-made-from-another-does-not-read-the-name-kept-in-its-prototype', () => {
-        const connection = new PostgreSqlConnection(new NoExecutionQueryRunner())
+        const connection = new DBConnection(new NoExecutionQueryRunner())
         const base: SqlDataType = { family: 'exact numeric', precision: 18, scale: 4 }
         expect(connection.nativeSqlDataTypeOf(base)).toBe('numeric(18, 4)')
         const derived: SqlDataType = Object.create(base, { precision: { value: 10, enumerable: true } })

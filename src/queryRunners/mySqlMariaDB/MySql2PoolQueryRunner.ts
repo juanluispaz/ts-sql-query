@@ -1,4 +1,4 @@
-import type { DatabaseType, QueryRunner } from '../QueryRunner.js'
+import type { DatabaseType } from '../QueryRunner.js'
 import type { QueryContext } from '../QueryContext.js'
 import type { Pool, PoolConnection } from 'mysql2'
 import { MySql2QueryRunner, type MySql2QueryRunnerConfig } from './MySql2QueryRunner.js'
@@ -19,7 +19,7 @@ export interface MySql2PoolQueryRunnerConfig {
  * The query runner of MySQL and MariaDB through `mysql2`, over a `Pool`: each query takes a connection of the pool,
  * and a transaction keeps one until it ends.
  */
-export class MySql2PoolQueryRunner extends AbstractPoolQueryRunner {
+export class MySql2PoolQueryRunner extends AbstractPoolQueryRunner<PoolConnection, MySql2QueryRunner> {
     private currentDatabase: 'mariaDB' | 'mySql'
     /** The options of the MySql2QueryRunner of each connection taken from the pool: the database of this query runner */
     private queryRunnerConfig: MySql2QueryRunnerConfig
@@ -50,18 +50,18 @@ export class MySql2PoolQueryRunner extends AbstractPoolQueryRunner {
         return this.pool
     }
     override getCurrentNativeConnection(): PoolConnection | undefined {
-        return super.getCurrentNativeConnection() as PoolConnection | undefined
+        return this.transactionConnection()
     }
     addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
         return queryRunnerParamBindings.MySql2PoolQueryRunner(params, value, type, context)
     }
-    protected createQueryRunner(): Promise<QueryRunner> {
+    protected getConnection(): Promise<PoolConnection> {
         return new Promise((resolve, reject) => {
             this.pool.getConnection((error, mysql2Connection) => {
                 if (error) {
                     reject(error)
                 } else {
-                    resolve(this.queryRunnerOfConnection(mysql2Connection))
+                    resolve(mysql2Connection)
                 }
             })
         })
@@ -70,7 +70,7 @@ export class MySql2PoolQueryRunner extends AbstractPoolQueryRunner {
      * The query runner over a connection of the pool: the one kept on the connection from an earlier query when it has
      * no transaction left and the same database, or a new one, kept on it for the next query
      */
-    private queryRunnerOfConnection(connection: PoolConnection): QueryRunner {
+    protected queryRunnerOf(connection: PoolConnection): MySql2QueryRunner {
         const kept = queryRunnerKeptOn(connection)
         if (kept instanceof MySql2QueryRunner && !kept.isTransactionActive() && kept.database === this.currentDatabase) {
             return kept
@@ -79,8 +79,8 @@ export class MySql2PoolQueryRunner extends AbstractPoolQueryRunner {
         keepQueryRunnerOn(connection, queryRunner)
         return queryRunner
     }
-    protected releaseQueryRunner(queryRunner: QueryRunner): void {
-        ;(queryRunner.getNativeRunner() as PoolConnection).release()
+    protected releaseConnection(connection: PoolConnection): void {
+        connection.release()
     }
 
     override getErrorReason(error: unknown): TsSqlErrorReason {

@@ -1,4 +1,4 @@
-import type { DatabaseType, QueryRunner } from '../QueryRunner.js'
+import type { DatabaseType } from '../QueryRunner.js'
 import type { QueryContext } from '../QueryContext.js'
 import type { Pool, PoolClient } from 'pg'
 import { PgQueryRunner } from './PgQueryRunner.js'
@@ -20,7 +20,7 @@ export interface PgPoolQueryRunnerConfig {
  * The query runner of PostgreSQL through `pg`, over a `Pool`: each query takes a client of the pool, and a
  * transaction keeps one until it ends.
  */
-export class PgPoolQueryRunner extends AbstractPoolQueryRunner {
+export class PgPoolQueryRunner extends AbstractPoolQueryRunner<PoolClient, PgQueryRunner> {
     readonly database: DatabaseType
     /** The `Pool` of pg the query runner was created with */
     readonly pool: Pool
@@ -41,36 +41,30 @@ export class PgPoolQueryRunner extends AbstractPoolQueryRunner {
         return this.pool
     }
     override getCurrentNativeConnection(): PoolClient | undefined {
-        return super.getCurrentNativeConnection() as PoolClient | undefined
+        return this.transactionConnection()
     }
     addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
         return queryRunnerParamBindings.PgPoolQueryRunner(params, value, type, context)
     }
-    protected createQueryRunner(): Promise<QueryRunner> {
-        return this.pool.connect().then(this.queryRunnerOfClient)
+    protected getConnection(): Promise<PoolClient> {
+        return this.pool.connect()
     }
     /**
      * The query runner over a client of the pool: the one kept on the client from an earlier query when it has no
-     * transaction left and the same nesting of transactions, or a new one, kept on it for the next query
+     * transaction left and the same nesting of transactions, or a new one, kept on it for the next query. A client the
+     * pool gives in the binary mode (pg.defaults.binary) throws, and goes back to the pool
      */
-    private readonly queryRunnerOfClient = (connection: PoolClient): QueryRunner => {
+    protected queryRunnerOf(connection: PoolClient): PgQueryRunner {
         const kept = queryRunnerKeptOn(connection)
         if (kept instanceof PgQueryRunner && !kept.isTransactionActive() && kept.nestedTransactionsSupported === this.nestedTransactionsSupported) {
             return kept
         }
-        let queryRunner
-        try {
-            queryRunner = new PgQueryRunner(connection, this.config)
-        } catch (error) {
-            // A client the pool gives in the binary mode (pg.defaults.binary) is given back
-            connection.release()
-            throw error
-        }
+        const queryRunner = new PgQueryRunner(connection, this.config)
         keepQueryRunnerOn(connection, queryRunner)
         return queryRunner
     }
-    protected releaseQueryRunner(queryRunner: QueryRunner): void {
-        ;(queryRunner.getNativeRunner() as PoolClient).release()
+    protected releaseConnection(connection: PoolClient): void {
+        connection.release()
     }
     override get nestedTransactionsSupported(): boolean {
         return !!this.config?.allowNestedTransactions

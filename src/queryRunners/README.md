@@ -180,8 +180,11 @@ no row was inserted), and runs a schema modification without params with `exec`.
 the first base and writes the three primitives itself, with `selectObjects`, `exec` and `changes()` of the OO1
 `Database`.
 
-**`AbstractPoolQueryRunner`.** A runner over a pool. A subclass gives `createQueryRunner` (take a connection and wrap
-it in the runner of one connection) and `releaseQueryRunner` (give it back). Each call goes to the child runner and
+**`AbstractPoolQueryRunner`.** A runner over a pool, generic in the connection of the pool and the runner over it. A
+subclass gives `getConnection` (take a connection), `queryRunnerOf` (the runner of one connection over it; when it
+throws, the connection goes back) and `releaseConnection` (give it back); the base keeps each connection with its
+runner, so `getCurrentNativeConnection` of a subclass gives the connection with its type (`transactionConnection`, or
+`currentQueryRunner` when it is the child's, as mssql's `Transaction`). Each call goes to the child runner and
 then, outside a transaction, the connection goes back to the pool (`connectionUseEnded`). See
 [Pool runners](#pool-runners).
 
@@ -198,7 +201,7 @@ result (`INVALID_CONFIGURATION` for `transform.column.from`), `executeQueryRetur
 subclass checks the adapter of the `Sql`, and `BunSqlMySqlQueryRunner` requires `foundRows: true`.
 
 **`AbstractOracleDBPoolQueryRunner`.** The two pool runners of Oracle: they differ only in where the pool comes from
-(`getConnection`); the child is an `OracleDBQueryRunner`, closed to give it back. The base also adds the out
+(`getConnection`); the child is an `OracleDBQueryRunner`, and the connection is closed to give it back. The base also adds the out
 parameters (`addOutParam` with `oracleOutParam`).
 
 ### The folders
@@ -448,7 +451,7 @@ transaction takes a connection.
 
 ### Pool runners
 
-A pool runner holds no connection outside a transaction: each query takes one with `createQueryRunner`, runs on the
+A pool runner holds no connection outside a transaction: each query takes one with `getConnection`, runs on the
 child and gives it back in `connectionUseEnded`. When the driver gives it back with a promise (mariadb's `release()`,
 oracledb's `close()`), a failure is ignored (`ignoreReleaseFailure`): the query already ended, and an unhandled
 rejection would end the process on Node.js (and on Bun). pg and mysql2 give it back synchronously.
@@ -507,7 +510,7 @@ transaction begun apart runs on a reserved connection:
 - `executeBeginTransaction` reserves a connection (`reserve()`), runs the `begin` there and keeps it in
   `lowLevelTransaction` until the commit or the rollback, which release it. A connection the caller reserved is never
   released by the runner. Each driver gives a reserved connection back with `releaseReservedConnection`, as the pool
-  runners do with `releaseQueryRunner`, and nothing waits for it (`execute` neither): both drivers take the
+  runners do with `releaseConnection`, and nothing waits for it (`execute` neither): both drivers take the
   connection back, or close it, inside `release()` (Bun, once no query still runs on it). postgres.js's `release()` is synchronous and returns nothing; Bun
   SQL's returns a promise that is already resolved (its types: "the returned promise resolves right away"), handled
   with `ignoreReleaseFailure` as the promise of a driver it types, not as a known failure.

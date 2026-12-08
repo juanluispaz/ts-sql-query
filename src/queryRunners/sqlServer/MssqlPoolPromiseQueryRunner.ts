@@ -1,4 +1,4 @@
-import type { BeginTransactionOpts, DatabaseType, QueryRunner } from '../QueryRunner.js'
+import type { BeginTransactionOpts, DatabaseType } from '../QueryRunner.js'
 import type { QueryContext } from '../QueryContext.js'
 import type { ConnectionPool, Transaction } from 'mssql'
 import { MssqlPoolQueryRunner, sqlServerTransactionAccessMode, type MssqlPoolQueryRunnerConfig } from './MssqlPoolQueryRunner.js'
@@ -19,7 +19,7 @@ export interface MssqlPoolPromiseQueryRunnerConfig {
  * The query runner of SQL Server through `mssql`, over the promise of a `ConnectionPool` (what `connect()` returns):
  * each query runs on a MssqlPoolQueryRunner over the pool once it's connected.
  */
-export class MssqlPoolPromiseQueryRunner extends AbstractPoolQueryRunner {
+export class MssqlPoolPromiseQueryRunner extends AbstractPoolQueryRunner<ConnectionPool, MssqlPoolQueryRunner> {
     readonly database: DatabaseType
     /** The promise of the `ConnectionPool` of mssql the query runner was created with */
     readonly promisePool: Promise<ConnectionPool>
@@ -41,7 +41,7 @@ export class MssqlPoolPromiseQueryRunner extends AbstractPoolQueryRunner {
         return this.promisePool
     }
     override getCurrentNativeConnection(): Transaction | undefined {
-        return super.getCurrentNativeConnection() as Transaction | undefined
+        return this.currentQueryRunner()?.getCurrentNativeConnection()
     }
     addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
         return queryRunnerParamBindings.MssqlPoolPromiseQueryRunner(params, value, type, context)
@@ -50,11 +50,11 @@ export class MssqlPoolPromiseQueryRunner extends AbstractPoolQueryRunner {
     protected override getTransactionAccessMode(opts: BeginTransactionOpts): string | undefined {
         return sqlServerTransactionAccessMode(this.database, opts)
     }
-    protected createQueryRunner(): Promise<QueryRunner> {
-        return this.promisePool.then(this.queryRunnerOfPool)
+    protected getConnection(): Promise<ConnectionPool> {
+        return this.promisePool
     }
     /** The query runner over the pool of an earlier query, when it has no transaction, or a new one */
-    private readonly queryRunnerOfPool = (pool: ConnectionPool): QueryRunner => {
+    protected queryRunnerOf(pool: ConnectionPool): MssqlPoolQueryRunner {
         const kept = this.keptQueryRunner
         if (kept !== undefined && kept.pool === pool && !kept.isTransactionActive()) {
             return kept
@@ -63,7 +63,7 @@ export class MssqlPoolPromiseQueryRunner extends AbstractPoolQueryRunner {
         this.keptQueryRunner = queryRunner
         return queryRunner
     }
-    protected releaseQueryRunner(_queryRunner: QueryRunner): void {}
+    protected releaseConnection(_pool: ConnectionPool): void {}
 
     override getErrorReason(error: unknown): TsSqlErrorReason {
         return MssqlPoolQueryRunner.getErrorReason(error)

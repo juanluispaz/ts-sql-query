@@ -8,7 +8,8 @@ import type { NumberOperand, OptionalityOf, SourceOf, DataTypeOf, ValueSource, D
 import type { CombinedOptionality } from './valueSource.js'
 import { arithmeticOperandClass } from './dataTypeClasses.js'
 import { DoubleType, IntType } from './number.js'
-import type { WithoutOf } from './dataTypeOfName.js'
+import { ofFamily } from './dataTypeOfName.js'
+import type { OfFamily, WithoutOf } from './dataTypeOfName.js'
 
 /**
  * The family of the exact decimal numbers: the value keeps every digit; a computation that can't be exact gives a
@@ -17,6 +18,7 @@ import type { WithoutOf } from './dataTypeOfName.js'
  * `class PriceType extends DecimalsType<Price, 'Price'> { static override readonly type = 'Price' }`
  */
 export abstract class DecimalsType<VALUE_TYPE, TYPE_NAME extends string> extends MultipliableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
+    static override readonly [ofFamily]: OfFamily | undefined = this
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<DecimalsType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = decimalSqlDataType
@@ -182,6 +184,7 @@ export const DecimalsTypeWithoutOf: WithoutOf<typeof DecimalsType> &
 
 /** An exact decimal number that the library delivers as its text, a JavaScript string */
 export abstract class StringDecimalType extends DecimalsTypeWithoutOf<string, 'stringDecimal'> {
+    static override readonly [ofFamily]: OfFamily | undefined = undefined
     static override readonly type = 'stringDecimal'
 }
 
@@ -199,6 +202,7 @@ export type Dnum = readonly [value: bigint, decimals: number]
  * `class PriceType extends DnumDecimalsType<Price, 'Price'> { static override readonly type = 'Price' }`
  */
 export abstract class DnumDecimalsType<VALUE_TYPE extends Dnum, TYPE_NAME extends string> extends DecimalsTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
+    static override readonly [ofFamily]: OfFamily | undefined = this
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE extends Dnum, TYPE_NAME extends string>(
         typeName: TYPE_NAME,
@@ -210,5 +214,6 @@ export const DnumDecimalsTypeWithoutOf: WithoutOf<typeof DnumDecimalsType> &
 
 /** An exact decimal number that the library delivers as a dnum (`Dnum`): the integer of its digits and its decimals */
 export abstract class DnumDecimalType extends DnumDecimalsTypeWithoutOf<Dnum, 'dnumDecimal'> {
+    static override readonly [ofFamily]: OfFamily | undefined = undefined
     static override readonly type = 'dnumDecimal'
 }

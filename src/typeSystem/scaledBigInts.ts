@@ -8,8 +8,8 @@ import { operation0, operation1 } from '../nodes/operations.js'
 import type { NumberOperand, OptionalityOf, SourceOf, DataTypeOf, ValueSource, DataTypeOfClass } from './base.js'
 import type { CombinedOptionality } from './valueSource.js'
 import { arithmeticOperandClass } from './dataTypeClasses.js'
-import { ofStatics } from './dataTypeOfName.js'
-import type { OfStatics, WithoutOf } from './dataTypeOfName.js'
+import { ofFamily, ofStatics } from './dataTypeOfName.js'
+import type { OfFamily, OfStatics, WithoutOf } from './dataTypeOfName.js'
 import { DoubleType, IntType } from './number.js'
 import type { scale } from '../vocabulary/marks.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
@@ -54,6 +54,7 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
      */
     static override readonly sqlDataType: SqlDataType | undefined = decimalSqlDataType
 
+    static override readonly [ofFamily]: OfFamily | undefined = this
     /**
      * The data type of a scaled bigint of yours, of that type name and scale, for a specific use, like a column:
      * `this.column('price', ScaledBigIntsType.of<Price, 'Price'>('Price', 2))` (see EqualableType.of); the scale is an
@@ -245,6 +246,7 @@ const typesOfScale: Array<ScaledBigIntTypeClass<number> | undefined> = []
  * class of a scale is `ScaledBigIntType.of(2)`, and its name can be given wherever a type name goes
  */
 export abstract class ScaledBigIntType<SCALE extends number> extends ScaledBigIntsTypeWithoutOf<ScaledBigInt<SCALE>, `ScaledBigInt<${SCALE}>`> {
+    static override readonly [ofFamily]: OfFamily | undefined = undefined
     /**
      * The class of the data type of the values `ScaledBigInt<SCALE>`, made once for each scale: a scale is an integer of
      * 0 or more (another one is rejected with INVALID_CONFIGURATION)

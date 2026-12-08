@@ -30,7 +30,8 @@ import { LocalDateTimeType } from './localDates.js'
 import { ZonedDateTimeType, zonedOfInstant, type OfDatabaseWithZoneRules } from './zonedDateTimes.js'
 import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
-import type { WithoutOf } from './dataTypeOfName.js'
+import { ofFamily } from './dataTypeOfName.js'
+import type { OfFamily, WithoutOf } from './dataTypeOfName.js'
 
 /**
  * The date and time of the instant (or of the instant of a localDateTime) in the zone of the database: a plainDateTime
@@ -140,6 +141,7 @@ const instantSqlDataType: SqlDataType = { family: 'datetime', fields: 'timestamp
  * `class PaymentInstantType extends InstantsType<PaymentInstant, 'PaymentInstant'> { static override readonly type = 'PaymentInstant' }`
  */
 export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
+    static override readonly [ofFamily]: OfFamily | undefined = this
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<InstantsType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = instantSqlDataType
@@ -272,5 +274,6 @@ export const InstantsTypeWithoutOf: WithoutOf<typeof InstantsType> &
 
 /** An exact moment, a Temporal.Instant */
 export abstract class InstantType extends InstantsTypeWithoutOf<TemporalInstant, 'instant'> {
+    static override readonly [ofFamily]: OfFamily | undefined = undefined
     static override readonly type = 'instant'
 }

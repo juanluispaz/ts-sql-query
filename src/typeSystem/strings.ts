@@ -1,4 +1,6 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
+import { ofFamily } from './dataTypeOfName.js'
+import type { OfFamily } from './dataTypeOfName.js'
 import { ComparableType } from './comparable.js'
 import type { OperandOfType, OptionalityOf, SourceOf, DataTypeOf, ValueSource, NumberOperand } from './base.js'
 import { BooleanConditionType, type BooleanType, type IfValueSource } from './logical.js'
@@ -27,6 +29,7 @@ const stringSqlDataType: SqlDataType = { family: 'character string' }
 
 /** The family of the texts: what every text offers. Its only data type is StringType; a data type of the user doesn't extend it */
 export abstract class StringsType<VALUE_TYPE> extends ComparableTypeWithoutOf<VALUE_TYPE, string> {
+    static override readonly [ofFamily]: OfFamily | undefined = undefined
     static override readonly [filterOperation] = exposeFilterOperations(this, ComparableType, [
         'equalsInsensitiveIfValue',
         'equalsInsensitive',

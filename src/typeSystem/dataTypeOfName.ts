@@ -7,6 +7,11 @@ import { emptyDictionary, isPlainObject, propertyOf } from '../objects/plainObje
  * a static of the family
  */
 export const ofStatics: unique symbol = Symbol('ts-sql-query.ofStatics')
+/**
+ * The family `of` makes the data types of, a static of each family whose value is the family itself: a class of the user
+ * inherits the one of the family it extends, and a data type of the library and a class `of` makes have none (README.md)
+ */
+export const ofFamily: unique symbol = Symbol('ts-sql-query.ofFamily')
 /** The classes made on a family, by their type name */
 const typesOfNameKey: unique symbol = Symbol('ts-sql-query.typesOfNameKey')
 
@@ -20,19 +25,24 @@ export type WithoutOf<FAMILY> = Omit<FAMILY, 'of'>
 export type OfStatics = { readonly [name: string]: unknown }
 
 /** A family as `of` sees it: a class that may say the statics of its options and keeps the classes made on it */
-interface OfFamily {
+export interface OfFamily {
     readonly name: string
     readonly type: string
+    readonly [ofFamily]: OfFamily | undefined
     [ofStatics](options: readonly unknown[]): OfStatics | undefined
     [typesOfNameKey]?: { [typeName: string]: Function | undefined }
 }
 
-/** The class of the data type of that type name on that family, made the first time */
-export function dataTypeOfName(family: OfFamily, typeName: unknown, options: readonly unknown[]): Function {
-    if (Object.hasOwn(family, 'type')) {
+/**
+ * The class of the data type of that type name on the family of the class `of` is called on (the family itself, or the
+ * one a class of the user extends), made the first time
+ */
+export function dataTypeOfName(dataType: OfFamily, typeName: unknown, options: readonly unknown[]): Function {
+    const family = dataType[ofFamily]
+    if (!family) {
         throw new TsSqlProcessingError(
-            { reason: 'INVALID_CONFIGURATION', name: 'of', value: family.type },
-            'of makes a data type of a family; ' + family.type + ' is already a data type',
+            { reason: 'INVALID_CONFIGURATION', name: 'of', value: dataType.type },
+            'of makes a data type of a family; ' + dataType.type + ' is already a data type',
         )
     }
     if (typeof typeName !== 'string' || !typeName) {
@@ -61,6 +71,7 @@ export function dataTypeOfName(family: OfFamily, typeName: unknown, options: rea
     const type: string = typeName
     abstract class DataTypeOfName extends base {
         static readonly type: string = type
+        static readonly [ofFamily]: OfFamily | undefined = undefined
     }
     if (statics) {
         for (const name in statics) {

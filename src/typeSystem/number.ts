@@ -1,4 +1,6 @@
 import type { DataTypeClass } from './dataTypeClass.js'
+import { ofFamily } from './dataTypeOfName.js'
+import type { OfFamily } from './dataTypeOfName.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { ArithmeticTypeWithoutOf } from './numeric.js'
 import { doubleSqlDataType, intSqlDataType } from './numericSqlDataTypes.js'
@@ -31,6 +33,7 @@ export type PromotedNumberType<RECEIVER, OPERAND> = RECEIVER extends DoubleType
 
 /** The int and the double, the numbers of JavaScript */
 export abstract class NumberType extends ArithmeticTypeWithoutOf<number, string> {
+    static override readonly [ofFamily]: OfFamily | undefined = undefined
     /**
      * A number given to an arithmetic operation of a number is an int when it is an integer and a double otherwise, as
      * TypeScript can't tell 2 from 2.5; a bigint is a bigint

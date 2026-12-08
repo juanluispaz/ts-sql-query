@@ -195,6 +195,10 @@ groups of columns, `asLeftJoin`, `asWithView`, `compound`); `[SHAPE] extends [An
 `ResolvedShape<any>`, to ask whether an insert or update has a shape. They accept and reject the same values, and
 saved 0.73 % of types and 1.05 % of instantiations in `src`, 0.13 % and 0.12 % in each `newest` cell and 0.45 % and
 0.59 % in `postgres/types.negative` (on 29505b510, one checker).
+The five `SHAPE extends ResolvedShape<any> ? … : …` of `tables/tableOrViewTypes.ts` (the columns and keys of an insert
+or update with or without a shape) stay as they are: with `AnyResolvedShape` there, each `newest` cell measured +169
+types and +793 instantiations, `src` +216 and +954 and `postgres/types.negative` +214 and +948, against −1 705 and
+−4 719 in `conformance` alone (on a3ea492d6, one checker).
 
 **`any` as the return of a signature matched only for its parameters.** A conditional that infers the parameters of
 a method by matching its signatures (`METHOD extends { (value: infer A1): any; … }`, `METHOD extends () => any`, in

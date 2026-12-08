@@ -347,7 +347,7 @@ CREATE INDEX idx_version_gate_scope  ON version_gate(scope_name);
 CREATE INDEX idx_version_gate_bp     ON version_gate(breakpoint);
 
 -- ── sql_emit (schema v4): SQL string literals emitted by the SqlBuilders ──────
--- One row per string literal that looks like emitted SQL inside an _append*/_build*
+-- One row per string literal that looks like emitted SQL inside an append*/build*
 -- (or any sqlBuilders-area) method. The build-side bridge for an emission bug: from a
 -- bad SQL token ('returning old.', 'collate') to the code that emits it.
 -- Searched by --emits-keyword <fragment> via a substring match on literal.

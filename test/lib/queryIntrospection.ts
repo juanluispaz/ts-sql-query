@@ -18,7 +18,7 @@
  * `query.isAllowed()` alongside a future `query.resultSchema()` that
  * would emit OpenAPI / JSON-Schema for the projection so an HTTP layer
  * can autogenerate `/api/docs`. Neither walker is entered by any
- * `execute*` / `query()` / `_build*` path today.
+ * `execute*` / `query()` / `build*` path today.
  *
  * The public surface is not exposed yet. These helpers let the test
  * suite exercise the walkers so the scaffolding stays correct (in sync

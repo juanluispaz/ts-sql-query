@@ -659,7 +659,7 @@ const noFieldInitializer: Rule = {
             context.report({
                 node,
                 message:
-                    'A field with an initializer is created again in every instance, and a subclass can\'t override it with a method or a getter: a constant read from an instance is a method of the prototype (`_x(): T { return v }`), state a field set in the constructor, always in the same order (CLAUDE.md, "Constants, marks and state of a class").',
+                    'A field with an initializer is created again in every instance, and a subclass can\'t override it with a method or a getter: a constant read from an instance is a method of the prototype (`x(): T { return v }`), state a field set in the constructor, always in the same order (CLAUDE.md, "Constants, marks and state of a class").',
             })
         }
         return { PropertyDefinition: check, AccessorProperty: check }

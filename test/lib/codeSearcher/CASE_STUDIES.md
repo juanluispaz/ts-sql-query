@@ -86,7 +86,7 @@ docs / branch — there is no auto "fires when …".)
 
 ## Search: chain-full (call-chain)
 full internal stack, by depth: `appendOrderByColumnAliasInsensitive` ← `buildSelectOrderBy`
-← `_buildSelectQuery` … ▲ public boundary `__executeSelect*`. NB the hop from `orderBy()` to here
+← `buildSelectWithColumnsInfo` ← `buildSelect` ← `buildQuery` … ▲ public boundary `executeSelect*`. NB the hop from `orderBy()` to here
 is **data-flow, not a call** — `orderBy` stores the `'insensitive'` mode; the builder reads it at
 build time. The chain connects the builder side; the user side is the `OrderByMode` literal.
 

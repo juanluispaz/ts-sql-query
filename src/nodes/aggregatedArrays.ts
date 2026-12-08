@@ -37,7 +37,11 @@ abstract class AggregatedArrayBaseNode extends ValueSourceNode {
         return true
     }
     /** A value source of the class given with a copy of this node, of the optionality given */
-    protected derived(typeClass: DataTypeClass, optionalType: OptionalType, projectingOptionalValuesAsNullable: boolean | undefined): NodeValueSource {
+    protected derived(
+        typeClass: DataTypeClass,
+        optionalType: OptionalType,
+        projectingOptionalValuesAsNullable: boolean | undefined,
+    ): ValueSourceOf<AggregatedArrayBaseNode> {
         let aggregatedArray = this.aggregatedArray
         if (aggregatedArray.projectingOptionalValuesAsNullable !== projectingOptionalValuesAsNullable) {
             aggregatedArray = new AggregatedArrayShape(aggregatedArray.columns, aggregatedArray.mode, projectingOptionalValuesAsNullable)
@@ -57,7 +61,7 @@ abstract class AggregatedArrayBaseNode extends ValueSourceNode {
     }
     override allowWhen(allowed: boolean, error: Error): NodeValueSource {
         const result = this.derived(sameTypeClassOf(this.valueSource), this.optionalType, this.aggregatedArray.projectingOptionalValuesAsNullable)
-        const node = result[impl] as AggregatedArrayBaseNode
+        const node = result[impl]
         if (!allowed) {
             node.notAllowedError = error
         }
@@ -344,7 +348,7 @@ class NullAggregatedArrayNode extends AggregatedArrayBaseNode {
         typeClass: DataTypeClass,
         optionalType: OptionalType,
         _projectingOptionalValuesAsNullable: boolean | undefined,
-    ): NodeValueSource {
+    ): ValueSourceOf<AggregatedArrayBaseNode> {
         return super.derived(typeClass, optionalType, undefined)
     }
     override asNull(): NodeValueSource {

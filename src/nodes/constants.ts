@@ -4,7 +4,8 @@ import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
-import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, newValueSource, newValueSourceLike } from './ValueSourceNode.js'
+import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, asNodeValueSource, newValueSource, newValueSourceLike } from './ValueSourceNode.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { classOf } from './adaptedTypeClass.js'
 import { impl } from './impl.js'
 import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
@@ -209,14 +210,23 @@ class ReusedConstNode extends ConstBaseNode {
 
 /** The const, written with its type when typed, whose SQL is written once and then repeated (see ReusedConstNode) */
 export function reusedConstOf(valueSource: AnyValueSource, typed: boolean): AnyValueSource {
-    const vs = valueSource as unknown as ValueSourceOf<ConstBaseNode>
-    const node = vs[impl]
+    const vs = asNodeValueSource(valueSource)
+    const node = constNodeOf(vs)
     return newValueSourceLike(vs, new ReusedConstNode(node.optionalType, node.value, typed || node.forceTypeCast, { sql: undefined }))
 }
 
 /** The const written with its type: a copy, which keeps the SQL a reused const shares */
 export function typedConstOf(valueSource: NodeValueSource): NodeValueSource {
-    return newValueSourceLike(valueSource, (valueSource[impl] as ConstBaseNode).typedCopy())
+    return newValueSourceLike(valueSource, constNodeOf(valueSource).typedCopy())
+}
+
+/** The node of a const its caller made (isConstValue); another node is an error of the library */
+function constNodeOf(valueSource: NodeValueSource): ConstBaseNode {
+    const node = valueSource[impl]
+    if (!(node instanceof ConstBaseNode)) {
+        throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'unexpected value' }, 'The value source is not a const')
+    }
+    return node
 }
 
 /** The next or the current value of a sequence */

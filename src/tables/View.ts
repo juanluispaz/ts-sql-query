@@ -101,7 +101,7 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
         ) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'required'>,
         adapter?: TypeAdapter,
     ): ValueSource<SOURCE, TYPE, 'required'>
-    protected virtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): unknown {
+    protected virtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: never) => AnyValueSource, adapter?: TypeAdapter): unknown {
         // Returns unknown: the type of the signature reaches TS2589 (excessively deep instantiation)
         return virtualColumnOfFragment(type, fn, 'required', adapter)
     }
@@ -130,7 +130,7 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
         ) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'optional'>,
         adapter?: TypeAdapter,
     ): ValueSource<SOURCE, TYPE, 'optional'>
-    protected optionalVirtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: any) => AnyValueSource, adapter?: TypeAdapter): unknown {
+    protected optionalVirtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: never) => AnyValueSource, adapter?: TypeAdapter): unknown {
         // Returns unknown: the type of the signature reaches TS2589 (excessively deep instantiation)
         return virtualColumnOfFragment(type, fn, 'optional', adapter)
     }

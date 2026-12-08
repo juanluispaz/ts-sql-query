@@ -5,8 +5,9 @@ import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
 import { impl } from '../nodes/impl.js'
 import { setColumnsForLeftJoin } from './leftJoinColumns.js'
 import { FragmentQueryBuilder } from '../nodes/fragmentBuilders.js'
-import { newDBColumn } from '../nodes/column.js'
+import { type DBColumnValueSource, newDBColumn } from '../nodes/column.js'
 import { createValueSourceFromBuilder } from '../nodes/fragments.js'
+import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 import { dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 import { adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 import type { TableOrViewRoot } from './TableOrViewRoot.js'
@@ -53,17 +54,25 @@ export function leftJoinCopy<COPY>(tableOrView: object, copy: TableOrViewRoot, a
 }
 
 /** A column of the table, view or values, of the data type given by its name or its class, with its type adapter */
-export function declaredColumn(tableOrView: AnyTableOrView, name: string, type: string | AnyTypeClass, adapter: TypeAdapter | undefined): any {
+export function declaredColumn(tableOrView: AnyTableOrView, name: string, type: string | AnyTypeClass, adapter: TypeAdapter | undefined): DBColumnValueSource {
     return newDBColumn(adaptedTypeClassOf(dataTypeClassFrom(type), adapter), tableOrView, name)
 }
 
 /** `virtualColumnFromFragment` and `optionalVirtualColumnFromFragment` */
 export function virtualColumnOfFragment(
     type: string | AnyTypeClass,
-    fn: (fragment: any) => AnyValueSource,
+    fn: (fragment: never) => AnyValueSource,
     optionalType: OptionalType,
     adapter: TypeAdapter | undefined,
-): any {
+): NodeValueSource {
     const typeClass = dataTypeClassFrom(type)
-    return createValueSourceFromBuilder(fn, new FragmentQueryBuilder(typeClass, optionalType, adapter), typeClass, optionalType, adapter)
+    return createValueSourceFromBuilder(fragmentFunctionOf(fn), new FragmentQueryBuilder(typeClass, optionalType, adapter), typeClass, optionalType, adapter)
+}
+
+/**
+ * The function of a virtual column as it is called: the user writes it against the public fragment expression of its
+ * overload, which at run time is a FragmentQueryBuilder
+ */
+function fragmentFunctionOf(fn: (fragment: never) => AnyValueSource): (fragment: FragmentQueryBuilder) => AnyValueSource {
+    return fn as (fragment: FragmentQueryBuilder) => AnyValueSource
 }

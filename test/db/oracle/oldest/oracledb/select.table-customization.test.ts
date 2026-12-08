@@ -146,6 +146,25 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
+    test('table-customization: withSqlHint applied to a WITH emits the hint on the name of the with', async () => {
+        // The columns of a customized with are read through the name of the with, so the from names it, also where
+        // the with is written inline as a derived table
+        const orgs = ctx.conn.selectFrom(tOrganization).select({ id: tOrganization.id, name: tOrganization.name }).forUseInQueryAs('orgs')
+        const orgsCustom = ctx.conn.withSqlHint(orgs, 'orgsCustom')
+        const expected = [
+            { id: 1, name: 'Acme Corp' },
+            { id: 2, name: 'Globex Ltd' },
+        ]
+        ctx.mockNext(expected)
+        const rows = await ctx.conn.selectFrom(orgsCustom).select({ id: orgsCustom.id, name: orgsCustom.name }).orderBy('id').executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with orgs as (select id as id, name as name from "organization") select id as "id", name as "name" from /*+ hint */ orgs  order by "id""`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof rows, Array<{ id: number; name: string }>>>()
+        expect(rows).toEqual(expected)
+    })
+
     test('table-customization: two-param customization threads two bound params', async () => {
         // `withTwoParams` is the two-parameter overload of createTableOrViewCustomization
         // (withSqlHint takes none, withMinIdFilter takes one). Its factory takes two

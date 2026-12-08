@@ -1893,6 +1893,10 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         } else if (as) {
             return prefix + this.escape(as, true)
         }
+        const alias = this.appendTableOrViewNoAliasForFrom(tableOrView, context)
+        if (alias) {
+            return prefix + alias
+        }
         return ''
     }
     countAll(_context: SqlBuildContext): string {

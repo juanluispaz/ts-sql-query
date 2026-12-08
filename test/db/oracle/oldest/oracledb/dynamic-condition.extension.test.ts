@@ -97,6 +97,34 @@ describe(ctx.label, () => {
         assertType<Exact<typeof result, Array<{ id: number }>>>()
     })
 
+    test('extension-rule-written-in-place-takes-any-value', async () => {
+        // A rule written in place, without a type for its parameter, takes it as any: its value in withValues is
+        // whatever the rule accepts.
+        ctx.mockNext([{ id: 3 }])
+        const connection = ctx.conn
+        const condition = connection.dynamicConditionFor(selectFields, {
+            priorityAbove: (value) => {
+                assertType<Exact<typeof value, any>>()
+                return tIssue.priority.greaterThan(value)
+            },
+        })
+        const result = await connection
+            .selectFrom(tIssue)
+            .where(condition.withValues({ priorityAbove: 2 }))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue where priority > :0 order by "id""`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            2,
+          ]
+        `)
+        expect(result).toEqual([{ id: 3 }])
+        assertType<Exact<typeof result, Array<{ id: number }>>>()
+    })
+
     test('extension-noop-when-value-is-null-or-undefined', async () => {
         // The documented short-circuit: when the extension key's value
         // is null/undefined the callback is NOT invoked and the WHERE

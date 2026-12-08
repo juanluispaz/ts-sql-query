@@ -154,7 +154,7 @@ export type MapValueSourceToFilter<TYPE> = TYPE extends { [valueSourceType]: inf
 
 export type Filterable = DataToProjectOfAny
 
-export type DynamicConditionExtension = DataToProjectOf<DynamicConditionRule<never>>
+export type DynamicConditionExtension = DataToProjectOf<DynamicConditionRule<any>>
 export type DynamicConditionRule<T> = (rule: T) => LogicalValueSourceLike<any, any>
 
 type NonReplacedField<DEFINITION, EXTENSION> = Exclude<UsableKeyOf<DEFINITION>, DynamicConditionExtensionKeys<EXTENSION>>

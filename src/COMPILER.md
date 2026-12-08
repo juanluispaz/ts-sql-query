@@ -238,8 +238,12 @@ properties, which costs more and is right ([expressions/README.md](./expressions
 **The top of a function parameter is `never`.** A type that accepts any function, whatever its parameters, writes them
 `never`: `(rule: never) => R`, `(...args: never) => unknown`. A parameter is contravariant, so a function of any
 parameters is assignable to one that takes `never`, while `unknown` accepts only a function that takes anything, and
-`any` accepts it by not comparing. `DynamicConditionRule<never>` (the rules of an extension of a dynamic condition) and
-the function of `IsColumnsGroupCandidate` are written so; measured, they cost nothing more than `any`.
+`any` accepts it by not comparing. `DynamicConditionRule<never>` in the conditional that finds the rules of an extension
+of a dynamic condition and the function of `IsColumnsGroupCandidate` are written so; measured, they cost nothing more
+than `any`. Not in a constraint that gives its type to a function the user writes in place: `DynamicConditionExtension`,
+the constraint of the extension of `dynamicConditionFor`, keeps `DynamicConditionRule<any>`, because a rule written
+there without a type for its parameter takes it from the constraint, and `never` would make it `never` (its value in
+`withValues` would then accept nothing).
 
 **No `in`/`out` annotations.** An annotation makes TypeScript take the declared variance of a parameter instead of
 measuring it, so a wrong one changes which instantiations are assignable to each other; the compound select above shows

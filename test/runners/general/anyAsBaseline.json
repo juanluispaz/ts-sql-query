@@ -40,7 +40,6 @@
     "queryBuilders/DynamicConditionBuilder.ts": { "any": 52, "as": 4 },
     "queryBuilders/InsertQueryBuilder.ts": { "any": 10, "as": 3 },
     "queryBuilders/SelectQueryBuilder.ts": { "any": 63, "as": 10 },
-    "queryBuilders/SequenceQueryBuilder.ts": { "any": 3, "as": 0 },
     "queryBuilders/UpdateQueryBuilder.ts": { "any": 5, "as": 4 },
     "queryRunners/AbstractBunSqlQueryRunner.ts": { "any": 0, "as": 1 },
     "queryRunners/mySqlMariaDB/MariaDBQueryRunner.ts": { "any": 0, "as": 2 },

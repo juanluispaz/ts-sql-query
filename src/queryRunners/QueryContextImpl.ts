@@ -74,25 +74,25 @@ export class QueryResultColumnImpl implements QueryResultColumn {
     path: string
     originalType: DataTypeClass
     requestedType: DataTypeClass
-    // Own properties only when they are known (setSqlDataTypes, setMetadata): a copy or a log of a column
-    // (`{ ...column }`) shows what is known of it
-    declare originalSqlDataType: SqlDataType | undefined
-    declare requestedSqlDataType: SqlDataType | undefined
-    declare private metadata: Map<symbol, unknown> | undefined
+    originalSqlDataType: SqlDataType | undefined
+    requestedSqlDataType: SqlDataType | undefined
+    // Not enumerable, so a copy or a log of a column (`{ ...column }`) shows only what the user reads of it; defined
+    // the first time an adapter keeps something: in the constructor it made build.select-simple 5 to 8 % slower
+    declare private readonly metadata: Map<symbol, unknown> | undefined
 
     constructor(path: string, originalType: DataTypeClass) {
         this.name = ''
         this.path = path
         this.originalType = originalType
         this.requestedType = originalType
+        this.originalSqlDataType = undefined
+        this.requestedSqlDataType = undefined
     }
 
-    /** Sets the SQL data types of the column, when one of them is known */
+    /** Sets the SQL data types of the column */
     setSqlDataTypes(originalSqlDataType: SqlDataType | undefined, requestedSqlDataType: SqlDataType | undefined): void {
-        if (originalSqlDataType !== undefined || requestedSqlDataType !== undefined) {
-            this.originalSqlDataType = originalSqlDataType
-            this.requestedSqlDataType = requestedSqlDataType
-        }
+        this.originalSqlDataType = originalSqlDataType
+        this.requestedSqlDataType = requestedSqlDataType
     }
     getMetadata(key: symbol): unknown {
         return this.metadata?.get(key)
@@ -101,7 +101,7 @@ export class QueryResultColumnImpl implements QueryResultColumn {
         let metadata = this.metadata
         if (!metadata) {
             metadata = new Map()
-            this.metadata = metadata
+            Object.defineProperty(this, 'metadata', { value: metadata })
         }
         metadata.set(key, value)
     }

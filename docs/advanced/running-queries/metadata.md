@@ -9,7 +9,7 @@ It is for a [type adapter](../data-types/type-adapters.md) (see [The context of 
 | Metadata of | Written with | In | Read with |
 |---|---|---|---|
 | A parameter | `context.setMetadata(key, value)` | `transformValueToDB`, `transformPlaceholder` | `context.getParam(index)?.getMetadata(key)`, in the context the query runner receives |
-| A column of the result | `context.setMetadata(key, value)` | `transformProjection` | `context.getResultColumn(name)?.getMetadata?.(key)`, in the context the query runner receives; `context.getMetadata(key)` in `transformValueFromDB`, for each value of the column read |
+| A column of the result | `context.setMetadata(key, value)` | `transformProjection` | `context.getResultColumn(name)?.getMetadata(key)`, in the context the query runner receives; `context.getMetadata(key)` in `transformValueFromDB`, for each value of the column read |
 | The query | `context.setQueryMetadata(key, value)` | `transformValueToDB`, `transformPlaceholder`, `transformProjection` | `context.getMetadata(key)`, in the context the query runner receives |
 
 - The key is a `symbol` the type adapter creates, like `Symbol('personalData')`, so it can't collide with the metadata of another adapter or of the library.
@@ -112,14 +112,14 @@ const personalDataAdapter: TypeAdapter = {
 // The row, with the values of the columns marked as personal data hidden; in a query of one column, its value
 function hidden(row: unknown, queryType: QueryType, context: QueryContext): unknown {
     if (queryType.includes('OneColumn') || queryType === 'executeFunction') {
-        return context.resultColumns?.[0]?.getMetadata?.(personalData) ? '***' : row
+        return context.resultColumns?.[0]?.getMetadata(personalData) ? '***' : row
     }
     if (typeof row !== 'object' || row === null) {
         return row
     }
     const shown: { [key: string]: unknown } = {}
     for (const [key, value] of Object.entries(row)) {
-        shown[key] = context.getResultColumn(key)?.getMetadata?.(personalData) ? '***' : value
+        shown[key] = context.getResultColumn(key)?.getMetadata(personalData) ? '***' : value
     }
     return shown
 }

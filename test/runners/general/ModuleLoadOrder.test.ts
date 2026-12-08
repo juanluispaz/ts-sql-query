@@ -5,27 +5,13 @@
 // exist at run time (not `import type` nor `type` specifiers) of every module of src/ and checks that no class extends
 // a class of a module that reaches its own module.
 
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, normalize, relative } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, test } from '../../lib/testRunner.js'
-
-const SRC = normalize(join(import.meta.dirname, '..', '..', '..', 'src'))
-
-function modulesIn(folder: string): string[] {
-    const result: string[] = []
-    for (const name of readdirSync(folder)) {
-        const path = join(folder, name)
-        if (statSync(path).isDirectory()) {
-            result.push(...modulesIn(path))
-        } else if (name.endsWith('.ts') && !name.endsWith('.d.ts')) {
-            result.push(path)
-        }
-    }
-    return result
-}
+import { modulesIn, SRC, srcPath, statementsOf } from '../lib/srcModules.js'
 
 interface ModuleImports {
-    // the modules of src/ it imports at run time
+    // the modules of src/ it loads at run time (an import or a re-export of a value), relative to src/
     readonly modules: Set<string>
     // the module each name imported at run time comes from
     readonly origins: Map<string, string>
@@ -33,45 +19,29 @@ interface ModuleImports {
     readonly parents: string[]
 }
 
-const IMPORT = /^import\s+(type\s+)?(?:(\w+)\s*,?\s*)?(?:\{([^}]*)\})?\s*(?:from\s+)?['"](\.[^'"]+)['"]/gm
 const EXTENDS = /^\s*(?:export\s+)?(?:abstract\s+)?class\s+\w+(?:<[^{]*?>)?\s+extends\s+(\w+)/gm
 
 function importsOf(path: string): ModuleImports {
-    const text = readFileSync(path, 'utf8')
     const modules = new Set<string>()
     const origins = new Map<string, string>()
-    for (const match of text.matchAll(IMPORT)) {
-        if (match[1]) {
+    const statements = statementsOf(path)
+    for (let i = 0; i < statements.length; i++) {
+        const statement = statements[i]!
+        if (!statement.ofAValue) {
             continue
         }
-        const target = normalize(join(dirname(path), match[4]!.replace(/\.js$/, '.ts')))
-        const names = (match[3] ?? '')
-            .split(',')
-            .map((name) => name.trim())
-            .filter((name) => name !== '' && !name.startsWith('type '))
-        if (match[2]) {
-            names.push(match[2])
-        }
-        if (names.length === 0 && !match[3] && !match[2]) {
-            // import './module.js': evaluated for its side effects
-            modules.add(target)
-        }
-        for (const name of names) {
-            const local = name
-                .split(/\s+as\s+/)
-                .pop()!
-                .trim()
-            origins.set(local, target)
-            modules.add(target)
+        modules.add(statement.to)
+        for (const name of statement.valueNames) {
+            origins.set(name, statement.to)
         }
     }
-    const parents = [...text.matchAll(EXTENDS)].map((match) => match[1]!)
+    const parents = [...readFileSync(path, 'utf8').matchAll(EXTENDS)].map((match) => match[1]!)
     return { modules, origins, parents }
 }
 
 const imports = new Map<string, ModuleImports>()
 for (const path of modulesIn(SRC)) {
-    imports.set(path, importsOf(path))
+    imports.set(srcPath(path), importsOf(path))
 }
 
 function reaches(from: string, to: string): boolean {
@@ -100,7 +70,7 @@ describe('The order the modules load in', () => {
             for (const parent of parents) {
                 const origin = origins.get(parent)
                 if (origin && imports.has(origin) && reaches(origin, path)) {
-                    problems.push(relative(SRC, path) + ' extends ' + parent + ' of ' + relative(SRC, origin) + ', which imports it back')
+                    problems.push(path + ' extends ' + parent + ' of ' + origin + ', which imports it back')
                 }
             }
         }
@@ -109,8 +79,8 @@ describe('The order the modules load in', () => {
 
     test('the-modules-of-the-type-system-are-read', () => {
         // The classes of the data types are found: the check above would pass on nothing if the parsing broke
-        const equalable = imports.get(join(SRC, 'typeSystem', 'equalable.ts'))
+        const equalable = imports.get(srcPath(join(SRC, 'typeSystem', 'equalable.ts')))
         expect(equalable?.parents).toContain('NullableType')
-        expect(equalable?.origins.get('NullableType')).toBe(join(SRC, 'typeSystem', 'nullable.ts'))
+        expect(equalable?.origins.get('NullableType')).toBe(srcPath(join(SRC, 'typeSystem', 'nullable.ts')))
     })
 })

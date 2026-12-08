@@ -1,5 +1,5 @@
 // The modules of src/ and their import and export statements, read from the text of each module: the parser that the
-// tests of the structure of src/ share (FolderLayers, DriversOfThePublicPaths, SideEffects).
+// tests of the structure of src/ share (FolderLayers, DriversOfThePublicPaths, SideEffects, ModuleLoadOrder).
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, normalize, relative, sep } from 'node:path'
@@ -38,6 +38,8 @@ export interface Statement {
     readonly ofAValue: boolean
     /** An import without names (`import './x.js'`): it loads the module only for what it does when it is loaded */
     readonly unassigned: boolean
+    /** The names an import gives the values it takes from `to` in the module (`b` of `a as b`, not a `type` name) */
+    readonly valueNames: readonly string[]
 }
 
 const STATEMENT = /^(import|export)\s+(type\s+)?(?:(\*\s+as\s+\w+|\*|\w+)\s*,?\s*)?(?:\{([^}]*)\})?\s*(?:from\s+)?['"]([^'"]+)['"]/gm
@@ -68,7 +70,18 @@ export function statementsOf(path: string, packages = false): Statement[] {
         const ofAValue = !match[2] && (match[3] !== undefined || names.length === 0 || names.some((name) => !name.startsWith('type ')))
         const to = isPackage ? specifier : srcPath(normalize(join(dirname(path), specifier.replace(/\.js$/, '.ts'))))
         const unassigned = match[1] === 'import' && !match[2] && match[3] === undefined && match[4] === undefined
-        const statement: Statement = { from: srcPath(path), to, isPackage, reExport: match[1] === 'export', ofAValue, unassigned }
+        const valueNames: string[] = []
+        if (match[1] === 'import' && !match[2]) {
+            if (match[3] !== undefined && !match[3].startsWith('*')) {
+                valueNames.push(match[3])
+            }
+            for (const name of names) {
+                if (!name.startsWith('type ')) {
+                    valueNames.push(localNameOf(name))
+                }
+            }
+        }
+        const statement: Statement = { from: srcPath(path), to, isPackage, reExport: match[1] === 'export', ofAValue, unassigned, valueNames }
         result.push(statement)
         if (match[1] === 'import') {
             if (match[3] !== undefined && !match[3].startsWith('*')) {
@@ -91,7 +104,7 @@ export function statementsOf(path: string, packages = false): Statement[] {
         for (const name of names) {
             const source = imported.get(name)
             if (source) {
-                result.push({ ...source, reExport: true, ofAValue: source.ofAValue && !match[1], unassigned: false })
+                result.push({ ...source, reExport: true, ofAValue: source.ofAValue && !match[1], unassigned: false, valueNames: [] })
             }
         }
     }
@@ -100,7 +113,7 @@ export function statementsOf(path: string, packages = false): Statement[] {
             const specifier = (match[1] ?? match[2])!
             const isPackage = !specifier.startsWith('.')
             const to = isPackage ? specifier : srcPath(normalize(join(dirname(path), specifier.replace(/\.js$/, '.ts'))))
-            result.push({ from: srcPath(path), to, isPackage, reExport: false, ofAValue: true, unassigned: false })
+            result.push({ from: srcPath(path), to, isPackage, reExport: false, ofAValue: true, unassigned: false, valueNames: [] })
         }
     }
     return result

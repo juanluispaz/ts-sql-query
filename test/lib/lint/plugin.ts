@@ -1588,20 +1588,58 @@ function overloadImplementationsOf(statements: readonly Node[], found: Node[]): 
 }
 
 /**
- * The `return <parameter>` written directly in the body of the implementation of overloads: the overloads say what it
+ * The parameters a returned expression gives back as they are: the parameter (`return v`), also in parentheses, as an
+ * operand of `??`, `||` or `&&`, or a branch of a conditional (`return c ? v : x`)
+ */
+function parametersGivenBack(expression: Node, names: ReadonlySet<string>, found: Node[]): void {
+    const current = unwrapParentheses(expression)
+    if (current.type === 'Identifier' && names.has(current.name!)) {
+        found.push(current)
+    } else if (current.type === 'LogicalExpression') {
+        parametersGivenBack(current.left!, names, found)
+        parametersGivenBack(current.right!, names, found)
+    } else if (current.type === 'ConditionalExpression') {
+        parametersGivenBack(current.consequent!, names, found)
+        parametersGivenBack(current.alternate!, names, found)
+    }
+}
+
+/**
+ * The parameters the implementations of overloads give back as they are, in every `return` of their body (also inside
+ * a block, an `if` or a loop; not in a function written inside, whose return is its own): the overloads say what it
  * gives, and the body gives back what it received, a cast without `as`
  */
 function returnsOfOverloadsAsCasts(implementations: readonly Node[], found: Node[]): void {
     for (let i = 0, length = implementations.length; i < length; i++) {
         const fn = implementations[i]!
         const names = parameterNames(fn)
-        const body = ((fn.body as Node | undefined)?.body as readonly Node[] | undefined) ?? []
-        for (let j = 0, bodyLength = body.length; j < bodyLength; j++) {
-            const returned = body[j]!.type === 'ReturnStatement' && body[j]!.argument ? unwrapParentheses(body[j]!.argument!) : undefined
-            if (returned?.type === 'Identifier' && names.has(returned.name!)) {
-                found.push(returned)
+        const visit = (current: unknown): void => {
+            if (current === null || typeof current !== 'object') {
+                return
+            }
+            if (Array.isArray(current)) {
+                for (let j = 0, items = current.length; j < items; j++) {
+                    visit(current[j])
+                }
+                return
+            }
+            const node = current as Node
+            if (isFunction(node) || node.type === 'FunctionDeclaration' || node.type === 'ClassDeclaration' || node.type === 'ClassExpression') {
+                return
+            }
+            if (node.type === 'ReturnStatement') {
+                if (node.argument) {
+                    parametersGivenBack(node.argument, names, found)
+                }
+                return
+            }
+            for (const key of Object.keys(node)) {
+                if (key !== 'parent') {
+                    visit((node as unknown as Record<string, unknown>)[key])
+                }
             }
         }
+        visit(fn.body)
     }
 }
 

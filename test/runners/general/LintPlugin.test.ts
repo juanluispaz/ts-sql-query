@@ -750,6 +750,8 @@ run('casts-only-in-bridges', {
         `function f(v: string): string\nfunction f(v: number): number\nfunction f(v: unknown): unknown { return String(v) }`,
         // A function without overloads that gives back its parameter
         `function f(v: unknown): unknown { return v }`,
+        // The return of a function written inside is its own
+        `function f(v: string): string\nfunction f(v: unknown): unknown { const g = () => { return v }; return String(g()) }`,
         {
             // An implementation of overloads in its bridge
             code: `export function expand(v: string): Row\nexport function expand(v: unknown): unknown { return v }`,
@@ -849,6 +851,12 @@ run('casts-only-in-bridges', {
         { code: `function f(v: string): string\nfunction f(v: number): number\nfunction f(v: unknown): unknown { return v }` },
         { code: `export function f(v: string): string\nexport function f(_a: unknown, v: unknown): unknown { return (v) }` },
         { code: `class A { m(v: string): string\n m(v: unknown): unknown { return v } }` },
+        // Also in a block, and as an operand or a branch of what it returns
+        { code: `function f(v: string): string\nfunction f(v: unknown): unknown { if (v) { return v } return 1 }` },
+        { code: `function f(v: string): string\nfunction f(v: unknown): unknown { for (;;) { return (v) } }` },
+        { code: `function f(v: string): string\nfunction f(v: unknown): unknown { return v ?? 1 }` },
+        { code: `function f(v: string): string\nfunction f(v: unknown, c: boolean): unknown { return c ? 1 : v }` },
+        { code: `class A { m(v: string): string\n m(v: unknown): unknown { try { return v } finally { g() } } }` },
         // An alias of the module that is any, or a container of any, also through another alias
         { code: `type Anything = any\nconst x = value as Anything` },
         { code: `export type Anything = Record<string, any>\nconst x = value as Anything` },

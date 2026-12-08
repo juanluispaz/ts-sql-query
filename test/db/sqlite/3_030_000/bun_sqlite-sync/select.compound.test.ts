@@ -481,6 +481,35 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
+    test('compound-order-by-a-constant-adds-nothing', async () => {
+        // A constant doesn't change the order: `orderBy` of one adds nothing to the query, neither a term nor the
+        // wrap of the compound. An integer is not the position of a column of the select (there is no second one)
+        const expected = [
+            { label: 'Document /v2/users' },
+            { label: 'Internal tools' },
+            { label: 'Legacy app' },
+            { label: 'Marketing site' },
+            { label: 'Migrate to ESM' },
+            { label: 'Public API' },
+            { label: 'Redesign navbar' },
+            { label: 'Update hero copy' },
+        ]
+        ctx.mockNext(expected)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tProject)
+                .select({ label: tProject.name })
+                .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
+                .orderBy(ctx.conn.const(2, 'int'))
+                .orderBy('label')
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as label from project union select title as label from issue order by label"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof result, Array<{ label: string }>>>()
+        expect(result).toEqual(expected)
+    })
+
     test('compound-order-by-raw-fragment-embedding-value-source', async () => {
         // `orderBy(rawFragment)` whose fragment *embeds* a value source (here a
         // no-table `const(1, 'int')`). Unlike the bare `rawFragment`1`` ordinal,

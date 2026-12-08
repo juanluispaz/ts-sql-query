@@ -829,6 +829,41 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
+    test('recursive-result-order-by-a-constant-adds-nothing', async () => {
+        // A constant doesn't change the order: `orderBy` of one adds nothing to the query on a recursive result. An
+        // integer is not the position of a column of the select (the title, second here, would order 3, 2, 1)
+        const expected = [
+            { id: 1, title: 'Update hero copy' },
+            { id: 2, title: 'Redesign navbar' },
+            { id: 3, title: 'Migrate to ESM' },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const result = await connection
+            .selectFrom(tIssue)
+            .where(tIssue.id.in([1, 2, 3]))
+            .select({ id: tIssue.id, title: tIssue.title })
+            .recursiveUnionAll((parent) =>
+                connection.selectFrom(tIssue).join(parent).on(tIssue.parentId.equals(parent.id)).select({ id: tIssue.id, title: tIssue.title }),
+            )
+            .orderBy(connection.const(2, 'int'))
+            .orderBy('id')
+            .executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with recursive_select_1 as (select id as id, title as title from issue where id in (@0, @1, @2) union all select issue.id as id, issue.title as title from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as id, title as title from recursive_select_1 order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+            2,
+            3,
+          ]
+        `)
+        assertType<Exact<typeof result, Array<{ id: number; title: string }>>>()
+        expect(result).toEqual(expected)
+    })
+
     test('recursive-result-order-by-raw-fragment', async () => {
         // `orderBy(rawFragment, 'desc')` on a recursive result orders the final
         // result by the fragment `title` (the outer select’s output column)

@@ -469,6 +469,33 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
+    test('compound-order-by-a-constant-adds-nothing', async () => {
+        // A constant doesn't change the order: `orderBy` of one adds nothing to the query, neither a term nor the
+        // wrap of the compound. An integer is not the position of a column of the select (there is no second one)
+        const expected = [
+            { label: 'Document /v2/users' },
+            { label: 'Internal tools' },
+            { label: 'Legacy app' },
+            { label: 'Marketing site' },
+            { label: 'Migrate to ESM' },
+            { label: 'Public API' },
+            { label: 'Redesign navbar' },
+            { label: 'Update hero copy' },
+        ]
+        ctx.mockNext(expected)
+        const result = await ctx.conn
+            .selectFrom(tProject)
+            .select({ label: tProject.name })
+            .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
+            .orderBy(ctx.conn.const(2, 'int'))
+            .orderBy('label')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as label from project union select title as label from issue order by label"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof result, Array<{ label: string }>>>()
+        expect(result).toEqual(expected)
+    })
+
     // TODO[LIMITATION]: see LIMITATIONS.md — SQL Server rejects a bare bind parameter as an ORDER BY term (error 1008: it reads a lone variable/literal there as an ordinal column position). A `rawFragment` embedding a `<no-table value source>` renders it as a bare `@param`, so the compound wrapper's `order by [label], @0` is rejected — the same limitation as the `compound-order-by-value-source-secondary` sibling. The compound wrapping itself (now applied to the fragment too) is correct; only the bare-parameter ORDER BY term is unsupported here.
     /*
     test('compound-order-by-raw-fragment-embedding-value-source', async () => {

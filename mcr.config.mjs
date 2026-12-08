@@ -41,8 +41,10 @@ const runnerOnlyFiles = [
     'src/queryRunners/postgreSql/postgresJsSettings.ts',
     'src/queryRunners/postgreSql/postgresTransactionOutcome.ts',
     'src/queryRunners/mySqlMariaDB/mySqlMariaDBTransactionRollback.ts',
+    'src/queryRunners/mySqlMariaDB/mySqlMariaDBAffectedRows.ts',
     'src/queryRunners/oracle/oracleSessionTimeZone.ts',
     'src/queryRunners/sqlite/sqliteParamTypes.ts',
+    'src/queryRunners/sqlite/sqliteStatements.ts',
 ]
 const glob = (files, value) => Object.fromEntries(files.map((f) => ['**/' + f, value]))
 const filter = {

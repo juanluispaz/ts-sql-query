@@ -170,6 +170,7 @@ describe(ctx.label, () => {
             .select({ id: tProject.id })
             .executeSelectMany()
         expect(rows).toEqual([{ id: 1 }])
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project where id = $1 and id = $2"`)
         expect(ctx.lastParams).toEqual([1, 1])
         expect([ctx.lastContext.getParam(0)?.forceTypeCast, ctx.lastContext.getParam(1)?.forceTypeCast]).toEqual([false, true])
         // Without a transformation of its own for a value read or a placeholder, the chain goes on to the library

@@ -47,7 +47,7 @@ export interface MssqlPoolQueryRunnerConfig {
 export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
     readonly database: DatabaseType
     /** The `ConnectionPool` of mssql the query runner was created with, or the `Transaction` it was created with */
-    readonly pool: ConnectionPool
+    readonly pool: ConnectionPool | Transaction
     /** The `Transaction` of mssql of the current transaction, until it ends */
     transaction?: Transaction | undefined
     private readonly config?: MssqlPoolQueryRunnerConfig | undefined
@@ -84,8 +84,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
                     ': tedious renames with it the columns of the results, and the library reads each column by its name',
             )
         }
-        // A transaction gives its requests like the pool, and only a pool is asked to begin (see doBeginTransaction)
-        this.pool = pool as ConnectionPool
+        this.pool = pool
         this.database = 'sqlServer'
         this.config = config
         this.restoreIsolationLevel = false
@@ -96,7 +95,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         assertDatabase(database, 'sqlServer', 'MssqlPoolQueryRunner')
     }
 
-    getNativeRunner(): ConnectionPool {
+    getNativeRunner(): ConnectionPool | Transaction {
         return this.pool
     }
 
@@ -169,7 +168,8 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         return this.transactionOutcome.isRolledBackByTheDatabase() ? false : undefined
     }
     protected doBeginTransaction(opts: BeginTransactionOpts, _context: QueryContext): Promise<void> {
-        if (typeof this.pool.transaction !== 'function') {
+        const pool = this.pool
+        if (!('transaction' in pool) || typeof pool.transaction !== 'function') {
             return this.rejectBeginInsideAManagedTransaction()
         }
         sqlServerTransactionAccessMode(this.database, opts)
@@ -195,7 +195,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
             )
         }
 
-        const transaction = this.pool.transaction()
+        const transaction = pool.transaction()
         this.transaction = transaction
         // SQL Server keeps a transaction's isolation level on the session after the transaction ends, so the pooled
         // connection would run every later query outside a transaction at that level; it is put back before the

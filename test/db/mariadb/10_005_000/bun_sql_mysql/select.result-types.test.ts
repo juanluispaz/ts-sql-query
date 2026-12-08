@@ -68,116 +68,154 @@ describe(ctx.label, () => {
           [
             {
               "name": "id",
+              "originalSqlDataType": undefined,
               "originalType": "int",
               "path": "id",
+              "requestedSqlDataType": undefined,
               "requestedType": "int",
             },
             {
               "name": "mInt",
+              "originalSqlDataType": undefined,
               "originalType": "int",
               "path": "mInt",
+              "requestedSqlDataType": undefined,
               "requestedType": "int",
             },
             {
               "name": "mBigint",
+              "originalSqlDataType": undefined,
               "originalType": "bigint",
               "path": "mBigint",
+              "requestedSqlDataType": undefined,
               "requestedType": "bigint",
             },
             {
               "name": "mDouble",
+              "originalSqlDataType": undefined,
               "originalType": "double",
               "path": "mDouble",
+              "requestedSqlDataType": undefined,
               "requestedType": "double",
             },
             {
               "name": "mBool",
+              "originalSqlDataType": undefined,
               "originalType": "boolean",
               "path": "mBool",
+              "requestedSqlDataType": undefined,
               "requestedType": "boolean",
             },
             {
               "name": "mUuid",
+              "originalSqlDataType": undefined,
               "originalType": "uuid",
               "path": "mUuid",
+              "requestedSqlDataType": undefined,
               "requestedType": "uuid",
             },
             {
               "name": "mDate",
+              "originalSqlDataType": undefined,
               "originalType": "localDate",
               "path": "mDate",
+              "requestedSqlDataType": undefined,
               "requestedType": "localDate",
             },
             {
               "name": "mTime",
+              "originalSqlDataType": undefined,
               "originalType": "localTime",
               "path": "mTime",
+              "requestedSqlDataType": undefined,
               "requestedType": "localTime",
             },
             {
               "name": "mDatetime",
+              "originalSqlDataType": undefined,
               "originalType": "localDateTime",
               "path": "mDatetime",
+              "requestedSqlDataType": undefined,
               "requestedType": "localDateTime",
             },
             {
               "name": "mStr",
+              "originalSqlDataType": undefined,
               "originalType": "string",
               "path": "mStr",
+              "requestedSqlDataType": undefined,
               "requestedType": "string",
             },
             {
               "name": "cents",
+              "originalSqlDataType": undefined,
               "originalType": "Cents",
               "path": "cents",
+              "requestedSqlDataType": undefined,
               "requestedType": "Cents",
             },
             {
               "name": "money",
+              "originalSqlDataType": undefined,
               "originalType": "Money",
               "path": "money",
+              "requestedSqlDataType": undefined,
               "requestedType": "Money",
             },
             {
               "name": "signingKey",
+              "originalSqlDataType": undefined,
               "originalType": "SigningKey",
               "path": "signingKey",
+              "requestedSqlDataType": undefined,
               "requestedType": "SigningKey",
             },
             {
               "name": "semver",
+              "originalSqlDataType": undefined,
               "originalType": "Semver",
               "path": "semver",
+              "requestedSqlDataType": undefined,
               "requestedType": "Semver",
             },
             {
               "name": "channel",
+              "originalSqlDataType": undefined,
               "originalType": "ReleaseChannel",
               "path": "channel",
+              "requestedSqlDataType": undefined,
               "requestedType": "ReleaseChannel",
             },
             {
               "name": "releaseDay",
+              "originalSqlDataType": undefined,
               "originalType": "ReleaseDay",
               "path": "releaseDay",
+              "requestedSqlDataType": undefined,
               "requestedType": "ReleaseDay",
             },
             {
               "name": "cutoffClock",
+              "originalSqlDataType": undefined,
               "originalType": "CutoffClock",
               "path": "cutoffClock",
+              "requestedSqlDataType": undefined,
               "requestedType": "CutoffClock",
             },
             {
               "name": "signOff",
+              "originalSqlDataType": undefined,
               "originalType": "SignOffStamp",
               "path": "signOff",
+              "requestedSqlDataType": undefined,
               "requestedType": "SignOffStamp",
             },
             {
               "name": "activity",
+              "originalSqlDataType": undefined,
               "originalType": "WorklogActivity",
               "path": "activity",
+              "requestedSqlDataType": undefined,
               "requestedType": "WorklogActivity",
             },
           ]
@@ -218,26 +256,34 @@ describe(ctx.label, () => {
           [
             {
               "name": "id",
+              "originalSqlDataType": undefined,
               "originalType": "int",
               "path": "id",
+              "requestedSqlDataType": undefined,
               "requestedType": "int",
             },
             {
               "name": "detail.title",
+              "originalSqlDataType": undefined,
               "originalType": "string",
               "path": "detail.title",
+              "requestedSqlDataType": undefined,
               "requestedType": "string",
             },
             {
               "name": "parent.id",
+              "originalSqlDataType": undefined,
               "originalType": "int",
               "path": "parent.id",
+              "requestedSqlDataType": undefined,
               "requestedType": "int",
             },
             {
               "name": "parent.title",
+              "originalSqlDataType": undefined,
               "originalType": "string",
               "path": "parent.title",
+              "requestedSqlDataType": undefined,
               "requestedType": "string",
             },
           ]
@@ -259,14 +305,18 @@ describe(ctx.label, () => {
           [
             {
               "name": "id",
+              "originalSqlDataType": undefined,
               "originalType": "int",
               "path": "id",
+              "requestedSqlDataType": undefined,
               "requestedType": "int",
             },
             {
               "name": "aVeryLongPropertyNameThatGoesBeyondTheSixtyThreeBytesOfAnIdentifier",
+              "originalSqlDataType": undefined,
               "originalType": "string",
               "path": "aVeryLongPropertyNameThatGoesBeyondTheSixtyThreeBytesOfAnIdentifier",
+              "requestedSqlDataType": undefined,
               "requestedType": "string",
             },
           ]
@@ -281,8 +331,10 @@ describe(ctx.label, () => {
           [
             {
               "name": "result",
+              "originalSqlDataType": undefined,
               "originalType": "string",
               "path": "result",
+              "requestedSqlDataType": undefined,
               "requestedType": "string",
             },
           ]
@@ -296,8 +348,10 @@ describe(ctx.label, () => {
           [
             {
               "name": "result",
+              "originalSqlDataType": undefined,
               "originalType": "int",
               "path": "result",
+              "requestedSqlDataType": undefined,
               "requestedType": "int",
             },
           ]
@@ -325,22 +379,28 @@ describe(ctx.label, () => {
             [
               {
                 "name": "id",
+                "originalSqlDataType": undefined,
                 "originalType": "int",
                 "path": "id",
+                "requestedSqlDataType": undefined,
                 "requestedType": "int",
               },
               {
                 "name": "name",
+                "originalSqlDataType": undefined,
                 "originalType": "string",
                 "path": "name",
+                "requestedSqlDataType": undefined,
                 "requestedType": "string",
               },
             ],
             [
               {
                 "name": "",
+                "originalSqlDataType": undefined,
                 "originalType": "int",
                 "path": "",
+                "requestedSqlDataType": undefined,
                 "requestedType": "int",
               },
             ],
@@ -368,14 +428,18 @@ describe(ctx.label, () => {
           [
             {
               "name": "id",
+              "originalSqlDataType": undefined,
               "originalType": "int",
               "path": "id",
+              "requestedSqlDataType": undefined,
               "requestedType": "int",
             },
             {
               "name": "label",
+              "originalSqlDataType": undefined,
               "originalType": "string",
               "path": "label",
+              "requestedSqlDataType": undefined,
               "requestedType": "string",
             },
           ]
@@ -396,14 +460,18 @@ describe(ctx.label, () => {
           [
             {
               "name": "id",
+              "originalSqlDataType": undefined,
               "originalType": "int",
               "path": "id",
+              "requestedSqlDataType": undefined,
               "requestedType": "int",
             },
             {
               "name": "issueIds",
+              "originalSqlDataType": undefined,
               "originalType": "aggregatedArray",
               "path": "issueIds",
+              "requestedSqlDataType": undefined,
               "requestedType": "aggregatedArray",
             },
           ]
@@ -423,14 +491,18 @@ describe(ctx.label, () => {
           [
             {
               "name": "id",
+              "originalSqlDataType": undefined,
               "originalType": "int",
               "path": "id",
+              "requestedSqlDataType": undefined,
               "requestedType": "int",
             },
             {
               "name": "shout",
+              "originalSqlDataType": undefined,
               "originalType": "string",
               "path": "shout",
+              "requestedSqlDataType": undefined,
               "requestedType": "string",
             },
           ]
@@ -446,8 +518,10 @@ describe(ctx.label, () => {
               [
                 {
                   "name": "",
+                  "originalSqlDataType": undefined,
                   "originalType": "int",
                   "path": "",
+                  "requestedSqlDataType": undefined,
                   "requestedType": "int",
                 },
               ]
@@ -471,8 +545,10 @@ describe(ctx.label, () => {
               [
                 {
                   "name": "",
+                  "originalSqlDataType": undefined,
                   "originalType": "int",
                   "path": "",
+                  "requestedSqlDataType": undefined,
                   "requestedType": "int",
                 },
               ]
@@ -545,8 +621,10 @@ describe(ctx.label, () => {
               [
                 {
                   "name": "name",
+                  "originalSqlDataType": undefined,
                   "originalType": "string",
                   "path": "name",
+                  "requestedSqlDataType": undefined,
                   "requestedType": "string",
                 },
               ]
@@ -567,14 +645,18 @@ describe(ctx.label, () => {
               [
                 {
                   "name": "id",
+                  "originalSqlDataType": undefined,
                   "originalType": "int",
                   "path": "id",
+                  "requestedSqlDataType": undefined,
                   "requestedType": "int",
                 },
                 {
                   "name": "name",
+                  "originalSqlDataType": undefined,
                   "originalType": "string",
                   "path": "name",
+                  "requestedSqlDataType": undefined,
                   "requestedType": "string",
                 },
               ]
@@ -590,8 +672,10 @@ describe(ctx.label, () => {
           [
             {
               "name": "",
+              "originalSqlDataType": undefined,
               "originalType": "int",
               "path": "",
+              "requestedSqlDataType": undefined,
               "requestedType": "int",
             },
           ]

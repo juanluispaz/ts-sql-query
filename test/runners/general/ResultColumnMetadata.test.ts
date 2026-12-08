@@ -88,7 +88,7 @@ const tSyncCustomer = new (class TSyncCustomer extends Table<SyncConnection, 'TS
 })()
 
 function personalColumns(context: QueryContext): string[] {
-    return (context.resultColumns ?? []).filter((column) => column.getMetadata?.(personal) === true).map((column) => column.name)
+    return (context.resultColumns ?? []).filter((column) => column.getMetadata(personal) === true).map((column) => column.name)
 }
 
 describe('ResultColumnMetadata', () => {
@@ -113,7 +113,7 @@ describe('ResultColumnMetadata', () => {
             { id: 2, name: 'Bob', last: 'Ray' },
         ])
         expect(personalColumns(contexts[0]!)).toEqual(['name'])
-        expect(contexts[0]!.getResultColumn('last')?.getMetadata?.(personal)).toBeUndefined()
+        expect(contexts[0]!.getResultColumn('last')?.getMetadata(personal)).toBeUndefined()
         // The value of each row of the column the adapter marked reads the mark
         expect(readMetadata).toEqual([true, true])
 
@@ -125,6 +125,22 @@ describe('ResultColumnMetadata', () => {
             .executeInsertOne()
         expect(personalColumns(contexts[1]!)).toEqual(['name'])
         expect(readMetadata).toEqual([true])
+    })
+
+    test('a-copy-of-a-column-shows-what-the-user-reads-of-it-without-the-metadata', async () => {
+        const contexts: QueryContext[] = []
+        const conn = new DBConnection(
+            new MockQueryRunner((_type, _query, _params, _index, context) => {
+                contexts.push(context)
+                return []
+            }),
+        )
+        await conn.selectFrom(tCustomer).select({ name: tCustomer.firstName, last: tCustomer.lastName }).executeSelectMany()
+        const [name, last] = contexts[0]!.resultColumns ?? []
+        // The column whose adapter kept something and the one without metadata have the same properties
+        expect(Object.keys({ ...name })).toEqual(['name', 'path', 'originalType', 'requestedType', 'originalSqlDataType', 'requestedSqlDataType'])
+        expect(Object.keys({ ...last })).toEqual(['name', 'path', 'originalType', 'requestedType', 'originalSqlDataType', 'requestedSqlDataType'])
+        expect(name?.getMetadata(personal)).toBe(true)
     })
 
     test('the-value-of-a-function-reads-the-metadata-of-its-column', async () => {

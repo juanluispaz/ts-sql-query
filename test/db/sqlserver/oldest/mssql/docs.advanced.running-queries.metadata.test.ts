@@ -30,14 +30,14 @@ const personalDataAdapter: TypeAdapter = {
 // The row, with the values of the columns marked as personal data hidden; in a query of one column, its value
 function hidden(row: unknown, queryType: QueryType, context: QueryContext): unknown {
     if (queryType.includes('OneColumn') || queryType === 'executeFunction') {
-        return context.resultColumns?.[0]?.getMetadata?.(personalData) ? '***' : row
+        return context.resultColumns?.[0]?.getMetadata(personalData) ? '***' : row
     }
     if (typeof row !== 'object' || row === null) {
         return row
     }
     const shown: { [key: string]: unknown } = {}
     for (const [key, value] of Object.entries(row)) {
-        shown[key] = context.getResultColumn(key)?.getMetadata?.(personalData) ? '***' : value
+        shown[key] = context.getResultColumn(key)?.getMetadata(personalData) ? '***' : value
     }
     return shown
 }
@@ -139,7 +139,7 @@ describe(ctx.label, () => {
         expect(organizations).toEqual([{ id: 1, name: 'Acme Corp' }])
         // The column of the personal data is marked, the other isn't
         expect(logs[1]).toEqual(JSON.stringify(['selectManyRows', [{ id: 1, name: '***' }]]))
-        expect(ctx.lastContext.getResultColumn('id')?.getMetadata?.(personalData)).toBeUndefined()
+        expect(ctx.lastContext.getResultColumn('id')?.getMetadata(personalData)).toBeUndefined()
     })
 
     test('docs:metadata/personal-data-out-of-a-logged-column', async () => {
@@ -186,7 +186,7 @@ describe(ctx.label, () => {
         expect(aggregated).toEqual([{ id: 1, names: ['Acme Corp'] }])
         // Logged as it comes, with the personal data in it
         expect(logs[3]).toEqual(JSON.stringify(['selectManyRows', [{ id: 1, names: '["Acme Corp"]' }]]))
-        expect(ctx.lastContext.getResultColumn('names')?.getMetadata?.(personalData)).toBeUndefined()
+        expect(ctx.lastContext.getResultColumn('names')?.getMetadata(personalData)).toBeUndefined()
     })
 
     test('docs:metadata/personal-data-out-of-a-logged-function', async () => {

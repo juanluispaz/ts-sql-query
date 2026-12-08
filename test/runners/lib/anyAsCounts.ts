@@ -77,10 +77,12 @@ function typeNamesIn(node: ts.Node | undefined, names: Set<string>): void {
 
 /**
  * The type parameters of a signature (a function, a method, a function type, a call signature) that appear in its
- * return type, written, and in none of its parameters: what the caller chooses and nothing it passes checks
+ * return type and in none of its parameters: what the caller chooses and nothing it passes checks. Without a return
+ * type written, every type parameter that no parameter has: the return the compiler infers is where it can be (an
+ * unused one is an error of noUnusedParameters)
  */
 export function returnOnlyTypeParameters(node: ts.Node): string[] {
-    if (!ts.isFunctionLike(node) || !node.typeParameters || !node.type) {
+    if (!ts.isFunctionLike(node) || !node.typeParameters) {
         return []
     }
     const inParameters = new Set<string>()
@@ -93,10 +95,32 @@ export function returnOnlyTypeParameters(node: ts.Node): string[] {
     typeNamesIn(node.type, inReturn)
     const result: string[] = []
     for (const parameter of node.typeParameters) {
-        if (ts.isTypeParameterDeclaration(parameter) && !inParameters.has(parameter.name.text) && inReturn.has(parameter.name.text)) {
+        if (ts.isTypeParameterDeclaration(parameter) && !inParameters.has(parameter.name.text) && (!node.type || inReturn.has(parameter.name.text))) {
             result.push(parameter.name.text)
         }
     }
+    return result
+}
+
+/**
+ * The names a module calls a generic bridge by, besides its own: an import under another name
+ * (`import { bridge as b }`) and a variable that holds it (`const b = bridge`, `const b = Holder.of`)
+ */
+function localNamesOf(source: ts.SourceFile, names: ReadonlySet<string>): Set<string> {
+    const result = new Set(names)
+    const visit = (node: ts.Node): void => {
+        if (ts.isImportSpecifier(node) && node.propertyName && ts.isIdentifier(node.propertyName) && names.has(node.propertyName.text)) {
+            result.add(node.name.text)
+        } else if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+            const initializer = node.initializer
+            const held = ts.isIdentifier(initializer) ? initializer.text : ts.isPropertyAccessExpression(initializer) ? initializer.name.text : undefined
+            if (held !== undefined && names.has(held)) {
+                result.add(node.name.text)
+            }
+        }
+        node.forEachChild(visit)
+    }
+    visit(source)
     return result
 }
 
@@ -150,10 +174,11 @@ export async function bridgeCallsOf(program: Program, checker: Checker, files: r
     const result = new Map<string, number>()
     for (let i = 0; i < files.length; i++) {
         const calls: ts.CallExpression[] = []
+        const namesInFile = localNamesOf(sources[i]!, names)
         const visit = (node: ts.Node): void => {
             if (ts.isCallExpression(node)) {
                 const name = calleeName(node)
-                if (name !== undefined && names.has(name)) {
+                if (name !== undefined && namesInFile.has(name)) {
                     calls.push(node)
                 }
             }

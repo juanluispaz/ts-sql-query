@@ -135,12 +135,13 @@ describe('The any, the casts, the instanceof, the predicates and the generic bri
                     'export function many<T>(v: object): T[] { return [v as T] }',
                     'export class Holder { static of: <T>(name: string) => Box<T> = () => ({}) as never; read<T>(): T { return undefined as T } }',
                     'export interface Box<T> { value?: T }',
+                    'export function inferred<T>(v: object) { return v as T }',
                 ].join('\n'),
             ],
             [
                 file,
                 [
-                    "import { bridge, checked, many, Holder } from './anyAsBaselineFixtureBridges.js'",
+                    "import { bridge, checked, many, Holder, inferred, bridge as renamed } from './anyAsBaselineFixtureBridges.js'",
                     'const a: string = bridge({})',
                     'const b = bridge<number>({})',
                     'const c = checked(1)',
@@ -150,7 +151,11 @@ describe('The any, the casts, the instanceof, the predicates and the generic bri
                     "function own<T>(): T { return JSON.parse('1') }",
                     'const g = own()',
                     'const h = JSON.parse("1")',
-                    'export { a, b, c, d, e, f, g, h }',
+                    'const i: string = inferred({})',
+                    'const j: string = renamed({})',
+                    'const held = bridge',
+                    'const k: string = held({})',
+                    'export { a, b, c, d, e, f, g, h, i, j, k }',
                 ].join('\n'),
             ],
         ])
@@ -158,8 +163,9 @@ describe('The any, the casts, the instanceof, the predicates and the generic bri
         try {
             const { program, checker, dispose } = await openProgramOverTexts(api, join(ROOT, 'tsconfig.json'), [bridges, file], texts)
             try {
-                // bridge twice, many, Holder.of, read, own; not checked (T is its parameter) nor JSON.parse
-                expect(await bridgeCallsOf(program, checker, [bridges, file])).toEqual(new Map([[file, 6]]))
+                // bridge twice, many, Holder.of, read, own, inferred (its return isn't written), bridge renamed and held in
+                // a variable; not checked (T is its parameter) nor JSON.parse
+                expect(await bridgeCallsOf(program, checker, [bridges, file])).toEqual(new Map([[file, 9]]))
             } finally {
                 await dispose()
             }

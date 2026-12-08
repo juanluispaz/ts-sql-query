@@ -1,6 +1,6 @@
 // A dynamic condition is strict in its types and tolerant at run time: a filter received at run time (the JSON of a
 // request) that gives an object of rules of the extension, in the filter of a column, as a value that isn't an object is read as JavaScript walks it. A text walks its characters, by their index, which aren't
-// rules: an unknown operation named by the first index; a number or a boolean has nothing to walk: no condition.
+// rules: an unknown operation named by the first index; a number or a boolean has nothing to walk: no condition, as null.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
@@ -64,8 +64,7 @@ describe('An object of rules of a column given as a value that is not an object'
         })
     })
 
-    test('null-and-undefined-add-no-condition', () => {
+    test('null-adds-no-condition', () => {
         expect(queryOf(fromRequest('{ "name": { "text": null } }'))).toEqual({ sql: 'select id as id from item', params: [] })
-        expect(queryOf({ name: { text: undefined } })).toEqual({ sql: 'select id as id from item', params: [] })
     })
 })

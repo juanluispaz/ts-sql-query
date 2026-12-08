@@ -1,7 +1,7 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 import type { DataTypeClass } from './dataTypeClass.js'
-import { ComparableType } from './comparable.js'
+import { ComparableTypeWithoutOf } from './comparable.js'
 import { localDateSqlDataType, localDateTimeSqlDataType, localTimeSqlDataType } from './dateTimeSqlDataTypes.js'
 import { LocalDateTimeType, LocalDateType, LocalTimeType } from './localDates.js'
 import type {
@@ -43,6 +43,7 @@ import { computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { wallClockClassOf } from '../nodes/adaptedTypeClass.js'
 import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
+import type { WithoutOf } from './dataTypeOfName.js'
 
 /** The value plus or minus a duration, of the same data type */
 function withDuration(valueSource: AnyType, operation: 'addDuration' | 'subtractDuration', duration: unknown, options: unknown): NodeValueSource {
@@ -119,12 +120,9 @@ function partOf(valueSource: AnyType, operation: keyof SqlFunction0): NodeValueS
  * its type name, sent and read as one:
  * `class DueDayType extends PlainDatesType<DueDay, 'DueDay'> { static override readonly type = 'DueDay' }`
  */
-export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
+export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
-        typeName: TYPE_NAME,
-        ...options: never[]
-    ) => DataTypeOfClass<PlainDatesType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<PlainDatesType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = localDateSqlDataType
 
     /** The year, as an int: Temporal's `year` */
@@ -302,17 +300,17 @@ export abstract class PlainDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
     }
 }
 
+export const PlainDatesTypeWithoutOf: WithoutOf<typeof PlainDatesType> &
+    (abstract new <VALUE_TYPE, TYPE_NAME extends string>() => PlainDatesType<VALUE_TYPE, TYPE_NAME>) = PlainDatesType
+
 /**
  * The family of a time of the day without a zone whose value is like a Temporal.PlainTime. A data type of the user
  * extends it with its type name, sent and read as one:
  * `class ShiftStartType extends PlainTimesType<ShiftStart, 'ShiftStart'> { static override readonly type = 'ShiftStart' }`
  */
-export abstract class PlainTimesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
+export abstract class PlainTimesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
-        typeName: TYPE_NAME,
-        ...options: never[]
-    ) => DataTypeOfClass<PlainTimesType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<PlainTimesType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = localTimeSqlDataType
 
     /**
@@ -453,17 +451,17 @@ export abstract class PlainTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
     }
 }
 
+export const PlainTimesTypeWithoutOf: WithoutOf<typeof PlainTimesType> &
+    (abstract new <VALUE_TYPE, TYPE_NAME extends string>() => PlainTimesType<VALUE_TYPE, TYPE_NAME>) = PlainTimesType
+
 /**
  * The family of a date and a time of the day without a zone whose value is like a Temporal.PlainDateTime. A data type
  * of the user extends it with its type name, sent and read as one:
  * `class MeterReadingType extends PlainDateTimesType<MeterReading, 'MeterReading'> { static override readonly type = 'MeterReading' }`
  */
-export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
+export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
-        typeName: TYPE_NAME,
-        ...options: never[]
-    ) => DataTypeOfClass<PlainDateTimesType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<PlainDateTimesType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = localDateTimeSqlDataType
 
     /** The year, as an int: Temporal's `year` */
@@ -717,23 +715,20 @@ export abstract class PlainDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     }
 }
 
+export const PlainDateTimesTypeWithoutOf: WithoutOf<typeof PlainDateTimesType> &
+    (abstract new <VALUE_TYPE, TYPE_NAME extends string>() => PlainDateTimesType<VALUE_TYPE, TYPE_NAME>) = PlainDateTimesType
+
 /** A date without a zone, a Temporal.PlainDate */
-export abstract class PlainDateType extends PlainDatesType<TemporalPlainDate, 'plainDate'> {
-    /** A data type has no `of`: it is made by a family (see EqualableType.of) */
-    declare static readonly of: never
+export abstract class PlainDateType extends PlainDatesTypeWithoutOf<TemporalPlainDate, 'plainDate'> {
     static override readonly type = 'plainDate'
 }
 
 /** A time of the day without a zone, a Temporal.PlainTime */
-export abstract class PlainTimeType extends PlainTimesType<TemporalPlainTime, 'plainTime'> {
-    /** A data type has no `of`: it is made by a family (see EqualableType.of) */
-    declare static readonly of: never
+export abstract class PlainTimeType extends PlainTimesTypeWithoutOf<TemporalPlainTime, 'plainTime'> {
     static override readonly type = 'plainTime'
 }
 
 /** A date and a time of the day without a zone, a Temporal.PlainDateTime */
-export abstract class PlainDateTimeType extends PlainDateTimesType<TemporalPlainDateTime, 'plainDateTime'> {
-    /** A data type has no `of`: it is made by a family (see EqualableType.of) */
-    declare static readonly of: never
+export abstract class PlainDateTimeType extends PlainDateTimesTypeWithoutOf<TemporalPlainDateTime, 'plainDateTime'> {
     static override readonly type = 'plainDateTime'
 }

@@ -17,6 +17,7 @@ import { newSqlOperation1ValueSource, newSqlOperation2ValueSource, newSqlOperati
 import { keptClassOf, computedTextClassOf } from '../nodes/adaptedTypeClass.js'
 import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { impl } from '../nodes/impl.js'
+import { ComparableTypeWithoutOf } from './comparable.js'
 
 /** What a position that takes a text accepts */
 export type StringOperand = OperandOfType<'type:string:'>
@@ -25,9 +26,7 @@ export type StringOperand = OperandOfType<'type:string:'>
 const stringSqlDataType: SqlDataType = { family: 'character string' }
 
 /** The family of the texts: what every text offers. Its only data type is StringType; a data type of the user doesn't extend it */
-export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE, string> {
-    /** A data type has no `of`: it is made by a family (see EqualableType.of) */
-    declare static readonly of: never
+export abstract class StringsType<VALUE_TYPE> extends ComparableTypeWithoutOf<VALUE_TYPE, string> {
     static override readonly [filterOperation] = exposeFilterOperations(this, ComparableType, [
         'equalsInsensitiveIfValue',
         'equalsInsensitive',

@@ -1,6 +1,6 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
-import { EqualableType } from './equalable.js'
+import { EqualableTypeWithoutOf } from './equalable.js'
 import type { AnyValueSource, IntOfQuery, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
 import type {
     TemporalDurationLikeOfQuery,
@@ -25,6 +25,7 @@ import { computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { durationFieldNames, hasDurationFieldOfTheQuery, newDurationOfFieldsValueSource, type DurationFieldName } from '../nodes/durationOfFields.js'
 import type { SqlOperationOptions, SqlOperationValues } from '../sqlBuilders/SqlBuilder.js'
+import type { WithoutOf } from './dataTypeOfName.js'
 
 /** A field of a duration: an int */
 function fieldOf(valueSource: AnyType, field: SqlOperationOptions['durationField']): NodeValueSource {
@@ -126,12 +127,9 @@ const durationSqlDataType: SqlDataType = { family: 'interval' }
  * name, sent and read as one:
  * `class LeadTimeType extends DurationsType<LeadTime, 'LeadTime'> { static override readonly type = 'LeadTime' }`
  */
-export abstract class DurationsType<VALUE_TYPE, TYPE_NAME extends string> extends EqualableType<VALUE_TYPE, TYPE_NAME> {
+export abstract class DurationsType<VALUE_TYPE, TYPE_NAME extends string> extends EqualableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
-        typeName: TYPE_NAME,
-        ...options: never[]
-    ) => DataTypeOfClass<DurationsType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<DurationsType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = durationSqlDataType
 
     /** The years, as an int with the sign of the duration: Temporal's `years` of the duration as it is kept */
@@ -260,9 +258,10 @@ export abstract class DurationsType<VALUE_TYPE, TYPE_NAME extends string> extend
     }
 }
 
+export const DurationsTypeWithoutOf: WithoutOf<typeof DurationsType> &
+    (abstract new <VALUE_TYPE, TYPE_NAME extends string>() => DurationsType<VALUE_TYPE, TYPE_NAME>) = DurationsType
+
 /** A duration, a Temporal.Duration */
-export abstract class DurationType extends DurationsType<TemporalDuration, 'duration'> {
-    /** A data type has no `of`: it is made by a family (see EqualableType.of) */
-    declare static readonly of: never
+export abstract class DurationType extends DurationsTypeWithoutOf<TemporalDuration, 'duration'> {
     static override readonly type = 'duration'
 }

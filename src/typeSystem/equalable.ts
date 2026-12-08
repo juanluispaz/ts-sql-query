@@ -12,6 +12,7 @@ import { newSqlOperation1ValueSourceIfValueOrNoop, newSqlOperationInValueSourceI
 import { getOptionalType2, getOptionalTypeN, getOptionalTypeOfIn } from '../nodes/operands.js'
 import { newSqlOperation1ValueSource, newSqlOperationInValueSource } from '../nodes/operations.js'
 import { conditionDataType } from './dataTypeRegistry.js'
+import type { WithoutOf } from './dataTypeOfName.js'
 
 /**
  * A data type whose values can be compared for equality. A data type of the user extends it with its type name, as a
@@ -43,7 +44,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * it, with what its data type needs (`EnumType.of` takes its values too); it gives the same class each time for the
      * same type name. A data type, like `IntType` or a class of yours, has no `of`
      */
-    static of<VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME, ...options: never[]): DataTypeOfClass<EqualableType<VALUE_TYPE, TYPE_NAME>>
+    static of<VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME): DataTypeOfClass<EqualableType<VALUE_TYPE, TYPE_NAME>>
     static of(typeName: string, ...options: unknown[]): unknown {
         return dataTypeOfName(this, typeName, options)
     }
@@ -271,3 +272,6 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
         return newSqlOperationInValueSource('notInList', this, value, conditionDataType(), getOptionalTypeN(this, value))
     }
 }
+
+export const EqualableTypeWithoutOf: WithoutOf<typeof EqualableType> &
+    (abstract new <VALUE_TYPE, TYPE_NAME extends string>() => EqualableType<VALUE_TYPE, TYPE_NAME>) = EqualableType

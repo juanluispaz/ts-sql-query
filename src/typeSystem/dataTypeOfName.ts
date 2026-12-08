@@ -10,6 +10,12 @@ export const ofStatics: unique symbol = Symbol('ts-sql-query.ofStatics')
 /** The classes made on a family, by their type name */
 const typesOfNameKey: unique symbol = Symbol('ts-sql-query.typesOfNameKey')
 
+/**
+ * The statics of a family as the classes of the library that extend it see them: all but its `of`, which each family
+ * declares for itself and a data type doesn't have (README.md)
+ */
+export type WithoutOf<FAMILY> = Omit<FAMILY, 'of'>
+
 /** The statics a family gives the class `of` makes for the options given, by their names */
 export type OfStatics = { readonly [name: string]: unknown }
 

@@ -1,7 +1,7 @@
 import type { DataTypeClass } from './dataTypeClass.js'
 import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
-import { ComparableType } from './comparable.js'
+import { ComparableTypeWithoutOf } from './comparable.js'
 import { temporalFor } from '../values/temporal/temporal.js'
 import type {
     TemporalDateUnit,
@@ -47,6 +47,7 @@ import { LocalDateTimeType } from './localDates.js'
 import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
 import type { SqlOperationOptions } from '../sqlBuilders/SqlBuilder.js'
+import type { WithoutOf } from './dataTypeOfName.js'
 
 /*
  * An exact moment in a time zone as Temporal has it: a zoned date and time (a Temporal.ZonedDateTime), an instant with
@@ -202,12 +203,9 @@ export function zonedOfWallClock(wallClock: AnyType, timeZone: unknown, options:
  * extends it with its type name, sent and read as one:
  * `class MeetingStartType extends ZonedDateTimesType<MeetingStart, 'MeetingStart'> { static override readonly type = 'MeetingStart' }`
  */
-export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
+export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
-        typeName: TYPE_NAME,
-        ...options: never[]
-    ) => DataTypeOfClass<ZonedDateTimesType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<ZonedDateTimesType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = zonedDateTimeSqlDataType
 
     /** The instant of the zoned date and time: Temporal's `toInstant` */
@@ -512,9 +510,10 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     }
 }
 
+export const ZonedDateTimesTypeWithoutOf: WithoutOf<typeof ZonedDateTimesType> &
+    (abstract new <VALUE_TYPE, TYPE_NAME extends string>() => ZonedDateTimesType<VALUE_TYPE, TYPE_NAME>) = ZonedDateTimesType
+
 /** An exact moment in a time zone, a Temporal.ZonedDateTime */
-export abstract class ZonedDateTimeType extends ZonedDateTimesType<TemporalZonedDateTime, 'zonedDateTime'> {
-    /** A data type has no `of`: it is made by a family (see EqualableType.of) */
-    declare static readonly of: never
+export abstract class ZonedDateTimeType extends ZonedDateTimesTypeWithoutOf<TemporalZonedDateTime, 'zonedDateTime'> {
     static override readonly type = 'zonedDateTime'
 }

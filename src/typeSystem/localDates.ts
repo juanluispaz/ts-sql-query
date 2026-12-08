@@ -1,6 +1,6 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
-import { ComparableType } from './comparable.js'
+import { ComparableTypeWithoutOf } from './comparable.js'
 import type { OptionalityOf, SourceOf, ValueSource, DataTypeOfClass, AnyType } from './base.js'
 import { operation0 } from '../nodes/operations.js'
 import type { SqlFunction0 } from '../sqlBuilders/SqlBuilder.js'
@@ -9,6 +9,7 @@ import { localDateSqlDataType, localDateTimeSqlDataType, localTimeSqlDataType } 
 import { type PlainDateTimeType, PlainDateType, PlainTimeType } from './plainDates.js'
 import { InstantType, plainDateTimeOfInstant } from './instants.js'
 import { wallClockClassOf } from '../nodes/adaptedTypeClass.js'
+import type { WithoutOf } from './dataTypeOfName.js'
 
 /** A part of a date or a time (its day, its hours, ...): an int */
 function datePartOf(valueSource: AnyType, operation: keyof SqlFunction0): NodeValueSource {
@@ -19,12 +20,9 @@ function datePartOf(valueSource: AnyType, operation: keyof SqlFunction0): NodeVa
  * The family of a date without a zone. A data type of the user extends it with its type name, sent and read as one:
  * `class ReleaseDayType extends LocalDatesType<ReleaseDay, 'ReleaseDay'> { static override readonly type = 'ReleaseDay' }`
  */
-export abstract class LocalDatesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
+export abstract class LocalDatesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
-        typeName: TYPE_NAME,
-        ...options: never[]
-    ) => DataTypeOfClass<LocalDatesType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<LocalDatesType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = localDateSqlDataType
 
     /** The day of the month, as an int from 1 to 31: what `getUTCDate()` of the Date read gives */
@@ -64,17 +62,17 @@ export abstract class LocalDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
     }
 }
 
+export const LocalDatesTypeWithoutOf: WithoutOf<typeof LocalDatesType> &
+    (abstract new <VALUE_TYPE, TYPE_NAME extends string>() => LocalDatesType<VALUE_TYPE, TYPE_NAME>) = LocalDatesType
+
 /**
  * The family of a time of the day without a zone. A data type of the user extends it with its type name, sent and
  * read as one:
  * `class OpeningTimeType extends LocalTimesType<OpeningTime, 'OpeningTime'> { static override readonly type = 'OpeningTime' }`
  */
-export abstract class LocalTimesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
+export abstract class LocalTimesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
-        typeName: TYPE_NAME,
-        ...options: never[]
-    ) => DataTypeOfClass<LocalTimesType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<LocalTimesType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = localTimeSqlDataType
 
     /** The hours, as an int from 0 to 23: what `getUTCHours()` of the Date read gives */
@@ -114,17 +112,17 @@ export abstract class LocalTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
     }
 }
 
+export const LocalTimesTypeWithoutOf: WithoutOf<typeof LocalTimesType> &
+    (abstract new <VALUE_TYPE, TYPE_NAME extends string>() => LocalTimesType<VALUE_TYPE, TYPE_NAME>) = LocalTimesType
+
 /**
  * The family of a date and a time of the day without a zone. A data type of the user extends it with its type name,
  * sent and read as one:
  * `class AuditStampType extends LocalDateTimesType<AuditStamp, 'AuditStamp'> { static override readonly type = 'AuditStamp' }`
  */
-export abstract class LocalDateTimesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
+export abstract class LocalDateTimesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
-        typeName: TYPE_NAME,
-        ...options: never[]
-    ) => DataTypeOfClass<LocalDateTimesType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<LocalDateTimesType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = localDateTimeSqlDataType
 
     /** The day of the month, as an int from 1 to 31: what `getUTCDate()` of the Date read gives */
@@ -216,23 +214,20 @@ export abstract class LocalDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     }
 }
 
+export const LocalDateTimesTypeWithoutOf: WithoutOf<typeof LocalDateTimesType> &
+    (abstract new <VALUE_TYPE, TYPE_NAME extends string>() => LocalDateTimesType<VALUE_TYPE, TYPE_NAME>) = LocalDateTimesType
+
 /** A date without a zone, a JavaScript Date */
-export abstract class LocalDateType extends LocalDatesType<Date, 'localDate'> {
-    /** A data type has no `of`: it is made by a family (see EqualableType.of) */
-    declare static readonly of: never
+export abstract class LocalDateType extends LocalDatesTypeWithoutOf<Date, 'localDate'> {
     static override readonly type = 'localDate'
 }
 
 /** A time of the day without a zone, a JavaScript Date */
-export abstract class LocalTimeType extends LocalTimesType<Date, 'localTime'> {
-    /** A data type has no `of`: it is made by a family (see EqualableType.of) */
-    declare static readonly of: never
+export abstract class LocalTimeType extends LocalTimesTypeWithoutOf<Date, 'localTime'> {
     static override readonly type = 'localTime'
 }
 
 /** A date and a time of the day without a zone, a JavaScript Date */
-export abstract class LocalDateTimeType extends LocalDateTimesType<Date, 'localDateTime'> {
-    /** A data type has no `of`: it is made by a family (see EqualableType.of) */
-    declare static readonly of: never
+export abstract class LocalDateTimeType extends LocalDateTimesTypeWithoutOf<Date, 'localDateTime'> {
     static override readonly type = 'localDateTime'
 }

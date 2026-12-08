@@ -91,12 +91,15 @@ A data type of the user for a specific use (a column) is made by its family with
 ([`dataTypeOfName.ts`](./dataTypeOfName.ts)): it makes a subclass of the family it's called on with the type name and
 the statics the family gives for its options (`[ofStatics]`: the values of `EnumType`, the SQL data type of the scale
 of `ScaledBigIntsType`), once for each type name, kept on the family under a symbol, so a data type for a specific
-use written in several places is one; another call with the same type name and other options is an error. Each family redeclares `of` only
-for TypeScript (`declare static readonly of`), so that it gives its own data type; a data type of the library declares
-it `never`, and a class with a type name of its own is rejected at run time. The one other `of` is
-`ScaledBigIntType.of(scale)`: the data type of the library of a scale (type name `'ScaledBigInt<2>'`), made once for
-each scale in [`scaledBigInts.ts`](./scaledBigInts.ts), with an overload that is only there to extend the one of its
-family.
+use written in several places is one; another call with the same type name and other options is an error. Each family declares its
+own `of` for TypeScript (`declare static readonly of`), with what it takes and the data type it gives. A class of the
+library extends a family through `<Family>WithoutOf` (`EqualableTypeWithoutOf`, ...), the same class typed without its
+`of` (`WithoutOf` of [`dataTypeOfName.ts`](./dataTypeOfName.ts)): so the `of` of a family doesn't have to accept what
+the `of` of the family it extends accepts (any value, or no scale), and a data type of the library has no `of` at all
+(`IntType.of` is "Property 'of' does not exist"). A class of the user extends the family itself and inherits its `of`,
+which rejects at run time a class with a type name of its own. The one other `of` is `ScaledBigIntType.of(scale)`: the
+data type of the library of a scale (type name `'ScaledBigInt<2>'`), made once for each scale in
+[`scaledBigInts.ts`](./scaledBigInts.ts).
 
 A method that applies to several data types is declared once, in the class they share. The methods are `this`
 relative, so a method of a base gives back the data type of the value source it is called on:

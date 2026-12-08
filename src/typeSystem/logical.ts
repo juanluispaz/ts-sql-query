@@ -1,6 +1,6 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { BaseType, type ConditionOfType, type LogicalOperand, type OperandOfType, type OptionalityOf, type SourceOf, type ValueSource } from './base.js'
-import { EqualableType } from './equalable.js'
+import { EqualableTypeWithoutOf } from './equalable.js'
 import { type CombinedOptionality, type OptionalType, mergeOptional } from './valueSource.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import type { operandTypeName, typeName } from '../vocabulary/marks.js'
@@ -21,9 +21,7 @@ export type BooleanOperand = OperandOfType<'type:boolean:logical:'>
 const booleanSqlDataType: SqlDataType = { family: 'boolean' }
 
 /** A boolean value */
-export abstract class BooleanType extends EqualableType<boolean, string> {
-    /** A data type has no `of`: it is made by a family (see EqualableType.of) */
-    declare static readonly of: never
+export abstract class BooleanType extends EqualableTypeWithoutOf<boolean, string> {
     static override readonly type = 'boolean'
     static override readonly sqlDataType: SqlDataType = booleanSqlDataType
     declare [typeName]: 'type:boolean:logical:'

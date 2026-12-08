@@ -7,6 +7,8 @@ import type { CombinedOptionality } from './valueSource.js'
 import { exposeFilterOperations, filterOperation } from './filterOperations.js'
 import { UuidTextType } from './uuidText.js'
 import { operation0 } from '../nodes/operations.js'
+import { ComparableTypeWithoutOf } from './comparable.js'
+import type { WithoutOf } from './dataTypeOfName.js'
 
 /** The type in the database of a uuid */
 const uuidSqlDataType: SqlDataType = { family: 'uuid' }
@@ -17,12 +19,9 @@ const uuidSqlDataType: SqlDataType = { family: 'uuid' }
  * read as a uuid:
  * `class CustomerIdType extends UuidsType<CustomerId, 'CustomerId'> { static override readonly type = 'CustomerId' }`
  */
-export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
+export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
-        typeName: TYPE_NAME,
-        ...options: never[]
-    ) => DataTypeOfClass<UuidsType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<UuidsType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = uuidSqlDataType
     static override readonly [filterOperation] = exposeFilterOperations(this, ComparableType, [
         'equalsInsensitiveIfValue',
@@ -596,9 +595,10 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
     }
 }
 
+export const UuidsTypeWithoutOf: WithoutOf<typeof UuidsType> & (abstract new <VALUE_TYPE, TYPE_NAME extends string>() => UuidsType<VALUE_TYPE, TYPE_NAME>) =
+    UuidsType
+
 /** A uuid, a JavaScript string */
-export abstract class UuidType extends UuidsType<string, 'uuid'> {
-    /** A data type has no `of`: it is made by a family (see EqualableType.of) */
-    declare static readonly of: never
+export abstract class UuidType extends UuidsTypeWithoutOf<string, 'uuid'> {
     static override readonly type = 'uuid'
 }

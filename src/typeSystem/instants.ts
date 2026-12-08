@@ -1,6 +1,6 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
-import { ComparableType } from './comparable.js'
+import { ComparableTypeWithoutOf } from './comparable.js'
 import { temporalFor } from '../values/temporal/temporal.js'
 import type {
     TemporalDifferenceOptions,
@@ -30,6 +30,7 @@ import { LocalDateTimeType } from './localDates.js'
 import { ZonedDateTimeType, zonedOfInstant, type OfDatabaseWithZoneRules } from './zonedDateTimes.js'
 import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
+import type { WithoutOf } from './dataTypeOfName.js'
 
 /**
  * The date and time of the instant (or of the instant of a localDateTime) in the zone of the database: a plainDateTime
@@ -138,12 +139,9 @@ const instantSqlDataType: SqlDataType = { family: 'datetime', fields: 'timestamp
  * name, sent and read as one:
  * `class PaymentInstantType extends InstantsType<PaymentInstant, 'PaymentInstant'> { static override readonly type = 'PaymentInstant' }`
  */
-export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
+export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
-        typeName: TYPE_NAME,
-        ...options: never[]
-    ) => DataTypeOfClass<InstantsType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<InstantsType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = instantSqlDataType
 
     /** The milliseconds since 1970-01-01T00:00Z, as an int, rounded down: Temporal's `epochMilliseconds` */
@@ -269,9 +267,10 @@ export abstract class InstantsType<VALUE_TYPE, TYPE_NAME extends string> extends
     }
 }
 
+export const InstantsTypeWithoutOf: WithoutOf<typeof InstantsType> &
+    (abstract new <VALUE_TYPE, TYPE_NAME extends string>() => InstantsType<VALUE_TYPE, TYPE_NAME>) = InstantsType
+
 /** An exact moment, a Temporal.Instant */
-export abstract class InstantType extends InstantsType<TemporalInstant, 'instant'> {
-    /** A data type has no `of`: it is made by a family (see EqualableType.of) */
-    declare static readonly of: never
+export abstract class InstantType extends InstantsTypeWithoutOf<TemporalInstant, 'instant'> {
     static override readonly type = 'instant'
 }

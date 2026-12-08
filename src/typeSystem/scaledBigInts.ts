@@ -1,7 +1,7 @@
 import type { DataTypeClass } from './dataTypeClass.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { AdditiveType } from './numeric.js'
+import { AdditiveTypeWithoutOf } from './numeric.js'
 import { decimalSqlDataType } from './numericSqlDataTypes.js'
 import { computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { operation0, operation1 } from '../nodes/operations.js'
@@ -11,8 +11,9 @@ import { arithmeticOperandClass } from './dataTypeClasses.js'
 import { ofStatics } from './dataTypeOfName.js'
 import type { OfStatics } from './dataTypeOfName.js'
 import { DoubleType, IntType } from './number.js'
-import type { notCallable, scale } from '../vocabulary/marks.js'
+import type { scale } from '../vocabulary/marks.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
+import type { WithoutOf } from './dataTypeOfName.js'
 
 /**
  * A `bigint` with its scale in its type: `ScaledBigInt<2>` keeps cents, and `12345n` is 123.45. At run time it is a
@@ -44,7 +45,10 @@ export function scaledBigInt<SCALE extends number>(value: bigint, scale: SCALE):
  * scale: 2 } }`, or, for a specific use, `ScaledBigIntsType.of<Price, 'Price'>('Price', 2)`; the one of the library
  * of a scale is `ScaledBigIntType.of(2)`, of the type name 'ScaledBigInt<2>'
  */
-export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>, TYPE_NAME extends string> extends AdditiveType<VALUE_TYPE, TYPE_NAME> {
+export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>, TYPE_NAME extends string> extends AdditiveTypeWithoutOf<
+    VALUE_TYPE,
+    TYPE_NAME
+> {
     /**
      * The type of the values in the database, which says their scale, the number of their decimals:
      * `{ family: 'exact numeric', scale: 2 }`. The family says none: a class of yours says the scale of its values
@@ -56,14 +60,10 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
      * `this.column('price', ScaledBigIntsType.of<Price, 'Price'>('Price', 2))` (see EqualableType.of); the scale is an
      * integer of 0 or more
      */
-    declare static readonly of: {
-        <VALUE_TYPE extends ScaledBigInt<number>, TYPE_NAME extends string>(
-            typeName: TYPE_NAME,
-            scale: number,
-        ): DataTypeOfClass<ScaledBigIntsType<VALUE_TYPE, TYPE_NAME>>
-        /** Only so that the family extends AdditiveType, whose values can be of any type: it can't be called */
-        (typeName: never, ...options: never[]): never
-    }
+    declare static readonly of: <VALUE_TYPE extends ScaledBigInt<number>, TYPE_NAME extends string>(
+        typeName: TYPE_NAME,
+        scale: number,
+    ) => DataTypeOfClass<ScaledBigIntsType<VALUE_TYPE, TYPE_NAME>>
     /** The statics of the data type `of` makes: the SQL data type of its scale */
     static override [ofStatics](options: readonly unknown[]): OfStatics {
         const scale = options[0]
@@ -227,15 +227,16 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
     }
 }
 
+export const ScaledBigIntsTypeWithoutOf: WithoutOf<typeof ScaledBigIntsType> &
+    (abstract new <VALUE_TYPE extends ScaledBigInt<number>, TYPE_NAME extends string>() => ScaledBigIntsType<VALUE_TYPE, TYPE_NAME>) = ScaledBigIntsType
+
 /** A scale literal that is negative is never: a scale is 0 or more */
 type NonNegativeScale<SCALE extends number> = `${SCALE}` extends `-${string}` ? never : unknown
 
 /** The class of the data type of the values `ScaledBigInt<SCALE>` (see ScaledBigIntType.of) */
-export type ScaledBigIntTypeClass<SCALE extends number> = Pick<typeof ScaledBigIntsType, Exclude<keyof typeof ScaledBigIntsType, 'prototype'>> & {
+export type ScaledBigIntTypeClass<SCALE extends number> = Pick<typeof ScaledBigIntsType, Exclude<keyof typeof ScaledBigIntsType, 'prototype' | 'of'>> & {
     readonly prototype: ScaledBigIntType<SCALE>
 } & (abstract new (...args: any[]) => ScaledBigIntType<SCALE>)
-
-type NotCallable = typeof notCallable
 
 /** The classes of the data type of the scaled bigints, by their scale */
 const typesOfScale: Array<ScaledBigIntTypeClass<number> | undefined> = []
@@ -244,15 +245,13 @@ const typesOfScale: Array<ScaledBigIntTypeClass<number> | undefined> = []
  * The data type of the values `ScaledBigInt<SCALE>`, of the type name `ScaledBigInt<SCALE>`, `'ScaledBigInt<2>'`: the
  * class of a scale is `ScaledBigIntType.of(2)`, and its name can be given wherever a type name goes
  */
-export abstract class ScaledBigIntType<SCALE extends number> extends ScaledBigIntsType<ScaledBigInt<SCALE>, `ScaledBigInt<${SCALE}>`> {
+export abstract class ScaledBigIntType<SCALE extends number> extends ScaledBigIntsTypeWithoutOf<ScaledBigInt<SCALE>, `ScaledBigInt<${SCALE}>`> {
     /**
      * The class of the data type of the values `ScaledBigInt<SCALE>`, made once for each scale: a scale is an integer of
      * 0 or more (another one is rejected with INVALID_CONFIGURATION)
      */
-    static override of<SCALE extends number>(scale: SCALE & NonNegativeScale<SCALE>): ScaledBigIntTypeClass<SCALE>
-    /** Only so that it extends ScaledBigIntsType, whose of makes a data type of yours: it can't be called */
-    static override of(typeName: NotCallable, scale: number): never
-    static override of(scale: unknown): unknown {
+    static of<SCALE extends number>(scale: SCALE & NonNegativeScale<SCALE>): ScaledBigIntTypeClass<SCALE>
+    static of(scale: unknown): unknown {
         if (typeof scale !== 'number' || !Number.isSafeInteger(scale) || scale < 0) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_CONFIGURATION', name: 'scale', value: scale },

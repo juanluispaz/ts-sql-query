@@ -1,7 +1,7 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
-import { ComparableType } from './comparable.js'
-import { EqualableType } from './equalable.js'
+import { ComparableTypeWithoutOf } from './comparable.js'
+import { EqualableTypeWithoutOf } from './equalable.js'
 import { localDateSqlDataType } from './dateTimeSqlDataTypes.js'
 import type {
     TemporalDifferenceOptions,
@@ -36,6 +36,7 @@ import { StringType } from './strings.js'
 import { BooleanConditionType, type BooleanType } from './logical.js'
 import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
+import type { WithoutOf } from './dataTypeOfName.js'
 
 /*
  * A month of a year (plainYearMonth, a Temporal.PlainYearMonth) and a day of a month (plainMonthDay, a
@@ -88,12 +89,9 @@ function partOf(valueSource: AnyType, operation: keyof SqlFunction0): NodeValueS
  * compares them. A data type of the user extends it with its type name, sent and read as one:
  * `class BillingMonthType extends PlainYearMonthsType<BillingMonth, 'BillingMonth'> { static override readonly type = 'BillingMonth' }`
  */
-export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableType<VALUE_TYPE, TYPE_NAME> {
+export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
-        typeName: TYPE_NAME,
-        ...options: never[]
-    ) => DataTypeOfClass<PlainYearMonthsType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<PlainYearMonthsType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = localDateSqlDataType
 
     /** The year, as an int: Temporal's `year` */
@@ -242,17 +240,17 @@ export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> 
     }
 }
 
+export const PlainYearMonthsTypeWithoutOf: WithoutOf<typeof PlainYearMonthsType> &
+    (abstract new <VALUE_TYPE, TYPE_NAME extends string>() => PlainYearMonthsType<VALUE_TYPE, TYPE_NAME>) = PlainYearMonthsType
+
 /**
  * The family of a day of a month whose value is like a Temporal.PlainMonthDay, compared only for equality, as Temporal
  * has no order of them. A data type of the user extends it with its type name, sent and read as one:
  * `class AnniversaryType extends PlainMonthDaysType<Anniversary, 'Anniversary'> { static override readonly type = 'Anniversary' }`
  */
-export abstract class PlainMonthDaysType<VALUE_TYPE, TYPE_NAME extends string> extends EqualableType<VALUE_TYPE, TYPE_NAME> {
+export abstract class PlainMonthDaysType<VALUE_TYPE, TYPE_NAME extends string> extends EqualableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
-    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(
-        typeName: TYPE_NAME,
-        ...options: never[]
-    ) => DataTypeOfClass<PlainMonthDaysType<VALUE_TYPE, TYPE_NAME>>
+    declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<PlainMonthDaysType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = localDateSqlDataType
 
     /** The code of the month, `'M01'` to `'M12'`: Temporal's `monthCode` (a Temporal.PlainMonthDay has no `month`) */
@@ -321,16 +319,15 @@ export abstract class PlainMonthDaysType<VALUE_TYPE, TYPE_NAME extends string> e
     }
 }
 
+export const PlainMonthDaysTypeWithoutOf: WithoutOf<typeof PlainMonthDaysType> &
+    (abstract new <VALUE_TYPE, TYPE_NAME extends string>() => PlainMonthDaysType<VALUE_TYPE, TYPE_NAME>) = PlainMonthDaysType
+
 /** A month of a year, a Temporal.PlainYearMonth */
-export abstract class PlainYearMonthType extends PlainYearMonthsType<TemporalPlainYearMonth, 'plainYearMonth'> {
-    /** A data type has no `of`: it is made by a family (see EqualableType.of) */
-    declare static readonly of: never
+export abstract class PlainYearMonthType extends PlainYearMonthsTypeWithoutOf<TemporalPlainYearMonth, 'plainYearMonth'> {
     static override readonly type = 'plainYearMonth'
 }
 
 /** A day of a month, a Temporal.PlainMonthDay */
-export abstract class PlainMonthDayType extends PlainMonthDaysType<TemporalPlainMonthDay, 'plainMonthDay'> {
-    /** A data type has no `of`: it is made by a family (see EqualableType.of) */
-    declare static readonly of: never
+export abstract class PlainMonthDayType extends PlainMonthDaysTypeWithoutOf<TemporalPlainMonthDay, 'plainMonthDay'> {
     static override readonly type = 'plainMonthDay'
 }

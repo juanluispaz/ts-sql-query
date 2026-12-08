@@ -37,7 +37,10 @@ async function parametersNotOfTheBase(program: Program, checker: Checker, files:
         }
         const classes: ts.ClassLikeDeclaration[] = []
         const visit = (node: ts.Node): void => {
-            if ((ts.isClassDeclaration(node) || ts.isClassExpression(node)) && node.heritageClauses?.some((clause) => clause.token === ts.SyntaxKind.ExtendsKeyword)) {
+            if (
+                (ts.isClassDeclaration(node) || ts.isClassExpression(node)) &&
+                node.heritageClauses?.some((clause) => clause.token === ts.SyntaxKind.ExtendsKeyword)
+            ) {
                 classes.push(node)
             }
             node.forEachChild(visit)

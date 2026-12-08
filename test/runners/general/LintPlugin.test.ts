@@ -852,7 +852,14 @@ run('any-only-as-wildcard', {
         {
             code: `export interface A { params(): any[]; other: any }`,
             filename: 'src/a/Counted.ts',
-            options: [{ allow: [{ file: 'src/a/Counted.ts', function: 'A.params', reason: 'r' }, { file: 'src/a/Counted.ts', function: 'A.other', reason: 'r' }] }],
+            options: [
+                {
+                    allow: [
+                        { file: 'src/a/Counted.ts', function: 'A.params', reason: 'r' },
+                        { file: 'src/a/Counted.ts', function: 'A.other', reason: 'r' },
+                    ],
+                },
+            ],
         },
     ],
     invalid: [
@@ -878,7 +885,14 @@ run('any-only-as-wildcard', {
             // One more than the count of its entry, and an entry without any left
             code: `export function f(v: any, w: any): void { use(v, w) }`,
             filename: 'src/a/More.ts',
-            options: [{ allow: [{ file: 'src/a/More.ts', function: 'f', reason: 'r' }, { file: 'src/a/More.ts', function: 'g', reason: 'r' }] }],
+            options: [
+                {
+                    allow: [
+                        { file: 'src/a/More.ts', function: 'f', reason: 'r' },
+                        { file: 'src/a/More.ts', function: 'g', reason: 'r' },
+                    ],
+                },
+            ],
             errors: 2,
         },
         {
@@ -917,7 +931,12 @@ const ALIASES = [
     {
         aliases: [
             { type: 'LogicalValueSourceLike<any, any>', alias: 'LogicalOperand', file: 'src/typeSystem/base.ts', exported: true },
-            { type: 'SqliteAggregateFunction<any>', alias: 'AnySqliteAggregateFunction', file: 'src/queryRunners/sqlite/functions/sqliteFunctions.ts', exported: false },
+            {
+                type: 'SqliteAggregateFunction<any>',
+                alias: 'AnySqliteAggregateFunction',
+                file: 'src/queryRunners/sqlite/functions/sqliteFunctions.ts',
+                exported: false,
+            },
         ],
     },
 ]
@@ -935,6 +954,10 @@ run('wildcard-alias', {
         { code: `function f(c: LogicalValueSourceLike<any, any>) {}`, options: ALIASES },
         { code: `function f(c: LogicalValueSourceLike<any,any>) {}`, filename: 'case-spaces.ts', options: ALIASES },
         { code: `type R<T> = (rule: T) => LogicalValueSourceLike<\n    any,\n    any\n>`, filename: 'case-lines.ts', options: ALIASES },
-        { code: `type AnySqliteAggregateFunction = SqliteAggregateFunction<any>\nlet f: SqliteAggregateFunction<any>`, filename: 'src/queryRunners/sqlite/functions/sqliteFunctions.ts', options: ALIASES },
+        {
+            code: `type AnySqliteAggregateFunction = SqliteAggregateFunction<any>\nlet f: SqliteAggregateFunction<any>`,
+            filename: 'src/queryRunners/sqlite/functions/sqliteFunctions.ts',
+            options: ALIASES,
+        },
     ],
 })

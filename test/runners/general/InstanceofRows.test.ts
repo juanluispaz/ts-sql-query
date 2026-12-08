@@ -87,7 +87,9 @@ const SITES: readonly { readonly file: string; readonly function: string; readon
 ]
 
 /** Where a class of a data type may be compared: where the bits are computed, and the public static is */
-const DATA_TYPE_SITES: readonly { readonly file: string; readonly function: string }[] = [{ file: 'src/typeSystem/familyQuestions.ts', function: 'extendsClass' }]
+const DATA_TYPE_SITES: readonly { readonly file: string; readonly function: string }[] = [
+    { file: 'src/typeSystem/familyQuestions.ts', function: 'extendsClass' },
+]
 
 /** Where the data of a select is asked by its class */
 const SELECT_DATA_SITES: readonly { readonly file: string; readonly function: string; readonly reason: string }[] = [
@@ -105,14 +107,27 @@ function declarationOf(node: ts.Node): { name: string; staticIs: boolean } {
         if (ts.isFunctionDeclaration(current) && current.name) {
             return { name: current.name.text, staticIs: false }
         }
-        if (ts.isMethodDeclaration(current) || ts.isPropertyDeclaration(current) || ts.isConstructorDeclaration(current) || ts.isGetAccessorDeclaration(current)) {
+        if (
+            ts.isMethodDeclaration(current) ||
+            ts.isPropertyDeclaration(current) ||
+            ts.isConstructorDeclaration(current) ||
+            ts.isGetAccessorDeclaration(current)
+        ) {
             const owner = current.parent
             const className = (ts.isClassDeclaration(owner) || ts.isClassExpression(owner)) && owner.name ? owner.name.text : '<class>'
-            const member = ts.isConstructorDeclaration(current) ? 'constructor' : current.name && ts.isIdentifier(current.name) ? current.name.text : '<computed>'
+            const member = ts.isConstructorDeclaration(current)
+                ? 'constructor'
+                : current.name && ts.isIdentifier(current.name)
+                  ? current.name.text
+                  : '<computed>'
             const isStatic = !!current.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.StaticKeyword)
             return { name: className + '.' + member, staticIs: isStatic && member === 'is' && ts.isMethodDeclaration(current) }
         }
-        if ((ts.isFunctionExpression(current) || ts.isArrowFunction(current)) && ts.isVariableDeclaration(current.parent) && ts.isIdentifier(current.parent.name)) {
+        if (
+            (ts.isFunctionExpression(current) || ts.isArrowFunction(current)) &&
+            ts.isVariableDeclaration(current.parent) &&
+            ts.isIdentifier(current.parent.name)
+        ) {
             return { name: current.parent.name.text, staticIs: false }
         }
     }
@@ -192,7 +207,10 @@ function rowOf(chain: readonly ClassOf[]): string | undefined {
             return row.row
         }
         if (row.platform && chain.length > 0 && isOfTheLibOfTypeScript(chain[0]!.file)) {
-            if (row.platform === true || chain.some((found) => isOfTheLibOfTypeScript(found.file) && (row.platform as readonly string[]).includes(found.name))) {
+            if (
+                row.platform === true ||
+                chain.some((found) => isOfTheLibOfTypeScript(found.file) && (row.platform as readonly string[]).includes(found.name))
+            ) {
                 return row.row
             }
         }

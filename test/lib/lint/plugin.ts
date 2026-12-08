@@ -1192,7 +1192,10 @@ const oneSpelling: Rule = {
                               ? dataTypeClassName(other.object!)
                               : undefined
                         if (name !== undefined) {
-                            reportDataTypeClass(node, isConstructor ? '`x.constructor === ' + name + '`' : '`Object.getPrototypeOf(x) === ' + name + '.prototype`')
+                            reportDataTypeClass(
+                                node,
+                                isConstructor ? '`x.constructor === ' + name + '`' : '`Object.getPrototypeOf(x) === ' + name + '.prototype`',
+                            )
                             return
                         }
                     }
@@ -1453,18 +1456,21 @@ function castDescription(node: Node, anyAliases: ReadonlySet<string>, context: R
     if (isAnyOrContainerOfAny(target, anyAliases)) {
         return '`as` a type with `any`, which turns the compiler off for the value'
     }
-    if (((inner.type === 'TSAsExpression' || inner.type === 'TSTypeAssertion') && inner.typeAnnotation?.type === 'TSUnknownKeyword') || (inner.type === 'Identifier' && isDeclaredUnknown(context, inner))) {
+    if (
+        ((inner.type === 'TSAsExpression' || inner.type === 'TSTypeAssertion') && inner.typeAnnotation?.type === 'TSUnknownKeyword') ||
+        (inner.type === 'Identifier' && isDeclaredUnknown(context, inner))
+    ) {
         return '`as unknown as` (or `as` of a variable or parameter declared unknown), which turns the compiler off for the value'
     }
     const type = unwrapTypeParentheses(target)
     if (type.type === 'TSTypeReference' && type.typeName?.type === 'Identifier' && !type.typeArguments && typeParametersAround(node).has(type.typeName.name!)) {
-        return '`as` a type parameter: the caller chooses the type and nothing checks it; a type parameter that only types the result is a sign the function doesn\'t need it'
+        return "`as` a type parameter: the caller chooses the type and nothing checks it; a type parameter that only types the result is a sign the function doesn't need it"
     }
     if (isLibraryClass(target)) {
         return '`as` a class of the library: ask with `instanceof` of the class, which narrows the type and checks the value (src/CONVENTIONS.md §5)'
     }
     if (isDictionary(target)) {
-        return '`as` a dictionary: read a property of a value that isn\'t typed with `propertyOf` (src/objects/), or give the value the type it has'
+        return "`as` a dictionary: read a property of a value that isn't typed with `propertyOf` (src/objects/), or give the value the type it has"
     }
     return 'a cast'
 }
@@ -1623,12 +1629,26 @@ function listedSites(context: RuleContext, entries: readonly Bridge[], what: str
                 if (found === 0) {
                     context.report({
                         node: program,
-                        message: 'The entry `' + entries[i]!.function + '` of this file in the `' + listName + '` of .oxlintrc.json has no ' + what + ' left: remove it.',
+                        message:
+                            'The entry `' +
+                            entries[i]!.function +
+                            '` of this file in the `' +
+                            listName +
+                            '` of .oxlintrc.json has no ' +
+                            what +
+                            ' left: remove it.',
                     })
                 } else if (found < (entries[i]!.count ?? 1)) {
                     context.report({
                         node: program,
-                        message: 'The entry `' + entries[i]!.function + '` in the `' + listName + '` of .oxlintrc.json has ' + String(found) + ', fewer than its count: lower it.',
+                        message:
+                            'The entry `' +
+                            entries[i]!.function +
+                            '` in the `' +
+                            listName +
+                            '` of .oxlintrc.json has ' +
+                            String(found) +
+                            ', fewer than its count: lower it.',
                     })
                 }
             }
@@ -1662,7 +1682,10 @@ const castsOnlyInBridges: Rule = {
             }
             // `as const` keeps the type of the literal, and `as unknown` gives up the type: neither says more than the
             // value has (the `as` after an `as unknown` is the cast)
-            if (target.type === 'TSUnknownKeyword' || (target.type === 'TSTypeReference' && target.typeName?.type === 'Identifier' && target.typeName.name === 'const')) {
+            if (
+                target.type === 'TSUnknownKeyword' ||
+                (target.type === 'TSTypeReference' && target.typeName?.type === 'Identifier' && target.typeName.name === 'const')
+            ) {
                 return
             }
             if (!bridges.listed(node)) {
@@ -1695,7 +1718,21 @@ const castsOnlyInBridges: Rule = {
 // any only as a wildcard: an argument of a type, or the branch of a conditional that detects any
 
 /** The references whose argument any is a value of any type, not a wildcard of a type of the library */
-const VALUE_CONTAINERS = new Set(['Array', 'ReadonlyArray', 'Record', 'Map', 'ReadonlyMap', 'Set', 'ReadonlySet', 'WeakMap', 'WeakSet', 'Promise', 'PromiseLike', 'Iterable', 'AsyncIterable'])
+const VALUE_CONTAINERS = new Set([
+    'Array',
+    'ReadonlyArray',
+    'Record',
+    'Map',
+    'ReadonlyMap',
+    'Set',
+    'ReadonlySet',
+    'WeakMap',
+    'WeakSet',
+    'Promise',
+    'PromiseLike',
+    'Iterable',
+    'AsyncIterable',
+])
 
 /** Whether the conditional asks whether a type is any: `IsAny<X> extends true`, `0 extends 1 & X`, `'any' extends X` */
 function detectsAny(conditional: Node): boolean {
@@ -1738,7 +1775,14 @@ function isWildcard(node: Node): boolean {
         if (owner.type === 'TSTypeReference') {
             return !(owner.typeName?.type === 'Identifier' && VALUE_CONTAINERS.has(owner.typeName.name!))
         }
-        return owner.type === 'TSClassImplements' || owner.type === 'TSInterfaceHeritage' || owner.type === 'TSTypeQuery' || owner.type === 'TSImportType' || (owner.type === 'ClassDeclaration' || owner.type === 'ClassExpression')
+        return (
+            owner.type === 'TSClassImplements' ||
+            owner.type === 'TSInterfaceHeritage' ||
+            owner.type === 'TSTypeQuery' ||
+            owner.type === 'TSImportType' ||
+            owner.type === 'ClassDeclaration' ||
+            owner.type === 'ClassExpression'
+        )
     }
     if (parent.type === 'TSConditionalType' && (parent as { trueType?: Node }).trueType === node && detectsAny(parent)) {
         return true
@@ -1817,7 +1861,7 @@ const anyOnlyAsWildcard: Rule = {
                     message:
                         '`any` as the type of a value (a variable, a parameter, a return, a field, `any[]`, `Promise<any>`, a template, a call) in `' +
                         enclosingFunctionName(node) +
-                        "`: a value of type any turns the compiler off wherever it goes, a cast nobody sees. Write the type it has, `unknown` for what isn't checked yet, or `never` for the parameter of a function that accepts any function; any stays only as a wildcard, the argument of a type (`ValueSource<any, …>`) or the branch of a conditional that detects any. One that stays goes in the `allow` of this rule in .oxlintrc.json, by its file and declaration, with its reason (CLAUDE.md, \"Lint\").",
+                        '`: a value of type any turns the compiler off wherever it goes, a cast nobody sees. Write the type it has, `unknown` for what isn\'t checked yet, or `never` for the parameter of a function that accepts any function; any stays only as a wildcard, the argument of a type (`ValueSource<any, …>`) or the branch of a conditional that detects any. One that stays goes in the `allow` of this rule in .oxlintrc.json, by its file and declaration, with its reason (CLAUDE.md, "Lint").',
                 })
             },
             'Program:exit': (program) => allowed.reportUnused(program),

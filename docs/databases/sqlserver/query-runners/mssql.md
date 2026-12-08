@@ -137,3 +137,5 @@ async function main() {
 ```
 
 `TYPES.Decimal(18, 4)` rounds a value to 4 decimals, and the driver turns the value of a `TYPES.Decimal` into a JavaScript number, so a long decimal loses digits; `TYPES.Decimal` without arguments is `decimal(18, 0)`, which rounds the fraction away. An exact decimal is a [`DecimalsType`](../../../configuration/data-types.md#exact-decimals), sent with every digit without it.
+
+A value `driverTypeOf` gives that isn't a type of mssql (a text like `'Money'`, which the types of mssql accept) rejects the query with `INVALID_CONFIGURATION`, and an error thrown by `driverTypeOf` rejects it too: nothing is sent.

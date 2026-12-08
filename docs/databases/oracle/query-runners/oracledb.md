@@ -257,6 +257,8 @@ async function main(pool: oracledb.Pool) {
 }
 ```
 
+An error thrown by `driverTypeOf` rejects the query, and nothing is sent.
+
 ## Texts returned by returning
 
 A `returning` of an insert, an update or a delete is executed with `RETURNING ... INTO`, and oracledb receives each value in a buffer of a size given in advance. The query runner gives a text 32767 bytes, the longest `VARCHAR2`; `returningMaxSize` changes it for every text, and `driverTypeOf` can give an object with the `DbType` and the `maxSize` of a parameter. A longer text fails with oracledb's `NJS-016`, and, outside a transaction, the row is already written.

@@ -102,6 +102,8 @@ async function main() {
 }
 ```
 
+An error thrown by `driverTypeOf` rejects the query, and nothing is sent.
+
 ## Options of the query runner
 
 The second argument of `PgLiteQueryRunner`, optional, is an object of type `PgLiteQueryRunnerConfig`, exported from `ts-sql-query/postgresql/pglite`:

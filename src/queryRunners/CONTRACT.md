@@ -312,7 +312,7 @@ What the drivers of each database receive, as a copy of the params when a value 
 | Runner | What the driver receives | `driverTypeOf` |
 |---|---|---|
 | `PgQueryRunner`, `PgPoolQueryRunner` | `query({ text, values, types })` with the values above; the type is the cast in the SQL | — (the native name of the SQL data type gives the cast) |
-| `PostgresQueryRunner` | `sql.unsafe(query, params)` with the values above; a param `driverTypeOf` gives an OID → `sql.typed(value, oid)`, or the `Parameter` it gives; a forced param with a PostgreSQL type → `sql.typed(value, oid)`; others untyped. A throwing `driverTypeOf` rejects before sending | OID or `Parameter` |
+| `PostgresQueryRunner` | `sql.unsafe(query, params)` with the values above; a param `driverTypeOf` gives an OID → `sql.typed(value, oid)`, or the `Parameter` it gives; a forced param with a PostgreSQL type → `sql.typed(value, oid)`; others untyped | OID or `Parameter` |
 | `PgLiteQueryRunner` | `db.query(query, params, { parsers, paramTypes })` with the values above; each param type is the OID `driverTypeOf` gives, else the forced param's OID, else 0 | OID |
 | `BunSqlPostgresQueryRunner` | `sql.unsafe(query, params)` with the values above | — (as pg) |
 | `MySql2QueryRunner`, `MySql2PoolQueryRunner` | `query({ ...queryOptions, sql }, params)` with the values above | — |
@@ -326,6 +326,10 @@ What the drivers of each database receive, as a copy of the params when a value 
 | `BunSqlSqliteQueryRunner` | `sql.unsafe(query, params)` | — |
 | `Sqlite3WasmOO1QueryRunner` | `selectObjects(query, params)` / `exec({ sql, bind })` | — |
 | `MockQueryRunner` | nothing to a driver: the user's executor gets the SQL and params the named runner builds | — |
+
+A `driverTypeOf` that throws, or gives what the driver can't bind (on mssql, a value that isn't a type of mssql:
+`INVALID_CONFIGURATION`, `name` `'driverTypeOf'`), rejects the query before anything is sent to the driver, on every
+runner that takes one (`test/runners/general/ErrorsBeforeSending.test.ts`).
 
 Tests: `test/runners/oracle/OracleDBOutBinds.test.ts`, `test/runners/oracle/OracleDBReturningAndProcedures.test.ts`,
 `test/runners/oracle/OracleDBObjectValues.test.ts`, `test/runners/mysql/ObjectValuesSentAsJson.test.ts`,
@@ -701,8 +705,11 @@ Other `INVALID_CONFIGURATION`: `registerSqliteFunctions` on a Node without `func
 `dateToConvertTimesBetweenZones` that is neither a `YYYY-MM-DD` date nor `'today'` with a database outside UTC, a
 `dateOfStoredTimes` that isn't a `YYYY-MM-DD` date, a `dayOfStoredYearMonths` that isn't from 1 to 28 and a
 `yearOfStoredMonthDays` that isn't a leap year, all at the first query (§7.3; `test/runners/general/DatabaseTimeZone.test.ts`); and the errors of postgres.js about
-`target_session_attrs` and `channel_binding`, which its error mapper classifies so; and NOCOUNT on mssql, which only
-the result of an insert, update or delete without a count shows (§3.1).
+`target_session_attrs` and `channel_binding`, which its error mapper classifies so; NOCOUNT on mssql, which only
+the result of an insert, update or delete without a count shows (§3.1); a `driverTypeOf` of mssql that gives what
+isn't a type of mssql (`name` `'driverTypeOf'`, at the query, §2.4); and a `LoggingQueryRunner` created without the
+query runner it wraps (`name` `'queryRunner'`) or with a logger that isn't an object (`name` `'logger'`), when it is
+created (`test/runners/general/LoggingQueryRunner.test.ts`).
 
 ### 5.3 What is the user's (documented, not readable without a query)
 

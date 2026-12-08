@@ -130,3 +130,7 @@ The order of the calls: a parameter goes through `transformValueToDB`, then the 
 The library may call `transformValueToDB` only to look at a value, and `transformProjection` with an empty `sql` only to know whether it converts the value: what those calls write in their context is discarded. So a conversion must do the same whatever the call, and never count on being called once: a step that calls `next` twice goes through the rest of the chain twice.
 
 The context of the SQL of a value as it leaves the database, `output` and `comparison` in `transformProjection`, is in [The SQL of a value read from the database](type-adapters.md#the-sql-of-a-value-read-from-the-database).
+
+## Testing a conversion
+
+Only the library makes a context: the interfaces of the contexts (`TypeAdapterContext`, `TypeAdapterValueToDBContext`, …) carry a mark of the library, so an object or a class of yours isn't one, and the compiler rejects it. A type adapter, or the conversions of a class of yours, are tested through a query: give the connection a [`MockQueryRunner`](../../configuration/query-runners/general-purpose/MockQueryRunner.md), run a query that sends or reads the value, and check the SQL, the parameters and the context it receives (the type each parameter is sent with, `forceTypeCast`, the metadata), and what the query returns for the rows your function gives.

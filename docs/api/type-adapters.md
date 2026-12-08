@@ -141,6 +141,8 @@ The library may call `transformValueToDB` only to look at a value, and `transfor
 
 ### The interfaces
 
+Only the library makes a context: each interface carries a mark of the library, which an object or a class of yours doesn't have, so an adapter is tested through a query (see [Testing a conversion](../advanced/data-types/conversion-context.md#testing-a-conversion)).
+
 ```typescript
 interface TypeAdapterContext {
     readonly connectionConfiguration: ConnectionConfiguration

@@ -13,7 +13,7 @@ import { newNoopValueSource, newSqlOperation1ValueSource, operation0, operation1
 import type { SqlOperation1 } from '../sqlBuilders/SqlBuilder.js'
 import { classOf, computedClassOf, keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { isDoubleTypeClass, isIntTypeClass } from './familyQuestions.js'
-import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
+import { type NodeValueSource, asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { impl } from '../nodes/impl.js'
 
 /**
@@ -415,7 +415,7 @@ function hasFraction(value: unknown): boolean {
  * an int when the operand is an int too (a number given as a value is an int when it is an integer: TypeScript can't
  * tell 2 from 2.5, the value decides); a double otherwise
  */
-function promotedNumberOperation(valueSource: AnyType, value: any, operation: keyof SqlOperation1): any {
+function promotedNumberOperation(valueSource: AnyType, value: unknown, operation: keyof SqlOperation1): NodeValueSource {
     const vs = asNodeValueSource(valueSource)
     // The result keeps the conversions of the type adapter of the receiver while it keeps its data type. The minimum and
     // the maximum of two values are one of them, so they also keep its SQL data type (keptClassOf); a value computed

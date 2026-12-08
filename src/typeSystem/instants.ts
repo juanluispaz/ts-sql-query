@@ -1,4 +1,5 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
+import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 import { ComparableType } from './comparable.js'
 import { temporalFor } from '../values/temporal/temporal.js'
 import type {
@@ -33,12 +34,12 @@ import { valueForMessage } from '../errors/valueForMessage.js'
 /**
  * The date and time of the instant (or of the instant of a localDateTime) in the zone of the database: a plainDateTime
  */
-export function plainDateTimeOfInstant(valueSource: AnyType): any {
+export function plainDateTimeOfInstant(valueSource: AnyType): NodeValueSource {
     return operation0(valueSource, '_instantToPlainDateTime', wallClockClassOf(valueSource, PlainDateTimeType))
 }
 
 /** The wall clock of the instant in UTC, a plainDateTime: where Temporal computes the arithmetic of an instant */
-function inUtcOf(valueSource: AnyType | AnyValueSource): any {
+function inUtcOf(valueSource: AnyType | AnyValueSource): NodeValueSource {
     return operation0(valueSource, '_instantInUtc', PlainDateTimeType)
 }
 
@@ -46,7 +47,7 @@ function inUtcOf(valueSource: AnyType | AnyValueSource): any {
  * The instant plus or minus a duration of the time alone, of the same data type. A value with days or more is rejected
  * here, as Temporal rejects it; a value source with them makes the query fail
  */
-function withDuration(valueSource: AnyType, operation: '_instantAddDuration' | '_instantSubtractDuration', duration: unknown): any {
+function withDuration(valueSource: AnyType, operation: '_instantAddDuration' | '_instantSubtractDuration', duration: unknown): NodeValueSource {
     const fields = isObjectLike(duration) && !isValueSource(duration) ? duration : undefined
     if (
         fields &&
@@ -69,7 +70,7 @@ function withDuration(valueSource: AnyType, operation: '_instantAddDuration' | '
  * options of Temporal: the difference of their wall clocks in UTC, with units of the time alone. A value given is a
  * const of the data type of the instant
  */
-function difference(valueSource: AnyType, operation: '_until' | '_since', other: unknown, options: unknown): any {
+function difference(valueSource: AnyType, operation: '_until' | '_since', other: unknown, options: unknown): NodeValueSource {
     const normalized = instantDifferenceOptionsOf(options)
     if (!normalized) {
         throw new TsSqlProcessingError(
@@ -94,7 +95,7 @@ function difference(valueSource: AnyType, operation: '_until' | '_since', other:
  * (or a bigint), the Temporal.Instant, sent as a value. Temporal rejects a number that isn't an integer or is out of its
  * range
  */
-export function instantFromEpoch(value: unknown, operation: '_instantFromEpochMilliseconds' | '_instantFromEpochNanoseconds'): any {
+export function instantFromEpoch(value: unknown, operation: '_instantFromEpochMilliseconds' | '_instantFromEpochNanoseconds'): NodeValueSource {
     if (isValueSource(value)) {
         return operation0(value, operation, InstantType)
     }

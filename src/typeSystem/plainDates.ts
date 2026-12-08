@@ -1,4 +1,5 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
+import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 import type { DataTypeClass } from './dataTypeClass.js'
 import { ComparableType } from './comparable.js'
 import { localDateSqlDataType, localDateTimeSqlDataType, localTimeSqlDataType } from './dateTimeSqlDataTypes.js'
@@ -44,7 +45,7 @@ import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
 
 /** The value plus or minus a duration, of the same data type */
-function withDuration(valueSource: AnyType, operation: '_addDuration' | '_subtractDuration', duration: unknown, options: unknown): any {
+function withDuration(valueSource: AnyType, operation: '_addDuration' | '_subtractDuration', duration: unknown, options: unknown): NodeValueSource {
     const rejecting = isRejectingOverflow(options)
     return operation1(
         valueSource,
@@ -70,7 +71,7 @@ export function isRejectingOverflow(options: unknown): boolean {
 }
 
 /** The value with the fields given, of the same data type */
-function withFields(valueSource: AnyType, fields: unknown, options: unknown): any {
+function withFields(valueSource: AnyType, fields: unknown, options: unknown): NodeValueSource {
     const sameClass = computedTypeClassOf(valueSource)
     return operation1(valueSource, isRejectingOverflow(options) ? '_withFieldsRejecting' : '_withFields', withFieldsArgument(fields, sameClass), sameClass)
 }
@@ -87,7 +88,7 @@ export function withFieldsArgument(fields: unknown, typeClass: DataTypeClass): u
 }
 
 /** The value rounded, of the same data type */
-function rounded(valueSource: AnyType, options: unknown): any {
+function rounded(valueSource: AnyType, options: unknown): NodeValueSource {
     return operation1(valueSource, '_roundTemporal', options, computedTypeClassOf(valueSource))
 }
 
@@ -95,13 +96,13 @@ function rounded(valueSource: AnyType, options: unknown): any {
  * The duration from the value to the other one (until), or from the other one to the value (since), with the options
  * of Temporal. A value given is a const of the data type of the value
  */
-export function plainTemporalDifference(valueSource: AnyType, operation: '_until' | '_since', other: unknown, options: unknown): any {
+export function plainTemporalDifference(valueSource: AnyType, operation: '_until' | '_since', other: unknown, options: unknown): NodeValueSource {
     const operand = isValueSource(other) ? other : newSqlOperationConstValueSource(other, computedTypeClassOf(valueSource), 'required')
     return newSqlOperationOfPart2ValueSource(operation, valueSource, operand, options, DurationType, getOptionalType2(valueSource, operand))
 }
 
 /** A part of a date or a time (its month, its microseconds, ...): an int */
-function partOf(valueSource: AnyType, operation: keyof SqlFunction0): any {
+function partOf(valueSource: AnyType, operation: keyof SqlFunction0): NodeValueSource {
     return operation0(valueSource, operation, IntType)
 }
 

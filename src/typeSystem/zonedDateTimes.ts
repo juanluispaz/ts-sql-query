@@ -1,4 +1,5 @@
 import type { DataTypeClass } from './dataTypeClass.js'
+import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { ComparableType } from './comparable.js'
 import { temporalFor } from '../values/temporal/temporal.js'
@@ -81,7 +82,7 @@ function referenceOf(zoned: AnyType): any {
  * A wall clock (a plainDateTime value source computed from the reference of the zoned date and time, see referenceOf)
  * in the zone of the zoned date and time, as Temporal interprets it
  */
-function wallClockIn(wallClock: AnyType, zoned: AnyType, interpretation: SqlOperationOptions['_zonedOfWallClockIn']): any {
+function wallClockIn(wallClock: AnyType, zoned: AnyType, interpretation: SqlOperationOptions['_zonedOfWallClockIn']): NodeValueSource {
     return newSqlOperationOfPart2ValueSource(
         '_zonedOfWallClockIn',
         wallClock,
@@ -93,7 +94,7 @@ function wallClockIn(wallClock: AnyType, zoned: AnyType, interpretation: SqlOper
 }
 
 /** The zoned date and time plus or minus a duration, as Temporal's `add` and `subtract` */
-function withDuration(valueSource: AnyType, operation: '_zonedAddDuration' | '_zonedSubtractDuration', duration: unknown, options: unknown): any {
+function withDuration(valueSource: AnyType, operation: '_zonedAddDuration' | '_zonedSubtractDuration', duration: unknown, options: unknown): NodeValueSource {
     const rejecting = isRejectingOverflow(options)
         ? operation === '_zonedAddDuration'
             ? '_zonedAddDurationRejecting'
@@ -107,7 +108,7 @@ function withDuration(valueSource: AnyType, operation: '_zonedAddDuration' | '_z
  * options of Temporal: in hours and smaller units (the default) the difference of their instants; in days or larger
  * units the days of the calendar in their zone. A value given is a const of the data type of the value
  */
-function difference(valueSource: AnyType, operation: '_until' | '_since', other: unknown, options: unknown): any {
+function difference(valueSource: AnyType, operation: '_until' | '_since', other: unknown, options: unknown): NodeValueSource {
     const settings = plainTemporalDifferenceOf(options, 'timestamp', false, 'hour')
     if (!settings) {
         throw new TsSqlProcessingError(
@@ -139,7 +140,7 @@ function difference(valueSource: AnyType, operation: '_until' | '_since', other:
 }
 
 /** The wall clock in UTC of the instant of the zoned date and time, a plainDateTime: where the time is computed */
-function inUtcOf(valueSource: AnyType | AnyValueSource): any {
+function inUtcOf(valueSource: AnyType | AnyValueSource): NodeValueSource {
     return operation0(valueSource, '_zonedInUtc', PlainDateTimeType)
 }
 
@@ -165,12 +166,12 @@ function checkedTimeZone(timeZone: unknown): unknown {
 }
 
 /** The instant of the value source in the zone given, of the class given (see InstantsType.toZonedDateTimeISO) */
-export function zonedOfInstant(instant: AnyType, timeZone: unknown, typeClass: DataTypeClass): any {
+export function zonedOfInstant(instant: AnyType, timeZone: unknown, typeClass: DataTypeClass): NodeValueSource {
     return operation1(instant, '_instantToZoned', checkedTimeZone(timeZone), typeClass)
 }
 
 /** The wall clock of the value source in the zone given, with its disambiguation (see PlainDateTimesType.toZonedDateTime) */
-export function zonedOfWallClock(wallClock: AnyType, timeZone: unknown, options: unknown): any {
+export function zonedOfWallClock(wallClock: AnyType, timeZone: unknown, options: unknown): NodeValueSource {
     const disambiguation = propertyOf(options, 'disambiguation') ?? 'compatible'
     if ((options !== undefined && !isObjectLike(options)) || !isZonedDisambiguation(disambiguation)) {
         throw new TsSqlProcessingError(

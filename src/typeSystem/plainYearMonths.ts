@@ -1,4 +1,5 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
+import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 import { ComparableType } from './comparable.js'
 import { EqualableType } from './equalable.js'
 import { localDateSqlDataType } from './dateTimeSqlDataTypes.js'
@@ -64,7 +65,7 @@ function hasUnitsSmallerThanMonths(fields: Record<string, unknown>): boolean {
  * The month of the year plus or minus a duration of years and months (a Temporal.Duration or its fields): the date of
  * its reference day plus the months, which a month always has. Temporal rejects a duration with smaller units
  */
-function yearMonthWithDuration(valueSource: AnyType, operation: '_addDuration' | '_subtractDuration', duration: unknown, options: unknown): any {
+function yearMonthWithDuration(valueSource: AnyType, operation: '_addDuration' | '_subtractDuration', duration: unknown, options: unknown): NodeValueSource {
     isRejectingOverflow(options)
     duration = durationArgument(duration, yearMonthDurationFieldNames)
     const fields = duration as Record<string, unknown> | null
@@ -79,7 +80,7 @@ function yearMonthWithDuration(valueSource: AnyType, operation: '_addDuration' |
 }
 
 /** A part of the date of the value: an int */
-function partOf(valueSource: AnyType, operation: keyof SqlFunction0): any {
+function partOf(valueSource: AnyType, operation: keyof SqlFunction0): NodeValueSource {
     return operation0(dateOfCalendarValue(valueSource), operation, IntType)
 }
 

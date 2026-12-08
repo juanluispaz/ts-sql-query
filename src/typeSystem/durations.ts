@@ -1,4 +1,5 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
+import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 import { EqualableType } from './equalable.js'
 import type { AnyValueSource, IntOfQuery, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
 import type {
@@ -32,17 +33,17 @@ import {
 import type { SqlOperationOptions, SqlOperationValues } from '../sqlBuilders/SqlBuilder.js'
 
 /** A field of a duration: an int */
-function fieldOf(valueSource: AnyType, field: SqlOperationOptions['_durationField']): any {
+function fieldOf(valueSource: AnyType, field: SqlOperationOptions['_durationField']): NodeValueSource {
     return operation1(valueSource, '_durationField', field, IntType)
 }
 
 /** The duration negated or its absolute value: a duration of the same data type */
-function sameDuration(valueSource: AnyType, operation: '_durationNegated' | '_durationAbs'): any {
+function sameDuration(valueSource: AnyType, operation: '_durationNegated' | '_durationAbs'): NodeValueSource {
     return operation0(valueSource, operation, computedTypeClassOf(valueSource))
 }
 
 /** The duration plus or minus another one: a duration of the same data type */
-function sumOf(valueSource: AnyType, operation: '_durationAdd' | '_durationSubtract', other: unknown): any {
+function sumOf(valueSource: AnyType, operation: '_durationAdd' | '_durationSubtract', other: unknown): NodeValueSource {
     return operation1(valueSource, operation, other, computedTypeClassOf(valueSource))
 }
 
@@ -98,7 +99,7 @@ export function durationArgument(duration: unknown, allowed: readonly DurationFi
 }
 
 /** The duration in a unit, as Temporal's `total`: a double */
-function totalOf(valueSource: AnyType, options: unknown): any {
+function totalOf(valueSource: AnyType, options: unknown): NodeValueSource {
     const total = durationTotalOf(options)
     if (!total) {
         throw new TsSqlProcessingError(

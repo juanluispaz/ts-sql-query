@@ -1,4 +1,5 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
+import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 import { ComparableType } from './comparable.js'
 import type { OptionalityOf, SourceOf, ValueSource, DataTypeOfClass, AnyType } from './base.js'
 import { operation0 } from '../nodes/operations.js'
@@ -10,7 +11,7 @@ import { InstantType, plainDateTimeOfInstant } from './instants.js'
 import { wallClockClassOf } from '../nodes/adaptedTypeClass.js'
 
 /** A part of a date or a time (its day, its hours, ...): an int */
-function datePartOf(valueSource: AnyType, operation: keyof SqlFunction0): any {
+function datePartOf(valueSource: AnyType, operation: keyof SqlFunction0): NodeValueSource {
     return operation0(valueSource, operation, IntType)
 }
 

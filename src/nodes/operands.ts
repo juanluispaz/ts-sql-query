@@ -1,9 +1,9 @@
 import { type OptionalType, mergeOptional } from '../typeSystem/valueSource.js'
 import { selectDataOf } from './inlineSelect.js'
-import { type NodeValueSource, asNodeValueSource } from './ValueSourceNode.js'
+import { type NodeValueSource, nodeOf } from './ValueSourceNode.js'
 import { isValueSource } from './valueSourceRoot.js'
 import type { AnyType } from '../typeSystem/base.js'
-import { impl } from './impl.js'
+import type { SelectData } from '../sqlBuilders/SqlBuilder.js'
 import { classOf } from './adaptedTypeClass.js'
 import { isDoubleTypeClass } from '../typeSystem/familyQuestions.js'
 
@@ -28,65 +28,65 @@ function mergeRequired(op1: OptionalType, op2: OptionalType): OptionalType {
 }
 
 /** The optionality of an operation that reads a null operand as the empty string (concatIgnoringNull): the more strict of the two; a JavaScript value makes it required */
-export function getRequiredType2(a: AnyType | NodeValueSource, b: any): OptionalType {
+export function getRequiredType2(a: AnyType | NodeValueSource, b: unknown): OptionalType {
     if (isValueSource(b)) {
-        return mergeRequired((a as NodeValueSource)[impl].optionalType, asNodeValueSource(b)[impl].optionalType)
+        return mergeRequired(nodeOf(a).optionalType, nodeOf(b).optionalType)
     }
     if (b === null || b === undefined) {
-        return (a as NodeValueSource)[impl].optionalType
+        return nodeOf(a).optionalType
     }
     // A constant of the language is never NULL, so it alone makes the result always present.
     return 'required'
 }
 
 /** The optionality of an operation of the receiver with one operand */
-export function getOptionalType2(a: AnyType | NodeValueSource, b: any): OptionalType {
+export function getOptionalType2(a: AnyType | NodeValueSource, b: unknown): OptionalType {
     if (isValueSource(b)) {
-        return mergeOptional((a as NodeValueSource)[impl].optionalType, asNodeValueSource(b)[impl].optionalType)
+        return mergeOptional(nodeOf(a).optionalType, nodeOf(b).optionalType)
     }
-    return (a as NodeValueSource)[impl].optionalType
+    return nodeOf(a).optionalType
 }
 
 /** The optionality of `in` / `notIn`: the one of the receiver, merged with the one of the column of a select, or of a value source given */
-export function getOptionalTypeOfIn(a: AnyType | NodeValueSource, b: any): OptionalType {
+export function getOptionalTypeOfIn(a: AnyType | NodeValueSource, b: unknown): OptionalType {
     // A subquery on an optional column can return a NULL, and `<x> in (1, NULL)` is NULL, not false, when no
     // element matches, as the declared type says.
     const selectData = selectDataOf(b)
     if (selectData) {
-        let select: any = selectData
+        let select: SelectData = selectData
         while (select.type === 'compound') {
             select = select.firstQuery
         }
-        const column = select.columns?.['result']
+        const column = select.columns['result']
         if (isValueSource(column)) {
-            return mergeOptional((a as NodeValueSource)[impl].optionalType, asNodeValueSource(column)[impl].optionalType)
+            return mergeOptional(nodeOf(a).optionalType, nodeOf(column).optionalType)
         }
     }
     return getOptionalType2(a, b)
 }
 
 /** The optionality of an operation of the receiver with a list of operands */
-export function getOptionalTypeN(a: AnyType | NodeValueSource, values: any[]): OptionalType {
+export function getOptionalTypeN(a: AnyType | NodeValueSource, values: readonly unknown[]): OptionalType {
     // The operand of inN / notInN is the array of the varargs, not a value source: each element that is a value source
     // can be null, and `<x> in (1, <null>)` is null when no element matches, as the declared type says
-    let result = (a as NodeValueSource)[impl].optionalType
+    let result = nodeOf(a).optionalType
     for (let i = 0, length = values.length; i < length; i++) {
         const value = values[i]
         if (isValueSource(value)) {
-            result = mergeOptional(result, asNodeValueSource(value)[impl].optionalType)
+            result = mergeOptional(result, nodeOf(value).optionalType)
         }
     }
     return result
 }
 
 /** The optionality of an operation of the receiver with two operands */
-export function getOptionalType3(a: AnyType | NodeValueSource, b: any, c: any): OptionalType {
-    let result = (a as NodeValueSource)[impl].optionalType
+export function getOptionalType3(a: AnyType | NodeValueSource, b: unknown, c: unknown): OptionalType {
+    let result = nodeOf(a).optionalType
     if (isValueSource(b)) {
-        result = mergeOptional(result, asNodeValueSource(b)[impl].optionalType)
+        result = mergeOptional(result, nodeOf(b).optionalType)
     }
     if (isValueSource(c)) {
-        result = mergeOptional(result, asNodeValueSource(c)[impl].optionalType)
+        result = mergeOptional(result, nodeOf(c).optionalType)
     }
     return result
 }

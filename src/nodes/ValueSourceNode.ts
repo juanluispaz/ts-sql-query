@@ -145,7 +145,7 @@ export function nodeOf(valueSource: AnyValueSource | LogicalOperand | AnyType | 
 export function nodesOf(valueSources: readonly (AnyValueSource | NodeValueSource)[]): ValueSourceNode[] {
     const result: ValueSourceNode[] = []
     for (let i = 0, length = valueSources.length; i < length; i++) {
-        result.push((valueSources[i] as NodeValueSource)[impl])
+        result.push(nodeOf(valueSources[i]!))
     }
     return result
 }

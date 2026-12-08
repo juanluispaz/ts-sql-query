@@ -87,7 +87,7 @@ function newSqlOperation0ValueSource(
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): SqlOperation0ValueSource {
-    return newValueSource(typeClass, new SqlOperation0Node(optionalType, valueSource as NodeValueSource, operation))
+    return newValueSource(typeClass, new SqlOperation0Node(optionalType, asNodeValueSource(valueSource), operation))
 }
 
 /** The receiver with a collation */
@@ -112,7 +112,7 @@ export function newSqlOperationCollateValueSource(
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): NodeValueSource {
-    return newValueSource(typeClass, new SqlOperationCollateNode(optionalType, valueSource as NodeValueSource, collation))
+    return newValueSource(typeClass, new SqlOperationCollateNode(optionalType, asNodeValueSource(valueSource), collation))
 }
 
 /** `isNull` / `isNotNull` of the receiver */
@@ -137,7 +137,7 @@ export function newSqlOperationIsNullValueSource(
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): NodeValueSource {
-    return newValueSource(typeClass, new SqlOperationIsNullNode(optionalType, valueSource as NodeValueSource, operation))
+    return newValueSource(typeClass, new SqlOperationIsNullNode(optionalType, asNodeValueSource(valueSource), operation))
 }
 
 /** What an operation of the receiver with one operand is and reaches, applied always or only when the operand has a value */
@@ -201,7 +201,7 @@ export function newSqlOperation1ValueSource(
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): SqlOperation1ValueSource {
-    return newValueSource(typeClass, new SqlOperation1Node(optionalType, valueSource as NodeValueSource, operation, value))
+    return newValueSource(typeClass, new SqlOperation1Node(optionalType, asNodeValueSource(valueSource), operation, value))
 }
 
 /** What `in` / `notIn` with a list, a value source or a select is and reaches, applied always or only with a value */
@@ -344,7 +344,7 @@ export function newSqlOperationInValueSource(
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): NodeValueSource {
-    return newValueSource(typeClass, new SqlOperationInNode(optionalType, valueSource as NodeValueSource, operation, value))
+    return newValueSource(typeClass, new SqlOperationInNode(optionalType, asNodeValueSource(valueSource), operation, value))
 }
 
 /** What a function of the receiver with two operands is and reaches, applied always or only when the operands have a value */
@@ -435,7 +435,7 @@ export function newSqlOperation2ValueSource(
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): SqlOperation2ValueSource {
-    return newValueSource(typeClass, new SqlOperation2Node(optionalType, valueSource as NodeValueSource, operation, value, value2))
+    return newValueSource(typeClass, new SqlOperation2Node(optionalType, asNodeValueSource(valueSource), operation, value, value2))
 }
 
 /**
@@ -489,7 +489,7 @@ export class NoopNode extends ReceiverNode {
 }
 
 export function newNoopValueSource(valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {
-    return newValueSource(typeClass, new NoopNode(optionalType, valueSource as NodeValueSource))
+    return newValueSource(typeClass, new NoopNode(optionalType, asNodeValueSource(valueSource)))
 }
 
 /** An operation of the value source alone, whose result has the class given (with its type adapter, if any) */

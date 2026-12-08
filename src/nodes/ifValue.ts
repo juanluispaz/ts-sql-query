@@ -4,7 +4,15 @@ import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
-import { ValueSourceNode, ReceiverNode, type NodeValueSource, type ValueSourceOf, asPublicValueSource, newValueSource } from './ValueSourceNode.js'
+import {
+    ValueSourceNode,
+    ReceiverNode,
+    type NodeValueSource,
+    type ValueSourceOf,
+    asPublicValueSource,
+    asNodeValueSource,
+    newValueSource,
+} from './ValueSourceNode.js'
 import { SqlOperation1BaseNode, SqlOperation2BaseNode, SqlOperationInBaseNode } from './operations.js'
 import type { AnyType } from '../typeSystem/base.js'
 import { internalDataType } from '../typeSystem/dataTypeRegistry.js'
@@ -95,7 +103,7 @@ export function newSqlOperation1ValueSourceIfValueOrNoop(
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): NodeValueSource {
-    return newValueSource(typeClass, new SqlOperation1IfValueNode(optionalType, valueSource as NodeValueSource, operation, value, false))
+    return newValueSource(typeClass, new SqlOperation1IfValueNode(optionalType, asNodeValueSource(valueSource), operation, value, false))
 }
 
 export function newSqlOperation1ValueSourceIfValueOrIgnore(
@@ -105,7 +113,7 @@ export function newSqlOperation1ValueSourceIfValueOrIgnore(
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): SqlOperation1ValueSourceIfValueOrIgnore {
-    return newValueSource(typeClass, new SqlOperation1IfValueNode(optionalType, valueSource as NodeValueSource, operation, value, true))
+    return newValueSource(typeClass, new SqlOperation1IfValueNode(optionalType, asNodeValueSource(valueSource), operation, value, true))
 }
 
 /** `inIfValue` / `notInIfValue`: the neutral without a value */
@@ -167,7 +175,7 @@ export function newSqlOperationInValueSourceIfValueOrNoop(
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): NodeValueSource {
-    return newValueSource(typeClass, new SqlOperationInIfValueNode(optionalType, valueSource as NodeValueSource, operation, value))
+    return newValueSource(typeClass, new SqlOperationInIfValueNode(optionalType, asNodeValueSource(valueSource), operation, value))
 }
 
 /** An operation of two operands that gives its receiver unchanged without a value (`replaceAllIfValue`, ...) */
@@ -236,7 +244,7 @@ export function newSqlOperation2ValueSourceIfValueOrIgnore(
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): NodeValueSource {
-    return newValueSource(typeClass, new SqlOperation2IfValueNode(optionalType, valueSource as NodeValueSource, operation, value, value2))
+    return newValueSource(typeClass, new SqlOperation2IfValueNode(optionalType, asNodeValueSource(valueSource), operation, value, value2))
 }
 
 /** A condition that becomes `true` or `false` when it is the neutral (`trueWhenNoValue`, `falseWhenNoValue`) */
@@ -280,7 +288,7 @@ export function newBooleanValueWhenNoValueValueSource(
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): NodeValueSource {
-    return newValueSource(typeClass, new BooleanValueWhenNoValueNode(optionalType, valueSource as NodeValueSource, operation))
+    return newValueSource(typeClass, new BooleanValueWhenNoValueNode(optionalType, asNodeValueSource(valueSource), operation))
 }
 
 /** A condition replaced by another one when it is the neutral (`valueWhenNoValue`) */
@@ -341,7 +349,7 @@ export function newValueWhenNoValueValueSource(
     typeClass: DataTypeClass,
     optionalType: OptionalType,
 ): NodeValueSource {
-    return newValueSource(typeClass, new ValueWhenNoValueNode(optionalType, valueSource as NodeValueSource, valueWhenNoValue))
+    return newValueSource(typeClass, new ValueWhenNoValueNode(optionalType, asNodeValueSource(valueSource), valueWhenNoValue))
 }
 
 /**

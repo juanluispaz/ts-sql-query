@@ -11,7 +11,7 @@ import { hiddenOf } from '../objects/hiddenProperties.js'
  * connection with the statement, not before, so a transaction without statements takes no connection. CONNECTION is
  * the connection of the pool, and RUNNER the query runner over it.
  */
-export abstract class AbstractPoolQueryRunner<CONNECTION, RUNNER extends QueryRunner = QueryRunner> extends AbstractQueryRunner {
+export abstract class AbstractPoolQueryRunner<CONNECTION = unknown, RUNNER extends QueryRunner = QueryRunner> extends AbstractQueryRunner {
     /** The connection the queries of this runner run on: the one of the transaction, or of the queries running outside one */
     private current?: ConnectionUse<CONNECTION, RUNNER> | undefined
     private transactionLevel: number

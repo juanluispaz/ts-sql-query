@@ -416,10 +416,10 @@ How the library keeps the work of the TypeScript compiler low, and how to measur
    - `test/runners/general/OverrideParameters.test.ts`: an override declares the parameters of its base; TypeScript
      accepts a narrower one or `any` (methods are bivariant), a cast nobody sees.
    - With types (`lint:types`): `no-unsafe-*` (no `any` that flows on) in the whole library; and `no-explicit-any` (no `any` at all) in `objects/`, `sqlBuilders/`, `sqlDataTypes/`, `typeAdapters/` and `values/`.
-   - The ratchet `test/runners/general/AnyAsBaseline.test.ts` counts, by module, the `any`, the casts, the
-     `instanceof`, the type predicates (`x is T`, `asserts x`: what a function says of its value, unchecked) and the
-     calls to a generic bridge (a type parameter only in the return type: the caller chooses what it gets); a line
-     only goes down, or up with `--raise` and a reason in the commit.
+   - The ratchet `test/runners/general/AnyAsBaseline.test.ts` counts, by module, the `any`, the `instanceof`, the
+     type predicates (`x is T`, `asserts x`: what a function says of its value, unchecked) and the calls to a generic
+     bridge (a type parameter only in the return type: the caller chooses what it gets); a line only goes down, or up
+     with `--raise` and a reason in the commit. The casts are counted once, by `casts-only-in-bridges`, per function.
 
 ## 7. Where each thing lives
 

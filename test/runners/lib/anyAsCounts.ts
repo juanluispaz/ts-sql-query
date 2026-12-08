@@ -1,4 +1,5 @@
-// The `any`, the casts, the `instanceof`, the type predicates and the calls to a generic bridge of each module of src/:
+// The `any`, the `instanceof`, the type predicates and the calls to a generic bridge of each module of src/ (the casts are
+// the lint's: casts-only-in-bridges keeps each one in a closed list, with its reason and its count):
 // the ratchet of AnyAsBaseline.test.ts, which keeps them from growing back. Run on its own with `--write` it lowers the
 // baseline to the counts of today (`bun test/runners/lib/anyAsCounts.ts --write`), and refuses to write when a module
 // has more than its line: raising a line needs `--raise <module>` for that module (its path relative to src/, one flag
@@ -16,8 +17,6 @@ export const BASELINE = join(ROOT, 'test', 'runners', 'general', 'anyAsBaseline.
 export interface Counts {
     /** Every `any` written as a type: an annotation, a type argument, `any[]`, `Record<K, any>`, `as any` */
     readonly any: number
-    /** Every cast (`x as T`, `<T>x`), but `as const` */
-    readonly as: number
     /** Every `x instanceof C` */
     readonly instanceof: number
     /** Every type predicate (`x is T`, `asserts x is T`, `asserts x`): a function that says what its value is, unchecked */
@@ -31,25 +30,18 @@ export interface Counts {
 
 export type CountsByFile = Record<string, Counts>
 
-export const KINDS = ['any', 'as', 'instanceof', 'predicate', 'bridgeCall'] as const
+export const KINDS = ['any', 'instanceof', 'predicate', 'bridgeCall'] as const
 
-export const NONE: Counts = { any: 0, as: 0, instanceof: 0, predicate: 0, bridgeCall: 0 }
-
-function isAsConst(type: ts.TypeNode): boolean {
-    return ts.isTypeReferenceNode(type) && ts.isIdentifier(type.typeName) && type.typeName.text === 'const'
-}
+export const NONE: Counts = { any: 0, instanceof: 0, predicate: 0, bridgeCall: 0 }
 
 /** The counts of one parsed module that its syntax gives: all but the calls to a generic bridge */
 export function countsOf(source: ts.SourceFile): Counts {
     let any = 0
-    let as = 0
     let instanceOf = 0
     let predicate = 0
     const visit = (node: ts.Node): void => {
         if (node.kind === ts.SyntaxKind.AnyKeyword) {
             any++
-        } else if ((ts.isAsExpression(node) || ts.isTypeAssertion(node)) && !isAsConst(node.type)) {
-            as++
         } else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.InstanceOfKeyword) {
             instanceOf++
         } else if (ts.isTypePredicateNode(node)) {
@@ -58,7 +50,7 @@ export function countsOf(source: ts.SourceFile): Counts {
         node.forEachChild(visit)
     }
     visit(source)
-    return { any, as, instanceof: instanceOf, predicate, bridgeCall: 0 }
+    return { any, instanceof: instanceOf, predicate, bridgeCall: 0 }
 }
 
 /** The names of the types a type written refers to by a plain name (`T`, `Promise<T>`, `{ a: T }`) */

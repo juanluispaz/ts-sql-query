@@ -1,14 +1,16 @@
-// A ratchet on the `any`, the casts, the `instanceof`, the type predicates and the calls to a generic bridge of src/: each module has at most the counts of
+// A ratchet on the `any`, the `instanceof`, the type predicates and the calls to a generic bridge of src/ (the casts are
+// the lint's: casts-only-in-bridges): each module has at most the counts of
 // anyAsBaseline.json next to this file (by its path relative to src/; a module that isn't listed has none). A module with
 // more fails: write the type it has instead, or ask with the question of the family or the helper of
 // src/CONVENTIONS.md §5 (an instanceof is watched above all where the bits of the families answer). A module with fewer fails too, asking to lower its line of the baseline
 // (`bun test/runners/lib/anyAsCounts.ts --write`), so the line follows every step down; `--write` refuses to raise a
 // line unless `--raise <module>` names it, and the raise needs a reason written in the commit. What is counted, on the
 // syntax of each module: every `any` written as a type (an annotation, a type argument, `any[]`, `Record<K, any>`,
-// `as any`), every cast (`x as T`, `<T>x`) but `as const`, every `x instanceof C` and every type predicate (`x is T`,
+// `as any`), every `x instanceof C` and every type predicate (`x is T`,
 // `asserts x is T`, `asserts x`: what a function says of its value, unchecked); and, with the checker, every call to a
 // generic bridge, a function of src/ with a type parameter in its return type and in none of its parameters
-// (`asPublicValueSource<VS>(node): VS`: the caller chooses what it gives, a cast without `as` in the call).
+// (`asPublicValueSource<VS>(node): VS`: the caller chooses what it gives, a cast without `as` in the call, which the lint
+// doesn't see).
 
 import { join } from 'node:path'
 import { openProgramOverTexts, openTsApi, parseSourceText } from '../../lib/tsApi.js'
@@ -65,21 +67,21 @@ describe('The any, the casts, the instanceof, the predicates and the generic bri
 
     test('write-lowers-and-refuses-to-raise-without-its-flag', () => {
         const before: CountsByFile = {
-            'a.ts': countsWith({ any: 2, as: 1 }),
-            'b.ts': countsWith({ any: 1, as: 1, instanceof: 2, predicate: 1, bridgeCall: 3 }),
+            'a.ts': countsWith({ any: 2 }),
+            'b.ts': countsWith({ any: 1, instanceof: 2, predicate: 1, bridgeCall: 3 }),
             'gone.ts': countsWith({ any: 1 }),
         }
-        const lower: CountsByFile = { 'a.ts': countsWith({ any: 1, as: 1 }), 'b.ts': countsWith({ any: 1, as: 1, instanceof: 1, predicate: 1, bridgeCall: 2 }) }
+        const lower: CountsByFile = { 'a.ts': countsWith({ any: 1 }), 'b.ts': countsWith({ any: 1, instanceof: 1, predicate: 1, bridgeCall: 2 }) }
         expect(nextBaseline(before, lower, [])).toEqual({ baseline: lower, refused: [], raised: [], unusedRaises: [] })
 
         const grown: CountsByFile = {
-            'a.ts': countsWith({ any: 1, as: 2 }),
-            'b.ts': countsWith({ any: 1, as: 1, instanceof: 3, predicate: 2, bridgeCall: 3 }),
+            'a.ts': countsWith({ any: 3 }),
+            'b.ts': countsWith({ any: 1, instanceof: 3, predicate: 2, bridgeCall: 3 }),
             'new.ts': countsWith({ bridgeCall: 1 }),
         }
-        const changeOfA = 'a.ts: any 2 -> 1, as 1 -> 2, instanceof 0 -> 0, predicate 0 -> 0, bridgeCall 0 -> 0'
-        const changeOfB = 'b.ts: any 1 -> 1, as 1 -> 1, instanceof 2 -> 3, predicate 1 -> 2, bridgeCall 3 -> 3'
-        const changeOfNew = 'new.ts: any 0 -> 0, as 0 -> 0, instanceof 0 -> 0, predicate 0 -> 0, bridgeCall 0 -> 1'
+        const changeOfA = 'a.ts: any 2 -> 3, instanceof 0 -> 0, predicate 0 -> 0, bridgeCall 0 -> 0'
+        const changeOfB = 'b.ts: any 1 -> 1, instanceof 2 -> 3, predicate 1 -> 2, bridgeCall 3 -> 3'
+        const changeOfNew = 'new.ts: any 0 -> 0, instanceof 0 -> 0, predicate 0 -> 0, bridgeCall 0 -> 1'
         expect(nextBaseline(before, grown, [])).toEqual({ baseline: undefined, refused: [changeOfA, changeOfB, changeOfNew], raised: [], unusedRaises: [] })
         expect(nextBaseline(before, grown, ['a.ts', 'b.ts'])).toEqual({
             baseline: undefined,
@@ -118,9 +120,9 @@ describe('The any, the casts, the instanceof, the predicates and the generic bri
                 'class A { isA(): this is A { return true } }',
             ].join('\n'),
         )
-        // any: the annotation, any[], Record, Map, as any; as: as string, <number>, as any, as unknown, as Date;
-        // instanceof: Date, Error, RangeError; predicate: v is string, asserts v is string, asserts v, this is A
-        expect(counted).toEqual({ any: 5, as: 5, instanceof: 3, predicate: 4, bridgeCall: 0 })
+        // any: the annotation, any[], Record, Map, as any; instanceof: Date, Error, RangeError; predicate: v is string,
+        // asserts v is string, asserts v, this is A (the casts aren't counted: they are the lint's)
+        expect(counted).toEqual({ any: 5, instanceof: 3, predicate: 4, bridgeCall: 0 })
     })
 
     test('the-calls-to-a-generic-bridge-are-counted-with-the-checker', async () => {

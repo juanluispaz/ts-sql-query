@@ -325,7 +325,12 @@ export abstract class AbstractSelectData extends SelectQueryData {
         }
 
         registerRequiredColumnOfColumns(this.sqlBuilder.discovery, this.columns, requiredColumns, newOnly)
-        registerRequiredColumnOf(this.orderBy, discovery, requiredColumns, newOnly)
+        const orderBy = this.orderBy
+        if (orderBy) {
+            for (let i = 0, length = orderBy.length; i < length; i++) {
+                registerRequiredColumnOf(orderBy[i]!.expression, discovery, requiredColumns, newOnly)
+            }
+        }
         registerRequiredColumnOf(this.limit, discovery, requiredColumns, newOnly)
         registerRequiredColumnOf(this.offset, discovery, requiredColumns, newOnly)
         const customization = this.customization

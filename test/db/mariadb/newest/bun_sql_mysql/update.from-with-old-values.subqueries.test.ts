@@ -130,6 +130,47 @@ describe(ctx.label, () => {
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
     /*
+    test('subselect-using-from-table-in-returning-ordered-by-a-from-table-column', async () => {
+        // The order by of the subquery reads a column of the FROM table that nothing
+        // else of the statement reads: it must be pre-projected into `_old_` too.
+        const expected = { id: 1, oldName: 'Marketing site', lastActivity: 'review' as const }
+        ctx.mockNext(expected)
+
+        await ctx.withRollback(async () => {
+            const oldProject = tProject.oldValues()
+            const lastActivity = ctx.conn
+                .subSelectUsing(tIssue)
+                .from(tIssueWorklog)
+                .where(tIssueWorklog.issueId.equals(2))
+                .selectOneColumn(tIssueWorklog.activity)
+                .orderBy(tIssue.title, 'desc')
+                .limit(1)
+                .forUseAsInlineQueryValue()
+            const row = await ctx.conn
+                .update(tProject)
+                .from(tIssue)
+                .set({ name: 'Marketing site v2' })
+                .where(tIssue.id.equals(2))
+                .where(tProject.id.equals(tIssue.projectId))
+                .returning({
+                    id: tProject.id,
+                    oldName: oldProject.name,
+                    lastActivity,
+                })
+                .executeUpdateOne()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project set name = $1 from issue where issue.id = $2 and project.id = issue.project_id returning project.id as id, old.name as "oldName", (select activity as result from issue_worklog where issue_id = $3 order by issue.title desc limit $4) as "lastActivity""`,
+            )
+            expect(ctx.lastParams).toMatchInlineSnapshot()
+            assertType<Exact<typeof row, { id: number; oldName: string; lastActivity?: WorklogActivity }>>()
+            expect(row).toEqual(expected)
+        })
+    })
+    */
+
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    /*
     test('subselect-using-from-table-with-optional-left-join-inside-the-subquery', async () => {
         // Two subqueries share an optional left join to the issue's worklog,
         // correlated on `issue.id`. The first reads the joined table, so the join

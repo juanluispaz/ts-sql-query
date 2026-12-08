@@ -132,6 +132,51 @@ describe(ctx.label, () => {
         })
     })
 
+    test('subselect-using-from-table-in-returning-ordered-by-a-from-table-column', async () => {
+        // The order by of the subquery reads a column of the FROM table that nothing
+        // else of the statement reads: it must be pre-projected into `_old_` too.
+        const expected = { id: 1, oldName: 'Marketing site', lastActivity: 'review' as const }
+        ctx.mockNext(expected)
+
+        await ctx.withRollback(async () => {
+            const oldProject = tProject.oldValues()
+            const lastActivity = ctx.conn
+                .subSelectUsing(tIssue)
+                .from(tIssueWorklog)
+                .where(tIssueWorklog.issueId.equals(2))
+                .selectOneColumn(tIssueWorklog.activity)
+                .orderBy(tIssue.title, 'desc')
+                .limit(1)
+                .forUseAsInlineQueryValue()
+            const row = await ctx.conn
+                .update(tProject)
+                .from(tIssue)
+                .set({ name: 'Marketing site v2' })
+                .where(tIssue.id.equals(2))
+                .where(tProject.id.equals(tIssue.projectId))
+                .returning({
+                    id: tProject.id,
+                    oldName: oldProject.name,
+                    lastActivity,
+                })
+                .executeUpdateOne()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project as _new_ set name = $1 from (select _old_.*, issue.title as issue__title from project as _old_, issue where issue.id = $2 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", (select activity as result from issue_worklog where issue_id = $3 order by _old_.issue__title desc limit $4) as "lastActivity""`,
+            )
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                "Marketing site v2",
+                2,
+                2,
+                1,
+              ]
+            `)
+            assertType<Exact<typeof row, { id: number; oldName: string; lastActivity?: WorklogActivity }>>()
+            expect(row).toEqual(expected)
+        })
+    })
+
     test('subselect-using-from-table-with-optional-left-join-inside-the-subquery', async () => {
         // Two subqueries share an optional left join to the issue's worklog,
         // correlated on `issue.id`. The first reads the joined table, so the join

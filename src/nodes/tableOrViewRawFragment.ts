@@ -1,9 +1,9 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { ValueSourceNode, type NodeValueSource, newValueSource, newValueSourceLike } from './ValueSourceNode.js'
-import type { Discovery } from './queryPart.js'
+import type { Discovery, OperationName } from './queryPart.js'
 
 /**
  * The name or the alias of a table or view in a raw fragment: the only value source without a data type, an instance
@@ -28,8 +28,8 @@ export class TableOrViewRawFragmentNode extends ValueSourceNode {
         }
         return sqlBuilder[this.operation](context, this.tableOrView)
     }
-    override operationName(): keyof SqlOperation {
-        return this.operation as keyof SqlOperation
+    override operationName(): OperationName {
+        return this.operation
     }
     override isAllowed(_discovery: Discovery): boolean {
         return this.notAllowedError === undefined

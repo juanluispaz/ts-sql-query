@@ -9,7 +9,7 @@ import { isValueSource } from './valueSourceRoot.js'
 import { sameTypeClassOf } from './dataTypeClassOf.js'
 import { addInlineQueryWiths, type InlineSelectData } from './inlineSelect.js'
 import { classOf } from './adaptedTypeClass.js'
-import type { Discovery } from './queryPart.js'
+import type { Discovery, OperationName } from './queryPart.js'
 import { impl } from './impl.js'
 
 /**
@@ -263,8 +263,8 @@ export class AggregateValueAsArrayNode extends AggregatedArrayBaseNode {
         // The SQL builder types it as the value source its users see
         return sqlBuilder._aggregateValueAsArray(this, context)
     }
-    override operationName(): keyof SqlOperation {
-        return '_aggregateValueAsArray' as keyof SqlOperation
+    override operationName(): OperationName {
+        return '_aggregateValueAsArray'
     }
     override addWiths(discovery: Discovery, withs: AnyTableOrView[]): void {
         aggregatedColumnsAddWiths(discovery, withs, this.aggregatedArray.columns)
@@ -337,8 +337,8 @@ class NullAggregatedArrayNode extends AggregatedArrayBaseNode {
         }
         return sqlBuilder._asNullValue(context, classOf(this.valueSource))
     }
-    override operationName(): keyof SqlOperation {
-        return this.operation as keyof SqlOperation
+    override operationName(): OperationName {
+        return this.operation
     }
     protected override derived(
         typeClass: DataTypeClass,

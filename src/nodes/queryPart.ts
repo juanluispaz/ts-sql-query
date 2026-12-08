@@ -54,10 +54,16 @@ export abstract class SqlPart extends QueryPart {
         return this.toSql(sqlBuilder, context, forceTypeCast)
     }
     /** The operation it writes, which decides its parentheses; none by default */
-    operationName(): keyof SqlOperation | undefined {
+    operationName(): OperationName | undefined {
         return undefined
     }
 }
+
+/**
+ * The name of the operation a part writes: an operation of the SQL builder, or one of the methods it writes the parts
+ * with that aren't operations (the aggregated array of a value, the name and the alias of a table in a raw fragment)
+ */
+export type OperationName = keyof SqlOperation | '_aggregateValueAsArray' | '_rawFragmentTableName' | '_rawFragmentTableAlias'
 
 /**
  * The root of every object of the library the user holds, recognised with `instanceof`, its part under `[impl]`. It

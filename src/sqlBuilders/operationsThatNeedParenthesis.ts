@@ -1,9 +1,9 @@
-import type { SqlOperation } from './SqlBuilder.js'
+import type { OperationName } from '../nodes/queryPart.js'
 
 // The base list, the one of PostgreSQL
 
 /** Whether the SQL of each operation is wrapped in parenthesis when it is an operand of another operation */
-export type OperationsThatNeedParenthesis = { readonly [operation in keyof SqlOperation]?: boolean | undefined }
+export type OperationsThatNeedParenthesis = { readonly [operation in OperationName]?: boolean | undefined }
 
 export const operationsThatNeedParenthesis: OperationsThatNeedParenthesis = {
     _equals: true,

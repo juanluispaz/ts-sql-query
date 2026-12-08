@@ -1,5 +1,6 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
+import type { OperationName } from './queryPart.js'
 import { ReceiverNode, type NodeValueSource, newValueSourceLike } from './ValueSourceNode.js'
 import { impl } from './impl.js'
 
@@ -21,7 +22,7 @@ export class SelectColumnReferenceNode extends ReceiverNode {
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder._appendSelectColumnReferenceForCondition(this.receiver.valueSource, context)
     }
-    override operationName(): keyof SqlOperation | undefined {
+    override operationName(): OperationName | undefined {
         return this.receiver.operationName()
     }
     override isConstValue(): boolean {

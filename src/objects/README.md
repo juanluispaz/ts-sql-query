@@ -20,6 +20,12 @@ below the errors and the values, which both ask these questions: it imports noth
   ([`src/CONVENTIONS.md` §1](../CONVENTIONS.md#1-library-objects-and-their-protocol), rule 2).
 - **One spelling.** `typeof v === 'object' && v !== null` and a comparison with `Object.prototype` are written only
   here; the lint rule `ts-sql-query/one-spelling` reports them elsewhere.
+- **`hiddenOf` believes the type it is given.** Nothing ties the type of a read to the key: a read of a symbol with
+  another type than the one its module keeps there compiles, and gives a value of another shape. The keys stay with
+  the module that keeps the value (a module-local `…Key`), or are given only to the one that reads them with the same
+  type (`keptByValueWhenNull` of the type adapters, the key of `keptDerivedOfSqlDataType`). Typing the key with its
+  value (a key created by a function of this folder) would tie them, at the price of a call on load in each module that
+  declares one, which the rule of the modules without side effects doesn't allow; so it stays a rule of review.
 
 ## How it is tested
 

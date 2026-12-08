@@ -256,8 +256,10 @@ the library go to its `[impl]`.
    ```
 
 3. **A cache is a field of the impl** (section 2, rule 6). **Only on an object that isn't of the library** is it a
-   module-local symbol named `…Key`, set with a non-enumerable `defineProperty` and read with `Object.hasOwn` where a
-   prototype could mislead. Its description says its owner, so a debugger shows whose it is.
+   module-local symbol named `…Key`, set with a non-enumerable `defineProperty` and read with `hiddenOf<T>(holder, key)`
+   (`objects/hiddenProperties.ts`, the one cast of these reads), after `Object.hasOwn` where a prototype could mislead.
+   The type given to `hiddenOf` is the one the module of the symbol keeps there: only that module, or the one that
+   receives the key from it, reads it. Its description says its owner, so a debugger shows whose it is.
 
    ```ts
    const nativeCacheKey: unique symbol = Symbol('ts-sql-query.nativeCacheKey')  // a cache on the object of a SQL data type

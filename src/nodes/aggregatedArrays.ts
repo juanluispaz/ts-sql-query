@@ -94,13 +94,13 @@ class AggregateSelectNode extends AggregatedArrayBaseNode {
         if (this.notAllowedError !== undefined) {
             throw this.notAllowedError
         }
-        return sqlBuilder._inlineSelectAsValue(this.selectData, context)
+        return sqlBuilder.inlineSelectAsValue(this.selectData, context)
     }
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder.inlineSelectAsValueForCondition(this.selectData, context)
     }
     override operationName(): keyof SqlOperation {
-        return '_inlineSelectAsValue'
+        return 'inlineSelectAsValue'
     }
     override addWiths(discovery: Discovery, withs: AnyTableOrView[]): void {
         addInlineQueryWiths(discovery, withs, this.selectData)
@@ -123,7 +123,7 @@ class AggregateSelectNode extends AggregatedArrayBaseNode {
     override asNull(): NodeValueSource {
         return newValueSource(
             sameTypeClassOf(this.valueSource),
-            new NullAggregatedArrayNode('optional', nullShapeOf(this.aggregatedArray), '_inlineSelectAsValue'),
+            new NullAggregatedArrayNode('optional', nullShapeOf(this.aggregatedArray), 'inlineSelectAsValue'),
         )
     }
 }
@@ -326,9 +326,9 @@ export function newAggregateValueAsArrayValueSource(
 /** The null that replaces an aggregate as array: it reaches nothing */
 class NullAggregatedArrayNode extends AggregatedArrayBaseNode {
     /** The operation of the aggregate it replaces */
-    readonly operation: '_inlineSelectAsValue' | 'aggregateValueAsArray'
+    readonly operation: 'inlineSelectAsValue' | 'aggregateValueAsArray'
 
-    constructor(optionalType: OptionalType, aggregatedArray: AggregatedArrayShape, operation: '_inlineSelectAsValue' | 'aggregateValueAsArray') {
+    constructor(optionalType: OptionalType, aggregatedArray: AggregatedArrayShape, operation: 'inlineSelectAsValue' | 'aggregateValueAsArray') {
         super(optionalType, aggregatedArray)
         this.operation = operation
     }
@@ -339,7 +339,7 @@ class NullAggregatedArrayNode extends AggregatedArrayBaseNode {
         if (this.notAllowedError !== undefined) {
             throw this.notAllowedError
         }
-        return sqlBuilder._asNullValue(context, classOf(this.valueSource))
+        return sqlBuilder.asNullValue(context, classOf(this.valueSource))
     }
     override operationName(): OperationName {
         return this.operation

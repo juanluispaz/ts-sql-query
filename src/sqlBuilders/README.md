@@ -127,7 +127,7 @@ the data of the query keeps for its executions.
 | `fakeNamesOf` | The tables whose columns are written as columns of the `_old_` subquery of an update (`_old_.<table>__<column>`) | `buildUpdate`; cleared by every insert, delete and the `_old_` subquery itself; a select narrows it to its `subSelectUsing` |
 | `generateExternalWith`, `withGenerated`, `withGeneratedFinished` | Which `with`s are still to be written: the outermost query writes its own; an inline select writes only the ones with external dependencies | `buildWith`, `buildInlineSelect`, saved and restored by each select |
 | `aggregateArrayWrapped` | The select being written is inside the wrapper of an aggregated array | `buildSelectWithColumnsInfo` |
-| `resultingOperation` | The logical operation (`_and` / `_or`) a condition just written ends in, so the next one knows whether it needs parentheses | `_and`, `_or`; `buildInlineSelect` saves and restores it, so the and/or inside a subquery don't leak out |
+| `resultingOperation` | The logical operation (`and` / `or`) a condition just written ends in, so the next one knows whether it needs parentheses | `and`, `or`; `buildInlineSelect` saves and restores it, so the and/or inside a subquery don't leak out |
 | `assigningValueToColumn` | The value being written is assigned to a column (the values of an insert, the set of an update): its parameter is marked `isValueForColumn` | `appendValueForColumn`, only for a plain value (not a value source, nor a row of `values`) |
 | `updateOldRowColumns` | MySQL, MariaDB: the columns of the target that the set must read with their value before the update | `updateSetPropertiesInOrder` (cleared by `buildUpdate` after the set), `buildInsertOnConflictUpdateSetColumns` (restored at its end) |
 | `uuidTextsAsText` | The `asString()` of a uuid in a column of a compound select whose other arm has another text | `buildCompoundCore`, when `uuidTextKeepsTheUuidType()`; restored in a `finally` |
@@ -243,7 +243,7 @@ don't duplicate"). The naming says what a hook is:
   `exceptKeyword` (`minus` on Oracle), `updateNewAlias`, `quoteColumnAliasToKeepItsCase`, `roundnTruncatesTheScale`,
   `regexpReplacementFirstGroup` (MySQL and MariaDB), `parenthesisedOperations` (the base list of
   [`operationsThatNeedParenthesis.ts`](./operationsThatNeedParenthesis.ts), or the one of the folder of the dialect).
-- The operations of `SqlOperation` (`_equals`, `_concat`, `_add`, `_currentDate`, ...): one method each, called by the
+- The operations of `SqlOperation` (`equals`, `concat`, `add`, `currentDate`, ...): one method each, called by the
   nodes by name.
 
 The hooks that shape a query, by topic:
@@ -259,7 +259,7 @@ The hooks that shape a query, by topic:
 | Group by and having | `buildSelectGroupBy`, `appendGroupBySelectColumn`, `appendGroupByPosition`, `appendHavingCondition`, `appendSelectColumnReference…` |
 | Order by | `buildSelectOrderBy`, `appendOrderByEntry`, `appendOrderByEntryTerms`, `supportOrderByNullsFirstLast` / `appendOrderByEntryEmulatingNulls` / `appendOrderByNullsTerm`, `appendOrderByColumnAlias`, `appendOrderByColumnAliasInsensitive`, `appendInsensitiveOrderByCollateReceiver`, `appendOrderByColumnForExpression`, `supportOrderByColumnAliasInExpression`, `needsSelectOrderByWrap`, `distinctOrdersOnlyBySelectedExpressions` / `isOrderByTermInExpression`, `_needsCompound…OrderByWrap`, `isUuidTextOrderByEntry` |
 | Limit and offset | `buildSelectLimitOffset`, `supportFetchWithoutOffset`, `needsOffsetToOrderSubquery` |
-| Insert | `buildInsertStart` / `buildInsertInto` / `buildInsertEnd`, `buildInsertColumnsAndValues`, `appendInsertSequenceColumns`, `buildInsertSelectSource`, `buildInsertOnConflictBeforeInto` / `…BeforeReturning`, `buildInsertOnConflictUpdateSetColumns`, `buildInsertOutput` / `buildInsertReturning`, `_nextSequenceValue` |
+| Insert | `buildInsertStart` / `buildInsertInto` / `buildInsertEnd`, `buildInsertColumnsAndValues`, `appendInsertSequenceColumns`, `buildInsertSelectSource`, `buildInsertOnConflictBeforeInto` / `…BeforeReturning`, `buildInsertOnConflictUpdateSetColumns`, `buildInsertOutput` / `buildInsertReturning`, `nextSequenceValue` |
 | Update and delete | `buildAfterUpdateTable`, `updateSetPropertiesInOrder`, `usesUpdateOldValueInFrom`, `buildUpdateFrom`, `appendUpdateOldValueForUpdate`, `buildDeleteUsing`, `_build…Output` / `_build…Returning`, `buildQueryReturning` |
 | Aggregated arrays | `needsAggregateArrayWrapper`, `isAggregateArrayOfOneRow`, `jsonArrayAggregateFunction`, `jsonArrayFunction`, `jsonObjectFunction`, `jsonObjectKeyValueSeparator`, `appendAggregateArrayValue`, `appendAggregateArrayClauses`, `isSelectOfAggregatedArrayValues`, `buildSelectAsAggregatedArray` |
 
@@ -528,9 +528,9 @@ already.
 `buildInsert` (one row), `buildInsertMultiple`, `buildInsertFromSelect` and `buildInsertDefaultValues` share the
 start (`buildInsertStart`: customization, `with`, `insert … into <table>`) and the end (`buildInsertEnd`: on conflict,
 returning, customization). A shape (`shape`) maps the properties of the values to columns; a property that isn't a
-column of the table is skipped. A column with a sequence that the insert doesn't set gets `_nextSequenceValue`.
+column of the table is skipped. A column with a sequence that the insert doesn't set gets `nextSequenceValue`.
 
-**`_nextSequenceValue` must not write parameters.** In a multi-row insert, the SQL of the sequences that no row sets
+**`nextSequenceValue` must not write parameters.** In a multi-row insert, the SQL of the sequences that no row sets
 is computed once (`appendInsertSequenceColumns(..., true, ...)`) and repeated in every row: a parameter would be
 pushed once and placed many times. Each dialect writes it as text (`nextval('<seq>')`, `next value for <seq>`,
 `nextval(<seq>)`, `<seq>.nextval`).
@@ -605,12 +605,12 @@ nanoseconds of the fields of a duration (their names, in order, are `durationFie
 `nodes/durationOfFields.ts`), the operand `ZonedTextInstantOperand` (a `SqlPart`) (the instant of a zoned date and time
 kept as text), the shapes of a difference, `constOperandOf` (the node of an operand that is a const), and
 `operationOptionOf` and `operationValueOf`, which read the option and the first value of an operation reached by its
-name (see below), today all temporal. The temporal hooks themselves are methods of `AbstractSqlBuilder` (`_addDuration`,
-`_until`, `_zoned…`, `_duration…`) overridden per dialect. What the values mean, and the rules on zones, are in
+name (see below), today all temporal. The temporal hooks themselves are methods of `AbstractSqlBuilder` (`addDuration`,
+`until`, `_zoned…`, `_duration…`) overridden per dialect. What the values mean, and the rules on zones, are in
 [CONTRACT.md § 7](../queryRunners/CONTRACT.md#7-dates-and-times).
 
 A conversion between a data type read as a `Date` and a Temporal one (`toPlainDate`, `toLocalDateTime`, ...; the
-hooks `_toTemporalValue` and `_toDateValue`, the SQL as it is in every dialect) gives what the same column gives
+hooks `toTemporalValue` and `toDateValue`, the SQL as it is in every dialect) gives what the same column gives
 declared with the other data type. So it adds no cast that changes the value: a SQL Server `datetime` keeps its steps
 of 1/300 s (`.007`), and a cast to `datetimeoffset(7)` there would give another value than the column.
 
@@ -624,7 +624,7 @@ where JavaScript gives a text. It costs one comparison per operand of these oper
 - **`concat`, `concatIgnoringNull`**: the literal `''` takes the place of the operand (`t || ''`, `concat(t, '')`,
   `t + ''`), not dropped, so the conversion of the other operand stays (the text of a uuid on SQL Server). Oracle
   drops it instead: `''` is null there, and `concat_strict(t, '')` or the null check of the `case` would make it null.
-  `_concat` of `OracleSqlBuilder` writes the other operand alone; in a chain, `concatChainDropsValue` drops a value
+  `concat` of `OracleSqlBuilder` writes the other operand alone; in a chain, `concatChainDropsValue` drops a value
   `''` and `concatChainSql` skips a receiver `''`. Its `concatIgnoringNull` writes `''` with the native `||`.
 - **The affix predicates** (`contains`, `startsWith`, `endsWith`, their `not` and `Insensitive` forms):
   `likeAnyText` writes `<receiver> like '%'` (`not like '%'`), true for every text and null for a null one, with no
@@ -687,9 +687,9 @@ failed when converting from a character string to uniqueidentifier`), MariaDB ma
 without an error (`notEquals('abc')` finds none). And SQL Server orders a `uniqueidentifier` by its last bytes first,
 not as its text.
 
-So `uuidTextComparedAsText` decides, at the start of `_equals`, `_notEquals`, `_in`, `_notIn`, `_lessThan`,
-`_greaterThan`, `_lessOrEqual`, `_greaterOrEqual`, `_between`, `_notBetween`, the `_is` and `_isNot` of MariaDB (SQL
-Server's call `_equals`), and the branches of `_equalsInsensitive` and `_notEqualsInsensitive` that compare without
+So `uuidTextComparedAsText` decides, at the start of `equals`, `notEquals`, `inList`, `notInList`, `lessThan`,
+`greaterThan`, `lessOrEqual`, `greaterOrEqual`, `between`, `notBetween`, the `is` and `isNot` of MariaDB (SQL
+Server's call `equals`), and the branches of `equalsInsensitive` and `notEqualsInsensitive` that compare without
 `lower` (with a collation, only the receiver: on MariaDB the `collate` after the other operand makes a text of it, a
 native UUID too; SQL Server's override converts both, as it is, the case doesn't matter there), whether the text of the uuid is written as a text (`appendUuidTextAsText`: `lower(convert(nvarchar(36), u))`,
 `cast(u as char(36))`), through the operand `UuidTextAsTextOperand` (a `SqlPart`):
@@ -724,7 +724,7 @@ is, because only then is it the expression of the select.
 
 Oracle's `||` reads a null as an empty text: `'x' || null` is `'x'`, where every other database gives null. That shows
 twice: a `concat` that gives a text where its type says it can be null, and an affix predicate (`startsWith`,
-`contains`, ...) over a null term that becomes `like '%'` and finds every row instead of none. `_concat` and the affix
+`contains`, ...) over a null term that becomes `like '%'` and finds every row instead of none. `concat` and the affix
 patterns are one seam on purpose: a `startsWith` that gives null while `concat` doesn't would only move the
 difference. Each call picks one of three ways (per call, because the connection gives the builder its configuration
 after its constructor):
@@ -736,7 +736,7 @@ after its constructor):
 - otherwise, null is given as on the other databases: `case when <a> is null or <b> is null … then null else a || b
   || … end`, one flat `case` over the whole chain. `appendConcatNullCheck` writes the check over the operands that
   can be null when the query runs, with their params, before the ones of the value; `concatChainSql` writes the
-  value with no null handling. Both walk the operands of the chain directly, descending into a `_concat` operand: an
+  value with no null handling. Both walk the operands of the chain directly, descending into a `concat` operand: an
   operand that is any other operation (a concat inside `valueWhenNull`) is one leaf, with its own `case`. Without an
   operand that can be null the check is empty, no param has been pushed, and the bare `||` is written; a chain that
   already holds a null (`concatChainIsNull`) is null. The affix patterns wrap their pattern the same way
@@ -761,7 +761,7 @@ with `libraryFunctions`: a PL/SQL function would lose the collation forced on it
 ## Invariants and traps
 
 - **Params are pushed in the order of the text.** A placeholder is the next param. Never write a piece of SQL with
-  params and then drop it, and never compute a piece once and place it twice (`_nextSequenceValue`); to repeat a
+  params and then drop it, and never compute a piece once and place it twice (`nextSequenceValue`); to repeat a
   column with params, reuse its SQL only on databases whose placeholders can repeat (`appendGroupBySelectColumn`,
   `appendOrderBySelectColumnWithParams`); otherwise write it again with new params, write its position or wrap the
   query.

@@ -65,7 +65,7 @@ function hasUnitsSmallerThanMonths(fields: object): boolean {
  * The month of the year plus or minus a duration of years and months (a Temporal.Duration or its fields): the date of
  * its reference day plus the months, which a month always has. Temporal rejects a duration with smaller units
  */
-function yearMonthWithDuration(valueSource: AnyType, operation: '_addDuration' | '_subtractDuration', duration: unknown, options: unknown): NodeValueSource {
+function yearMonthWithDuration(valueSource: AnyType, operation: 'addDuration' | 'subtractDuration', duration: unknown, options: unknown): NodeValueSource {
     isRejectingOverflow(options)
     duration = durationArgument(duration, yearMonthDurationFieldNames)
     if (isValueSource(duration)) {
@@ -99,37 +99,37 @@ export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> 
     /** The year, as an int: Temporal's `year` */
     year(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     year(): unknown {
-        return partOf(this, '_year')
+        return partOf(this, 'year')
     }
     /** The month, from 1 (January) to 12, as an int: Temporal's `month` */
     month(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     month(): unknown {
-        return partOf(this, '_month')
+        return partOf(this, 'month')
     }
     /** The code of the month, `'M01'` to `'M12'`: Temporal's `monthCode` */
     monthCode(): ValueSource<SourceOf<this>, StringType, OptionalityOf<this>>
     monthCode(): unknown {
-        return operation0(dateOfCalendarValue(this), '_monthCode', StringType)
+        return operation0(dateOfCalendarValue(this), 'monthCode', StringType)
     }
     /** The days of the month, from 28 to 31, as an int: Temporal's `daysInMonth` */
     daysInMonth(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     daysInMonth(): unknown {
-        return partOf(this, '_daysInMonthOf')
+        return partOf(this, 'daysInMonthOf')
     }
     /** The days of the year, 365 or 366, as an int: Temporal's `daysInYear` */
     daysInYear(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     daysInYear(): unknown {
-        return partOf(this, '_daysInYearOf')
+        return partOf(this, 'daysInYearOf')
     }
     /** The months of the year, 12, as an int: Temporal's `monthsInYear` */
     monthsInYear(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     monthsInYear(): unknown {
-        return partOf(this, '_monthsInYearOf')
+        return partOf(this, 'monthsInYearOf')
     }
     /** Whether the year is a leap year, with a February 29: Temporal's `inLeapYear` */
     inLeapYear(): ValueSource<SourceOf<this>, BooleanType, OptionalityOf<this>>
     inLeapYear(): unknown {
-        return operation0(dateOfCalendarValue(this), '_inLeapYearOf', BooleanConditionType)
+        return operation0(dateOfCalendarValue(this), 'inLeapYearOf', BooleanConditionType)
     }
 
     /** The month of the year plus the duration of years and months given, as Temporal's `add` (a Temporal.Duration or its fields) */
@@ -151,7 +151,7 @@ export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> 
         options?: TemporalOverflowOptions,
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     add(duration: unknown, options?: unknown): unknown {
-        return yearMonthWithDuration(this, '_addDuration', duration, options)
+        return yearMonthWithDuration(this, 'addDuration', duration, options)
     }
     /** The month of the year minus the duration of years and months given, as Temporal's `subtract` */
     subtract(
@@ -172,7 +172,7 @@ export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> 
         options?: TemporalOverflowOptions,
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     subtract(duration: unknown, options?: unknown): unknown {
-        return yearMonthWithDuration(this, '_subtractDuration', duration, options)
+        return yearMonthWithDuration(this, 'subtractDuration', duration, options)
     }
     /**
      * The month of the year with the year or the month given in place of its own, as Temporal's `with`: a month out of
@@ -195,7 +195,7 @@ export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> 
         if (!given || given.day !== undefined || (given.year === undefined && given.month === undefined)) {
             throw invalid(typeClassOf(this).type, fields, 'Invalid fields of a month of a year')
         }
-        return operation1(this, reject ? '_yearMonthWithRejecting' : '_yearMonthWith', argument, computedTypeClassOf(this))
+        return operation1(this, reject ? 'yearMonthWithRejecting' : 'yearMonthWith', argument, computedTypeClassOf(this))
     }
     /**
      * The duration from this month of the year to the other one, as Temporal's `until`: in years and months by default;
@@ -208,7 +208,7 @@ export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> 
         options?: TemporalDifferenceOptions<TemporalYearMonthUnit>,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     until(other: unknown, options?: unknown): unknown {
-        return plainTemporalDifference(this, '_until', other, options)
+        return plainTemporalDifference(this, 'until', other, options)
     }
     /** The duration from the other month of the year to this one, as Temporal's `since`: `until` with the mode inverted, negated */
     since(other: VALUE_TYPE, options?: TemporalDifferenceOptions<TemporalYearMonthUnit>): ValueSource<SourceOf<this>, DurationType, OptionalityOf<this>>
@@ -218,7 +218,7 @@ export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> 
         options?: TemporalDifferenceOptions<TemporalYearMonthUnit>,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     since(other: unknown, options?: unknown): unknown {
-        return plainTemporalDifference(this, '_since', other, options)
+        return plainTemporalDifference(this, 'since', other, options)
     }
     /** The date of the day given in this month, a plainDate: Temporal's `toPlainDate({ day })`, the day taken to the last one of the month */
     toPlainDate(fields: { readonly day: number }): ValueSource<SourceOf<this>, PlainDateType, OptionalityOf<this>>
@@ -233,12 +233,12 @@ export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> 
     toPlainDate(fields: unknown): unknown {
         const day = propertyOf(fields, 'day')
         if (isValueSource(day)) {
-            return operation1(this, '_withFields', withFieldsArgument({ day }, PlainDateType), PlainDateType)
+            return operation1(this, 'withFields', withFieldsArgument({ day }, PlainDateType), PlainDateType)
         }
         if (typeof day !== 'number' || !Number.isInteger(day) || day < 1) {
             throw invalid('plainDate', fields, 'The day of toPlainDate must be a positive integer')
         }
-        return operation1(this, '_withFields', { day }, PlainDateType)
+        return operation1(this, 'withFields', { day }, PlainDateType)
     }
 }
 
@@ -258,12 +258,12 @@ export abstract class PlainMonthDaysType<VALUE_TYPE, TYPE_NAME extends string> e
     /** The code of the month, `'M01'` to `'M12'`: Temporal's `monthCode` (a Temporal.PlainMonthDay has no `month`) */
     monthCode(): ValueSource<SourceOf<this>, StringType, OptionalityOf<this>>
     monthCode(): unknown {
-        return operation0(dateOfCalendarValue(this), '_monthCode', StringType)
+        return operation0(dateOfCalendarValue(this), 'monthCode', StringType)
     }
     /** The day of the month, from 1 to 31, as an int: Temporal's `day` */
     day(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     day(): unknown {
-        return partOf(this, '_day')
+        return partOf(this, 'day')
     }
     /**
      * The day of the month with the fields given in place of its own, as Temporal's `with`: the month (or its code) and
@@ -294,11 +294,11 @@ export abstract class PlainMonthDaysType<VALUE_TYPE, TYPE_NAME extends string> e
         }
         if (given.year === undefined) {
             // The date in the reference year, a leap year, with the fields
-            return operation1(this, reject ? '_monthDayWithRejecting' : '_monthDayWith', argument, computedTypeClassOf(this))
+            return operation1(this, reject ? 'monthDayWithRejecting' : 'monthDayWith', argument, computedTypeClassOf(this))
         }
         // The date in the year given, with the fields, taken to the reference
-        const date = operation1(this, reject ? '_withFieldsRejecting' : '_withFields', argument, PlainDateType)
-        return operation0(date, '_toPlainMonthDay', computedTypeClassOf(this))
+        const date = operation1(this, reject ? 'withFieldsRejecting' : 'withFields', argument, PlainDateType)
+        return operation0(date, 'toPlainMonthDay', computedTypeClassOf(this))
     }
     /** The date of this day of the month in the year given, a plainDate: Temporal's `toPlainDate({ year })` (February 29 is the 28th in a year without it) */
     toPlainDate(fields: { readonly year: number }): ValueSource<SourceOf<this>, PlainDateType, OptionalityOf<this>>
@@ -312,12 +312,12 @@ export abstract class PlainMonthDaysType<VALUE_TYPE, TYPE_NAME extends string> e
     toPlainDate(fields: unknown): unknown {
         const year = propertyOf(fields, 'year')
         if (isValueSource(year)) {
-            return operation1(this, '_withFields', withFieldsArgument({ year }, PlainDateType), PlainDateType)
+            return operation1(this, 'withFields', withFieldsArgument({ year }, PlainDateType), PlainDateType)
         }
         if (typeof year !== 'number' || !Number.isInteger(year)) {
             throw invalid('plainDate', fields, 'The year of toPlainDate must be an integer')
         }
-        return operation1(this, '_withFields', { year }, PlainDateType)
+        return operation1(this, 'withFields', { year }, PlainDateType)
     }
 }
 

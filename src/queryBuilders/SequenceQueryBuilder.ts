@@ -16,9 +16,9 @@ export class SequenceQueryBuilder implements Sequence<NodeValueSource> {
         this.typeAdapter = typeAdapter
     }
     nextValue(): NodeValueSource {
-        return newSequenceValueSource('_nextSequenceValue', this.sequenceName, adaptedTypeClassOf(this.typeClass, this.typeAdapter), 'required')
+        return newSequenceValueSource('nextSequenceValue', this.sequenceName, adaptedTypeClassOf(this.typeClass, this.typeAdapter), 'required')
     }
     currentValue(): NodeValueSource {
-        return newSequenceValueSource('_currentSequenceValue', this.sequenceName, adaptedTypeClassOf(this.typeClass, this.typeAdapter), 'required')
+        return newSequenceValueSource('currentSequenceValue', this.sequenceName, adaptedTypeClassOf(this.typeClass, this.typeAdapter), 'required')
     }
 }

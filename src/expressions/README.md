@@ -234,7 +234,7 @@ What each call infers and rejects is pinned in `test/runners/general/FragmentFun
 new argument count is a new numbered interface in each family.
 
 **`Default`.** `Default` ([`nodes/Default.ts`](../nodes/Default.ts)) is a brand (`[sourceKind]: 'default'`); `DefaultImpl` is its run time, a `SqlPart` that writes
-`_default` of the SQL builder (the keyword `default`). `connection.default()` creates it on every database except
+`defaultKeyword` of the SQL builder (the keyword `default`). `connection.default()` creates it on every database except
 SQLite. The types accept it only as the value of a column with a default value (`InputOfColumn` and
 `InputOfOptionalColumn` of [`complexProjections/columnGroups.ts`](../complexProjections/columnGroups.ts)). It is not a
 value source: code that converts a value of a column (a type adapter, the boolean of a column) must leave it as it

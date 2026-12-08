@@ -23,13 +23,13 @@ export class InlineSelectNode extends ValueSourceNode {
         this.selectData = selectData
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._inlineSelectAsValue(this.selectData, context)
+        return sqlBuilder.inlineSelectAsValue(this.selectData, context)
     }
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder.inlineSelectAsValueForCondition(this.selectData, context)
     }
     override operationName(): keyof SqlOperation {
-        return '_inlineSelectAsValue'
+        return 'inlineSelectAsValue'
     }
     override addWiths(discovery: Discovery, withs: AnyTableOrView[]): void {
         addInlineQueryWiths(discovery, withs, this.selectData)

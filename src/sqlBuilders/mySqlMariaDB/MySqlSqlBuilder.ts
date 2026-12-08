@@ -109,7 +109,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlConnect
         }
         return super.appendColumnValue(value, context, isOutermostQuery)
     }
-    override _asString(context: SqlBuildContext, valueSource: SqlPart): string {
+    override asString(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this.getUuidStrategy() === 'string') {
             return this.appendSql(valueSource, context, false)
         }

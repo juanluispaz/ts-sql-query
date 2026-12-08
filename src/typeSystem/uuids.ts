@@ -72,7 +72,7 @@ export abstract class UuidsType<VALUE_TYPE, TYPE_NAME extends string> extends Co
      */
     asString(): ValueSource<SourceOf<this>, StringType, OptionalityOf<this>>
     asString(): unknown {
-        return operation0(this, '_asString', UuidTextType)
+        return operation0(this, 'asString', UuidTextType)
     }
 
     // The text operators, on the text of the uuid: asString writes it only where the database needs it

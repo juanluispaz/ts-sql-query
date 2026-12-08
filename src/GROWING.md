@@ -247,7 +247,7 @@ on each database; the same rows everywhere; a Temporal operation follows Tempora
    - Checked by `test/runners/general/AdapterPropagation.test.ts` (what the result keeps of the type adapter of its
      column) and, for a new node, the matrix: an optional join used only by it, a `with` inside it, an aggregate inside it.
 3. **Its SQL.** The method in its group of `SqlOperation` ([`sqlBuilders/SqlBuilder.ts`](./sqlBuilders/SqlBuilder.ts)),
-   the standard SQL in `AbstractSqlBuilder`, and an override only in the dialects that write it otherwise (`_abs` of
+   the standard SQL in `AbstractSqlBuilder`, and an override only in the dialects that write it otherwise (`abs` of
    SQLite calls a function of the library for an exact decimal); its operands with `appendSqlParenthesis` /
    `appendValueParenthesis`, and its entry in the lists of `parenthesisedOperations` when its SQL is an
    operator. A version difference is a comparison with `compatibilityVersion` in the override; an emulation that needs
@@ -255,7 +255,7 @@ on each database; the same rows everywhere; a Temporal operation follows Tempora
    - **Finding the base method and every override.** `AbstractSqlBuilder` has some 7 000 lines in five files, a chain
      of classes by topic ([sqlBuilders, "The chain of the base"](./sqlBuilders/README.md#the-chain-of-the-base)), and
      the overrides are spread through the builders of the dialects: `bun run tests:where-is --search <hook> --declared
-     full` (`_replaceAll`, `_concat`, …) lists the declaration in `SqlBuilder.ts`, the base and each override, file and
+     full` (`replaceAll`, `concat`, …) lists the declaration in `SqlBuilder.ts`, the base and each override, file and
      line ([`test/CODE_SEARCH.md`](../test/CODE_SEARCH.md)).
    - **A text operation** follows the rule of the empty text: an empty text known when the query is built (`''`, a
      constant `''`) is written as what it means, the result JavaScript gives, whatever `allowEmptyString` says

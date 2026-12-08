@@ -30,7 +30,7 @@ export abstract class LocalDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
     /** The day of the month, as an int from 1 to 31: what `getUTCDate()` of the Date read gives */
     getDate(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     getDate(): unknown {
-        return datePartOf(this, '_day')
+        return datePartOf(this, 'day')
     }
     /**
      * The day of the week, as an int from 0 (Sunday) to 6 (Saturday), like `getUTCDay()` of the Date read, on every
@@ -38,12 +38,12 @@ export abstract class LocalDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     getDay(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     getDay(): unknown {
-        return datePartOf(this, '_dayOfWeekFromSunday')
+        return datePartOf(this, 'dayOfWeekFromSunday')
     }
     /** The year, as an int: what `getUTCFullYear()` of the Date read gives */
     getFullYear(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     getFullYear(): unknown {
-        return datePartOf(this, '_year')
+        return datePartOf(this, 'year')
     }
     /**
      * The month, as an int from 0 (January) to 11 (December), like `getUTCMonth()` of the Date read; the SQL
@@ -51,7 +51,7 @@ export abstract class LocalDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     getMonth(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     getMonth(): unknown {
-        return datePartOf(this, '_monthFromZero')
+        return datePartOf(this, 'monthFromZero')
     }
 
     /**
@@ -60,7 +60,7 @@ export abstract class LocalDatesType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     toPlainDate(): ValueSource<SourceOf<this>, PlainDateType, OptionalityOf<this>>
     toPlainDate(): unknown {
-        return operation0(this, '_toTemporalValue', PlainDateType)
+        return operation0(this, 'toTemporalValue', PlainDateType)
     }
 }
 
@@ -80,7 +80,7 @@ export abstract class LocalTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
     /** The hours, as an int from 0 to 23: what `getUTCHours()` of the Date read gives */
     getHours(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     getHours(): unknown {
-        return datePartOf(this, '_hour')
+        return datePartOf(this, 'hour')
     }
     /**
      * The milliseconds of the second, as an int from 0 to 999; the digits below a millisecond are dropped: what
@@ -88,12 +88,12 @@ export abstract class LocalTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     getMilliseconds(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     getMilliseconds(): unknown {
-        return datePartOf(this, '_millisecond')
+        return datePartOf(this, 'millisecond')
     }
     /** The minutes, as an int from 0 to 59: what `getUTCMinutes()` of the Date read gives */
     getMinutes(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     getMinutes(): unknown {
-        return datePartOf(this, '_minute')
+        return datePartOf(this, 'minute')
     }
     /**
      * The seconds, as an int from 0 to 59, without the fraction of a second: what `getUTCSeconds()` of the Date
@@ -101,7 +101,7 @@ export abstract class LocalTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     getSeconds(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     getSeconds(): unknown {
-        return datePartOf(this, '_second')
+        return datePartOf(this, 'second')
     }
 
     /**
@@ -110,7 +110,7 @@ export abstract class LocalTimesType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     toPlainTime(): ValueSource<SourceOf<this>, PlainTimeType, OptionalityOf<this>>
     toPlainTime(): unknown {
-        return operation0(this, '_toTemporalValue', PlainTimeType)
+        return operation0(this, 'toTemporalValue', PlainTimeType)
     }
 }
 
@@ -130,7 +130,7 @@ export abstract class LocalDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** The day of the month, as an int from 1 to 31: what `getUTCDate()` of the Date read gives */
     getDate(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     getDate(): unknown {
-        return datePartOf(this, '_day')
+        return datePartOf(this, 'day')
     }
     /**
      * The day of the week, as an int from 0 (Sunday) to 6 (Saturday), like `getUTCDay()` of the Date read, on every
@@ -138,12 +138,12 @@ export abstract class LocalDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      */
     getDay(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     getDay(): unknown {
-        return datePartOf(this, '_dayOfWeekFromSunday')
+        return datePartOf(this, 'dayOfWeekFromSunday')
     }
     /** The year, as an int: what `getUTCFullYear()` of the Date read gives */
     getFullYear(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     getFullYear(): unknown {
-        return datePartOf(this, '_year')
+        return datePartOf(this, 'year')
     }
     /**
      * The month, as an int from 0 (January) to 11 (December), like `getUTCMonth()` of the Date read; the SQL
@@ -151,12 +151,12 @@ export abstract class LocalDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      */
     getMonth(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     getMonth(): unknown {
-        return datePartOf(this, '_monthFromZero')
+        return datePartOf(this, 'monthFromZero')
     }
     /** The hours, as an int from 0 to 23: what `getUTCHours()` of the Date read gives */
     getHours(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     getHours(): unknown {
-        return datePartOf(this, '_hour')
+        return datePartOf(this, 'hour')
     }
     /**
      * The milliseconds of the second, as an int from 0 to 999; the digits below a millisecond are dropped: what
@@ -164,12 +164,12 @@ export abstract class LocalDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      */
     getMilliseconds(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     getMilliseconds(): unknown {
-        return datePartOf(this, '_millisecond')
+        return datePartOf(this, 'millisecond')
     }
     /** The minutes, as an int from 0 to 59: what `getUTCMinutes()` of the Date read gives */
     getMinutes(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     getMinutes(): unknown {
-        return datePartOf(this, '_minute')
+        return datePartOf(this, 'minute')
     }
     /**
      * The seconds, as an int from 0 to 59, without the fraction of a second: what `getUTCSeconds()` of the Date
@@ -177,7 +177,7 @@ export abstract class LocalDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      */
     getSeconds(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     getSeconds(): unknown {
-        return datePartOf(this, '_second')
+        return datePartOf(this, 'second')
     }
     /**
      * The milliseconds since 1970-01-01 00:00, as an int, counting the date and the time as UTC: what `getTime()` of
@@ -185,7 +185,7 @@ export abstract class LocalDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      */
     getTime(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     getTime(): unknown {
-        return datePartOf(this, '_epochMilliseconds')
+        return datePartOf(this, 'epochMilliseconds')
     }
 
     /**
@@ -194,7 +194,7 @@ export abstract class LocalDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
      */
     toInstant(): ValueSource<SourceOf<this>, InstantType, OptionalityOf<this>>
     toInstant(): unknown {
-        return operation0(this, '_toInstant', wallClockClassOf(this, InstantType))
+        return operation0(this, 'toInstant', wallClockClassOf(this, InstantType))
     }
     /**
      * The date and time as a plainDateTime, with all the digits the database keeps: the UTC getters of the Date read,
@@ -207,12 +207,12 @@ export abstract class LocalDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** The date as a plainDate, as `toPlainDateTime().toPlainDate()` */
     toPlainDate(): ValueSource<SourceOf<this>, PlainDateType, OptionalityOf<this>>
     toPlainDate(): unknown {
-        return operation0(plainDateTimeOfInstant(this), '_toPlainDate', PlainDateType)
+        return operation0(plainDateTimeOfInstant(this), 'toPlainDate', PlainDateType)
     }
     /** The time of the day as a plainTime, as `toPlainDateTime().toPlainTime()` */
     toPlainTime(): ValueSource<SourceOf<this>, PlainTimeType, OptionalityOf<this>>
     toPlainTime(): unknown {
-        return operation0(plainDateTimeOfInstant(this), '_toPlainTime', PlainTimeType)
+        return operation0(plainDateTimeOfInstant(this), 'toPlainTime', PlainTimeType)
     }
 }
 

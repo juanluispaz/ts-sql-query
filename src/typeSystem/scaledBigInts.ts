@@ -91,17 +91,17 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
     /** The smallest integer greater than or equal to the number, `ceil(x)` (`ceiling` on SQL Server), of the same data type */
     ceil(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     ceil(): unknown {
-        return operation0(this, '_ceil', computedTypeClassOf(this))
+        return operation0(this, 'ceil', computedTypeClassOf(this))
     }
     /** The greatest integer less than or equal to the number, `floor(x)`, of the same data type */
     floor(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     floor(): unknown {
-        return operation0(this, '_floor', computedTypeClassOf(this))
+        return operation0(this, 'floor', computedTypeClassOf(this))
     }
     /** The number rounded to the nearest integer, `round(x)`, of the same data type; ties go away from zero */
     round(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     round(): unknown {
-        return operation0(this, '_round', computedTypeClassOf(this))
+        return operation0(this, 'round', computedTypeClassOf(this))
     }
     /**
      * The number rounded to the decimals given, `round(x, decimals)`, of the same data type; ties go away from zero. A
@@ -116,28 +116,28 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     roundn(value: unknown): unknown {
-        return operation1(this, '_roundn', value, computedTypeClassOf(this))
+        return operation1(this, 'roundn', value, computedTypeClassOf(this))
     }
 
     /** e raised to the number, `exp(x)`, as a double: it can't be exact */
     exp(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     exp(): unknown {
-        return operation0(this, '_exp', DoubleType)
+        return operation0(this, 'exp', DoubleType)
     }
     /** The natural logarithm (base e) of the number, `ln(x)`, as a double: it can't be exact */
     ln(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     ln(): unknown {
-        return operation0(this, '_ln', DoubleType)
+        return operation0(this, 'ln', DoubleType)
     }
     /** The logarithm in base 10 of the number, as a double: it can't be exact */
     log10(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     log10(): unknown {
-        return operation0(this, '_log10', DoubleType)
+        return operation0(this, 'log10', DoubleType)
     }
     /** The square root of the number, `sqrt(x)`, as a double: it can't be exact */
     sqrt(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     sqrt(): unknown {
-        return operation0(this, '_sqrt', DoubleType)
+        return operation0(this, 'sqrt', DoubleType)
     }
     /**
      * The cube root of the number, as a double: it can't be exact; a negative number has one too: it is written
@@ -145,42 +145,42 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
      */
     cbrt(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     cbrt(): unknown {
-        return operation0(this, '_cbrt', DoubleType)
+        return operation0(this, 'cbrt', DoubleType)
     }
     /** The arc cosine of the number, in radians, `acos(x)`, as a double: it can't be exact */
     acos(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     acos(): unknown {
-        return operation0(this, '_acos', DoubleType)
+        return operation0(this, 'acos', DoubleType)
     }
     /** The arc sine of the number, in radians, `asin(x)`, as a double: it can't be exact */
     asin(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     asin(): unknown {
-        return operation0(this, '_asin', DoubleType)
+        return operation0(this, 'asin', DoubleType)
     }
     /** The arc tangent of the number, in radians, `atan(x)`, as a double: it can't be exact */
     atan(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     atan(): unknown {
-        return operation0(this, '_atan', DoubleType)
+        return operation0(this, 'atan', DoubleType)
     }
     /** The cosine of the number, an angle in radians, `cos(x)`, as a double: it can't be exact */
     cos(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     cos(): unknown {
-        return operation0(this, '_cos', DoubleType)
+        return operation0(this, 'cos', DoubleType)
     }
     /** The cotangent of the number, an angle in radians, `cot(x)`, as a double: it can't be exact */
     cot(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     cot(): unknown {
-        return operation0(this, '_cot', DoubleType)
+        return operation0(this, 'cot', DoubleType)
     }
     /** The sine of the number, an angle in radians, `sin(x)`, as a double: it can't be exact */
     sin(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     sin(): unknown {
-        return operation0(this, '_sin', DoubleType)
+        return operation0(this, 'sin', DoubleType)
     }
     /** The tangent of the number, an angle in radians, `tan(x)`, as a double: it can't be exact */
     tan(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     tan(): unknown {
-        return operation0(this, '_tan', DoubleType)
+        return operation0(this, 'tan', DoubleType)
     }
     /**
      * The number raised to the power given, `power(x, value)`, as a double: it can't be exact; null when either is null
@@ -193,7 +193,7 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     power(value: unknown): unknown {
-        return operation1(this, '_power', value, DoubleType)
+        return operation1(this, 'power', value, DoubleType)
     }
     /**
      * The logarithm of the number in the base given, `log(base, x)` (`log(x, base)` on SQL Server), as a double: it
@@ -208,7 +208,7 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     logn(value: unknown): unknown {
-        return operation1(this, '_logn', value, DoubleType)
+        return operation1(this, 'logn', value, DoubleType)
     }
     /**
      * The arc tangent of the number divided by the one given, `atan2(x, value)` (`atn2` on SQL Server), in radians and
@@ -223,7 +223,7 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     atan2(value: unknown): unknown {
-        return operation1(this, '_atan2', value, DoubleType)
+        return operation1(this, 'atan2', value, DoubleType)
     }
 }
 

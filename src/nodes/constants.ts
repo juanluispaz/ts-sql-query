@@ -33,9 +33,9 @@ export function newSqlOperationStatic0ValueSource(operation: keyof SqlOperationS
 
 /** `true` or `false`: a value, and a condition where a condition goes */
 class SqlOperationStaticBooleanNode extends ValueSourceNode {
-    readonly operation: '_true' | '_false'
+    readonly operation: 'trueLiteral' | 'falseLiteral'
 
-    constructor(operation: '_true' | '_false') {
+    constructor(operation: 'trueLiteral' | 'falseLiteral') {
         super('required')
         this.operation = operation
     }
@@ -43,10 +43,10 @@ class SqlOperationStaticBooleanNode extends ValueSourceNode {
         return sqlBuilder[this.operation](context)
     }
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        if (this.operation === '_true') {
-            return sqlBuilder._trueForCondition(context)
+        if (this.operation === 'trueLiteral') {
+            return sqlBuilder.trueCondition(context)
         } else {
-            return sqlBuilder._falseForCondition(context)
+            return sqlBuilder.falseCondition(context)
         }
     }
     override operationName(): keyof SqlOperation {
@@ -125,16 +125,16 @@ abstract class ConstBaseNode extends ValueSourceNode {
         if (this.forceTypeCast) {
             return sqlBuilder.typedConst(context, this.value, classOf(this.valueSource))
         }
-        return sqlBuilder._const(context, this.value, classOf(this.valueSource), forceTypeCast)
+        return sqlBuilder.constant(context, this.value, classOf(this.valueSource), forceTypeCast)
     }
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (this.forceTypeCast) {
             return sqlBuilder.typedConstForCondition(context, this.value, classOf(this.valueSource))
         }
-        return sqlBuilder._constForCondition(context, this.value, classOf(this.valueSource), forceTypeCast)
+        return sqlBuilder.constantForCondition(context, this.value, classOf(this.valueSource), forceTypeCast)
     }
     override operationName(): keyof SqlOperation {
-        return '_const'
+        return 'constant'
     }
     override isConstValue(): boolean {
         return true
@@ -268,10 +268,10 @@ export function newSequenceValueSource(
 /** The null of a data type (`onlyWhenOrNull`, `ignoreWhenAsNull`): it reaches nothing */
 class NullNode extends ValueSourceNode {
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._asNullValue(context, classOf(this.valueSource))
+        return sqlBuilder.asNullValue(context, classOf(this.valueSource))
     }
     override operationName(): keyof SqlOperation {
-        return '_asNullValue'
+        return 'asNullValue'
     }
 }
 
@@ -280,6 +280,6 @@ export function newNullValueSource(typeClass: DataTypeClass, optionalType: Optio
 }
 
 /** `true` or `false`, written as a condition where a condition goes */
-export function createStaticBoolean(operation: '_true' | '_false'): NodeValueSource {
+export function createStaticBoolean(operation: 'trueLiteral' | 'falseLiteral'): NodeValueSource {
     return newValueSource(registeredDataType('boolean'), new SqlOperationStaticBooleanNode(operation))
 }

@@ -24,10 +24,10 @@ export class FragmentNode extends ValueSourceNode {
         this.sqlParams = nodesOf(sqlParams)
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._fragment(context, this.sql, this.sqlParams)
+        return sqlBuilder.fragment(context, this.sql, this.sqlParams)
     }
     override operationName(): keyof SqlOperation {
-        return '_fragment'
+        return 'fragment'
     }
     override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
         const sqlParams = this.sqlParams

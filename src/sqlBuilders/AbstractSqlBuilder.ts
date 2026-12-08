@@ -155,7 +155,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
                 const nodeColumn = asDBColumnValueSource(column)
                 const sequenceName = nodeColumn[impl].sequenceName
                 if (!(setPropertyName in sets) && sequenceName) {
-                    values += this._nextSequenceValue(context, sequenceName, classOf(nodeColumn))
+                    values += this.nextSequenceValue(context, sequenceName, classOf(nodeColumn))
                 } else {
                     values += this.appendSetValue(setPropertyName, i, column, value, context)
                 }
@@ -300,7 +300,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
                 result += ', '
             }
             if (nextValues) {
-                result += this._nextSequenceValue(context, sequenceName, classOf(nodeColumn))
+                result += this.nextSequenceValue(context, sequenceName, classOf(nodeColumn))
             } else {
                 result += this.appendRawColumnName(column, context)
             }
@@ -399,7 +399,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
                 addedColumns.push(columnName)
                 columnsForInsert[columnName] = column
                 const sequenceValue = newSequenceValueSource(
-                    '_nextSequenceValue',
+                    'nextSequenceValue',
                     nodeColumn[impl].sequenceName,
                     adaptedTypeClassOf(typeClassOf(nodeColumn), typeAdapterOfValueSource(nodeColumn)),
                     'required',
@@ -603,10 +603,10 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         this.setSafeTableOrView(context, oldSafeTableOrView)
         return result
     }
-    _nextSequenceValue(_context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass) {
+    nextSequenceValue(_context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass) {
         return "nextval('" + sequenceName + "')"
     }
-    _currentSequenceValue(_context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass): string {
+    currentSequenceValue(_context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass): string {
         return "currval('" + sequenceName + "')"
     }
     buildUpdate(query: UpdateData, context: SqlBuildContext): string {
@@ -720,8 +720,8 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
                         'The column ' + property + ' is missing from the old values table',
                     )
                 }
-                const condition = operation1(column, '_equals', oldColumn, internalDataType('condition'))
-                where = where ? operation1(where, '_and', condition, BooleanConditionType) : condition
+                const condition = operation1(column, 'equals', oldColumn, internalDataType('condition'))
+                where = where ? operation1(where, 'and', condition, BooleanConditionType) : condition
             }
             if (!where) {
                 throw new TsSqlProcessingError({ reason: 'NO_PRIMARY_KEY_FOUND' }, 'No primary key found')

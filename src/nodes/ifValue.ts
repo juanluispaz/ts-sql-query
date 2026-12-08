@@ -169,7 +169,7 @@ class SqlOperationInIfValueNode extends SqlOperationInBaseNode {
 }
 
 export function newSqlOperationInValueSourceIfValueOrNoop(
-    operation: '_in' | '_notIn',
+    operation: 'inList' | 'notInList',
     valueSource: AnyType | NodeValueSource,
     value: unknown,
     typeClass: DataTypeClass,
@@ -249,9 +249,9 @@ export function newSqlOperation2ValueSourceIfValueOrIgnore(
 
 /** A condition that becomes `true` or `false` when it is the neutral (`trueWhenNoValue`, `falseWhenNoValue`) */
 class BooleanValueWhenNoValueNode extends ReceiverNode {
-    readonly operation: '_true' | '_false'
+    readonly operation: 'trueLiteral' | 'falseLiteral'
 
-    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: '_true' | '_false') {
+    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: 'trueLiteral' | 'falseLiteral') {
         super(optionalType, receiver)
         this.operation = operation
     }
@@ -271,10 +271,10 @@ class BooleanValueWhenNoValueNode extends ReceiverNode {
         }
 
         // No value
-        if (this.operation === '_true') {
-            return sqlBuilder._trueForCondition(context)
+        if (this.operation === 'trueLiteral') {
+            return sqlBuilder.trueCondition(context)
         } else {
-            return sqlBuilder._falseForCondition(context)
+            return sqlBuilder.falseCondition(context)
         }
     }
     override operationName(): keyof SqlOperation {
@@ -283,7 +283,7 @@ class BooleanValueWhenNoValueNode extends ReceiverNode {
 }
 
 export function newBooleanValueWhenNoValueValueSource(
-    operation: '_true' | '_false',
+    operation: 'trueLiteral' | 'falseLiteral',
     valueSource: AnyType | NodeValueSource,
     typeClass: DataTypeClass,
     optionalType: OptionalType,
@@ -353,7 +353,7 @@ export function newValueWhenNoValueValueSource(
 }
 
 /**
- * The neutral condition (no condition): written as an empty SQL, which whoever composes conditions skips (`_and`, `_or`,
+ * The neutral condition (no condition): written as an empty SQL, which whoever composes conditions skips (`and`, `or`,
  * the where); it reaches nothing. See "The operations that disappear without a value" in src/typeSystem/README.md
  */
 export class IfValueAlwaysNoopNode extends ValueSourceNode {

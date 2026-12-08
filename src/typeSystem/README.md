@@ -188,8 +188,8 @@ result, the base declares it through a type that asks the data type, like `Coale
 - A value source has two axes apart: its data type (its class) and its **node**: how it is written and what it
   reaches in the tree (a constant, a function of a value source, a fragment, a column, an aggregate, ...). The nodes are
   in [`src/nodes/`](../nodes/README.md), which explains them; a method of a class creates its result with the function of
-  a node, passing `this` and the class of the result, which says its type adapter (`operation1(this, '_add', value,
-  computedTypeClassOf(this))`, `operation0(this, '_length', IntType)`; see "The type adapter of a
+  a node, passing `this` and the class of the result, which says its type adapter (`operation1(this, 'add', value,
+  computedTypeClassOf(this))`, `operation0(this, 'length', IntType)`; see "The type adapter of a
   result" in the README of the nodes).
 - Outside the classes, the value sources are created with the creation of their node, imported from its file of
   `src/nodes/`, and recognised with [`nodeQuestions.ts`](../nodes/nodeQuestions.ts) (`is*`); the doors to the nodes
@@ -363,7 +363,7 @@ written never decides it: the neutral writes nothing, and two roads to it write 
 
 Two rules hold them:
 
-- **The neutral is written as an empty SQL** (`''`). Whoever composes conditions skips an empty side: `_and` and `_or`
+- **The neutral is written as an empty SQL** (`''`). Whoever composes conditions skips an empty side: `and` and `or`
   give the other side, a `where` or a `having` with nothing is not written. A new place that composes conditions must
   do the same.
 - **Without a value, an operation reaches only what it writes**: the neutral reaches nothing (its receiver must not

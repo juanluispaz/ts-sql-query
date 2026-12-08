@@ -75,7 +75,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     equalsInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     equalsInsensitiveIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_equalsInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('equalsInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * Whether the text equals the value ignoring case: `<this> = <value>`, case-insensitive.
@@ -96,7 +96,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     equalsInsensitive(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_equalsInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('equalsInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `notEqualsInsensitive`, but the condition disappears when the value is missing: null, undefined, an
@@ -104,7 +104,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     notEqualsInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     notEqualsInsensitiveIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_notEqualsInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('notEqualsInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * Whether the text is different from the value ignoring case: `<this> <> <value>`, case-insensitive.
@@ -125,7 +125,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notEqualsInsensitive(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_notEqualsInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('notEqualsInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `like`, but the condition disappears when the value is missing: null, undefined, an empty string
@@ -133,7 +133,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     likeIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     likeIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_like', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('like', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * Whether the text matches the pattern: `<this> like <pattern>`, where `%` matches any sequence of
@@ -148,7 +148,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     like(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_like', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('like', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `notLike`, but the condition disappears when the value is missing: null, undefined, an empty string
@@ -156,7 +156,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     notLikeIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     notLikeIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_notLike', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('notLike', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * Whether the text doesn't match the pattern: `<this> not like <pattern>`, where `%` matches any sequence of
@@ -171,7 +171,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notLike(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_notLike', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('notLike', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `likeInsensitive`, but the condition disappears when the value is missing: null, undefined, an empty
@@ -179,7 +179,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     likeInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     likeInsensitiveIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_likeInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('likeInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `like`, ignoring case: whether the text matches the pattern, where `%` matches any sequence of
@@ -204,7 +204,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     likeInsensitive(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_likeInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('likeInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `notLikeInsensitive`, but the condition disappears when the value is missing: null, undefined, an empty
@@ -212,7 +212,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     notLikeInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     notLikeInsensitiveIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_notLikeInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('notLikeInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `notLike`, ignoring case: whether the text doesn't match the pattern, where `%` matches any sequence of
@@ -237,7 +237,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notLikeInsensitive(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_notLikeInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('notLikeInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `startsWith`, but the condition disappears when the value is missing: null, undefined, an empty string
@@ -245,7 +245,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     startsWithIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     startsWithIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_startsWith', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('startsWith', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * Whether the text starts with the value: `<this> like '<value>%'`.
@@ -262,7 +262,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     startsWith(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_startsWith', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('startsWith', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `notStartsWith`, but the condition disappears when the value is missing: null, undefined, an empty
@@ -270,7 +270,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     notStartsWithIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     notStartsWithIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_notStartsWith', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('notStartsWith', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * Whether the text doesn't start with the value: `<this> not like '<value>%'`.
@@ -287,7 +287,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notStartsWith(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_notStartsWith', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('notStartsWith', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `endsWith`, but the condition disappears when the value is missing: null, undefined, an empty string
@@ -295,7 +295,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     endsWithIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     endsWithIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_endsWith', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('endsWith', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * Whether the text ends with the value: `<this> like '%<value>'`.
@@ -312,7 +312,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     endsWith(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_endsWith', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('endsWith', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `notEndsWith`, but the condition disappears when the value is missing: null, undefined, an empty string
@@ -320,7 +320,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     notEndsWithIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     notEndsWithIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_notEndsWith', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('notEndsWith', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * Whether the text doesn't end with the value: `<this> not like '%<value>'`.
@@ -337,7 +337,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notEndsWith(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_notEndsWith', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('notEndsWith', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `startsWithInsensitive`, but the condition disappears when the value is missing: null, undefined, an
@@ -345,7 +345,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     startsWithInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     startsWithInsensitiveIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_startsWithInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('startsWithInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `startsWith`, ignoring case: whether the text starts with the value. The `%` and `_` in the value match
@@ -370,7 +370,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     startsWithInsensitive(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_startsWithInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('startsWithInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `notStartsWithInsensitive`, but the condition disappears when the value is missing: null, undefined, an
@@ -378,7 +378,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     notStartsWithInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     notStartsWithInsensitiveIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_notStartsWithInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('notStartsWithInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `notStartsWith`, ignoring case: whether the text doesn't start with the value. The `%` and `_` in the
@@ -403,7 +403,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notStartsWithInsensitive(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_notStartsWithInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('notStartsWithInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `endsWithInsensitive`, but the condition disappears when the value is missing: null, undefined, an
@@ -411,7 +411,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     endsWithInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     endsWithInsensitiveIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_endsWithInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('endsWithInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `endsWith`, ignoring case: whether the text ends with the value. The `%` and `_` in the value match
@@ -436,7 +436,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     endsWithInsensitive(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_endsWithInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('endsWithInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `notEndsWithInsensitive`, but the condition disappears when the value is missing: null, undefined, an
@@ -444,7 +444,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     notEndsWithInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     notEndsWithInsensitiveIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_notEndsWithInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('notEndsWithInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `notEndsWith`, ignoring case: whether the text doesn't end with the value. The `%` and `_` in the value
@@ -469,7 +469,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notEndsWithInsensitive(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_notEndsWithInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('notEndsWithInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `contains`, but the condition disappears when the value is missing: null, undefined, an empty string
@@ -477,7 +477,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     containsIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     containsIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_contains', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('contains', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * Whether the text contains the value: `<this> like '%<value>%'`.
@@ -494,7 +494,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     contains(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_contains', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('contains', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `notContains`, but the condition disappears when the value is missing: null, undefined, an empty string
@@ -502,7 +502,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     notContainsIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     notContainsIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_notContains', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('notContains', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * Whether the text doesn't contain the value: `<this> not like '%<value>%'`.
@@ -519,7 +519,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notContains(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_notContains', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('notContains', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `containsInsensitive`, but the condition disappears when the value is missing: null, undefined, an
@@ -527,7 +527,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     containsInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     containsInsensitiveIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_containsInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('containsInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `contains`, ignoring case: whether the text contains the value. The `%` and `_` in the value match
@@ -552,7 +552,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     containsInsensitive(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_containsInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('containsInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `notContainsInsensitive`, but the condition disappears when the value is missing: null, undefined, an
@@ -560,7 +560,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     notContainsInsensitiveIfValue(value: string | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     notContainsInsensitiveIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_notContainsInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('notContainsInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `notContains`, ignoring case: whether the text doesn't contain the value. The `%` and `_` in the value
@@ -585,7 +585,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     notContainsInsensitive(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_notContainsInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('notContainsInsensitive', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     // Functions of a text
     /**
@@ -614,14 +614,14 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     toLowerCase(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     toLowerCase(): unknown {
-        return operation0(this, '_toLowerCase', computedTextClassOf(typeClassOf(this), this))
+        return operation0(this, 'toLowerCase', computedTextClassOf(typeClassOf(this), this))
     }
     /**
      * The text in upper case: `upper(<this>)`.
      */
     toUpperCase(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     toUpperCase(): unknown {
-        return operation0(this, '_toUpperCase', computedTextClassOf(typeClassOf(this), this))
+        return operation0(this, 'toUpperCase', computedTextClassOf(typeClassOf(this), this))
     }
     /**
      * The number of characters of the text, as JavaScript's `length`: an int.
@@ -630,35 +630,35 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
      */
     length(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     length(): unknown {
-        return operation0(this, '_length', IntType)
+        return operation0(this, 'length', IntType)
     }
     /**
      * The text without the spaces at its start and its end: `trim(<this>)`.
      */
     trim(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     trim(): unknown {
-        return operation0(this, '_trim', computedTextClassOf(typeClassOf(this), this))
+        return operation0(this, 'trim', computedTextClassOf(typeClassOf(this), this))
     }
     /**
      * The text without the spaces at its start: `ltrim(<this>)`.
      */
     trimLeft(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     trimLeft(): unknown {
-        return operation0(this, '_trimLeft', computedTextClassOf(typeClassOf(this), this))
+        return operation0(this, 'trimLeft', computedTextClassOf(typeClassOf(this), this))
     }
     /**
      * The text without the spaces at its end: `rtrim(<this>)`.
      */
     trimRight(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     trimRight(): unknown {
-        return operation0(this, '_trimRight', computedTextClassOf(typeClassOf(this), this))
+        return operation0(this, 'trimRight', computedTextClassOf(typeClassOf(this), this))
     }
     /**
      * The text with its characters in reverse order: `reverse(<this>)`.
      */
     reverse(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     reverse(): unknown {
-        return operation0(this, '_reverse', computedTextClassOf(typeClassOf(this), this))
+        return operation0(this, 'reverse', computedTextClassOf(typeClassOf(this), this))
     }
     /**
      * As `concat`, but gives the receiver unchanged when the value is missing: null, undefined or an empty
@@ -667,7 +667,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
     concatIfValue(value: string | null | undefined): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     concatIfValue(value: unknown): unknown {
         return newSqlOperation1ValueSourceIfValueOrIgnore(
-            '_concat',
+            'concat',
             this,
             value,
             computedTextClassOf(typeClassOf(this), this, value),
@@ -689,7 +689,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     concat(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_concat', this, value, computedTextClassOf(typeClassOf(this), this, value), getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('concat', this, value, computedTextClassOf(typeClassOf(this), this, value), getOptionalType2(this, value))
     }
     /**
      * {@link concatIgnoringNull} whose operand is dropped when the value is absent, the way
@@ -703,7 +703,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
     concatIgnoringNullIfValue(value: string | null | undefined): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     concatIgnoringNullIfValue(value: unknown): unknown {
         return newSqlOperation1ValueSourceIfValueOrIgnore(
-            '_concatIgnoringNull',
+            'concatIgnoringNull',
             this,
             value,
             computedTextClassOf(typeClassOf(this), this, value),
@@ -742,7 +742,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, MergeRequired<OptionalityOf<this>, OptionalityOf<VALUE>>>
     concatIgnoringNull(value: unknown): unknown {
         return newSqlOperation1ValueSource(
-            '_concatIgnoringNull',
+            'concatIgnoringNull',
             this,
             value,
             computedTextClassOf(typeClassOf(this), this, value),
@@ -766,7 +766,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         start: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     substrToEnd(start: unknown): unknown {
-        return newSqlOperation1ValueSource('_substrToEnd', this, start, computedTextClassOf(typeClassOf(this), this), getOptionalType2(this, start))
+        return newSqlOperation1ValueSource('substrToEnd', this, start, computedTextClassOf(typeClassOf(this), this), getOptionalType2(this, start))
     }
     /**
      * The part of the text from `start` to its end, as JavaScript's `substring(start)`: `start` counts from 0,
@@ -781,7 +781,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         start: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     substringToEnd(start: unknown): unknown {
-        return newSqlOperation1ValueSource('_substringToEnd', this, start, computedTextClassOf(typeClassOf(this), this), getOptionalType2(this, start))
+        return newSqlOperation1ValueSource('substringToEnd', this, start, computedTextClassOf(typeClassOf(this), this), getOptionalType2(this, start))
     }
     /**
      * The `count` characters of the text from `start`, as JavaScript's `substr(start, count)`: `start` counts
@@ -825,7 +825,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         CombinedOptionality<CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>, OptionalityOf<VALUE2>>
     >
     substr(start: unknown, count: unknown): unknown {
-        return newSqlOperation2ValueSource('_substr', this, start, count, computedTextClassOf(typeClassOf(this), this), getOptionalType3(this, start, count))
+        return newSqlOperation2ValueSource('substr', this, start, count, computedTextClassOf(typeClassOf(this), this), getOptionalType3(this, start, count))
     }
     /**
      * The part of the text from `start` up to `end`, not included, as JavaScript's `substring(start, end)`: the
@@ -873,7 +873,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
         CombinedOptionality<CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>, OptionalityOf<VALUE2>>
     >
     substring(start: unknown, end: unknown): unknown {
-        return newSqlOperation2ValueSource('_substring', this, start, end, computedTextClassOf(typeClassOf(this), this), getOptionalType3(this, start, end))
+        return newSqlOperation2ValueSource('substring', this, start, end, computedTextClassOf(typeClassOf(this), this), getOptionalType3(this, start, end))
     }
     /**
      * As `replaceAll`, but gives the receiver unchanged when `findString` or `replaceWith` is missing: null,
@@ -901,7 +901,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     replaceAllIfValue(findString: unknown, replaceWith: unknown): unknown {
         return newSqlOperation2ValueSourceIfValueOrIgnore(
-            '_replaceAll',
+            'replaceAll',
             this,
             findString,
             replaceWith,
@@ -956,7 +956,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
     >
     replaceAll(findString: unknown, replaceWith: unknown): unknown {
         return newSqlOperation2ValueSource(
-            '_replaceAll',
+            'replaceAll',
             this,
             findString,
             replaceWith,
@@ -990,7 +990,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     replaceAllInsensitiveIfValue(findString: unknown, replaceWith: unknown): unknown {
         return newSqlOperation2ValueSourceIfValueOrIgnore(
-            '_replaceAllInsensitive',
+            'replaceAllInsensitive',
             this,
             findString,
             replaceWith,
@@ -1049,7 +1049,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableType<VALUE_TYPE,
     >
     replaceAllInsensitive(findString: unknown, replaceWith: unknown): unknown {
         return newSqlOperation2ValueSource(
-            '_replaceAllInsensitive',
+            'replaceAllInsensitive',
             this,
             findString,
             replaceWith,

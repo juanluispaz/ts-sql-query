@@ -25,15 +25,15 @@ import type { DurationFieldName } from '../nodes/durationOfFields.js'
  * writes it with this type, and the SQL builder reads it with operationOptionOf (temporalSql.ts)
  */
 export interface SqlOperationOptions {
-    _zonedOfWallClockIn: ZonedInterpretation
-    _plainDateTimeToZoned: ZonedDisambiguation
-    _durationField: DurationFieldName
-    _durationTotal: DurationTotalUnit
+    zonedOfWallClockIn: ZonedInterpretation
+    plainDateTimeToZoned: ZonedDisambiguation
+    durationField: DurationFieldName
+    durationTotal: DurationTotalUnit
 }
 
 /** The first operand of an operation reached by its name when it is given and isn't a part (see SqlOperationOptions) */
 export interface SqlOperationValues {
-    _durationTotal: DurationTotalDate
+    durationTotal: DurationTotalDate
 }
 
 export type QueryColumns = { [property: string]: AnyValueSource | QueryColumns }
@@ -280,267 +280,267 @@ export interface SqlBuilderForItsParts {
 }
 
 export interface SqlComparator0 {
-    _isNull(context: SqlBuildContext, valueSource: SqlPart): string
-    _isNotNull(context: SqlBuildContext, valueSource: SqlPart): string
+    isNull(context: SqlBuildContext, valueSource: SqlPart): string
+    isNotNull(context: SqlBuildContext, valueSource: SqlPart): string
 }
 
 export interface SqlComparator1 {
-    _equals(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _notEquals(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _is(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _isNot(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _equalsInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _notEqualsInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _lessThan(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _greaterThan(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _lessOrEqual(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _greaterOrEqual(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _in(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _notIn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _like(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _notLike(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _likeInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _notLikeInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _startsWith(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _notStartsWith(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _endsWith(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _notEndsWith(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _startsWithInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _notStartsWithInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _endsWithInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _notEndsWithInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _contains(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _notContains(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _containsInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _notContainsInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    equals(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    notEquals(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    is(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    isNot(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    equalsInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    notEqualsInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    lessThan(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    greaterThan(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    lessOrEqual(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    greaterOrEqual(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    inList(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    notInList(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    like(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    notLike(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    likeInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    notLikeInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    startsWith(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    notStartsWith(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    endsWith(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    notEndsWith(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    startsWithInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    notStartsWithInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    endsWithInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    notEndsWithInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    contains(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    notContains(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    containsInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    notContainsInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
 }
 
 export interface SqlComparator2 {
-    _between(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
-    _notBetween(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
+    between(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
+    notBetween(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
 }
 
 export interface SqlFunctionStatic0 {
-    _pi(context: SqlBuildContext): string
-    _random(context: SqlBuildContext): string
-    _currentDate(context: SqlBuildContext): string
-    _currentTime(context: SqlBuildContext): string
-    _currentTimestamp(context: SqlBuildContext): string
-    _currentPlainDateTime(context: SqlBuildContext): string
-    _currentInstant(context: SqlBuildContext): string
-    _default(context: SqlBuildContext): string
-    _true(context: SqlBuildContext): string
-    _false(context: SqlBuildContext): string
-    _trueForCondition(context: SqlBuildContext): string
-    _falseForCondition(context: SqlBuildContext): string
+    pi(context: SqlBuildContext): string
+    random(context: SqlBuildContext): string
+    currentDate(context: SqlBuildContext): string
+    currentTime(context: SqlBuildContext): string
+    currentTimestamp(context: SqlBuildContext): string
+    currentPlainDateTime(context: SqlBuildContext): string
+    currentInstant(context: SqlBuildContext): string
+    defaultKeyword(context: SqlBuildContext): string
+    trueLiteral(context: SqlBuildContext): string
+    falseLiteral(context: SqlBuildContext): string
+    trueCondition(context: SqlBuildContext): string
+    falseCondition(context: SqlBuildContext): string
 }
 
 export interface SqlFunctionStatic1 {
-    _const(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, forceTypeCast: boolean): string
-    _constForCondition(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, forceTypeCast: boolean): string
-    _exists(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, forceTypeCast: boolean): string
-    _notExists(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, forceTypeCast: boolean): string
+    constant(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, forceTypeCast: boolean): string
+    constantForCondition(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, forceTypeCast: boolean): string
+    exists(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, forceTypeCast: boolean): string
+    notExists(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, forceTypeCast: boolean): string
 }
 
 export interface SqlBoolean0 {
     // Boolean
-    _negate(context: SqlBuildContext, valueSource: SqlPart): string
+    negate(context: SqlBuildContext, valueSource: SqlPart): string
 }
 
 export interface SqlFunction0 {
     // String
-    _toLowerCase(context: SqlBuildContext, valueSource: SqlPart): string
-    _toUpperCase(context: SqlBuildContext, valueSource: SqlPart): string
-    _length(context: SqlBuildContext, valueSource: SqlPart): string
-    _trim(context: SqlBuildContext, valueSource: SqlPart): string
-    _trimLeft(context: SqlBuildContext, valueSource: SqlPart): string
-    _trimRight(context: SqlBuildContext, valueSource: SqlPart): string
-    _reverse(context: SqlBuildContext, valueSource: SqlPart): string
+    toLowerCase(context: SqlBuildContext, valueSource: SqlPart): string
+    toUpperCase(context: SqlBuildContext, valueSource: SqlPart): string
+    length(context: SqlBuildContext, valueSource: SqlPart): string
+    trim(context: SqlBuildContext, valueSource: SqlPart): string
+    trimLeft(context: SqlBuildContext, valueSource: SqlPart): string
+    trimRight(context: SqlBuildContext, valueSource: SqlPart): string
+    reverse(context: SqlBuildContext, valueSource: SqlPart): string
     // Number functions
-    _asDouble(context: SqlBuildContext, valueSource: SqlPart): string
-    _asInt(context: SqlBuildContext, valueSource: SqlPart): string
-    _asBigint(context: SqlBuildContext, valueSource: SqlPart): string
-    _abs(context: SqlBuildContext, valueSource: SqlPart): string
-    _ceil(context: SqlBuildContext, valueSource: SqlPart): string
-    _floor(context: SqlBuildContext, valueSource: SqlPart): string
-    _round(context: SqlBuildContext, valueSource: SqlPart): string
-    _exp(context: SqlBuildContext, valueSource: SqlPart): string
-    _ln(context: SqlBuildContext, valueSource: SqlPart): string
-    _log10(context: SqlBuildContext, valueSource: SqlPart): string
-    _sqrt(context: SqlBuildContext, valueSource: SqlPart): string
-    _cbrt(context: SqlBuildContext, valueSource: SqlPart): string
-    _sign(context: SqlBuildContext, valueSource: SqlPart): string
+    asDouble(context: SqlBuildContext, valueSource: SqlPart): string
+    asInt(context: SqlBuildContext, valueSource: SqlPart): string
+    asBigint(context: SqlBuildContext, valueSource: SqlPart): string
+    abs(context: SqlBuildContext, valueSource: SqlPart): string
+    ceil(context: SqlBuildContext, valueSource: SqlPart): string
+    floor(context: SqlBuildContext, valueSource: SqlPart): string
+    round(context: SqlBuildContext, valueSource: SqlPart): string
+    exp(context: SqlBuildContext, valueSource: SqlPart): string
+    ln(context: SqlBuildContext, valueSource: SqlPart): string
+    log10(context: SqlBuildContext, valueSource: SqlPart): string
+    sqrt(context: SqlBuildContext, valueSource: SqlPart): string
+    cbrt(context: SqlBuildContext, valueSource: SqlPart): string
+    sign(context: SqlBuildContext, valueSource: SqlPart): string
     // Trigonometric Functions
-    _acos(context: SqlBuildContext, valueSource: SqlPart): string
-    _asin(context: SqlBuildContext, valueSource: SqlPart): string
-    _atan(context: SqlBuildContext, valueSource: SqlPart): string
-    _cos(context: SqlBuildContext, valueSource: SqlPart): string
-    _cot(context: SqlBuildContext, valueSource: SqlPart): string
-    _sin(context: SqlBuildContext, valueSource: SqlPart): string
-    _tan(context: SqlBuildContext, valueSource: SqlPart): string
+    acos(context: SqlBuildContext, valueSource: SqlPart): string
+    asin(context: SqlBuildContext, valueSource: SqlPart): string
+    atan(context: SqlBuildContext, valueSource: SqlPart): string
+    cos(context: SqlBuildContext, valueSource: SqlPart): string
+    cot(context: SqlBuildContext, valueSource: SqlPart): string
+    sin(context: SqlBuildContext, valueSource: SqlPart): string
+    tan(context: SqlBuildContext, valueSource: SqlPart): string
     // Date Functions
-    _day(context: SqlBuildContext, valueSource: SqlPart): string
-    _epochMilliseconds(context: SqlBuildContext, valueSource: SqlPart): string
-    _year(context: SqlBuildContext, valueSource: SqlPart): string
-    _monthFromZero(context: SqlBuildContext, valueSource: SqlPart): string
-    _dayOfWeekFromSunday(context: SqlBuildContext, valueSource: SqlPart): string
-    _hour(context: SqlBuildContext, valueSource: SqlPart): string
-    _minute(context: SqlBuildContext, valueSource: SqlPart): string
-    _second(context: SqlBuildContext, valueSource: SqlPart): string
-    _millisecond(context: SqlBuildContext, valueSource: SqlPart): string
+    day(context: SqlBuildContext, valueSource: SqlPart): string
+    epochMilliseconds(context: SqlBuildContext, valueSource: SqlPart): string
+    year(context: SqlBuildContext, valueSource: SqlPart): string
+    monthFromZero(context: SqlBuildContext, valueSource: SqlPart): string
+    dayOfWeekFromSunday(context: SqlBuildContext, valueSource: SqlPart): string
+    hour(context: SqlBuildContext, valueSource: SqlPart): string
+    minute(context: SqlBuildContext, valueSource: SqlPart): string
+    second(context: SqlBuildContext, valueSource: SqlPart): string
+    millisecond(context: SqlBuildContext, valueSource: SqlPart): string
     // Date functions with the semantics of Temporal (plainDate, plainTime, plainDateTime)
-    _month(context: SqlBuildContext, valueSource: SqlPart): string
-    _dayOfWeek(context: SqlBuildContext, valueSource: SqlPart): string
-    _dayOfYear(context: SqlBuildContext, valueSource: SqlPart): string
-    _microsecond(context: SqlBuildContext, valueSource: SqlPart): string
+    month(context: SqlBuildContext, valueSource: SqlPart): string
+    dayOfWeek(context: SqlBuildContext, valueSource: SqlPart): string
+    dayOfYear(context: SqlBuildContext, valueSource: SqlPart): string
+    microsecond(context: SqlBuildContext, valueSource: SqlPart): string
     // A duration: its sign, negated, its absolute value, with the semantics of Temporal
-    _durationSign(context: SqlBuildContext, valueSource: SqlPart): string
-    _durationNegated(context: SqlBuildContext, valueSource: SqlPart): string
-    _durationAbs(context: SqlBuildContext, valueSource: SqlPart): string
-    _toPlainDate(context: SqlBuildContext, valueSource: SqlPart): string
-    _toPlainTime(context: SqlBuildContext, valueSource: SqlPart): string
-    _toPlainDateTime(context: SqlBuildContext, valueSource: SqlPart): string
+    durationSign(context: SqlBuildContext, valueSource: SqlPart): string
+    durationNegated(context: SqlBuildContext, valueSource: SqlPart): string
+    durationAbs(context: SqlBuildContext, valueSource: SqlPart): string
+    toPlainDate(context: SqlBuildContext, valueSource: SqlPart): string
+    toPlainTime(context: SqlBuildContext, valueSource: SqlPart): string
+    toPlainDateTime(context: SqlBuildContext, valueSource: SqlPart): string
     // A month of a year and a day of a month (plainYearMonth, plainMonthDay), kept in a date: the code of its month, and
     // a date taken to them
-    _monthCode(context: SqlBuildContext, valueSource: SqlPart): string
+    monthCode(context: SqlBuildContext, valueSource: SqlPart): string
     // The facts of the calendar of the date of a value (Temporal's daysInMonth, daysInYear, inLeapYear, monthsInYear)
-    _daysInMonthOf(context: SqlBuildContext, valueSource: SqlPart): string
-    _daysInYearOf(context: SqlBuildContext, valueSource: SqlPart): string
-    _inLeapYearOf(context: SqlBuildContext, valueSource: SqlPart): string
-    _monthsInYearOf(context: SqlBuildContext, valueSource: SqlPart): string
-    _toPlainYearMonth(context: SqlBuildContext, valueSource: SqlPart): string
-    _toPlainMonthDay(context: SqlBuildContext, valueSource: SqlPart): string
+    daysInMonthOf(context: SqlBuildContext, valueSource: SqlPart): string
+    daysInYearOf(context: SqlBuildContext, valueSource: SqlPart): string
+    inLeapYearOf(context: SqlBuildContext, valueSource: SqlPart): string
+    monthsInYearOf(context: SqlBuildContext, valueSource: SqlPart): string
+    toPlainYearMonth(context: SqlBuildContext, valueSource: SqlPart): string
+    toPlainMonthDay(context: SqlBuildContext, valueSource: SqlPart): string
     // An instant: its nanoseconds since the epoch, and its date and time in the zone of the database; and back
-    _epochNanoseconds(context: SqlBuildContext, valueSource: SqlPart): string
-    _instantToPlainDateTime(context: SqlBuildContext, valueSource: SqlPart): string
-    _toInstant(context: SqlBuildContext, valueSource: SqlPart): string
+    epochNanoseconds(context: SqlBuildContext, valueSource: SqlPart): string
+    instantToPlainDateTime(context: SqlBuildContext, valueSource: SqlPart): string
+    toInstant(context: SqlBuildContext, valueSource: SqlPart): string
     // The arithmetic of an instant, on its wall clock in UTC
-    _instantInUtc(context: SqlBuildContext, valueSource: SqlPart): string
+    instantInUtc(context: SqlBuildContext, valueSource: SqlPart): string
     // The instant of an integer of milliseconds or nanoseconds since the epoch
-    _instantFromEpochMilliseconds(context: SqlBuildContext, valueSource: SqlPart): string
-    _instantFromEpochNanoseconds(context: SqlBuildContext, valueSource: SqlPart): string
+    instantFromEpochMilliseconds(context: SqlBuildContext, valueSource: SqlPart): string
+    instantFromEpochNanoseconds(context: SqlBuildContext, valueSource: SqlPart): string
     // A zoned date and time: its instant, its wall clock, the name and the offset of its zone
-    _zonedToInstant(context: SqlBuildContext, valueSource: SqlPart): string
-    _zonedToPlainDateTime(context: SqlBuildContext, valueSource: SqlPart): string
-    _zonedTimeZoneId(context: SqlBuildContext, valueSource: SqlPart): string
-    _zonedOffset(context: SqlBuildContext, valueSource: SqlPart): string
-    _zonedOffsetNanoseconds(context: SqlBuildContext, valueSource: SqlPart): string
+    zonedToInstant(context: SqlBuildContext, valueSource: SqlPart): string
+    zonedToPlainDateTime(context: SqlBuildContext, valueSource: SqlPart): string
+    zonedTimeZoneId(context: SqlBuildContext, valueSource: SqlPart): string
+    zonedOffset(context: SqlBuildContext, valueSource: SqlPart): string
+    zonedOffsetNanoseconds(context: SqlBuildContext, valueSource: SqlPart): string
     // The arithmetic of a zoned date and time: its wall clock in UTC (its instant), the hours of its day
-    _zonedInUtc(context: SqlBuildContext, valueSource: SqlPart): string
-    _zonedHoursInDay(context: SqlBuildContext, valueSource: SqlPart): string
-    // A zoned date and time where a computation of its wall clock refers to it (see _zonedOfWallClockIn)
-    _zonedOperandReference(context: SqlBuildContext, valueSource: SqlPart): string
+    zonedInUtc(context: SqlBuildContext, valueSource: SqlPart): string
+    zonedHoursInDay(context: SqlBuildContext, valueSource: SqlPart): string
+    // A zoned date and time where a computation of its wall clock refers to it (see zonedOfWallClockIn)
+    zonedOperandReference(context: SqlBuildContext, valueSource: SqlPart): string
     // A value with a Date as the Temporal value kept in the same column, and back: a localDate as a plainDate, a
     // localTime as a plainTime; a Temporal value as the one with a Date
-    _toTemporalValue(context: SqlBuildContext, valueSource: SqlPart): string
-    _toDateValue(context: SqlBuildContext, valueSource: SqlPart): string
+    toTemporalValue(context: SqlBuildContext, valueSource: SqlPart): string
+    toDateValue(context: SqlBuildContext, valueSource: SqlPart): string
     // Uuid
-    _asString(context: SqlBuildContext, valueSource: SqlPart): string
+    asString(context: SqlBuildContext, valueSource: SqlPart): string
     // Oracle recursive
-    _prior(context: SqlBuildContext, valueSource: SqlPart): string
+    prior(context: SqlBuildContext, valueSource: SqlPart): string
 }
 
 export interface SqlBoolean1 {
     // Boolean
-    _and(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _or(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    and(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    or(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
 }
 
 export interface SqlFunction1 {
-    _valueWhenNull(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _nullIfValue(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    valueWhenNull(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    nullIfValue(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
     // String
-    _concat(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _concatIgnoringNull(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _substrToEnd(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _substringToEnd(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    concat(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    concatIgnoringNull(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    substrToEnd(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    substringToEnd(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
     // Number
-    _power(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _logn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _roundn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _minimumBetweenTwoValues(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _maximumBetweenTwoValues(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    power(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    logn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    roundn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    minimumBetweenTwoValues(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    maximumBetweenTwoValues(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
     // Number operators
-    _add(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _subtract(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _multiply(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _divide(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _modulo(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string // %
+    add(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    subtract(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    multiply(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    divide(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    modulo(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string // %
     // Trigonometric Functions
-    _atan2(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    atan2(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
     // Date functions with the semantics of Temporal: a date at a time of the day
-    _toPlainDateTimeAt(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    toPlainDateTimeAt(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
     // A field of a duration as Temporal reads it (years, months, ... nanoseconds)
-    _durationField(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _durationAdd(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _durationSubtract(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    durationField(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    durationAdd(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    durationSubtract(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
     // A duration of fields of the query written by itself (only the operations that add it take one)
-    _durationOfFields(context: SqlBuildContext, valueSource: SqlPart): string
+    durationOfFields(context: SqlBuildContext, valueSource: SqlPart): string
     // A date, a time or a date and time plus or minus a duration, with the semantics of Temporal
-    _addDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _subtractDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    addDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    subtractDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
     // A date, a time or a date and time with the fields given, with the semantics of Temporal's with
-    _withFields(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _yearMonthWith(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _yearMonthWithRejecting(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _monthDayWith(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _monthDayWithRejecting(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    withFields(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    yearMonthWith(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    yearMonthWithRejecting(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    monthDayWith(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    monthDayWithRejecting(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
     // The same rejecting a day the month hasn't (Temporal's overflow 'reject') as an error of the query
-    _addDurationRejecting(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _subtractDurationRejecting(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _withFieldsRejecting(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    addDurationRejecting(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    subtractDurationRejecting(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    withFieldsRejecting(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
     // A time or a date and time rounded, with the semantics of Temporal's round
-    _roundTemporal(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    roundTemporal(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
     // The arithmetic of an instant, on its wall clock in UTC (the receiver)
-    _roundInstant(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _instantToZoned(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _instantAddDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _instantSubtractDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    roundInstant(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    instantToZoned(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    instantAddDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    instantSubtractDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
     // The arithmetic of a zoned date and time, with the semantics of Temporal
-    _zonedAddDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _zonedSubtractDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _zonedAddDurationRejecting(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _zonedSubtractDurationRejecting(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
-    _zonedRoundToDay(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    zonedAddDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    zonedSubtractDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    zonedAddDurationRejecting(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    zonedSubtractDurationRejecting(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
+    zonedRoundToDay(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string
 }
 export interface SqlFunction2 {
     // String
-    _substr(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
-    _substring(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
-    _plainDateTimeToZoned(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
-    _durationTotal(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
-    _replaceAll(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
-    _replaceAllInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
+    substr(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
+    substring(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
+    plainDateTimeToZoned(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
+    durationTotal(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
+    replaceAll(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
+    replaceAllInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
 }
 
 export interface SqlSequenceOperation {
-    _nextSequenceValue(context: SqlBuildContext, sequenceName: string, typeClass: DataTypeClass): string
-    _currentSequenceValue(context: SqlBuildContext, sequenceName: string, typeClass: DataTypeClass): string
+    nextSequenceValue(context: SqlBuildContext, sequenceName: string, typeClass: DataTypeClass): string
+    currentSequenceValue(context: SqlBuildContext, sequenceName: string, typeClass: DataTypeClass): string
 }
 
 export interface SqlFragmentOperation {
-    _fragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly SqlPart[]): string
+    fragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly SqlPart[]): string
 }
 
 export interface AggregateFunctions0 {
-    _countAll(context: SqlBuildContext): string
+    countAll(context: SqlBuildContext): string
 }
 
 export interface AggregateFunctions1 {
-    _count(context: SqlBuildContext, value: SqlPart): string
-    _countDistinct(context: SqlBuildContext, value: SqlPart): string
-    _max(context: SqlBuildContext, value: SqlPart): string
-    _min(context: SqlBuildContext, value: SqlPart): string
-    _sum(context: SqlBuildContext, value: SqlPart): string
-    _sumDistinct(context: SqlBuildContext, value: SqlPart): string
-    _average(context: SqlBuildContext, value: SqlPart): string
-    _averageDistinct(context: SqlBuildContext, value: SqlPart): string
-    _anyValue(context: SqlBuildContext, value: SqlPart): string
+    count(context: SqlBuildContext, value: SqlPart): string
+    countDistinct(context: SqlBuildContext, value: SqlPart): string
+    max(context: SqlBuildContext, value: SqlPart): string
+    min(context: SqlBuildContext, value: SqlPart): string
+    sum(context: SqlBuildContext, value: SqlPart): string
+    sumDistinct(context: SqlBuildContext, value: SqlPart): string
+    average(context: SqlBuildContext, value: SqlPart): string
+    averageDistinct(context: SqlBuildContext, value: SqlPart): string
+    anyValue(context: SqlBuildContext, value: SqlPart): string
 }
 
 export interface AggregateFunctions1or2 {
-    _stringConcat(context: SqlBuildContext, separator: string | undefined, value: SqlPart): string
-    _stringConcatDistinct(context: SqlBuildContext, separator: string | undefined, value: SqlPart): string
+    stringConcat(context: SqlBuildContext, separator: string | undefined, value: SqlPart): string
+    stringConcatDistinct(context: SqlBuildContext, separator: string | undefined, value: SqlPart): string
 }
 
 export interface SqlOperationStatic0 extends SqlFunctionStatic0 {}
@@ -556,13 +556,13 @@ export interface SqlOperation2 extends SqlComparator2, SqlFunction2 {}
 /** The functions of two operands whose first one is always a value source, received as its node (SqlOperationOfPart2Node) */
 export interface SqlOperationOfPart2 {
     // The duration between two dates, times or dates and times, with the semantics of Temporal's until and since
-    _until(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string
-    _since(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string
+    until(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string
+    since(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string
     // The duration between two zoned dates and times in days or larger units, with the semantics of Temporal
-    _zonedUntil(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string
-    _zonedSince(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string
+    zonedUntil(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string
+    zonedSince(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string
     // A wall clock (the receiver) in the zone of a zoned date and time, as Temporal interprets it (see ZonedInterpretation)
-    _zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string
+    zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string
 }
 
 export interface SqlOperation
@@ -578,7 +578,7 @@ export interface SqlOperation
         AggregateFunctions0,
         AggregateFunctions1,
         AggregateFunctions1or2 {
-    _collate(context: SqlBuildContext, valueSource: SqlPart, collation: string): string
-    _inlineSelectAsValue(query: SelectData, context: SqlBuildContext): string
-    _asNullValue(context: SqlBuildContext, typeClass: DataTypeClass): string
+    collate(context: SqlBuildContext, valueSource: SqlPart, collation: string): string
+    inlineSelectAsValue(query: SelectData, context: SqlBuildContext): string
+    asNullValue(context: SqlBuildContext, typeClass: DataTypeClass): string
 }

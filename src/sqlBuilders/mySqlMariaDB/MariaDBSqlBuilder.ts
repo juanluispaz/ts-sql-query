@@ -52,17 +52,17 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBCon
     private appendUuidTextAsChar(sql: string): string {
         return 'cast(' + sql + ' as char(36))'
     }
-    override _valueWhenNull(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
+    override valueWhenNull(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         if (this.hasNativeUuid() && (this.isNonConstantUuidText(valueSource) || this.isNonConstantUuidText(value))) {
             return this.appendUuidTextFunction2AsChar('ifnull(', context, valueSource, value, typeClass)
         }
-        return super._valueWhenNull(context, valueSource, value, typeClass)
+        return super.valueWhenNull(context, valueSource, value, typeClass)
     }
-    override _nullIfValue(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
+    override nullIfValue(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         if (this.hasNativeUuid() && (this.isNonConstantUuidText(valueSource) || this.isNonConstantUuidText(value))) {
             return this.appendUuidTextFunction2AsChar('nullif(', context, valueSource, value, typeClass)
         }
-        return super._nullIfValue(context, valueSource, value, typeClass)
+        return super.nullIfValue(context, valueSource, value, typeClass)
     }
     /** A function of two operands, each text of a uuid written as a char (see hasNativeUuid) */
     private appendUuidTextFunction2AsChar(
@@ -129,11 +129,11 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBCon
         }
         return super.appendRawColumnName(column, context)
     }
-    override _nextSequenceValue(_context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass): string {
+    override nextSequenceValue(_context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass): string {
         // The function form, not NEXT VALUE FOR: it takes an escaped identifier
         return 'nextval(' + this.escape(sequenceName, false) + ')'
     }
-    override _currentSequenceValue(_context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass): string {
+    override currentSequenceValue(_context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass): string {
         // lastval(seq): the last nextval(seq) of the connection, as currval() of PostgreSQL
         return 'lastval(' + this.escape(sequenceName, false) + ')'
     }

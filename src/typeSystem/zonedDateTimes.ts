@@ -67,7 +67,7 @@ const zonedDateTimeSqlDataType: SqlDataType = { family: 'datetime', fields: 'tim
 
 /** The date and time of the zoned date and time in its zone: a plainDateTime */
 function plainDateTimeOf(valueSource: AnyType): any {
-    return operation0(valueSource, '_zonedToPlainDateTime', PlainDateTimeType)
+    return operation0(valueSource, 'zonedToPlainDateTime', PlainDateTimeType)
 }
 
 /**
@@ -75,16 +75,16 @@ function plainDateTimeOf(valueSource: AnyType): any {
  * it: the database computes the value once and names it
  */
 function referenceOf(zoned: AnyType): any {
-    return operation0(zoned, '_zonedOperandReference', computedTypeClassOf(zoned))
+    return operation0(zoned, 'zonedOperandReference', computedTypeClassOf(zoned))
 }
 
 /**
  * A wall clock (a plainDateTime value source computed from the reference of the zoned date and time, see referenceOf)
  * in the zone of the zoned date and time, as Temporal interprets it
  */
-function wallClockIn(wallClock: AnyType, zoned: AnyType, interpretation: SqlOperationOptions['_zonedOfWallClockIn']): NodeValueSource {
+function wallClockIn(wallClock: AnyType, zoned: AnyType, interpretation: SqlOperationOptions['zonedOfWallClockIn']): NodeValueSource {
     return newSqlOperationOfPart2ValueSource(
-        '_zonedOfWallClockIn',
+        'zonedOfWallClockIn',
         wallClock,
         zoned,
         interpretation,
@@ -94,11 +94,11 @@ function wallClockIn(wallClock: AnyType, zoned: AnyType, interpretation: SqlOper
 }
 
 /** The zoned date and time plus or minus a duration, as Temporal's `add` and `subtract` */
-function withDuration(valueSource: AnyType, operation: '_zonedAddDuration' | '_zonedSubtractDuration', duration: unknown, options: unknown): NodeValueSource {
+function withDuration(valueSource: AnyType, operation: 'zonedAddDuration' | 'zonedSubtractDuration', duration: unknown, options: unknown): NodeValueSource {
     const rejecting = isRejectingOverflow(options)
-        ? operation === '_zonedAddDuration'
-            ? '_zonedAddDurationRejecting'
-            : '_zonedSubtractDurationRejecting'
+        ? operation === 'zonedAddDuration'
+            ? 'zonedAddDurationRejecting'
+            : 'zonedSubtractDurationRejecting'
         : operation
     return operation1(valueSource, rejecting, durationArgument(duration, durationFieldNames), computedTypeClassOf(valueSource))
 }
@@ -108,26 +108,19 @@ function withDuration(valueSource: AnyType, operation: '_zonedAddDuration' | '_z
  * options of Temporal: in hours and smaller units (the default) the difference of their instants; in days or larger
  * units the days of the calendar in their zone. A value given is a const of the data type of the value
  */
-function difference(valueSource: AnyType, operation: '_until' | '_since', other: unknown, options: unknown): NodeValueSource {
+function difference(valueSource: AnyType, operation: 'until' | 'since', other: unknown, options: unknown): NodeValueSource {
     const settings = plainTemporalDifferenceOf(options, 'timestamp', false, 'hour')
     if (!settings) {
         throw new TsSqlProcessingError(
             { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: options, typeName: 'zonedDateTime' },
-            'Invalid options of ' + operation.slice(1) + ' of a zoned date and time: ' + valueForMessage(options),
+            'Invalid options of ' + operation + ' of a zoned date and time: ' + valueForMessage(options),
         )
     }
     const operand = isValueSource(other) ? other : newSqlOperationConstValueSource(other, computedTypeClassOf(valueSource), 'required')
     const optionalType = getOptionalType2(valueSource, operand)
     const largestUnit = settings.largestUnit
     if (largestUnit === 'year' || largestUnit === 'month' || largestUnit === 'week' || largestUnit === 'day') {
-        return newSqlOperationOfPart2ValueSource(
-            operation === '_until' ? '_zonedUntil' : '_zonedSince',
-            valueSource,
-            operand,
-            options,
-            DurationType,
-            optionalType,
-        )
+        return newSqlOperationOfPart2ValueSource(operation === 'until' ? 'zonedUntil' : 'zonedSince', valueSource, operand, options, DurationType, optionalType)
     }
     return newSqlOperationOfPart2ValueSource(
         operation,
@@ -141,7 +134,7 @@ function difference(valueSource: AnyType, operation: '_until' | '_since', other:
 
 /** The wall clock in UTC of the instant of the zoned date and time, a plainDateTime: where the time is computed */
 function inUtcOf(valueSource: AnyType | AnyValueSource): NodeValueSource {
-    return operation0(valueSource, '_zonedInUtc', PlainDateTimeType)
+    return operation0(valueSource, 'zonedInUtc', PlainDateTimeType)
 }
 
 /** The zone given checked as Temporal checks it, when it is a value: an IANA name or an offset; a value source as it is */
@@ -167,7 +160,7 @@ function checkedTimeZone(timeZone: unknown): unknown {
 
 /** The instant of the value source in the zone given, of the class given (see InstantsType.toZonedDateTimeISO) */
 export function zonedOfInstant(instant: AnyType, timeZone: unknown, typeClass: DataTypeClass): NodeValueSource {
-    return operation1(instant, '_instantToZoned', checkedTimeZone(timeZone), typeClass)
+    return operation1(instant, 'instantToZoned', checkedTimeZone(timeZone), typeClass)
 }
 
 /** The wall clock of the value source in the zone given, with its disambiguation (see PlainDateTimesType.toZonedDateTime) */
@@ -181,10 +174,10 @@ export function zonedOfWallClock(wallClock: AnyType, timeZone: unknown, options:
     }
     const zone = checkedTimeZone(timeZone)
     return newSqlOperation2ValueSource(
-        '_plainDateTimeToZoned',
+        'plainDateTimeToZoned',
         wallClock,
         zone,
-        disambiguation satisfies SqlOperationOptions['_plainDateTimeToZoned'],
+        disambiguation satisfies SqlOperationOptions['plainDateTimeToZoned'],
         ZonedDateTimeType,
         getOptionalType2(wallClock, zone),
     )
@@ -206,12 +199,12 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** The instant of the zoned date and time: Temporal's `toInstant` */
     toInstant(): ValueSource<SourceOf<this>, InstantType, OptionalityOf<this>>
     toInstant(): unknown {
-        return operation0(this, '_zonedToInstant', InstantType)
+        return operation0(this, 'zonedToInstant', InstantType)
     }
     /** The instant of the zoned date and time as a localDateTime, a Date, which stops at the millisecond */
     toLocalDateTime(): ValueSource<SourceOf<this>, LocalDateTimeType, OptionalityOf<this>>
     toLocalDateTime(): unknown {
-        return operation0(operation0(this, '_zonedToInstant', InstantType), '_toDateValue', LocalDateTimeType)
+        return operation0(operation0(this, 'zonedToInstant', InstantType), 'toDateValue', LocalDateTimeType)
     }
     /** The date and time in its zone, a plainDateTime: Temporal's `toPlainDateTime` */
     toPlainDateTime(): ValueSource<SourceOf<this>, PlainDateTimeType, OptionalityOf<this>>
@@ -221,87 +214,87 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** The date in its zone, a plainDate: Temporal's `toPlainDate` */
     toPlainDate(): ValueSource<SourceOf<this>, PlainDateType, OptionalityOf<this>>
     toPlainDate(): unknown {
-        return operation0(plainDateTimeOf(this), '_toPlainDate', PlainDateType)
+        return operation0(plainDateTimeOf(this), 'toPlainDate', PlainDateType)
     }
     /** The time of the day in its zone, a plainTime: Temporal's `toPlainTime` */
     toPlainTime(): ValueSource<SourceOf<this>, PlainTimeType, OptionalityOf<this>>
     toPlainTime(): unknown {
-        return operation0(plainDateTimeOf(this), '_toPlainTime', PlainTimeType)
+        return operation0(plainDateTimeOf(this), 'toPlainTime', PlainTimeType)
     }
     /** The name of its zone, as a string: Temporal's `timeZoneId` (`'Europe/Madrid'`, or an offset like `'+05:30'`) */
     timeZoneId(): ValueSource<SourceOf<this>, StringType, OptionalityOf<this>>
     timeZoneId(): unknown {
-        return operation0(this, '_zonedTimeZoneId', StringType)
+        return operation0(this, 'zonedTimeZoneId', StringType)
     }
     /** The offset from UTC of its zone at its instant, as a string: Temporal's `offset` (`'+01:00'`) */
     offset(): ValueSource<SourceOf<this>, StringType, OptionalityOf<this>>
     offset(): unknown {
-        return operation0(this, '_zonedOffset', StringType)
+        return operation0(this, 'zonedOffset', StringType)
     }
     /** The offset from UTC of its zone at its instant, in nanoseconds, as an int: Temporal's `offsetNanoseconds` */
     offsetNanoseconds(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     offsetNanoseconds(): unknown {
-        return operation0(this, '_zonedOffsetNanoseconds', IntType)
+        return operation0(this, 'zonedOffsetNanoseconds', IntType)
     }
     /** The milliseconds since 1970-01-01T00:00Z of its instant, as an int, rounded down: Temporal's `epochMilliseconds` */
     epochMilliseconds(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     epochMilliseconds(): unknown {
-        return operation0(this.toInstant(), '_epochMilliseconds', IntType)
+        return operation0(this.toInstant(), 'epochMilliseconds', IntType)
     }
     /** The nanoseconds since 1970-01-01T00:00Z of its instant, as a bigint: Temporal's `epochNanoseconds` */
     epochNanoseconds(): ValueSource<SourceOf<this>, BigintType, OptionalityOf<this>>
     epochNanoseconds(): unknown {
-        return operation0(this.toInstant(), '_epochNanoseconds', BigintType)
+        return operation0(this.toInstant(), 'epochNanoseconds', BigintType)
     }
     /** The year in its zone, as an int: Temporal's `year` */
     year(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     year(): unknown {
-        return operation0(plainDateTimeOf(this), '_year', IntType)
+        return operation0(plainDateTimeOf(this), 'year', IntType)
     }
     /** The month in its zone, from 1 to 12, as an int: Temporal's `month` */
     month(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     month(): unknown {
-        return operation0(plainDateTimeOf(this), '_month', IntType)
+        return operation0(plainDateTimeOf(this), 'month', IntType)
     }
     /** The day of the month in its zone, as an int: Temporal's `day` */
     day(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     day(): unknown {
-        return operation0(plainDateTimeOf(this), '_day', IntType)
+        return operation0(plainDateTimeOf(this), 'day', IntType)
     }
     /** The day of the week in its zone, from 1 (Monday) to 7 (Sunday), as an int: Temporal's `dayOfWeek` */
     dayOfWeek(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     dayOfWeek(): unknown {
-        return operation0(plainDateTimeOf(this), '_dayOfWeek', IntType)
+        return operation0(plainDateTimeOf(this), 'dayOfWeek', IntType)
     }
     /** The day of the year in its zone, from 1, as an int: Temporal's `dayOfYear` */
     dayOfYear(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     dayOfYear(): unknown {
-        return operation0(plainDateTimeOf(this), '_dayOfYear', IntType)
+        return operation0(plainDateTimeOf(this), 'dayOfYear', IntType)
     }
     /** The hour in its zone, as an int: Temporal's `hour` */
     hour(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     hour(): unknown {
-        return operation0(plainDateTimeOf(this), '_hour', IntType)
+        return operation0(plainDateTimeOf(this), 'hour', IntType)
     }
     /** The minute in its zone, as an int: Temporal's `minute` */
     minute(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     minute(): unknown {
-        return operation0(plainDateTimeOf(this), '_minute', IntType)
+        return operation0(plainDateTimeOf(this), 'minute', IntType)
     }
     /** The second in its zone, as an int: Temporal's `second` */
     second(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     second(): unknown {
-        return operation0(plainDateTimeOf(this), '_second', IntType)
+        return operation0(plainDateTimeOf(this), 'second', IntType)
     }
     /** The millisecond of the second, as an int: Temporal's `millisecond` */
     millisecond(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     millisecond(): unknown {
-        return operation0(plainDateTimeOf(this), '_millisecond', IntType)
+        return operation0(plainDateTimeOf(this), 'millisecond', IntType)
     }
     /** The microsecond of the millisecond, from 0 to 999, as an int: Temporal's `microsecond` */
     microsecond(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     microsecond(): unknown {
-        return operation0(plainDateTimeOf(this), '_microsecond', IntType)
+        return operation0(plainDateTimeOf(this), 'microsecond', IntType)
     }
     /** The same instant in the zone given (an IANA name or an offset), of the same data type: Temporal's `withTimeZone` */
     withTimeZone(this: OfDatabaseWithZoneRules, timeZone: string): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
@@ -339,7 +332,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
         options?: TemporalOverflowOptions,
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     add(duration: unknown, options?: unknown): unknown {
-        return withDuration(this, '_zonedAddDuration', duration, options)
+        return withDuration(this, 'zonedAddDuration', duration, options)
     }
     /** The zoned date and time minus the duration given, as Temporal's `subtract`: `add` of the duration negated */
     subtract(
@@ -360,7 +353,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
         options?: TemporalOverflowOptions,
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     subtract(duration: unknown, options?: unknown): unknown {
-        return withDuration(this, '_zonedSubtractDuration', duration, options)
+        return withDuration(this, 'zonedSubtractDuration', duration, options)
     }
     /**
      * The zoned date and time with the fields given in place of its own, as Temporal's `with`: the fields of its date
@@ -443,7 +436,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
     /** The hours of its day in its zone, as a double: Temporal's `hoursInDay` (23 or 25 where the zone changes its offset) */
     hoursInDay(this: OfDatabaseWithZoneRules): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     hoursInDay(): unknown {
-        return operation0(this, '_zonedHoursInDay', DoubleType)
+        return operation0(this, 'zonedHoursInDay', DoubleType)
     }
     /**
      * The zoned date and time rounded, as Temporal's `round`: to the start of its day or of the next one (`'day'`, the
@@ -464,7 +457,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
             )
         }
         if (rounding.step === 86_400_000_000_000n) {
-            return operation1(this, '_zonedRoundToDay', rounding.mode, computedTypeClassOf(this))
+            return operation1(this, 'zonedRoundToDay', rounding.mode, computedTypeClassOf(this))
         }
         return wallClockIn(plainDateTimeOf(referenceOf(this)).round(options), this, preferringOffsetInterpretation)
     }
@@ -486,7 +479,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
         options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     until(other: unknown, options?: unknown): unknown {
-        return difference(this, '_until', other, options)
+        return difference(this, 'until', other, options)
     }
     /** The duration from the other zoned date and time to this one, as Temporal's `since`: `until` with the rounding mode inverted, negated */
     since(
@@ -501,7 +494,7 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
         options?: TemporalDifferenceOptions<TemporalDateUnit | TemporalTimeUnit>,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DurationType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     since(other: unknown, options?: unknown): unknown {
-        return difference(this, '_since', other, options)
+        return difference(this, 'since', other, options)
     }
 }
 

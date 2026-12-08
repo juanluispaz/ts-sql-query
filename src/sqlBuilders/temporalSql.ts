@@ -43,7 +43,7 @@ export class ZonedTextInstantOperand extends SqlPart {
         this.valueSource = valueSource
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
-        return sqlBuilder._zonedToInstant(context, this.valueSource)
+        return sqlBuilder.zonedToInstant(context, this.valueSource)
     }
 }
 
@@ -178,7 +178,7 @@ export function isDurationSum(valueSource: SqlPart): boolean {
         return false
     }
     const operation = valueSource.operationName()
-    return operation === '_durationAdd' || operation === '_durationSubtract'
+    return operation === 'durationAdd' || operation === 'durationSubtract'
 }
 
 /** The index of the largest field of a duration that isn't zero, from 0 (the years) to 9 (the nanoseconds); 10 for zero */
@@ -243,7 +243,7 @@ export function durationComputedFrom(valueSource: SqlPart): SqlPart | undefined 
         return undefined
     }
     const node = valueSource
-    if (node instanceof SqlOperation0Node && (node.operation === '_durationNegated' || node.operation === '_durationAbs')) {
+    if (node instanceof SqlOperation0Node && (node.operation === 'durationNegated' || node.operation === 'durationAbs')) {
         return node.receiver
     }
     return undefined

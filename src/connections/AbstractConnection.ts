@@ -625,12 +625,12 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     /** The number π, a double */
     pi(): ValueSource<NNoTableOrViewRequired<DB>, DoubleType, 'required'>
     pi(): unknown {
-        return newSqlOperationStatic0ValueSource('_pi', DoubleType, 'required')
+        return newSqlOperationStatic0ValueSource('pi', DoubleType, 'required')
     }
     /** A random double from 0 to 1, 1 excluded */
     random(): ValueSource<NNoTableOrViewRequired<DB>, DoubleType, 'required'>
     random(): unknown {
-        return newSqlOperationStatic0ValueSource('_random', DoubleType, 'required')
+        return newSqlOperationStatic0ValueSource('random', DoubleType, 'required')
     }
     /**
      * The date of today in the database, a localDate. On SQLite, with a strategy of dates that isn't `localdate`, the
@@ -638,32 +638,32 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
      */
     currentDate(): ValueSource<NNoTableOrViewRequired<DB>, LocalDateType, 'required'>
     currentDate(): unknown {
-        return newSqlOperationStatic0ValueSource('_currentDate', LocalDateType, 'required')
+        return newSqlOperationStatic0ValueSource('currentDate', LocalDateType, 'required')
     }
     /** The time of the day now in the database, a localTime */
     currentTime(): ValueSource<NNoTableOrViewRequired<DB>, LocalTimeType, 'required'>
     currentTime(): unknown {
-        return newSqlOperationStatic0ValueSource('_currentTime', LocalTimeType, 'required')
+        return newSqlOperationStatic0ValueSource('currentTime', LocalTimeType, 'required')
     }
     /** The date and time of now in the database, a localDateTime: the same as `currentTimestamp()` */
     currentDateTime(): ValueSource<NNoTableOrViewRequired<DB>, LocalDateTimeType, 'required'>
     currentDateTime(): unknown {
-        return newSqlOperationStatic0ValueSource('_currentTimestamp', LocalDateTimeType, 'required')
+        return newSqlOperationStatic0ValueSource('currentTimestamp', LocalDateTimeType, 'required')
     }
     /** The date and time of now in the database, a localDateTime: the same as `currentDateTime()` */
     currentTimestamp(): ValueSource<NNoTableOrViewRequired<DB>, LocalDateTimeType, 'required'>
     currentTimestamp(): unknown {
-        return newSqlOperationStatic0ValueSource('_currentTimestamp', LocalDateTimeType, 'required')
+        return newSqlOperationStatic0ValueSource('currentTimestamp', LocalDateTimeType, 'required')
     }
     /** The date of today in the database, as a Temporal.PlainDate: what `currentDate()` gives, as a plainDate */
     currentPlainDate(): ValueSource<NNoTableOrViewRequired<DB>, PlainDateType, 'required'>
     currentPlainDate(): unknown {
-        return newSqlOperationStatic0ValueSource('_currentDate', PlainDateType, 'required')
+        return newSqlOperationStatic0ValueSource('currentDate', PlainDateType, 'required')
     }
     /** The time of now in the database, as a Temporal.PlainTime: what `currentTime()` gives, as a plainTime */
     currentPlainTime(): ValueSource<NNoTableOrViewRequired<DB>, PlainTimeType, 'required'>
     currentPlainTime(): unknown {
-        return newSqlOperationStatic0ValueSource('_currentTime', PlainTimeType, 'required')
+        return newSqlOperationStatic0ValueSource('currentTime', PlainTimeType, 'required')
     }
     /**
      * The date and time of now in the database, as a Temporal.PlainDateTime: what `currentDateTime()` gives, as a
@@ -671,7 +671,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
      */
     currentPlainDateTime(): ValueSource<NNoTableOrViewRequired<DB>, PlainDateTimeType, 'required'>
     currentPlainDateTime(): unknown {
-        return newSqlOperationStatic0ValueSource('_currentPlainDateTime', PlainDateTimeType, 'required')
+        return newSqlOperationStatic0ValueSource('currentPlainDateTime', PlainDateTimeType, 'required')
     }
     /**
      * The instant of now in the database, as a Temporal.Instant: Temporal's `Temporal.Now.instant()`, with the digits of
@@ -679,7 +679,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
      */
     currentInstant(): ValueSource<NNoTableOrViewRequired<DB>, InstantType, 'required'>
     currentInstant(): unknown {
-        return newSqlOperationStatic0ValueSource('_currentInstant', InstantType, 'required')
+        return newSqlOperationStatic0ValueSource('currentInstant', InstantType, 'required')
     }
     /** The duration of the fields given, as Temporal's `Temporal.Duration.from`: integers with one sign, sent as a value */
     duration(fields: TemporalDurationLike): ValueSource<NNoTableOrViewRequired<DB>, DurationType, 'required'>
@@ -719,7 +719,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         epochMilliseconds: VALUE,
     ): ValueSource<SourceOf<VALUE>, InstantType, OptionalityOf<VALUE>>
     instantFromEpochMilliseconds(epochMilliseconds: unknown): unknown {
-        return instantFromEpoch(epochMilliseconds, '_instantFromEpochMilliseconds')
+        return instantFromEpoch(epochMilliseconds, 'instantFromEpochMilliseconds')
     }
     /**
      * The instant of the nanoseconds since 1970-01-01T00:00Z given, as Temporal's `Temporal.Instant.fromEpochNanoseconds`:
@@ -734,7 +734,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         epochNanoseconds: VALUE,
     ): ValueSource<SourceOf<VALUE>, InstantType, OptionalityOf<VALUE>>
     instantFromEpochNanoseconds(epochNanoseconds: unknown): unknown {
-        return instantFromEpoch(epochNanoseconds, '_instantFromEpochNanoseconds')
+        return instantFromEpoch(epochNanoseconds, 'instantFromEpochNanoseconds')
     }
 
     /**
@@ -785,11 +785,11 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
 
     /** The boolean `true` */
     true(): ValueSource<NNoTableOrViewRequired<DB>, BooleanType, 'required'> {
-        return asPublicValueSource(createStaticBoolean('_true'))
+        return asPublicValueSource(createStaticBoolean('trueLiteral'))
     }
     /** The boolean `false` */
     false(): ValueSource<NNoTableOrViewRequired<DB>, BooleanType, 'required'> {
-        return asPublicValueSource(createStaticBoolean('_false'))
+        return asPublicValueSource(createStaticBoolean('falseLiteral'))
     }
     /**
      * Whether the select returns at least one row (`exists`): its columns don't matter. Usually a select started with
@@ -804,7 +804,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         // (e.g. `(exists(...) = 1)`, which SQL Server rejects as a syntax
         // error). Marking the result as a condition-only boolean keeps the
         // wrap from kicking in inside `where`/`and`/`or`.
-        return asPublicValueSource(newSqlOperationStatic1ValueSource('_exists', select, BooleanConditionType, 'required'))
+        return asPublicValueSource(newSqlOperationStatic1ValueSource('exists', select, BooleanConditionType, 'required'))
     }
     /**
      * Whether the select returns no row (`not exists`): its columns don't matter. Usually a select started with
@@ -813,7 +813,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     notExists<SELECT extends ExecutableSelectQueryLike<any, any, any> & SameDB<DB>>(
         select: SELECT & SelectGroupByCheck<SELECT>,
     ): ValueSource<SELECT[typeof source], BooleanType, 'required'> {
-        return asPublicValueSource(newSqlOperationStatic1ValueSource('_notExists', select, BooleanConditionType, 'required'))
+        return asPublicValueSource(newSqlOperationStatic1ValueSource('notExists', select, BooleanConditionType, 'required'))
     }
 
     /**
@@ -1729,19 +1729,19 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
 
     /** `count(*)`: the number of rows, the ones with nulls too. An int, 0 without rows */
     countAll(): ValueSource<NNoTableOrViewRequired<DB> | NAggregate<DB>, IntType, 'required'> {
-        return asPublicValueSource(newAggregateFunctions0ValueSource('_countAll', IntType, 'required'))
+        return asPublicValueSource(newAggregateFunctions0ValueSource('countAll', IntType, 'required'))
     }
     /** `count(value)`: the number of rows where the value isn't null. An int, 0 without rows */
     count<SOURCE extends NSource>(
         value: ValueSourceOf<SOURCE> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>,
     ): ValueSource<SOURCE | NAggregate<DB>, IntType, 'required'> {
-        return asPublicValueSource(newAggregateFunctions1ValueSource('_count', value, IntType, 'required'))
+        return asPublicValueSource(newAggregateFunctions1ValueSource('count', value, IntType, 'required'))
     }
     /** `count(distinct value)`: the number of different values, null not counted. An int, 0 without rows */
     countDistinct<SOURCE extends NSource>(
         value: ValueSourceOf<SOURCE> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>,
     ): ValueSource<SOURCE | NAggregate<DB>, IntType, 'required'> {
-        return asPublicValueSource(newAggregateFunctions1ValueSource('_countDistinct', value, IntType, 'required'))
+        return asPublicValueSource(newAggregateFunctions1ValueSource('countDistinct', value, IntType, 'required'))
     }
     /**
      * `max(value)`: the highest value, of the data type of the value. Optional: no value without rows or with only
@@ -1751,7 +1751,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>,
     ): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'> {
         const nodeValue = asNodeValueSource(value)
-        return asPublicValueSource(newAggregateFunctions1ValueSource('_max', value, keptClassOf(nodeValue, typeClassOf(nodeValue)), 'optional'))
+        return asPublicValueSource(newAggregateFunctions1ValueSource('max', value, keptClassOf(nodeValue, typeClassOf(nodeValue)), 'optional'))
     }
     /**
      * `min(value)`: the lowest value, of the data type of the value. Optional: no value without rows or with only nulls
@@ -1760,7 +1760,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         value: TYPE & SameDB<DB> & NNotNestedAggregate<TYPE[typeof source], DB>,
     ): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'> {
         const nodeValue = asNodeValueSource(value)
-        return asPublicValueSource(newAggregateFunctions1ValueSource('_min', value, keptClassOf(nodeValue, typeClassOf(nodeValue)), 'optional'))
+        return asPublicValueSource(newAggregateFunctions1ValueSource('min', value, keptClassOf(nodeValue, typeClassOf(nodeValue)), 'optional'))
     }
     /**
      * `sum(value)`: the sum of the values; a number gives a number, a bigint a bigint, a stringDecimal a stringDecimal,
@@ -1792,7 +1792,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     ): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'>
     sum(value: AnyValueSource): unknown {
         const nodeValue = asNodeValueSource(value)
-        return asPublicValueSource(newAggregateFunctions1ValueSource('_sum', value, computedTypeClassOf(nodeValue), 'optional'))
+        return asPublicValueSource(newAggregateFunctions1ValueSource('sum', value, computedTypeClassOf(nodeValue), 'optional'))
     }
     /**
      * `sum(distinct value)`: the sum of the different values; a number gives a number, a bigint a bigint, a
@@ -1828,7 +1828,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     ): RemapValueSourceTypeWithOptionalType<TYPE[typeof source] | NAggregate<DB>, TYPE, 'optional'>
     sumDistinct(value: AnyValueSource): unknown {
         const nodeValue = asNodeValueSource(value)
-        return asPublicValueSource(newAggregateFunctions1ValueSource('_sumDistinct', value, computedTypeClassOf(nodeValue), 'optional'))
+        return asPublicValueSource(newAggregateFunctions1ValueSource('sumDistinct', value, computedTypeClassOf(nodeValue), 'optional'))
     }
     /**
      * `avg(value)`: the average of the values, the nulls not counted. A double, also for an integer or an exact
@@ -1845,7 +1845,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             NNotNestedAggregate<SOURCE, DB>,
     ): ValueSource<SOURCE | NAggregate<DB>, DoubleType, 'optional'>
     average(value: AnyValueSource): unknown {
-        return asPublicValueSource(newAggregateFunctions1ValueSource('_average', value, DoubleType, 'optional'))
+        return asPublicValueSource(newAggregateFunctions1ValueSource('average', value, DoubleType, 'optional'))
     }
     /**
      * `avg(distinct value)`: the average of the different values. A double, also for an integer or an exact decimal,
@@ -1862,7 +1862,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             NNotNestedAggregate<SOURCE, DB>,
     ): ValueSource<SOURCE | NAggregate<DB>, DoubleType, 'optional'>
     averageDistinct(value: AnyValueSource): unknown {
-        return asPublicValueSource(newAggregateFunctions1ValueSource('_averageDistinct', value, DoubleType, 'optional'))
+        return asPublicValueSource(newAggregateFunctions1ValueSource('averageDistinct', value, DoubleType, 'optional'))
     }
     /**
      * The texts of the group joined in one, with the separator given (`','` by default; `''` joins them with nothing
@@ -1883,7 +1883,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     ): ValueSource<SOURCE | NAggregate<DB>, StringType, 'optional'>
     stringConcat(value: AnyValueSource, separator?: string): unknown {
         const nodeValue = asNodeValueSource(value)
-        return asPublicValueSource(newAggregateFunctions1or2ValueSource('_stringConcat', separator, value, typeClassOf(nodeValue), 'optional'))
+        return asPublicValueSource(newAggregateFunctions1or2ValueSource('stringConcat', separator, value, typeClassOf(nodeValue), 'optional'))
     }
     // `stringConcatDistinct`: see README.md, "The members only some databases offer"
 

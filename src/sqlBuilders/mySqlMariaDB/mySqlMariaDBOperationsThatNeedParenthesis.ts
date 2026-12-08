@@ -4,30 +4,30 @@ import { operationsThatNeedParenthesis, type OperationsThatNeedParenthesis } fro
 export const mySqlMariaDBOperationsThatNeedParenthesis: OperationsThatNeedParenthesis = {
     ...operationsThatNeedParenthesis,
     // `concat(...)`, a self-contained call
-    _concat: false,
-    // Both spellings of `_concatIgnoringNull` (`concat_ws(...)` / `concat(...)`) are self-contained calls, so neither
+    concat: false,
+    // Both spellings of `concatIgnoringNull` (`concat_ws(...)` / `concat(...)`) are self-contained calls, so neither
     // needs wrapping as an operand.
-    _concatIgnoringNull: false,
-    _is: true,
-    _day: true,
-    // `_millisecond` is written as a self-contained call, so it never needs the wrapping the base's trailing
+    concatIgnoringNull: false,
+    is: true,
+    day: true,
+    // `millisecond` is written as a self-contained call, so it never needs the wrapping the base's trailing
     // `% 1000` form asks for.
-    _millisecond: false,
+    millisecond: false,
     // `weekday(...) + 1`
-    _dayOfWeek: true,
+    dayOfWeek: true,
     // `timestamp(date, time)`, a self-contained call
-    _toPlainDateTimeAt: false,
+    toPlainDateTimeAt: false,
     // `cast(...) * 1000`
-    _epochNanoseconds: true,
+    epochNanoseconds: true,
     // `date_add(...)`, `sec_to_time(...)`
-    _addDuration: false,
-    _subtractDuration: false,
-    _addDurationRejecting: false,
-    _subtractDurationRejecting: false,
+    addDuration: false,
+    subtractDuration: false,
+    addDurationRejecting: false,
+    subtractDurationRejecting: false,
     // An instant computed on its wall clock in UTC: `date_add(...)`, which delimits itself
-    _roundInstant: false,
-    _instantAddDuration: false,
-    _instantSubtractDuration: false,
-    _instantFromEpochMilliseconds: false,
-    _instantFromEpochNanoseconds: false,
+    roundInstant: false,
+    instantAddDuration: false,
+    instantSubtractDuration: false,
+    instantFromEpochMilliseconds: false,
+    instantFromEpochNanoseconds: false,
 }

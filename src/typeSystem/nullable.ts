@@ -166,13 +166,13 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
     isNull(): ValueSource<SourceOf<this>, BooleanType, 'required'>
     isNull(): unknown {
         const vs = asNodeValueSource(this)
-        return newSqlOperationIsNullValueSource('_isNull', vs, internalDataType('condition'), 'required')
+        return newSqlOperationIsNullValueSource('isNull', vs, internalDataType('condition'), 'required')
     }
     /** Whether this value is not null, SQL `is not null`. The result is never null */
     isNotNull(): ValueSource<SourceOf<this>, BooleanType, 'required'>
     isNotNull(): unknown {
         const vs = asNodeValueSource(this)
-        return newSqlOperationIsNullValueSource('_isNotNull', vs, internalDataType('condition'), 'required')
+        return newSqlOperationIsNullValueSource('isNotNull', vs, internalDataType('condition'), 'required')
     }
     /**
      * This value, or the one given when it is null: SQL `coalesce` (or the function of the
@@ -212,7 +212,7 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
         if (typeAdapter !== undefined && !adapterKeptByValueWhenNull(typeAdapter, isValueSource(value) ? typeAdapterOfValueSource(value) : undefined)) {
             resultClass = typeClass
         }
-        return newSqlOperation1ValueSource('_valueWhenNull', vs, value, resultClass, getOptionalType2(vs, value))
+        return newSqlOperation1ValueSource('valueWhenNull', vs, value, resultClass, getOptionalType2(vs, value))
     }
     /**
      * Null when this value is equal to the one given, and this value otherwise: SQL `nullif`.
@@ -225,7 +225,7 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
      */
     nullIfValue<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, DataTypeOf<this>, 'optional'>
     nullIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_nullIfValue', this, value, keptClassOf(this, typeClassOf(this)), 'optional')
+        return newSqlOperation1ValueSource('nullIfValue', this, value, keptClassOf(this, typeClassOf(this)), 'optional')
     }
     /**
      * This same value, typed as optional (it can be null). The SQL doesn't change: use it to

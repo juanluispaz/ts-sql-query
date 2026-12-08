@@ -59,7 +59,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      */
     asInt(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     asInt(): unknown {
-        return operation0(this, '_asInt', IntType)
+        return operation0(this, 'asInt', IntType)
     }
     /** The number as a double: a double is kept as it is, and an int is cast to a floating point type */
     asDouble(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
@@ -73,22 +73,22 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      */
     asBigint(): ValueSource<SourceOf<this>, BigintType, OptionalityOf<this>>
     asBigint(): unknown {
-        return operation0(this, '_asBigint', BigintType)
+        return operation0(this, 'asBigint', BigintType)
     }
     /** The absolute value of the number, `abs(x)`, of the same data type */
     abs(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     abs(): unknown {
-        return operation0(this, '_abs', computedTypeClassOf(this))
+        return operation0(this, 'abs', computedTypeClassOf(this))
     }
     /** The smallest integer greater than or equal to the number, `ceil(x)` (`ceiling` on SQL Server), as an int */
     ceil(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     ceil(): unknown {
-        return operation0(this, '_ceil', IntType)
+        return operation0(this, 'ceil', IntType)
     }
     /** The greatest integer less than or equal to the number, `floor(x)`, as an int */
     floor(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     floor(): unknown {
-        return operation0(this, '_floor', IntType)
+        return operation0(this, 'floor', IntType)
     }
     /**
      * The number rounded to the nearest integer, `round(x)`, as an int; ties go away from zero (2.5 gives 3, -2.5 gives
@@ -96,27 +96,27 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      */
     round(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     round(): unknown {
-        return operation0(this, '_round', IntType)
+        return operation0(this, 'round', IntType)
     }
     /** e raised to the number, `exp(x)`, as a double */
     exp(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     exp(): unknown {
-        return operation0(this, '_exp', DoubleType)
+        return operation0(this, 'exp', DoubleType)
     }
     /** The natural logarithm (base e) of the number, `ln(x)`, as a double */
     ln(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     ln(): unknown {
-        return operation0(this, '_ln', DoubleType)
+        return operation0(this, 'ln', DoubleType)
     }
     /** The logarithm in base 10 of the number, as a double */
     log10(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     log10(): unknown {
-        return operation0(this, '_log10', DoubleType)
+        return operation0(this, 'log10', DoubleType)
     }
     /** The square root of the number, `sqrt(x)`, as a double */
     sqrt(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     sqrt(): unknown {
-        return operation0(this, '_sqrt', DoubleType)
+        return operation0(this, 'sqrt', DoubleType)
     }
     /**
      * The cube root of the number, as a double; a negative number has one too: it is written as
@@ -124,47 +124,47 @@ export abstract class NumberType extends ArithmeticType<number, string> {
      */
     cbrt(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     cbrt(): unknown {
-        return operation0(this, '_cbrt', DoubleType)
+        return operation0(this, 'cbrt', DoubleType)
     }
     /** The sign of the number, `sign(x)`: -1, 0 or 1, as an int */
     sign(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     sign(): unknown {
-        return operation0(this, '_sign', IntType)
+        return operation0(this, 'sign', IntType)
     }
     /** The arc cosine of the number, in radians, `acos(x)`, as a double */
     acos(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     acos(): unknown {
-        return operation0(this, '_acos', DoubleType)
+        return operation0(this, 'acos', DoubleType)
     }
     /** The arc sine of the number, in radians, `asin(x)`, as a double */
     asin(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     asin(): unknown {
-        return operation0(this, '_asin', DoubleType)
+        return operation0(this, 'asin', DoubleType)
     }
     /** The arc tangent of the number, in radians, `atan(x)`, as a double */
     atan(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     atan(): unknown {
-        return operation0(this, '_atan', DoubleType)
+        return operation0(this, 'atan', DoubleType)
     }
     /** The cosine of the number, an angle in radians, `cos(x)`, as a double */
     cos(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     cos(): unknown {
-        return operation0(this, '_cos', DoubleType)
+        return operation0(this, 'cos', DoubleType)
     }
     /** The cotangent of the number, an angle in radians, `cot(x)`, as a double */
     cot(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     cot(): unknown {
-        return operation0(this, '_cot', DoubleType)
+        return operation0(this, 'cot', DoubleType)
     }
     /** The sine of the number, an angle in radians, `sin(x)`, as a double */
     sin(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     sin(): unknown {
-        return operation0(this, '_sin', DoubleType)
+        return operation0(this, 'sin', DoubleType)
     }
     /** The tangent of the number, an angle in radians, `tan(x)`, as a double */
     tan(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     tan(): unknown {
-        return operation0(this, '_tan', DoubleType)
+        return operation0(this, 'tan', DoubleType)
     }
     /** The number raised to the power given, `power(x, value)`, as a double; null when either is null */
     power(value: number): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
@@ -173,7 +173,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     power(value: unknown): unknown {
-        return operation1(this, '_power', value, DoubleType)
+        return operation1(this, 'power', value, DoubleType)
     }
     /**
      * The logarithm of the number in the base given, `log(base, x)` (`log(x, base)` on SQL Server), as a double; null
@@ -188,7 +188,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     logn(value: unknown): unknown {
-        return operation1(this, '_logn', value, DoubleType)
+        return operation1(this, 'logn', value, DoubleType)
     }
     /**
      * The number rounded to the decimals given, `round(x, decimals)`, as a double; ties go away from zero (2.5 gives 3,
@@ -205,7 +205,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     roundn(value: unknown): unknown {
-        return operation1(this, '_roundn', value, DoubleType)
+        return operation1(this, 'roundn', value, DoubleType)
     }
     /**
      * The number, but at least the one given: the greater of the two, `greatest(x, value)` (a lower bound); null when
@@ -226,7 +226,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
         CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>
     >
     minValue(value: unknown): unknown {
-        return promotedNumberOperation(this, value, '_maximumBetweenTwoValues')
+        return promotedNumberOperation(this, value, 'maximumBetweenTwoValues')
     }
     /**
      * The number, but at most the one given: the smaller of the two, `least(x, value)` (an upper bound); null when
@@ -247,7 +247,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
         CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>
     >
     maxValue(value: unknown): unknown {
-        return promotedNumberOperation(this, value, '_minimumBetweenTwoValues')
+        return promotedNumberOperation(this, value, 'minimumBetweenTwoValues')
     }
     /**
      * The sum of the number and the one given, `x + value`; null when either is null. An int with a double gives a
@@ -266,7 +266,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
         CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>
     >
     add(value: unknown): unknown {
-        return promotedNumberOperation(this, value, '_add')
+        return promotedNumberOperation(this, value, 'add')
     }
     /**
      * The number minus the one given, `x - value`; null when either is null. An int with a double gives a double; a
@@ -285,7 +285,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
         CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>
     >
     subtract(value: unknown): unknown {
-        return promotedNumberOperation(this, value, '_subtract')
+        return promotedNumberOperation(this, value, 'subtract')
     }
     /**
      * The product of the number and the one given, `x * value`; null when either is null. An int with a double gives a
@@ -304,7 +304,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
         CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>
     >
     multiply(value: unknown): unknown {
-        return promotedNumberOperation(this, value, '_multiply')
+        return promotedNumberOperation(this, value, 'multiply')
     }
     /**
      * The number divided by the one given, `x / value`, always a double, as `/` in JavaScript: there is no integer
@@ -319,7 +319,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     divide(value: unknown): unknown {
-        return operation1(this, '_divide', value, DoubleType)
+        return operation1(this, 'divide', value, DoubleType)
     }
     /**
      * The remainder of dividing the number by the one given, `x % value` (`mod(x, value)` on Oracle), with the sign of
@@ -340,7 +340,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
         CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>
     >
     modulo(value: unknown): unknown {
-        return promotedNumberOperation(this, value, '_modulo')
+        return promotedNumberOperation(this, value, 'modulo')
     }
     /**
      * The arc tangent of the number divided by the one given, `atan2(x, value)` (`atn2` on SQL Server), in radians and
@@ -355,7 +355,7 @@ export abstract class NumberType extends ArithmeticType<number, string> {
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, DoubleType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     atan2(value: unknown): unknown {
-        return operation1(this, '_atan2', value, DoubleType)
+        return operation1(this, 'atan2', value, DoubleType)
     }
 }
 
@@ -380,7 +380,7 @@ export abstract class IntType extends NumberType {
     /** An int is converted to a double */
     override asDouble(): ValueSource<SourceOf<this>, DoubleType, OptionalityOf<this>>
     override asDouble(): unknown {
-        return operation0(this, '_asDouble', DoubleType)
+        return operation0(this, 'asDouble', DoubleType)
     }
     /** An int is a bigint as it is */
     override asBigint(): ValueSource<SourceOf<this>, BigintType, OptionalityOf<this>>
@@ -420,7 +420,7 @@ function promotedNumberOperation(valueSource: AnyType, value: unknown, operation
     // The result keeps the conversions of the type adapter of the receiver while it keeps its data type. The minimum and
     // the maximum of two values are one of them, so they also keep its SQL data type (keptClassOf); a value computed
     // from it doesn't (computedClassOf). An int that becomes a double has neither
-    const sameType = operation === '_minimumBetweenTwoValues' || operation === '_maximumBetweenTwoValues' ? keptClassOf : computedClassOf
+    const sameType = operation === 'minimumBetweenTwoValues' || operation === 'maximumBetweenTwoValues' ? keptClassOf : computedClassOf
     if (isDoubleTypeClass(classOf(vs))) {
         return operation1(vs, operation, value, sameType(vs, DoubleType))
     }

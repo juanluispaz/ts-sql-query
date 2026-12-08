@@ -243,7 +243,7 @@ and its optionality:
 
 ```ts
 add(value: any): any {
-    return operation1(this, '_add', value, computedTypeClassOf(this))
+    return operation1(this, 'add', value, computedTypeClassOf(this))
 }
 ```
 
@@ -327,7 +327,7 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 | [`RawFragmentImpl.ts`](./RawFragmentImpl.ts) | `RawFragmentImpl`, the raw fragment the user holds, and `RawFragmentPart`, its `[impl]` (see [Raw fragments](#raw-fragments)) |
 | [`tableOrViewRawFragment.ts`](./tableOrViewRawFragment.ts) | the name or the alias of a table in a raw fragment, guarded or not: the only value source without a data type, an instance of `ValueSourceRoot` itself |
 
-How a value source is written for each database is the SQL builder's (`sqlBuilder._abs(...)`, ...): a node says which
+How a value source is written for each database is the SQL builder's (`sqlBuilder.abs(...)`, ...): a node says which
 operation it is and passes its parts, and never writes the SQL of a database.
 
 ## Raw fragments

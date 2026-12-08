@@ -54,7 +54,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     lessThanIfValue(value: VALUE_TYPE | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     lessThanIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_lessThan', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('lessThan', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /** Whether this value is less than the one given, SQL `<` */
     lessThan(value: VALUE_TYPE): ValueSource<SourceOf<this>, BooleanType, OptionalityOf<this>>
@@ -63,7 +63,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     lessThan(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_lessThan', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('lessThan', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `greaterThan`, but the condition disappears when the value is missing: null, undefined, an empty string
@@ -71,7 +71,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     greaterThanIfValue(value: VALUE_TYPE | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     greaterThanIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_greaterThan', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('greaterThan', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /** Whether this value is greater than the one given, SQL `>` */
     greaterThan(value: VALUE_TYPE): ValueSource<SourceOf<this>, BooleanType, OptionalityOf<this>>
@@ -80,7 +80,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     greaterThan(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_greaterThan', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('greaterThan', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `lessOrEqual`, but the condition disappears when the value is missing: null, undefined, an empty string
@@ -88,7 +88,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     lessOrEqualIfValue(value: VALUE_TYPE | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     lessOrEqualIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_lessOrEqual', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('lessOrEqual', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /** Whether this value is less than or equal to the one given, SQL `<=` */
     lessOrEqual(value: VALUE_TYPE): ValueSource<SourceOf<this>, BooleanType, OptionalityOf<this>>
@@ -97,7 +97,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     lessOrEqual(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_lessOrEqual', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('lessOrEqual', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * As `greaterOrEqual`, but the condition disappears when the value is missing: null, undefined, an empty string
@@ -105,7 +105,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
      */
     greaterOrEqualIfValue(value: VALUE_TYPE | null | undefined): IfValueSource<SourceOf<this>, OptionalityOf<this>>
     greaterOrEqualIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('_greaterOrEqual', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSourceIfValueOrNoop('greaterOrEqual', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /** Whether this value is greater than or equal to the one given, SQL `>=` */
     greaterOrEqual(value: VALUE_TYPE): ValueSource<SourceOf<this>, BooleanType, OptionalityOf<this>>
@@ -114,7 +114,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     greaterOrEqual(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_greaterOrEqual', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('greaterOrEqual', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * Whether this value is between the two given, both included, SQL `between`: the same as
@@ -154,7 +154,7 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
         CombinedOptionality<CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>, OptionalityOf<VALUE2>>
     >
     between(value: unknown, value2: unknown): unknown {
-        return newSqlOperation2ValueSource('_between', this, value, value2, BooleanConditionType, getOptionalType3(this, value, value2))
+        return newSqlOperation2ValueSource('between', this, value, value2, BooleanConditionType, getOptionalType3(this, value, value2))
     }
     /**
      * Whether this value is out of the two given, SQL `not between`: less than the first or
@@ -190,6 +190,6 @@ export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> exten
         CombinedOptionality<CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>, OptionalityOf<VALUE2>>
     >
     notBetween(value: unknown, value2: unknown): unknown {
-        return newSqlOperation2ValueSource('_notBetween', this, value, value2, BooleanConditionType, getOptionalType3(this, value, value2))
+        return newSqlOperation2ValueSource('notBetween', this, value, value2, BooleanConditionType, getOptionalType3(this, value, value2))
     }
 }

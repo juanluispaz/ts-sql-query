@@ -58,7 +58,7 @@ class DurationOfFieldsNode extends ValueSourceNode {
         this.fieldNames = fieldNames
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._durationOfFields(context, this)
+        return sqlBuilder.durationOfFields(context, this)
     }
     override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
         const fields = this.durationFields

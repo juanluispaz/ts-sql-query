@@ -37,7 +37,7 @@ export class SqlBuildContext {
     withGenerated: boolean
     withGeneratedFinished: boolean
     aggregateArrayWrapped: boolean
-    resultingOperation: keyof Pick<SqlBoolean1, '_and' | '_or'> | undefined
+    resultingOperation: keyof Pick<SqlBoolean1, 'and' | 'or'> | undefined
     rootQuery: object | undefined
     assigningValueToColumn: boolean
     updateOldRowColumns: Set<DBColumn> | undefined

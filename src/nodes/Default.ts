@@ -11,7 +11,7 @@ export interface Default {
 /** The `[impl]` of `Default`: the keyword `default` of the database, one part shared by every `Default` */
 export class DefaultPart extends SqlPart {
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._default(context)
+        return sqlBuilder.defaultKeyword(context)
     }
 }
 

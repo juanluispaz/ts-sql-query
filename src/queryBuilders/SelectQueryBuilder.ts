@@ -151,7 +151,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
     executeSelectCount(source: QueryExecutionSource): Promise<unknown> {
         let query = ''
         try {
-            const countAll = newAggregateFunctions0ValueSource('_countAll', adaptedTypeClassOf(IntType, undefined), 'required')
+            const countAll = newAggregateFunctions0ValueSource('countAll', adaptedTypeClassOf(IntType, undefined), 'required')
             const params: unknown[] = []
             const buildContext = new SqlBuildContext(params)
             query = this.buildSelectCount(countAll, buildContext)
@@ -1280,7 +1280,7 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> {
         const result = this[impl].derive()
         result.requiredResult = true
         result.oneColumn = true
-        result.columns = { result: newAggregateFunctions0ValueSource('_countAll', adaptedTypeClassOf(IntType, undefined), 'required') }
+        result.columns = { result: newAggregateFunctions0ValueSource('countAll', adaptedTypeClassOf(IntType, undefined), 'required') }
         return new SelectQueryBuilderOf(result)
     }
     from(table: AnyTableOrView): SelectQueryBuilder {

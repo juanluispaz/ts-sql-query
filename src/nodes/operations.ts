@@ -55,12 +55,12 @@ function argumentClassOf(node: ValueSourceNode, receiver: NodeValueSource, opera
 }
 
 /** The operations whose value is a number without a unit, not a value of the data type of the receiver */
-const scalarOperations = new Set<keyof SqlOperation>(['_multiply', '_divide', '_roundn', '_power', '_logn', '_atan2'])
+const scalarOperations = new Set<keyof SqlOperation>(['multiply', 'divide', 'roundn', 'power', 'logn', 'atan2'])
 
 /** The column of the previous row in a hierarchical query (`connect by prior` of Oracle) */
 export function priorOf(valueSource: AnyValueSource | AnyType | NodeValueSource): NodeValueSource {
     const vs = asNodeValueSource(valueSource)
-    return newSqlOperation0ValueSource('_prior', vs, keptClassOf(vs, typeClassOf(vs)), vs[impl].optionalType)
+    return newSqlOperation0ValueSource('prior', vs, keptClassOf(vs, typeClassOf(vs)), vs[impl].optionalType)
 }
 
 /** A function or an operator of the receiver alone (abs, length, negate, ...) */
@@ -99,10 +99,10 @@ class SqlOperationCollateNode extends ReceiverNode {
         this.collation = collation
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._collate(context, this.receiver, this.collation)
+        return sqlBuilder.collate(context, this.receiver, this.collation)
     }
     override operationName(): keyof SqlOperation {
-        return '_collate'
+        return 'collate'
     }
 }
 
@@ -206,10 +206,10 @@ export function newSqlOperation1ValueSource(
 
 /** What `in` / `notIn` with a list, a value source or a select is and reaches, applied always or only with a value */
 export abstract class SqlOperationInBaseNode extends ReceiverNode {
-    readonly operation: '_in' | '_notIn'
+    readonly operation: 'inList' | 'notInList'
     readonly value: unknown
 
-    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: '_in' | '_notIn', value: unknown) {
+    constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: 'inList' | 'notInList', value: unknown) {
         super(optionalType, receiver)
         this.operation = operation
         this.value = Array.isArray(value) ? operandsOf(value) : operandOf(value)
@@ -338,7 +338,7 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
 class SqlOperationInNode extends SqlOperationInBaseNode {}
 
 export function newSqlOperationInValueSource(
-    operation: '_in' | '_notIn',
+    operation: 'inList' | 'notInList',
     valueSource: AnyType | NodeValueSource,
     value: unknown,
     typeClass: DataTypeClass,

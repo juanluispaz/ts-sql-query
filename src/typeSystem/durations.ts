@@ -27,17 +27,17 @@ import { durationFieldNames, hasDurationFieldOfTheQuery, newDurationOfFieldsValu
 import type { SqlOperationOptions, SqlOperationValues } from '../sqlBuilders/SqlBuilder.js'
 
 /** A field of a duration: an int */
-function fieldOf(valueSource: AnyType, field: SqlOperationOptions['_durationField']): NodeValueSource {
-    return operation1(valueSource, '_durationField', field, IntType)
+function fieldOf(valueSource: AnyType, field: SqlOperationOptions['durationField']): NodeValueSource {
+    return operation1(valueSource, 'durationField', field, IntType)
 }
 
 /** The duration negated or its absolute value: a duration of the same data type */
-function sameDuration(valueSource: AnyType, operation: '_durationNegated' | '_durationAbs'): NodeValueSource {
+function sameDuration(valueSource: AnyType, operation: 'durationNegated' | 'durationAbs'): NodeValueSource {
     return operation0(valueSource, operation, computedTypeClassOf(valueSource))
 }
 
 /** The duration plus or minus another one: a duration of the same data type */
-function sumOf(valueSource: AnyType, operation: '_durationAdd' | '_durationSubtract', other: unknown): NodeValueSource {
+function sumOf(valueSource: AnyType, operation: 'durationAdd' | 'durationSubtract', other: unknown): NodeValueSource {
     return operation1(valueSource, operation, other, computedTypeClassOf(valueSource))
 }
 
@@ -101,10 +101,10 @@ function totalOf(valueSource: AnyType, options: unknown): NodeValueSource {
         )
     }
     return newSqlOperation2ValueSource(
-        '_durationTotal',
+        'durationTotal',
         valueSource,
-        total.relativeTo satisfies SqlOperationValues['_durationTotal'] | AnyValueSource | undefined,
-        total.unit satisfies SqlOperationOptions['_durationTotal'],
+        total.relativeTo satisfies SqlOperationValues['durationTotal'] | AnyValueSource | undefined,
+        total.unit satisfies SqlOperationOptions['durationTotal'],
         DoubleType,
         getOptionalType2(valueSource, total.relativeTo),
     )
@@ -187,17 +187,17 @@ export abstract class DurationsType<VALUE_TYPE, TYPE_NAME extends string> extend
     /** The sign of the duration, as an int: -1, 0 or 1, Temporal's `sign` */
     sign(): ValueSource<SourceOf<this>, IntType, OptionalityOf<this>>
     sign(): unknown {
-        return operation0(this, '_durationSign', IntType)
+        return operation0(this, 'durationSign', IntType)
     }
     /** The duration with the opposite sign, Temporal's `negated()` */
     negated(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     negated(): unknown {
-        return sameDuration(this, '_durationNegated')
+        return sameDuration(this, 'durationNegated')
     }
     /** The duration without its sign, Temporal's `abs()` */
     abs(): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     abs(): unknown {
-        return sameDuration(this, '_durationAbs')
+        return sameDuration(this, 'durationAbs')
     }
     /**
      * The duration in the unit given (of days or of the time; a day is 24 hours), as a double with the fraction of the
@@ -240,7 +240,7 @@ export abstract class DurationsType<VALUE_TYPE, TYPE_NAME extends string> extend
         other: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     add(other: unknown): unknown {
-        return sumOf(this, '_durationAdd', durationArgument(other, durationFieldNames))
+        return sumOf(this, 'durationAdd', durationArgument(other, durationFieldNames))
     }
     /**
      * The duration minus the one given, as Temporal's `subtract`: the other one negated, added. A duration with years,
@@ -256,7 +256,7 @@ export abstract class DurationsType<VALUE_TYPE, TYPE_NAME extends string> extend
         other: TemporalDurationLikeOfQuery<IntOfQuery<SOURCE2, OPTIONAL_TYPE2>>,
     ): ValueSource<SourceOf<this> | SOURCE2, DataTypeOf<this>, CombinedOptionality<OptionalityOf<this>, CombinedOptionalityOfUnion<OPTIONAL_TYPE2>>>
     subtract(other: unknown): unknown {
-        return sumOf(this, '_durationSubtract', durationArgument(other, durationFieldNames))
+        return sumOf(this, 'durationSubtract', durationArgument(other, durationFieldNames))
     }
 }
 

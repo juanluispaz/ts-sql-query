@@ -20,7 +20,7 @@ import { AggregatedArrayProjectableAsNullableType } from '../typeSystem/aggregat
  * adapter, as `stringConcat`
  */
 export function stringConcatDistinctOf(value: AnyValueSource | LogicalOperand | AnyType, separator: string | undefined): NodeValueSource {
-    return newAggregateFunctions1or2ValueSource('_stringConcatDistinct', separator, value, typeClassOf(asNodeValueSource(value)), 'optional')
+    return newAggregateFunctions1or2ValueSource('stringConcatDistinct', separator, value, typeClassOf(asNodeValueSource(value)), 'optional')
 }
 
 /** The body of `aggregateAsArrayDistinct`: `aggregateAsArray` with each different object once */
@@ -42,7 +42,7 @@ export function aggregateAsArrayOfOneColumnDistinctOf(value: AnyValueSource): No
 /** The body of `anyValue`: one of the values of the group, so it keeps the data type of the value, as `max` */
 export function anyValueOf(value: AnyValueSource | LogicalOperand | AnyType): NodeValueSource {
     const nodeValue = asNodeValueSource(value)
-    return newAggregateFunctions1ValueSource('_anyValue', value, keptClassOf(nodeValue, typeClassOf(nodeValue)), 'optional')
+    return newAggregateFunctions1ValueSource('anyValue', value, keptClassOf(nodeValue, typeClassOf(nodeValue)), 'optional')
 }
 
 /**

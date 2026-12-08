@@ -81,8 +81,8 @@ function isTextOfTheSameUuid(a: AnyValueSource, b: AnyValueSource): boolean {
     return (
         nodeA instanceof SqlOperation0Node &&
         nodeB instanceof SqlOperation0Node &&
-        nodeA.operation === '_asString' &&
-        nodeB.operation === '_asString' &&
+        nodeA.operation === 'asString' &&
+        nodeB.operation === 'asString' &&
         nodeA.receiver === nodeB.receiver
     )
 }
@@ -238,7 +238,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         }
         return 'with'
     }
-    _inlineSelectAsValue(query: SelectData, context: SqlBuildContext): string {
+    inlineSelectAsValue(query: SelectData, context: SqlBuildContext): string {
         const result = '(' + this.buildInlineSelect(query, context) + ')'
         return result
     }
@@ -1156,7 +1156,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             // Ordered by its instant, as Temporal's compare (its text orders by its wall clock)
             context.orderByZonedAsInstant = true
             try {
-                return this._zonedToInstant(context, new OrderByEntryOperand(entry, query))
+                return this.zonedToInstant(context, new OrderByEntryOperand(entry, query))
             } finally {
                 context.orderByZonedAsInstant = false
             }
@@ -1575,7 +1575,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         }
 
         if (value instanceof DefaultPart) {
-            return null // the DEFAULT sentinel is a column-level keyword, not a boolean value — let appendValue emit it via _default(...)
+            return null // the DEFAULT sentinel is a column-level keyword, not a boolean value — let appendValue emit it via defaultKeyword(...)
         }
 
         if (columnTypeAdapter instanceof CustomBooleanTypeAdapter) {
@@ -1634,11 +1634,11 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                             'case ' +
                             this.appendCustomBooleanCaseOperand(value, context, adaptedTypeClassOf(classOf(nodeColumn), columnTypeAdapter), forceTypeCast) +
                             ' when ' +
-                            this._true(context) +
+                            this.trueLiteral(context) +
                             ' then ' +
                             this.appendLiteralValue(columnTypeAdapter.trueValue, context) +
                             ' when ' +
-                            this._false(context) +
+                            this.falseLiteral(context) +
                             ' then ' +
                             this.appendLiteralValue(columnTypeAdapter.falseValue, context) +
                             ' else null end'
@@ -1686,11 +1686,11 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                         'case ' +
                         this.appendCustomBooleanCaseOperand(value, context, adaptedTypeClassOf(classOf(nodeColumn), columnTypeAdapter), literalForceTypeCast) +
                         ' when ' +
-                        this._true(context) +
+                        this.trueLiteral(context) +
                         ' then ' +
                         this.appendLiteralValue(columnTypeAdapter.trueValue, context) +
                         ' when ' +
-                        this._false(context) +
+                        this.falseLiteral(context) +
                         ' then ' +
                         this.appendLiteralValue(columnTypeAdapter.falseValue, context) +
                         ' else null end'

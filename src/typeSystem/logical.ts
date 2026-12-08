@@ -32,7 +32,7 @@ export abstract class BooleanType extends EqualableType<boolean, string> {
     /** The opposite of this boolean, SQL `not`: a null stays null */
     negate(): ValueSource<SourceOf<this>, BooleanType, OptionalityOf<this>>
     negate(): unknown {
-        return operation0(this, '_negate', BooleanConditionType)
+        return operation0(this, 'negate', BooleanConditionType)
     }
     /**
      * Both booleans, SQL `and`. A condition without a value (of an `*IfValue` method, `onlyWhen` or
@@ -47,7 +47,7 @@ export abstract class BooleanType extends EqualableType<boolean, string> {
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     and(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_and', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('and', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * Either boolean, SQL `or`. A condition without a value (of an `*IfValue` method, `onlyWhen` or
@@ -62,7 +62,7 @@ export abstract class BooleanType extends EqualableType<boolean, string> {
         value: VALUE,
     ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, CombinedOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     or(value: unknown): unknown {
-        return newSqlOperation1ValueSource('_or', this, value, BooleanConditionType, getOptionalType2(this, value))
+        return newSqlOperation1ValueSource('or', this, value, BooleanConditionType, getOptionalType2(this, value))
     }
     /**
      * This boolean as a condition when `condition` is true; when it is false, no condition: `and` and
@@ -107,12 +107,12 @@ export abstract class BooleanConditionType extends BooleanType {
     /** The implementation of `trueWhenNoValue` of a condition, declared in `IfType` and `AlwaysIfType`: a condition is a boolean at run time */
     trueWhenNoValue(): NodeValueSource {
         const vs = asNodeValueSource(this)
-        return newBooleanValueWhenNoValueValueSource('_true', vs, keptClassOf(vs, sameTypeClassOf(vs)), vs[impl].optionalType)
+        return newBooleanValueWhenNoValueValueSource('trueLiteral', vs, keptClassOf(vs, sameTypeClassOf(vs)), vs[impl].optionalType)
     }
     /** The implementation of `falseWhenNoValue` of a condition, declared in `IfType` and `AlwaysIfType`: a condition is a boolean at run time */
     falseWhenNoValue(): NodeValueSource {
         const vs = asNodeValueSource(this)
-        return newBooleanValueWhenNoValueValueSource('_false', vs, keptClassOf(vs, sameTypeClassOf(vs)), vs[impl].optionalType)
+        return newBooleanValueWhenNoValueValueSource('falseLiteral', vs, keptClassOf(vs, sameTypeClassOf(vs)), vs[impl].optionalType)
     }
     /** The implementation of `valueWhenNoValue` of a condition, declared in `IfType` and `AlwaysIfType`: a condition is a boolean at run time */
     valueWhenNoValue(value: boolean | LogicalOperand): unknown {

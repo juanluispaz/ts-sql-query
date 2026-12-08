@@ -11,7 +11,7 @@ export function dateOfCalendarValue(valueSource: AnyType): NodeValueSource {
     const nodeValueSource = asNodeValueSource(valueSource)
     const node = nodeValueSource[impl]
     const operation = node.operationName()
-    if ((operation === '_toPlainYearMonth' || operation === '_toPlainMonthDay') && node instanceof ReceiverNode) {
+    if ((operation === 'toPlainYearMonth' || operation === 'toPlainMonthDay') && node instanceof ReceiverNode) {
         return node.receiver.valueSource
     }
     return nodeValueSource
@@ -21,7 +21,7 @@ export function dateOfCalendarValue(valueSource: AnyType): NodeValueSource {
 export function dateOfCalendarPart(operand: SqlPart): SqlPart {
     if (operand instanceof ReceiverNode) {
         const operation = operand.operationName()
-        if (operation === '_toPlainYearMonth' || operation === '_toPlainMonthDay') {
+        if (operation === 'toPlainYearMonth' || operation === 'toPlainMonthDay') {
             return operand.receiver
         }
     }

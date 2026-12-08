@@ -224,7 +224,7 @@ the library go to its `[impl]`.
    The `_` exists because the operations are named as strings (`keyof SqlBuilder`).
 
    ```ts
-   _equals(context: SqlBuildContext, receiver: SqlPart, value: unknown, typeClass: DataTypeClass): string
+   equals(context: SqlBuildContext, receiver: SqlPart, value: unknown, typeClass: DataTypeClass): string
                                                      // an operation: in the SqlBuilder interface, the nodes call it
    protected supportTableAliasWithAs(): boolean     // a hook: a dialect overrides it
    private appendCompoundOperator(…): string        // a helper of its file

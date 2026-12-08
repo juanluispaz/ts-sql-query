@@ -781,7 +781,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     protected trueValueForCondition(): string {
         return 'true'
     }
-    trueCondition(_context: SqlBuildContext): string {
+    trueLiteralForCondition(_context: SqlBuildContext): string {
         return this.trueValueForCondition()
     }
     protected falseValue(): string {
@@ -793,7 +793,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     protected falseValueForCondition(): string {
         return 'false'
     }
-    falseCondition(_context: SqlBuildContext): string {
+    falseLiteralForCondition(_context: SqlBuildContext): string {
         return this.falseValueForCondition()
     }
     // SqlOperationStatic01
@@ -882,7 +882,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         return 'reverse(' + this.appendSql(valueSource, context, false) + ')'
     }
     /**
-     * The numeric kind of the SQL an operand emits:
+     * The numeric family of the SQL an operand emits:
      *
      * - `approximate`: a floating point expression.
      * - `exact`: an integer or fixed point expression. Engines divide two exact operands
@@ -892,10 +892,10 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      *   that is not a value source is a bound value or a raw fragment.
      *
      * Engines apply different rules to each — division, rounding tie-breaks — so a dialect
-     * telling them apart asks here instead of guessing from the emitted string. **When the
-     * kind is `unknown` the caller must take the safe branch**, which is always to cast.
+     * telling them apart asks here instead of guessing from the emitted string. **When it is
+     * `unknown` the caller must take the safe branch**, which is always to cast.
      */
-    protected numericDataTypeOf(operand: unknown): 'approximate' | 'exact' | 'unknown' {
+    protected numericFamilyOf(operand: unknown): 'approximate' | 'exact' | 'unknown' {
         if (!(operand instanceof ValueSourceNode)) {
             return 'unknown'
         }
@@ -1494,7 +1494,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         // already known to be one.
         const dividend = this.appendSqlParenthesis(valueSource, context, false)
         const divisor = this.appendValueParenthesis(value, context, arithmeticOperandClassOf(typeClass, value), this.operandNeedsTypeCast(typeClass, value))
-        if (this.numericDataTypeOf(valueSource) === 'approximate' || this.numericDataTypeOf(value) === 'approximate') {
+        if (this.numericFamilyOf(valueSource) === 'approximate' || this.numericFamilyOf(value) === 'approximate') {
             return dividend + ' / ' + divisor
         }
         return this.appendCastAsDouble(dividend) + ' / ' + divisor
@@ -1781,11 +1781,11 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     protected appendRegexpTextToEscape(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         return this.appendValue(value, context, typeClass, forceTypeCast)
     }
-    typedConst(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string {
+    typedConstant(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string {
         // A const that must carry its type (see typedOperand)
         return this.constant(context, value, typeClass, true)
     }
-    typedConstForCondition(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string {
+    typedConstantForCondition(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string {
         return this.constantForCondition(context, value, typeClass, true)
     }
     typedOperand(operand: SqlPart, _operation: keyof SqlOperation | undefined, _otherOperand?: unknown, _otherOperand2?: unknown): SqlPart {
@@ -1926,7 +1926,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         // `average` gives a double, but an engine averaging an exact operand answers in an exact type and loses part of the
         // fraction: SQL Server truncates to the integer (`avg({1, 2, 4})` is `2`), MySQL and MariaDB cut the decimal at
         // div_precision_increment decimals (`1.6667`)
-        if (this.numericDataTypeOf(value) === 'exact') {
+        if (this.numericFamilyOf(value) === 'exact') {
             return this.appendCastAsDouble(this.appendSql(value, context, false))
         }
         return this.appendSql(value, context, false)

@@ -153,7 +153,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             // An aggregated array (`json_agg($1)`, `json_build_object('a', $1)`) has no operation and always needs it
             if (
                 sqlFamilyOf(classOf(nodeOperand)) === 'character string' ||
-                !this.operationNeedsTypedConst(operation, operand, classOf(nodeOperand), otherOperand)
+                !this.operationNeedsTypedConstant(operation, operand, classOf(nodeOperand), otherOperand)
             ) {
                 return operand
             }
@@ -170,7 +170,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     protected override integerOfBigint(sql: string): string {
         return 'cast(' + sql + ' as integer)'
     }
-    private operationNeedsTypedConst(operation: keyof SqlOperation, operand: unknown, typeClass: DataTypeClass, otherOperand: unknown): boolean {
+    private operationNeedsTypedConstant(operation: keyof SqlOperation, operand: unknown, typeClass: DataTypeClass, otherOperand: unknown): boolean {
         switch (operation) {
             case 'add':
             case 'subtract':
@@ -210,7 +210,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
                 return true
             case 'divide':
                 // An exact division casts the dividend to double itself
-                return this.numericDataTypeOf(operand) === 'approximate' || this.numericDataTypeOf(otherOperand) === 'approximate'
+                return this.numericFamilyOf(operand) === 'approximate' || this.numericFamilyOf(otherOperand) === 'approximate'
             case 'modulo':
                 // The fractional form casts its operands to numeric itself
                 return !this.moduloRequiresFloatHandling(typeClass, otherOperand)

@@ -759,7 +759,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
         if (this.connectionConfiguration.usePlatformDependentRound) {
             return sql
         }
-        if (this.numericDataTypeOf(valueSource) === 'exact') {
+        if (this.numericFamilyOf(valueSource) === 'exact') {
             // An exact operand already rounds away from zero, and an integer one has no tie
             // to break at all: casting it would only add noise to the query.
             return sql

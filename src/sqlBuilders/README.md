@@ -291,7 +291,7 @@ The hooks that shape a query, by topic:
 
 A builder keeps no constant of its class in the instance:
 
-- A constant of the class read from an instance is a method of the prototype, `_x(): T { return v }`, and a dialect
+- A constant of the class read from an instance is a method of the prototype, `x(): T { return v }`, and a dialect
   overrides it with another method. A field would be created again in each instance, and a dialect that needs to read
   the connection could not override it (TypeScript doesn't let a method or an accessor override a property).
 - A constant read from the class itself is `static readonly` (as the data types of [`src/typeSystem/`](../typeSystem/)

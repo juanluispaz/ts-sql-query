@@ -44,9 +44,9 @@ class SqlOperationStaticBooleanNode extends ValueSourceNode {
     }
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         if (this.operation === 'trueLiteral') {
-            return sqlBuilder.trueCondition(context)
+            return sqlBuilder.trueLiteralForCondition(context)
         } else {
-            return sqlBuilder.falseCondition(context)
+            return sqlBuilder.falseLiteralForCondition(context)
         }
     }
     override operationName(): keyof SqlOperation {
@@ -123,13 +123,13 @@ abstract class ConstBaseNode extends ValueSourceNode {
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (this.forceTypeCast) {
-            return sqlBuilder.typedConst(context, this.value, classOf(this.valueSource))
+            return sqlBuilder.typedConstant(context, this.value, classOf(this.valueSource))
         }
         return sqlBuilder.constant(context, this.value, classOf(this.valueSource), forceTypeCast)
     }
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (this.forceTypeCast) {
-            return sqlBuilder.typedConstForCondition(context, this.value, classOf(this.valueSource))
+            return sqlBuilder.typedConstantForCondition(context, this.value, classOf(this.valueSource))
         }
         return sqlBuilder.constantForCondition(context, this.value, classOf(this.valueSource), forceTypeCast)
     }

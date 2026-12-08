@@ -272,9 +272,9 @@ class BooleanValueWhenNoValueNode extends ReceiverNode {
 
         // No value
         if (this.operation === 'trueLiteral') {
-            return sqlBuilder.trueCondition(context)
+            return sqlBuilder.trueLiteralForCondition(context)
         } else {
-            return sqlBuilder.falseCondition(context)
+            return sqlBuilder.falseLiteralForCondition(context)
         }
     }
     override operationName(): keyof SqlOperation {

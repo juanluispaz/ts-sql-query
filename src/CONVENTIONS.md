@@ -202,7 +202,8 @@ the library go to its `[impl]`.
 ## 3. Naming
 
 1. **No prefixes.** No `_` nor `__`, nor any other prefix that says "internal", on a function, constant, type, class,
-   field or method (the only `_` is the one of rule 5; lint: `ts-sql-query/no-prefixed-names`). What is public is what
+   field or method (the only `_` is the one of rule 5, and a type parameter may keep one, like `type T<_TABLE>`; lint:
+   `ts-sql-query/no-prefixed-names`). What is public is what
    `src/exports/` re-exports (checked by `PackageExports.test.ts`), and who calls a member is said by `private` and
    `protected`: a prefix would repeat it.
 
@@ -242,9 +243,11 @@ the library go to its `[impl]`.
    | `is…`, `has…` | a question about a value or a query | `isReservedKeyword`, `hasOrderBy` |
    | a noun (`…Keyword`, `…Function`, `…Value`) | a fixed piece of SQL of the dialect | `exceptKeyword`, `trueValue` |
 
-   An operation whose name would be a reserved word, and a method that would take the name of a function or constant
-   of its module, gets a name of its own (`inList`, `defaultKeyword`, `trueLiteral`; `parenthesisedOperations`,
-   `appendCollationName`). A literal that names an operation is typed `keyof SqlOperation` (or `OperationName`), never
+   The table isn't exhaustive: a question can also be a phrase with its verb (`zonedKeptAsText`, `nativeBoolean`,
+   `writesTheDeclaredAlias`). An operation whose name would be a reserved word, and a method that would take the name
+   of a function or constant of its module, gets a name of its own (`inList`, `defaultKeyword`, `trueLiteral`;
+   `parenthesisedOperations`, `appendCollationName`); `inList` also writes the `in` of a subquery and of a value
+   source, the list in parentheses SQL gives an `in`. A literal that names an operation is typed `keyof SqlOperation` (or `OperationName`), never
    cast (lint: `ts-sql-query/typed-operation-names`), so the compiler catches a rename.
 
    ```ts

@@ -221,8 +221,8 @@ export interface SqlBuilderForNodes {
     appendSelectColumnReference(column: AnyValueSource, context: SqlBuildContext): string
     appendSelectColumnReferenceForCondition(column: AnyValueSource, context: SqlBuildContext): string
     appendFunctionCall(context: SqlBuildContext, functionName: string, functionParams: readonly SqlPart[]): string
-    typedConst(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string
-    typedConstForCondition(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string
+    typedConstant(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string
+    typedConstantForCondition(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string
     typedOperand(operand: SqlPart, operation: keyof SqlOperation | undefined, otherOperand?: unknown, otherOperand2?: unknown): SqlPart
     rawFragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly SqlPart[]): string
     rawFragmentTableName(context: SqlBuildContext, tableOrView: AnyTableOrView): string
@@ -331,8 +331,8 @@ export interface SqlFunctionStatic0 {
     defaultKeyword(context: SqlBuildContext): string
     trueLiteral(context: SqlBuildContext): string
     falseLiteral(context: SqlBuildContext): string
-    trueCondition(context: SqlBuildContext): string
-    falseCondition(context: SqlBuildContext): string
+    trueLiteralForCondition(context: SqlBuildContext): string
+    falseLiteralForCondition(context: SqlBuildContext): string
 }
 
 export interface SqlFunctionStatic1 {

@@ -585,7 +585,7 @@ None of them is a statement: they have no `derive` and nothing to execute.
   in the `try`, `executionContextOf` with the columns of the result, a type of query the runners know, the reading
   through `executeOneRow` / `executeManyRows`, every failure through the runner's promise.
 - **A new statement.** A class that extends `AbstractQueryBuilder` (or `AbstractMutationQueryBuilder`), its copy
-  constructor and `derive`, its data interface and `_build*` method in the SQL builder, its interfaces in
+  constructor and `derive`, its data interface and `build*` method in the SQL builder, its interfaces in
   `src/expressions/`, its creation in the connection, and a case in `QueryBuilderCopies.test.ts`.
 
 ## Casts that stay

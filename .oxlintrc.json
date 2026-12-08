@@ -427,6 +427,38 @@
             }
         },
         {
+            // A value of type any that flows on (assigned, passed, returned, called, read) is a cast nobody sees: in
+            // the folders where none is left, with types (lint:types), so none comes back. The other folders have
+            // them where an any stays on purpose (the allow list of any-only-as-wildcard) or where the platform gives
+            // one (Object.create(null), Object.getPrototypeOf): test/lib/lint/README.md, "The rules with types"
+            "files": [
+                "src/objects/**/*.ts",
+                "src/queryRunners/**/*.ts",
+                "src/sqlBuilders/**/*.ts",
+                "src/sqlDataTypes/**/*.ts",
+                "src/typeAdapters/**/*.ts",
+                "src/values/**/*.ts"
+            ],
+            "rules": {
+                "typescript/no-unsafe-assignment": "error",
+                "typescript/no-unsafe-argument": "error",
+                "typescript/no-unsafe-return": "error",
+                "typescript/no-unsafe-call": "error",
+                "typescript/no-unsafe-member-access": "error"
+            }
+        },
+        {
+            // No any at all, not even as a wildcard, in the folders where none is left
+            "files": [
+                "src/objects/**/*.ts",
+                "src/sqlBuilders/**/*.ts",
+                "src/sqlDataTypes/**/*.ts",
+                "src/typeAdapters/**/*.ts",
+                "src/values/**/*.ts"
+            ],
+            "rules": { "typescript/no-explicit-any": "error" }
+        },
+        {
             // What is deprecated re-exports what is deprecated; the encrypter of ids of version 1 throws the errors it
             // always threw
             "files": ["src/exports/v1/**/*.ts"],

@@ -121,6 +121,21 @@ Its exceptions, in `.oxlintrc.json` with their reason:
 The rules with types of the category `correctness` that the library didn't choose are off, with their reason in the
 configuration.
 
+### An `any` that flows on, by folder
+
+A value of type `any` that is assigned, passed, returned, called or read turns the compiler off where it arrives: a cast
+nobody sees. With `lint:types`, `typescript/no-unsafe-assignment`, `no-unsafe-argument`, `no-unsafe-return`,
+`no-unsafe-call` and `no-unsafe-member-access` apply to the folders where none is left (`objects/`, `queryRunners/`,
+`sqlBuilders/`, `sqlDataTypes/`, `typeAdapters/`, `values/`), and `typescript/no-explicit-any`, which rejects every
+`any`, also as a wildcard, to the ones without any (the same but `queryRunners/`, whose aggregate functions of SQLite
+keep a state of any type). The native rules have no list of exceptions by function, and an exception by module would
+hide every new case of the module, so they enter folder by folder, when a folder is clean. Measured over the rest of
+`src/` when they entered: 65 reports, of which 33 come from the two helpers of `typeSystem/zonedDateTimes.ts` that
+give `any` to call the overloaded methods of a value source (in the list of `any-only-as-wildcard`), 11 from
+`Object.create(null)` and 4 from `Object.getPrototypeOf` (typed `any` by the lib of TypeScript), 10 from the bridges
+that cast to `any` (`AbstractConnection`, `TsSqlError`) and 7 from the `any` the list of `any-only-as-wildcard` keeps
+(the function of a recursive select, the result of an insert).
+
 ## Rules that keep what is already true
 
 Rules that entered with 0 reports: what the code already does, which nothing checked before. They apply to the whole

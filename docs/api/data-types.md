@@ -69,7 +69,8 @@ interface DataTypeClassStatics {
 
 ```typescript
 // The of of a family, here IntegersType: every family from EqualableType down has it, with only the type name, except
-// EnumType and ScaledBigIntsType; a data type (IntType, a class of yours) has none
+// EnumType and ScaledBigIntsType; a data type of the library (IntType) has none, and a class of yours inherits the one
+// of its family, which gives the data type of the family
 interface IntegersTypeStatics {
     /** A data type of the family, of that type name, for a specific use; the same class each time for the same type name */
     of<VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME): DataTypeOfClass<IntegersType<VALUE_TYPE, TYPE_NAME>>

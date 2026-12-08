@@ -19,7 +19,7 @@ import { asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
 import { asNodeValueSource, ReceiverNode, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 import { isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { NoopNode, SqlOperation1BaseNode, SqlOperation2BaseNode, SqlOperationOfPart2Node } from '../../nodes/operations.js'
-import { typedConstOf, ConstNode } from '../../nodes/constants.js'
+import { typedConstOf, ConstNode, isConstNode } from '../../nodes/constants.js'
 import { isZonedDateTimeValue } from '../../values/temporal/instantValues.js'
 import { zonedDateTimeText } from '../../values/temporal/plainDateTimeText.js'
 import { temporalFor } from '../../values/temporal/temporal.js'
@@ -146,7 +146,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             return operand
         }
         const nodeOperand = operand.valueSource
-        if (!nodeOperand.isConstValue()) {
+        if (!isConstNode(operand)) {
             return operand
         }
         if (operation !== undefined) {

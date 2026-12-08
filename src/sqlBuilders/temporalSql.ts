@@ -12,6 +12,7 @@ import type { PlainTemporalFields } from '../typeSystem/temporalOptions/plainTem
 import type { SqlBuilder, SqlOperation, SqlOperationOptions, SqlOperationValues } from './SqlBuilder.js'
 import { SqlPart } from '../nodes/queryPart.js'
 import { ValueSourceNode } from '../nodes/ValueSourceNode.js'
+import { isConstNode } from '../nodes/constants.js'
 
 /**
  * The option an operation reached by its name was created with, by the same name its factory writes it with (see
@@ -26,9 +27,12 @@ export function operationValueOf<OP extends keyof SqlOperation & keyof SqlOperat
     return value as SqlOperationValues[OP]
 }
 
-/** The node of an operand when it is a const (a value of the query); undefined otherwise */
+/**
+ * The node of an operand when it is a const (a value of the query); undefined otherwise, also for the reference to a
+ * const column of the select, written as that column
+ */
 export function constOperandOf(operand: SqlPart): ValueSourceNode | undefined {
-    return operand instanceof ValueSourceNode && operand.isConstValue() ? operand : undefined
+    return operand instanceof ValueSourceNode && isConstNode(operand) ? operand : undefined
 }
 
 /** The instant of a zoned date and time kept as text, as an operand of a comparison (see _isZonedTextComparison) */

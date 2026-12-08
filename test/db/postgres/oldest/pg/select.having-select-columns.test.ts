@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { Table } from '#ts-sql-query'
-import { DBConnection, tIssue, tIssueWorklog } from '../../domain/connection.js'
+import { DBConnection, tIssue, tIssueWorklog, tRelease } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 // The issue table as a model that doesn't declare its column `title`: the database still has it.
@@ -321,5 +321,75 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof rows, Array<{ title: number; issues: number }>>>()
         expect(rows).toEqual(expected)
+    })
+
+    test('having-on-a-constant-of-the-select', async () => {
+        // The column `level` is a value given to the query, the same in every group:
+        // the having compares it with another value, so it keeps every status.
+        const expected = [
+            { status: 'closed', level: 3, issues: 1 },
+            { status: 'in_progress', level: 3, issues: 1 },
+            { status: 'open', level: 3, issues: 2 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const rows = await connection
+            .selectFrom(tIssue)
+            .select({
+                status: tIssue.status,
+                level: connection.const(3, 'int'),
+                issues: connection.countAll(),
+            })
+            .groupBy('status')
+            .having((columns) => columns.level.lessThan(5))
+            .orderBy('status')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select status as status, $1::int4 as level, count(*) as issues from issue group by status having $1::int4 < $2 order by status"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            3,
+            5,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ status: string; level: number; issues: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('having-on-a-constant-date-of-the-select-in-a-computation-of-dates', async () => {
+        // The column `since` is a date given to the query; the having keeps the
+        // versions released more than 30 days after it: 1.2.0 (2024-01-15) is 14
+        // days, 1.3.0-beta.1 (2024-02-20) 50 and 0.9.0 (2024-03-01) 60.
+        ctx.mockNext([
+            { version: '0.9.0', since: '2024-01-01', latest: '2024-03-01' },
+            { version: '1.3.0-beta.1', since: '2024-01-01', latest: '2024-02-20' },
+        ])
+        const connection = ctx.conn
+        const rows = await connection
+            .selectFrom(tRelease)
+            .select({
+                version: tRelease.version,
+                since: connection.const(Temporal.PlainDate.from('2024-01-01'), 'plainDate'),
+                latest: connection.max(tRelease.releasedOn),
+            })
+            .groupBy('version')
+            .having((columns) => columns.since.until(columns.latest).total('days').greaterThan(30))
+            .orderBy('version')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select version as version, $1::date as since, max(released_on) as latest from project_release group by version having tsq_duration_total(0, 0, (max(released_on) - $1::date), 0, 0, 0, 0, 0, 'day') > $2 order by version"`,
+        )
+        expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
+          [
+            "2024-01-01",
+            "30",
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ version: string; since: Temporal.PlainDate; latest?: Temporal.PlainDate }>>>()
+        expect(rows.map((row) => ({ version: row.version, since: String(row.since), latest: String(row.latest) }))).toEqual([
+            { version: '0.9.0', since: '2024-01-01', latest: '2024-03-01' },
+            { version: '1.3.0-beta.1', since: '2024-01-01', latest: '2024-02-20' },
+        ])
     })
 })

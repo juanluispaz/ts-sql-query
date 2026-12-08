@@ -105,7 +105,8 @@ export function newSqlOperationStatic1ValueSource(
 }
 
 /**
- * A value of JavaScript sent as a parameter: the only nodes that are a constant (`isConstValue`), and the only ones that
+ * A value of JavaScript sent as a parameter: the only nodes that hold the constant (`isConstNode`; the reference to a
+ * const column of the select, in its having, answers `isConstValue` too, but writes that column), and the only ones that
  * can ask for the type of their parameter (`forceTypeCast`, set on a copy when the const is an operand nothing else
  * gives a type to: see SqlBuilder._typedOperand)
  */
@@ -220,7 +221,15 @@ export function typedConstOf(valueSource: NodeValueSource): NodeValueSource {
     return newValueSourceLike(valueSource, constNodeOf(valueSource).typedCopy())
 }
 
-/** The node of a const its caller made (isConstValue); another node is an error of the library */
+/**
+ * Whether a part is the node of a const, which holds its value: not the reference to a const column of the select, used
+ * in its having, which answers `isConstValue` too but is written as that column
+ */
+export function isConstNode(part: unknown): boolean {
+    return part instanceof ConstBaseNode
+}
+
+/** The node of a const its caller made or recognised with isConstNode; another node is an error of the library */
 function constNodeOf(valueSource: NodeValueSource): ConstBaseNode {
     const node = valueSource[impl]
     if (!(node instanceof ConstBaseNode)) {

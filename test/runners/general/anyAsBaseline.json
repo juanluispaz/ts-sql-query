@@ -131,7 +131,7 @@
     "tables/Values.ts": { "any": 3, "as": 7, "instanceof": 0, "predicate": 0, "bridgeCall": 4 },
     "tables/View.ts": { "any": 3, "as": 0, "instanceof": 0, "predicate": 0, "bridgeCall": 3 },
     "tables/WithViewImpl.ts": { "any": 0, "as": 0, "instanceof": 0, "predicate": 0, "bridgeCall": 3 },
-    "tables/columnPaths.ts": { "any": 0, "as": 2, "instanceof": 1, "predicate": 1, "bridgeCall": 1 },
+    "tables/columnPaths.ts": { "any": 0, "as": 1, "instanceof": 1, "predicate": 1, "bridgeCall": 1 },
     "tables/columnsFrom.ts": { "any": 0, "as": 0, "instanceof": 1, "predicate": 0, "bridgeCall": 0 },
     "tables/queryColumns.ts": { "any": 0, "as": 0, "instanceof": 0, "predicate": 2, "bridgeCall": 0 },
     "tables/tableOrViewMembers.ts": { "any": 0, "as": 9, "instanceof": 0, "predicate": 0, "bridgeCall": 0 },

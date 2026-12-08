@@ -34,7 +34,7 @@
     "nodes/valueSourceRoot.ts": { "any": 0, "as": 2 },
     "objects/hiddenProperties.ts": { "any": 0, "as": 1 },
     "queryBuilders/AbstractMutationQueryBuilder.ts": { "any": 0, "as": 1 },
-    "queryBuilders/AbstractQueryBuilder.ts": { "any": 16, "as": 6 },
+    "queryBuilders/AbstractQueryBuilder.ts": { "any": 1, "as": 6 },
     "queryBuilders/DeleteQueryBuilder.ts": { "any": 4, "as": 3 },
     "queryBuilders/DynamicConditionBuilder.ts": { "any": 52, "as": 4 },
     "queryBuilders/InsertQueryBuilder.ts": { "any": 29, "as": 3 },

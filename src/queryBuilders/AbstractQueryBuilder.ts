@@ -5,7 +5,8 @@ import type { QueryContext } from '../queryRunners/QueryContext.js'
 import type { QueryResultColumn, QueryRunner } from '../queryRunners/QueryRunner.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { classOf, unadaptedClassOf, sqlDataTypeOf, typeAdapterOf } from '../nodes/adaptedTypeClass.js'
-import { asNodeValueSource, type AggregatedArrayShape } from '../nodes/ValueSourceNode.js'
+import { asNodeValueSource, type AggregatedArrayShape, type NodeValueSource } from '../nodes/ValueSourceNode.js'
+import { isObjectLike } from '../objects/plainObjects.js'
 import { type QueryExecutionSource, TsSqlError, TsSqlProcessingError, TsSqlQueryExecutionError } from '../errors/TsSqlError.js'
 import type { ProjectionOutput } from '../typeAdapters/TypeAdapter.js'
 import { isUuidTextClass } from '../typeSystem/familyQuestions.js'
@@ -208,7 +209,7 @@ export function executeManyRows(
 
                 const read = ++readNumber
                 const length = values.length
-                const output = new Array(length)
+                const output: unknown[] = new Array(length)
                 for (let i = 0; i < length; i++) {
                     let value = values[i]
                     if (value === undefined) {
@@ -227,7 +228,7 @@ export function executeManyRows(
         .then((rows) => {
             const read = ++readNumber
             const length = rows.length
-            const output = new Array(length)
+            const output: unknown[] = new Array(length)
             for (let index = 0; index < length; index++) {
                 output[index] = transformRow(data, rows[index], read, index)
             }
@@ -272,14 +273,14 @@ export function checkRowCount(
 export function transformValueFromDB(
     data: QueryData,
     valueSource: AnyValueSource,
-    value: any,
+    value: unknown,
     output: ProjectionOutput | undefined,
     columnPrefix: string,
     column: string | undefined,
     index?: number,
     count?: boolean,
     resultColumn?: QueryResultColumnImpl,
-) {
+): unknown {
     const nodeValueSource = asNodeValueSource(valueSource)
     if (isUuidTextClass(classOf(valueSource)) && typeof value === 'string' && data.sqlBuilder._lowerCaseUuidTextReceived()) {
         // The text of a uuid, which the database gives in upper case
@@ -343,7 +344,10 @@ export function transformValueFromDB(
 }
 
 /** `read` is the number of the reading of the result of an execution, taken from `readNumber` when it starts */
-function transformRow(data: QueryData, row: any, read: number, index?: number): any {
+function transformRow(data: QueryData, row: unknown, read: number, index?: number): Record<string, unknown> {
+    if (!isRow(row)) {
+        throw invalidRow(row, index)
+    }
     const columns = data.columns!
     const queryContext = data.queryContext
     const resultColumns = queryContext ? libraryQueryContextOf(queryContext) : undefined
@@ -354,7 +358,7 @@ function transformRow(data: QueryData, row: any, read: number, index?: number): 
  * The value of the only column of a query that selects or returns one column: an aggregated array goes through the
  * same handling it gets as a property of an object (its JSON parsed, and each element transformed)
  */
-function transformOneColumnValue(data: QueryData, valueSource: AnyValueSource, value: any, read: number, index?: number): any {
+function transformOneColumnValue(data: QueryData, valueSource: AnyValueSource, value: unknown, read: number, index?: number): unknown {
     const nodeValueSource = asNodeValueSource(valueSource)
     if (nodeValueSource[impl].aggregatedArray?.columns) {
         return transformAggregatedArray(data, !!nodeValueSource[impl].aggregatedArray?.projectingOptionalValuesAsNullable, '', valueSource, value, read, index)
@@ -370,13 +374,13 @@ function transformRootObject(
     projectOptionalValuesAsNullable: boolean,
     errorPrefix: string,
     columns: QueryColumns,
-    row: any,
+    row: Row,
     output: ProjectionOutput,
     read: number,
     index: number | undefined,
     resultColumns: QueryContextImpl | undefined,
-): any {
-    const result: any = {}
+): Record<string, unknown> {
+    const result: Record<string, unknown> = {}
     let nextColumn = 0
     for (const prop in columns) {
         const valueSource = columns[prop]!
@@ -431,10 +435,10 @@ function transformAggregatedArray(
     projectOptionalValuesAsNullable: boolean,
     errorPrefix: string,
     valueSource: AnyValueSource,
-    value: any,
+    value: unknown,
     read: number,
     index?: number,
-): any {
+): unknown[] | null {
     const nodeValueSource = asNodeValueSource(valueSource)
     if (value === null || value === undefined) {
         if (nodeValueSource[impl].optionalType === 'required') {
@@ -444,7 +448,7 @@ function transformAggregatedArray(
         }
     }
 
-    let json = value
+    let json: unknown = value
     if (typeof value === 'string') {
         try {
             json =
@@ -478,36 +482,23 @@ function transformAggregatedArray(
         }
     }
     if (!Array.isArray(json)) {
-        let errorMessage = 'Invalid JSON string coming from the database for the column `' + errorPrefix + '`'
-        if (index !== undefined) {
-            errorMessage += ' at index `' + index + '`'
-        }
-        errorMessage += '. An array were expected'
-        throw new TsSqlProcessingError(
-            {
-                reason: 'INVALID_JSON_RECEIVED_FROM_DATABASE',
-                value: value,
-                typeName: valueSourceTypeNameOf(nodeValueSource),
-                rowIndex: index,
-                columnPath: errorPrefix,
-            },
-            errorMessage,
-        )
+        throw invalidJson(value, nodeValueSource, errorPrefix, index, 'An array were expected')
     }
 
+    const elements: readonly unknown[] = json
     const columns = nodeValueSource[impl].aggregatedArray!.columns
-    const result: any[] = []
+    const result: unknown[] = []
 
     if (isValueSource(columns)) {
         const nodeColumn = asNodeValueSource(columns)
         if (nodeColumn[impl].aggregatedArray?.columns) {
-            for (let i = 0, length = json.length; i < length; i++) {
+            for (let i = 0, length = elements.length; i < length; i++) {
                 const resultValue = transformAggregatedArray(
                     data,
                     !!nodeColumn[impl].aggregatedArray?.projectingOptionalValuesAsNullable,
                     errorPrefix + '[' + i + ']',
                     columns,
-                    json[i],
+                    elements[i],
                     read,
                     index,
                 )
@@ -517,8 +508,8 @@ function transformAggregatedArray(
                 result.push(resultValue)
             }
         } else {
-            for (let i = 0, length = json.length; i < length; i++) {
-                const resultValue = transformValueFromDB(data, columns, json[i], 'aggregatedArrayValue', '', errorPrefix + '[' + i + ']', index)
+            for (let i = 0, length = elements.length; i < length; i++) {
+                const resultValue = transformValueFromDB(data, columns, elements[i], 'aggregatedArrayValue', '', errorPrefix + '[' + i + ']', index)
                 if (resultValue === null || resultValue === undefined) {
                     continue
                 }
@@ -526,8 +517,11 @@ function transformAggregatedArray(
             }
         }
     } else if (nodeValueSource[impl].aggregatedArray?.mode === 'ResultObject') {
-        for (let i = 0, length = json.length; i < length; i++) {
-            const row = json[i]
+        for (let i = 0, length = elements.length; i < length; i++) {
+            const row = elements[i]
+            if (!isRow(row)) {
+                throw invalidJson(value, nodeValueSource, errorPrefix, index, 'An object were expected as the element ' + i + ' of the array')
+            }
             const resultObject = transformRootObject(
                 data,
                 !!nodeValueSource[impl].aggregatedArray?.projectingOptionalValuesAsNullable,
@@ -546,8 +540,11 @@ function transformAggregatedArray(
         }
     } else {
         const info = projectedObjectInfoOf(columns, '', data.sqlBuilder, read)
-        for (let i = 0, length = json.length; i < length; i++) {
-            const row = json[i]
+        for (let i = 0, length = elements.length; i < length; i++) {
+            const row = elements[i]
+            if (!isRow(row)) {
+                throw invalidJson(value, nodeValueSource, errorPrefix, index, 'An object were expected as the element ' + i + ' of the array')
+            }
             const resultObject = transformProjectedObject(
                 data,
                 projectOptionalValuesAsNullable,
@@ -579,21 +576,56 @@ function transformAggregatedArray(
     return result
 }
 
+/** The JSON of an aggregated array that doesn't have the shape its value source says: `expected` says what it lacks */
+function invalidJson(value: unknown, valueSource: NodeValueSource, errorPrefix: string, index: number | undefined, expected: string): TsSqlProcessingError {
+    let errorMessage = 'Invalid JSON string coming from the database for the column `' + errorPrefix + '`'
+    if (index !== undefined) {
+        errorMessage += ' at index `' + index + '`'
+    }
+    errorMessage += '. ' + expected
+    return new TsSqlProcessingError(
+        {
+            reason: 'INVALID_JSON_RECEIVED_FROM_DATABASE',
+            value: value,
+            typeName: valueSourceTypeNameOf(valueSource),
+            rowIndex: index,
+            columnPath: errorPrefix,
+        },
+        errorMessage,
+    )
+}
+
+/** A row as the result reads it: an object whose columns are read by their name */
+type Row = { readonly [column: string]: unknown }
+
+/** Whether what the query runner (or the JSON of an aggregated array) gives as a row is an object */
+function isRow(row: unknown): row is Row {
+    return isObjectLike(row)
+}
+
+/** A row of the result that isn't an object: no column can be read from it */
+function invalidRow(row: unknown, index: number | undefined): TsSqlProcessingError {
+    return new TsSqlProcessingError(
+        { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value: row, typeName: 'row', rowIndex: index },
+        'Invalid row received from the database, which must be an object: ' + valueForMessage(row),
+    )
+}
+
 function transformProjectedObject(
     data: QueryData,
     projectOptionalValuesAsNullable: boolean,
     errorPrefix: string,
     info: ProjectedObjectInfo,
     columns: QueryColumns,
-    row: any,
+    row: Row,
     output: ProjectionOutput,
     read: number,
     index: number | undefined,
     resultColumns: QueryContextImpl | undefined,
     firstColumn: number,
-): any {
+): Record<string, unknown> | undefined {
     // The rules of ../complexProjections/projectionRules.ts; see queryBuilders/README.md, "Reading the result"
-    const result: any = {}
+    const result: Record<string, unknown> = {}
     let keepObject = false
     let containsRequiredInOptionalObject = false
     let requiredInOptionalObjectHaveValue = true
@@ -610,7 +642,7 @@ function transformProjectedObject(
         let transformed
         if (isValueSource(valueSource)) {
             const propName = paths[p]!
-            let value
+            let value: unknown
             if (propName in row) {
                 value = row[propName]
             } else {
@@ -621,7 +653,7 @@ function transformProjectedObject(
                     value = row
                     const parts = info.parts[p]!
                     for (let i = 0, length = parts.length; i < length; i++) {
-                        if (value) {
+                        if (isRow(value)) {
                             value = value[parts[i]!]
                         }
                     }
@@ -775,7 +807,7 @@ function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBui
 }
 
 // See README.md, "Reading the result"
-function parseJsonPreservingNumbers(text: string): any {
+function parseJsonPreservingNumbers(text: string): unknown {
     return JSON.parse(text, numberAsItsSource)
 }
 

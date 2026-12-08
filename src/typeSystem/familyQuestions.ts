@@ -1,7 +1,6 @@
 import type { DataTypeClass } from './dataTypeClass.js'
 import { fitsInANumberSql } from './sqlFamilyQuestions.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { hiddenOf } from '../objects/hiddenProperties.js'
 
 // The families a class is of, as bits: computed the first time a class is asked, and kept in the class itself
 const BOOLEAN = 1 << 0
@@ -166,7 +165,7 @@ function computeFamilies(typeClass: DataTypeClass, classes: FamilyClasses): numb
 
 /** Whether the class is of the family (one of the constants above), the class of the family itself or one that extends it */
 function isOf(typeClass: DataTypeClass, family: number): boolean {
-    const kept = hiddenOf<ClassFamilies>(typeClass, familiesKey)
+    const kept = (typeClass as { [familiesKey]?: ClassFamilies | undefined })[familiesKey]
     if (kept !== undefined && kept.typeClass === typeClass) {
         return (kept.families & family) !== 0
     }

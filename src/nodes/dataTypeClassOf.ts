@@ -4,7 +4,6 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { type NodeValueSource, ValueSourceNode } from './ValueSourceNode.js'
 import type { AnyType } from '../typeSystem/base.js'
-import { hiddenOf } from '../objects/hiddenProperties.js'
 
 /**
  * The class a value source computed from one of this data type gets, when it is not the same (the text of a uuid gives a
@@ -21,7 +20,7 @@ export type ValueSourceConstructor = new (node: ValueSourceNode) => NodeValueSou
  */
 export function typeClassOf(valueSource: AnyType | NodeValueSource): DataTypeClass {
     const typeClass = sameTypeClassOf(valueSource)
-    return hiddenOf<DataTypeClass>(typeClass, computedType) ?? typeClass
+    return (typeClass as { readonly [computedType]?: DataTypeClass })[computedType] ?? typeClass
 }
 
 /**

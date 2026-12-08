@@ -902,3 +902,29 @@ run('overload-implementation-unknown', {
         { code: `function f(v: string): string\nfunction f(v: Record<string, any>): unknown { return v }` },
     ],
 })
+
+const ALIASES = [
+    {
+        aliases: [
+            { type: 'LogicalValueSourceLike<any, any>', alias: 'LogicalOperand', file: 'src/typeSystem/base.ts', exported: true },
+            { type: 'SqliteAggregateFunction<any>', alias: 'AnySqliteAggregateFunction', file: 'src/queryRunners/sqlite/functions/sqliteFunctions.ts', exported: false },
+        ],
+    },
+]
+
+run('wildcard-alias', {
+    valid: [
+        { code: `function f(c: LogicalOperand) {}`, options: ALIASES },
+        { code: `function f(c: LogicalValueSourceLike<NSource, any>) {}`, options: ALIASES },
+        // The declaration of the alias itself
+        { code: `export type LogicalOperand = LogicalValueSourceLike<any, any>`, filename: 'src/typeSystem/base.ts', options: ALIASES },
+        // An alias that isn't exported is asked for only in its module
+        { code: `let f: SqliteAggregateFunction<any>`, filename: 'src/queryRunners/Other.ts', options: ALIASES },
+    ],
+    invalid: [
+        { code: `function f(c: LogicalValueSourceLike<any, any>) {}`, options: ALIASES },
+        { code: `function f(c: LogicalValueSourceLike<any,any>) {}`, filename: 'case-spaces.ts', options: ALIASES },
+        { code: `type R<T> = (rule: T) => LogicalValueSourceLike<\n    any,\n    any\n>`, filename: 'case-lines.ts', options: ALIASES },
+        { code: `type AnySqliteAggregateFunction = SqliteAggregateFunction<any>\nlet f: SqliteAggregateFunction<any>`, filename: 'src/queryRunners/sqlite/functions/sqliteFunctions.ts', options: ALIASES },
+    ],
+})

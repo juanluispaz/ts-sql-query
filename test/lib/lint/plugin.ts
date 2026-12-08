@@ -1817,6 +1817,83 @@ const overloadImplementationUnknown: Rule = {
     },
 }
 
+// A wildcard that has an alias is written with its alias
+
+interface WildcardAlias {
+    /** The wildcard as it is written, with its spaces collapsed: `LogicalValueSourceLike<any, any>` */
+    readonly type: string
+    readonly alias: string
+    /** The module that declares the alias */
+    readonly file: string
+    /** Whether the alias is exported: one that isn't is asked for only in its module */
+    readonly exported: boolean
+}
+
+const wildcardAlias: Rule = {
+    meta: {
+        type: 'suggestion',
+        docs: { description: 'A wildcard that has an alias is written with its alias' },
+        schema: [
+            {
+                type: 'object',
+                properties: {
+                    aliases: {
+                        type: 'array',
+                        items: {
+                            type: 'object',
+                            properties: { type: { type: 'string' }, alias: { type: 'string' }, file: { type: 'string' }, exported: { type: 'boolean' } },
+                            required: ['type', 'alias', 'file', 'exported'],
+                            additionalProperties: false,
+                        },
+                    },
+                },
+                additionalProperties: false,
+            },
+        ],
+    },
+    create(context) {
+        const filename = normalizedPath(context.filename)
+        const all = (context.options[0] as { aliases?: readonly WildcardAlias[] } | undefined)?.aliases ?? []
+        const aliases = new Map<string, WildcardAlias>()
+        for (let i = 0, length = all.length; i < length; i++) {
+            if (all[i]!.exported || filename.endsWith(all[i]!.file)) {
+                aliases.set(all[i]!.type.replace(/\s+/g, ''), all[i]!)
+            }
+        }
+        if (aliases.size === 0) {
+            return {}
+        }
+        return {
+            TSTypeReference(node) {
+                if (!node.typeArguments) {
+                    return
+                }
+                const alias = aliases.get(context.sourceCode.getText(node).replace(/\s+/g, ''))
+                if (!alias) {
+                    return
+                }
+                // The declaration of the alias itself
+                for (let current = node.parent; current; current = current.parent) {
+                    if (current.type === 'TSTypeAliasDeclaration' && current.id?.name === alias.alias && filename.endsWith(alias.file)) {
+                        return
+                    }
+                }
+                context.report({
+                    node,
+                    message:
+                        '`' +
+                        alias.type +
+                        '` has an alias: write `' +
+                        alias.alias +
+                        '` (' +
+                        alias.file +
+                        '), so the reader and the errors see one name for the wildcard, and a search finds every place that accepts it (src/CONVENTIONS.md §6).',
+                })
+            },
+        }
+    },
+}
+
 interface AllowedAssertion {
     readonly file: string
     readonly function: string
@@ -2635,6 +2712,7 @@ const plugin = {
         'casts-only-in-bridges': castsOnlyInBridges,
         'any-only-as-wildcard': anyOnlyAsWildcard,
         'overload-implementation-unknown': overloadImplementationUnknown,
+        'wildcard-alias': wildcardAlias,
     },
 }
 

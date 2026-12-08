@@ -155,7 +155,7 @@ export abstract class SqlOperation1BaseNode extends ReceiverNode {
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder[this.operation](
             context,
-            sqlBuilder._typedOperand(this.receiver, this.operation, this.value),
+            sqlBuilder.typedOperand(this.receiver, this.operation, this.value),
             this.value,
             argumentClassOf(this, this.receiver.valueSource, this.operation),
         )
@@ -217,7 +217,7 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder[this.operation](
             context,
-            sqlBuilder._typedOperand(this.receiver, this.operation, this.value),
+            sqlBuilder.typedOperand(this.receiver, this.operation, this.value),
             this.value,
             argumentClassOf(this, this.receiver.valueSource, this.operation),
         )
@@ -411,7 +411,7 @@ export abstract class SqlOperation2BaseNode extends TwoOperandsNode {
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder[this.operation](
             context,
-            sqlBuilder._typedOperand(this.receiver, this.operation, this.value, this.value2),
+            sqlBuilder.typedOperand(this.receiver, this.operation, this.value, this.value2),
             this.value,
             this.value2,
             argumentClassOf(this, this.receiver.valueSource, this.operation),
@@ -459,7 +459,7 @@ export class SqlOperationOfPart2Node extends TwoOperandsNode {
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder[this.operation](
             context,
-            sqlBuilder._typedOperand(this.receiver, this.operation, this.value, this.value2),
+            sqlBuilder.typedOperand(this.receiver, this.operation, this.value, this.value2),
             this.value,
             this.value2,
             argumentClassOf(this, this.receiver.valueSource, this.operation),

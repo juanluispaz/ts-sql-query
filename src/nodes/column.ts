@@ -43,10 +43,10 @@ export class ColumnNode extends ValueSourceNode {
         return this.valueSource as unknown as DBColumnValueSource
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._appendColumnName(this.column(), context)
+        return sqlBuilder.appendColumnName(this.column(), context)
     }
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._appendColumnNameForCondition(this.column(), context)
+        return sqlBuilder.appendColumnNameForCondition(this.column(), context)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
         tableOrViewImplOf(this.tableOrView).registerTableOrView(discovery, requiredTablesOrViews)

@@ -52,7 +52,7 @@ export class ConnectionImpl {
     }
     /** Whether the databaseTimeZone isn't UTC */
     isDatabaseOutsideUtc(): boolean {
-        return this.sqlBuilder._isDatabaseOutsideUtc()
+        return this.sqlBuilder.isDatabaseOutsideUtc()
     }
 }
 

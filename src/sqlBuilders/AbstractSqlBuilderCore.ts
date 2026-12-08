@@ -61,7 +61,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     readonly discoveryOutsideAggregates: Discovery
     /** The context of the type adapters for what is not part of a construction (see typeAdapterContextOf) */
     private typeAdapterContext: TypeAdapterContextImpl | undefined
-    /** The context of the type adapters for a value read from the database (see _transformValueFromDB) */
+    /** The context of the type adapters for a value read from the database (see transformValueFromDB) */
     private typeAdapterReadContext: TypeAdapterContextImpl | undefined
     /** A value is being read with typeAdapterReadContext */
     private readingValue: boolean
@@ -154,7 +154,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
             context.rootQuery = undefined
         }
     }
-    _isValue(value: unknown): boolean {
+    isValue(value: unknown): boolean {
         if (value === null || value === undefined) {
             return false
         }
@@ -166,7 +166,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         return true
     }
-    _isReservedKeyword(_word: string): boolean {
+    isReservedKeyword(_word: string): boolean {
         return false
     }
     protected identifierOpenQuote(): string {
@@ -176,7 +176,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         return '"'
     }
     /** The identifier quoted the way the database quotes one, with the closing quote doubled inside */
-    _forceAsIdentifier(identifier: string): string {
+    forceAsIdentifier(identifier: string): string {
         const close = this.identifierCloseQuote()
         if (identifier.includes(close)) {
             identifier = identifier.replaceAll(close, close + close)
@@ -187,7 +187,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * The identifier is already quoted the way the database quotes one (`"plan"`, or a name of several parts like
      * `"s"."T"` or `dbo.[Order]`): it is written as it is
      */
-    _isQuotedIdentifier(identifier: string): boolean {
+    isQuotedIdentifier(identifier: string): boolean {
         if (!identifier.includes(this.identifierOpenQuote())) {
             return false
         }
@@ -197,7 +197,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * The name (of a table, a function, a sequence...) can be written as it is: made of characters the databases accept
      * without quotes, or of parts quoted well with any quotes the database reads as the quotes of a name
      */
-    _isNameWrittenAsItIs(identifier: string): boolean {
+    isNameWrittenAsItIs(identifier: string): boolean {
         return this.nameParts(identifier, true) !== 0
     }
     /**
@@ -232,7 +232,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         return result
     }
     /** The identifier needs no quotes when the escape is strict (a column, an alias): letters, digits and underscores */
-    _isPlainIdentifier(identifier: string): boolean {
+    isPlainIdentifier(identifier: string): boolean {
         return plainIdentifier.test(identifier)
     }
     /**
@@ -244,7 +244,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     }
     /**
      * The index after the part of a name quoted well that starts at `i`, or -1 when none starts there. Besides the quotes
-     * of `_forceAsIdentifier`, `alternativeQuotes` takes those the database also reads as the quotes of a name, where no
+     * of `forceAsIdentifier`, `alternativeQuotes` takes those the database also reads as the quotes of a name, where no
      * text inside can be read otherwise (see README.md, "No text ends early")
      */
     protected endOfQuotedNamePartOfDialect(identifier: string, i: number, _alternativeQuotes: boolean): number {
@@ -350,7 +350,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         return false
     }
-    _appendColumnName(column: DBColumn, context: SqlBuildContext): string {
+    appendColumnName(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = asDBColumnValueSource(column)
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
         if (isBooleanValueSource(nodeColumn) && typeAdapter instanceof CustomBooleanTypeAdapter) {
@@ -358,7 +358,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         return this.appendRawColumnName(column, context)
     }
-    _appendColumnNameForCondition(column: DBColumn, context: SqlBuildContext): string {
+    appendColumnNameForCondition(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = asDBColumnValueSource(column)
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
         if (isBooleanValueSource(nodeColumn) && typeAdapter instanceof CustomBooleanTypeAdapter) {
@@ -484,23 +484,23 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     // The three hand the SQL builder itself to a part: written by the last link, the one that is a SqlBuilder
     // (README.md, "The chain of the base")
     protected abstract appendRawFragment(rawFragment: RawFragment<NSource>, context: SqlBuildContext): string
-    abstract _appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
+    abstract appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
     protected abstract appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
     protected appendSqlParenthesis(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (this.needsParenthesis(value)) {
-            return '(' + this._appendSql(value, context, forceTypeCast) + ')'
+            return '(' + this.appendSql(value, context, forceTypeCast) + ')'
         }
-        return this._appendSql(value, context, forceTypeCast)
+        return this.appendSql(value, context, forceTypeCast)
     }
     protected appendSqlParenthesisExcluding(value: SqlPart, context: SqlBuildContext, excluding: keyof SqlOperation, forceTypeCast: boolean): string {
         if (this.needsParenthesisExcluding(value, excluding)) {
-            return '(' + this._appendSql(value, context, forceTypeCast) + ')'
+            return '(' + this.appendSql(value, context, forceTypeCast) + ')'
         }
-        return this._appendSql(value, context, forceTypeCast)
+        return this.appendSql(value, context, forceTypeCast)
     }
     protected appendSpreadValue(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (value instanceof SqlPart) {
-            return '(' + this._appendSql(value, context, forceTypeCast) + ')'
+            return '(' + this.appendSql(value, context, forceTypeCast) + ')'
         }
         if (Array.isArray(value)) {
             if (value.length <= 0) {
@@ -519,7 +519,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     }
     protected appendValue(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (value instanceof SqlPart) {
-            return this._appendSql(value, context, forceTypeCast)
+            return this.appendSql(value, context, forceTypeCast)
         }
         const adaptedValue = this.transformParamToDB(value, typeClass, context, forceTypeCast)
         return this.appendParam(adaptedValue, context, typeClass, forceTypeCast)
@@ -616,7 +616,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * without output, as it is (its requested type is the original one); read with what its column of the result, when
      * given, already resolved. See README.md, "The context of the type adapters", for the context of the reading
      */
-    _transformValueFromDB(value: unknown, valueSource: AnyValueSource, output: ProjectionOutput | undefined, column?: QueryResultColumnImpl): unknown {
+    transformValueFromDB(value: unknown, valueSource: AnyValueSource, output: ProjectionOutput | undefined, column?: QueryResultColumnImpl): unknown {
         if (this.readingValue) {
             return this.transformValueFromDBWith(new TypeAdapterContextImpl(this.connectionConfiguration), value, valueSource, output, column)
         }
@@ -678,7 +678,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         // The SQL data type of the column; the requested one, the one its transformProjection requests
         paramContext.setOriginalSqlDataType(sqlDataTypeOf(classOf(nodeValueSource)))
         if (output) {
-            this._resolveRequestedTypeOfProjection(value, output, paramContext)
+            this.resolveRequestedTypeOfProjection(value, output, paramContext)
         }
         paramContext.forceTypeCast = false
         return this.queryRunner.addOutParam(context.params, name, paramContext.requestedType, context.queryContext)
@@ -690,7 +690,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         if (!this.quoteColumnAliasToKeepItsCase()) {
             return this.escape(name, true)
         }
-        if (this._isQuotedIdentifier(name)) {
+        if (this.isQuotedIdentifier(name)) {
             // Already quoted by the user, the way the database quotes one
             return name
         }
@@ -715,18 +715,18 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     }
     /** Not in a with clause, nor in the query that wraps an aggregated array, nor a name the user already quoted */
     private writesTheDeclaredAlias(name: string, context: SqlBuildContext): boolean {
-        return context.withGeneratedFinished && !context.aggregateArrayWrapped && !(this.quoteColumnAliasToKeepItsCase() && this._isQuotedIdentifier(name))
+        return context.withGeneratedFinished && !context.aggregateArrayWrapped && !(this.quoteColumnAliasToKeepItsCase() && this.isQuotedIdentifier(name))
     }
-    _resultColumnAlias(name: string): string {
+    resultColumnAlias(name: string): string {
         if (!this.quoteColumnAliasToKeepItsCase()) {
             return this.escape(name, true)
         }
-        if (this._isQuotedIdentifier(name)) {
+        if (this.isQuotedIdentifier(name)) {
             return name
         }
         return this.appendColumnAliasKeepingItsCase(name)
     }
-    _declareResultColumns(columns: QueryColumns | undefined, context: SqlBuildContext): void {
+    declareResultColumns(columns: QueryColumns | undefined, context: SqlBuildContext): void {
         const queryContext = context.queryContext
         const declared = queryContext.startResultColumns()
         queryContext.resultColumnAliasWriter = this
@@ -740,8 +740,8 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         for (const path in flat) {
             const valueSource = flat[path]!
             const column = queryContext.resultColumnAt(index, path, unadaptedClassOf(classOf(asNodeValueSource(valueSource))))
-            this._resolveResultColumn(valueSource, column)
-            aliases.push(this.queryRunner.addResultColumn(this._resultColumnKey(path), column.requestedType, queryContext))
+            this.resolveResultColumn(valueSource, column)
+            aliases.push(this.queryRunner.addResultColumn(this.resultColumnKey(path), column.requestedType, queryContext))
             index++
         }
         context.resultColumns = declared
@@ -753,14 +753,14 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     }
     /** The alias of a column, written to keep its case (see `quoteColumnAliasToKeepItsCase`) */
     protected appendColumnAliasKeepingItsCase(name: string): string {
-        return this._forceAsIdentifier(name)
+        return this.forceAsIdentifier(name)
     }
     // The key of a column in a row returned by the database, for the databases that don't keep the whole alias
-    _resultColumnKey(name: string): string {
+    resultColumnKey(name: string): string {
         return name
     }
     protected appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
-        const sql = this._appendSql(nodeOf(value), context, false)
+        const sql = this.appendSql(nodeOf(value), context, false)
         // See README.md, "Aggregated arrays"
         if (isOutermostQuery && isValueSource(value) && isJsonDocumentSql(classOf(asNodeValueSource(value)))) {
             return this.finalizeAggregatedArrayResult(sql)
@@ -832,7 +832,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * `transformProjection` requests when it converts the value, otherwise the original one; and the SQL data type it
      * requests, also when it doesn't convert the SQL
      */
-    _resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryValueImpl): void {
+    resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryValueImpl): void {
         const adapterContext = this.typeAdapterContextOf(undefined)
         if (this.appendValueProjection(value, '', output) === '') {
             into.requestedType = into.originalType
@@ -841,7 +841,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
             adapterContext.copyRequestedTypeTo(into)
         }
     }
-    _resolveResultColumn(value: AnyValueSource, column: QueryResultColumnImpl): void {
+    resolveResultColumn(value: AnyValueSource, column: QueryResultColumnImpl): void {
         const nodeValueSource = asNodeValueSource(value)
         const adapterContext = this.typeAdapterContextOf(undefined)
         const sqlDataType = sqlDataTypeOf(classOf(nodeValueSource))

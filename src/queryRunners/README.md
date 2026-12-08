@@ -341,7 +341,7 @@ nothing of what the runner reads.
   again before an execution ends doesn't change what the first one reads.
 - **A query the library didn't build** has the context the caller gives, for SQL written by hand: the one of
   `createQueryContext()` of the connection, with its configuration (`connectionConfiguration`, after the check of
-  `_checkConnectionConfiguration` a query of the connection passes), or the one of the loose `createQueryContext()`,
+  `checkConnectionConfiguration` a query of the connection passes), or the one of the loose `createQueryContext()`,
   empty, for a query runner used without a connection.
 - **Who reads it.** The user's runner reads the public part. The library's query runners and the per-database modules
   of parameters read also the fields the public type doesn't have, through `libraryQueryContextOf(context)`, which gives
@@ -352,7 +352,7 @@ nothing of what the runner reads.
 `addResultColumn(name, type, context)` is the `addParam` of the result, the one way a column of the result reaches the
 context, for a query of the library and for SQL written by hand:
 
-- **A query of the library** declares its columns once, when it is built (`_declareResultColumns` of the SQL builder,
+- **A query of the library** declares its columns once, when it is built (`declareResultColumns` of the SQL builder,
   called by each query builder before it writes the SQL): for each column, in the order of the select list,
   `resultColumnAt(index, path, originalType)` creates its `QueryResultColumnImpl` and the SQL builder writes in it the
   type and the SQL data type its `transformProjection` requests; then `addResultColumn` of the runner, with the key of
@@ -365,7 +365,7 @@ context, for a query of the library and for SQL written by hand:
   path; without a type, only the alias.
 - **The alias** is the one of the library when the context knows the connection: the contexts the library builds and
   `createQueryContext()` of the connection carry its SQL builder (`resultColumnAliasWriter`, a contract of this layer
-  that the SQL builder implements with `_resultColumnAlias`, so the runner never imports the layer above). Without it
+  that the SQL builder implements with `resultColumnAlias`, so the runner never imports the layer above). Without it
   (the loose `createQueryContext()`, a context the user implemented) the name is always quoted the way every SQL builder
   quotes a name that must keep its case: `"` on Oracle, PostgreSQL and SQLite, a backtick on MariaDB and MySQL, `[` and
   `]` on SQL Server, with the closing one doubled inside the name. Either way the key of the column in the row is the
@@ -380,7 +380,7 @@ Every runner of the library gives the same answer for a database, so it lives in
 
 `QueryParamImpl` is also used where a type must be resolved without a parameter: as the state of a
 `TypeAdapterContextImpl` that points at no parameter, and to compute the type of each result column
-(`_declareResultColumns` of the SQL builder, `unnamedResultColumn` of the query builders).
+(`declareResultColumns` of the SQL builder, `unnamedResultColumn` of the query builders).
 
 ## Transactions
 

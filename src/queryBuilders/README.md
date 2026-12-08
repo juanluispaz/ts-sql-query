@@ -18,7 +18,7 @@ Three things meet here:
   the SQL builder reads: the classes implement the data interfaces of
   [`SqlBuilder.ts`](../sqlBuilders/SqlBuilder.ts) (`PlainSelectData`, `CompoundSelectData`, `InsertData`,
   `UpdateData`, `DeleteData`), and the SQL builder reads their `__` fields directly
-  (`_buildSelect(this, context)`, `_buildInsert(this, context)`, ...). A field of a query builder is therefore read in
+  (`buildSelect(this, context)`, `buildInsert(this, context)`, ...). A field of a query builder is therefore read in
   two folders: renaming one is a change of the SQL builders too.
 - **The query runner** ([`src/queryRunners/`](../queryRunners/CONTRACT.md)) executes the SQL. The query builder chooses
   the type of the query (`'selectManyRows'`, `'insertReturningLastInsertedId'`, ...), gives the runner the params with
@@ -262,9 +262,9 @@ Each `execute*` method follows the same steps:
    execution, made from the one the construction of the SQL wrote (`queryContext`, kept with `params`): where it was
    executed, the configuration of the connection, the name and the metadata of the customization. The params of the
    query and the columns of its result aren't copied: every execution shares them, and only reads them. See [§4 of the contract](../queryRunners/CONTRACT.md#4-the-context-of-the-query). The columns of
-   the result were declared when the query was built (`buildQuery` calls `_declareResultColumns` of the SQL builder with
+   the result were declared when the query was built (`buildQuery` calls `declareResultColumns` of the SQL builder with
    the projection: each column, in the order the SQL builder writes it, under the key it is read from
-   (`_resultColumnKey`), with its original type and the one its `transformProjection` requests, through `addResultColumn`
+   (`resultColumnKey`), with its original type and the one its `transformProjection` requests, through `addResultColumn`
    of the query runner). The count of a page, the value of a function and the id of an inserted row give their column
    without an alias to the execution (`unnamedResultColumn`).
 4. The query runner's `executeQuery(<type of query>, this.query, this.params, executionContext)`, through `executeOneRow`,
@@ -293,10 +293,10 @@ The insert counts what it got: the length of the rows or ids, 1 or 0 for one id,
 
 - `transformRow(row, read, index)` reads a row of the projection: `transformRootObject` walks the properties of
   `columns` (only the usable ones: `isUsableValue` skips what isn't an object, and an
-  object that is neither a group nor a nested object of the projection), reads each value by its name or by its `_resultColumnKey`, and converts it.
+  object that is neither a group nor a nested object of the projection), reads each value by its name or by its `resultColumnKey`, and converts it.
 - `transformValueFromDB` converts one value: the text of a uuid in lower case when the SQL builder asks for it
-  (`_lowerCaseUuidTextReceived`), then the `transformValueFromDB` of the type adapter chain, through the SQL builder
-  (`_transformValueFromDB`, which points its context at the value). A null for a required value throws `MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE`;
+  (`lowerCaseUuidTextReceived`), then the `transformValueFromDB` of the type adapter chain, through the SQL builder
+  (`transformValueFromDB`, which points its context at the value). A null for a required value throws `MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE`;
   an error of the conversion gets the index of the row and the path of the column.
 - **Each value with its column.** A value of a column of the result is read with the `QueryResultColumnImpl` its
   construction declared: its requested type, its SQL data type and its metadata are already resolved, so the reading
@@ -430,10 +430,10 @@ The insert has one class for every form; which SQL it writes depends on its fiel
 
 | Form | Made by | Fields | Written by |
 |---|---|---|---|
-| One row | `set*`, `values(object)`, `dynamicSet` | `sets` | `_buildInsert` |
-| Several rows | `values([...])` | `multiple` (one object per row), `isMultiple` | `_buildInsertMultiple` |
-| From a select | `from(select)` | `from` | `_buildInsertFromSelect` |
-| Default values | `defaultValues()` | `sets` is the constant `DEFAULT_VALUES` of the module, compared by identity | `_buildInsertDefaultValues` |
+| One row | `set*`, `values(object)`, `dynamicSet` | `sets` | `buildInsert` |
+| Several rows | `values([...])` | `multiple` (one object per row), `isMultiple` | `buildInsertMultiple` |
+| From a select | `from(select)` | `from` | `buildInsertFromSelect` |
+| Default values | `defaultValues()` | `sets` is the constant `DEFAULT_VALUES` of the module, compared by identity | `buildInsertDefaultValues` |
 
 `values([row])` with one row is an insert of one row marked `isMultiple`, so the id it returns is an array.
 
@@ -490,7 +490,7 @@ flag about the new value and at most one about the value already set for the col
 
 | Flag | The value is set or removed only when |
 |---|---|
-| `IF_VALUE` | the new value is a value (`_isValue`) |
+| `IF_VALUE` | the new value is a value (`isValue`) |
 | `IF_SET` | the column is already set |
 | `IF_NOT_SET` | the column isn't set |
 | `IF_HAS_VALUE` | the column is set with a value |

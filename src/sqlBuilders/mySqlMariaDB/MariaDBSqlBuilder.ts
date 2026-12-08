@@ -29,7 +29,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBCon
     protected override supportCastAsDouble(): boolean {
         return this.connectionConfiguration.compatibilityVersion >= 10_004_000
     }
-    override _isReservedKeyword(word: string): boolean {
+    override isReservedKeyword(word: string): boolean {
         return isMariaDBReservedWord(word)
     }
     protected getUuidStrategy(): 'string' | 'uuid' {
@@ -72,7 +72,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBCon
         value: unknown,
         typeClass: DataTypeClass,
     ): string {
-        const receiver = this._appendSql(valueSource, context, false)
+        const receiver = this.appendSql(valueSource, context, false)
         const operand = this.appendValueOperand(value, context, typeClass)
         return (
             functionStart +
@@ -88,7 +88,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBCon
     protected override uuidTextKeepsTheUuidType(): boolean {
         return this.hasNativeUuid()
     }
-    override _appendUuidTextAsText(sql: string): string {
+    override appendUuidTextAsText(sql: string): string {
         return this.appendUuidTextAsChar(sql)
     }
     protected override appendFragmentParam(value: SqlPart, context: SqlBuildContext): string {
@@ -100,7 +100,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBCon
     }
     protected override appendRawFragmentParam(value: SqlPart, context: SqlBuildContext): string {
         if (this.hasNativeUuid() && this.isNonConstantUuidText(value)) {
-            return this.appendUuidTextAsChar(this._appendSql(value, context, false))
+            return this.appendUuidTextAsChar(this.appendSql(value, context, false))
         }
         return super.appendRawFragmentParam(value, context)
     }

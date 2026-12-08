@@ -20,9 +20,9 @@ value source is typed is in [`src/typeSystem/README.md`](../typeSystem/README.md
 |---|---|
 | [`SqlBuilder.ts`](./SqlBuilder.ts) | The data of the queries (`SelectData` = `PlainSelectData` \| `CompoundSelectData`, `InsertData`, `UpdateData`, `DeleteData`, `WithData`, `JoinData`, `OrderByEntry`, `QueryColumns`), the interface `SqlBuilder` (what the rest of the library calls) and `SqlOperation` (one method per operation a node can name); only types |
 | [`queryData.ts`](./queryData.ts) | The questions asked of the data of a `with` at run time, the `[impl]` of the `with` or the values: `withDataOf`, `isWithValuesData`, `getWithData`. Whether a value writes its own SQL (`instanceof SqlPart`) and the operation it writes (`operationName()`) are questions of the protocol of the parts of a query, in [`src/nodes/queryPart.ts`](../nodes/queryPart.ts) |
-| [`AbstractSqlBuilderCore.ts`](./AbstractSqlBuilderCore.ts) | The first link of `AbstractSqlBuilder` (see [The chain of the base](#the-chain-of-the-base)): its fields, the identifiers and their quoting, the literals, the names of the tables, `_appendSql…` / `appendValue…` / `_appendCondition…`, the params and the contexts of the type adapters, the aliases and the projection and conversion of the result columns |
+| [`AbstractSqlBuilderCore.ts`](./AbstractSqlBuilderCore.ts) | The first link of `AbstractSqlBuilder` (see [The chain of the base](#the-chain-of-the-base)): its fields, the identifiers and their quoting, the literals, the names of the tables, `appendSql…` / `appendValue…` / `_appendCondition…`, the params and the contexts of the type adapters, the aliases and the projection and conversion of the result columns |
 | [`AbstractExpressionsSqlBuilder.ts`](./AbstractExpressionsSqlBuilder.ts) | The operations of the values: null checks, comparisons, `in`, like and its insensitive forms, between, the constants, text functions, numbers and math, `and` / `or`, concat, substr, replace, the typed constants, calls of procedures and functions, fragments and the aggregate functions |
-| [`AbstractTemporalSqlBuilder.ts`](./AbstractTemporalSqlBuilder.ts) | The temporal operations: the parts of a date and a time, instants and epochs, zoned date-times, durations, `with`, rounding, differences, and the check of the zone of the database (`_isDatabaseOutsideUtc`, `_checkConnectionConfiguration`) |
+| [`AbstractTemporalSqlBuilder.ts`](./AbstractTemporalSqlBuilder.ts) | The temporal operations: the parts of a date and a time, instants and epochs, zoned date-times, durations, `with`, rounding, differences, and the check of the zone of the database (`isDatabaseOutsideUtc`, `checkConnectionConfiguration`) |
 | [`AbstractSelectSqlBuilder.ts`](./AbstractSelectSqlBuilder.ts) | The select: `with`, inline selects, compound selects, from and joins, group by, order by, limit and offset, the value written for a column (`appendValueForColumn`, `appendSetValue`), and the aggregated arrays |
 | [`AbstractSqlBuilder.ts`](./AbstractSqlBuilder.ts) | The last link, `AbstractSqlBuilder` itself, which `implements SqlBuilder`: insert, sequences, update and delete |
 | [`SqlBuildContext.ts`](./SqlBuildContext.ts) | `SqlBuildContext`, the state of the construction of the SQL of one query (see [`SqlBuildContext`](#sqlbuildcontext-the-state-of-one-construction)) |
@@ -86,7 +86,7 @@ are `abstract` and nothing outside this folder imports them. The rules of the ch
   (the questions of the text of a uuid and of a zoned date and time kept as text that the comparisons ask, in the
   expressions; `fromNoTable` and `hasOrderByAliasNeedingTheValue`, in the core). When an earlier link needs a member
   of a later one, it is declared there `abstract`, with the same signature: the three that hand the SQL builder itself to
-  a part (`_appendSql`, `appendConditionSql`, `appendRawFragment`), declared in the core and written by
+  a part (`appendSql`, `appendConditionSql`, `appendRawFragment`), declared in the core and written by
   `AbstractSqlBuilder`.
 - **The fields are in the first link**, in the order of the original class, so they are initialised in the same
   order; only the first link has a constructor, which makes the three `Discovery` of the SQL builder (`discovery`,
@@ -115,8 +115,8 @@ the data of the query keeps for its executions.
 | `params` | The values of the query, in placeholder order | `appendParam` pushes through `queryRunner.addParam`; never removed |
 | `queryContext` | The context of the query built with `params` (`QueryContextImpl`), the one `addParam` receives: per parameter, its requested type and `isValueForColumn`; for the query, `containsInsertReturningClause`, `containsMutationReturningClause`, `forcedAffectedRowCount`, `connectionConfiguration` | Per parameter: `transformParamToDB` and `appendParam` (through the type adapter context), `addOutParam`. For the query: the `_set…` methods at the top of `AbstractSqlBuilderCore`, and `typeAdapterContextOf` (`connectionConfiguration`). What it means is in [CONTRACT.md § 4](../queryRunners/CONTRACT.md#4-the-context-of-the-query) |
 | `typeAdapterContext` | The context the type adapters receive while this query is written, created on first use | `typeAdapterContextOf` |
-| `resultColumns`, `resultColumnAliases` | The columns of the result of the outermost query and the alias `addResultColumn` of the query runner gave each one, which `appendResultColumnAlias` writes in the lists of columns of the outermost query by index (`resultColumnAliasAt`) and `appendResultColumnAliasOf` in a reference to one by its name (`resultColumnAliasOf(path)`) | `_declareResultColumns`, called by each query builder before it writes the SQL; never restored |
-| `rootQuery` | The outermost query | `ensureRootQuery` (only when unset) at the start of `_buildSelect`, `_buildInsert*`, `_buildUpdate`, `_buildDelete`; `resetRootQuery` at their end |
+| `resultColumns`, `resultColumnAliases` | The columns of the result of the outermost query and the alias `addResultColumn` of the query runner gave each one, which `appendResultColumnAlias` writes in the lists of columns of the outermost query by index (`resultColumnAliasAt`) and `appendResultColumnAliasOf` in a reference to one by its name (`resultColumnAliasOf(path)`) | `declareResultColumns`, called by each query builder before it writes the SQL; never restored |
+| `rootQuery` | The outermost query | `ensureRootQuery` (only when unset) at the start of `buildSelect`, `buildInsert*`, `buildUpdate`, `buildDelete`; `resetRootQuery` at their end |
 | `safeTableOrView` | The table whose columns are written without its name: the only table of a from without joins, the table of an insert, of an update or a delete without from/using/joins | Each `_build…` sets it through `setSafeTableOrView` and restores the previous one; a compound select, every order by and the on conflict set it to none. A dialect may refuse one (MySQL before 8.0: a `with`, written inline) |
 | `orderBySafeTableOrView` | The safe table of the select clause, kept while the order by is written: a term that wraps a column of the select in an expression writes it as the select list does | `buildSelectWithColumnsInfo`, around `buildSelectOrderBy` |
 | `selectColumnsSql` | The SQL of each column of the select being written, with the range of params it consumed | Set around the having and the order by of the select that wrote them |
@@ -124,12 +124,12 @@ the data of the query keeps for its executions.
 | `orderByOnWrapper` | The order by being written is the one of a select that wraps the query: its names are columns of the wrapper | Set to `true` around the order by over a wrapper (and, on SQL Server, around the order by of a compound inside the wrapper of an aggregated array); **every select starts with it `false` and restores it at its end**, so a select used as a value inside that order by orders by its own columns |
 | `resultConversionDeferred`, `resultConversionWrapperAlias`, `resultConversionWithAllColumns` | The columns are converted by a select that wraps the query (see "The conversion of the result columns" below): the inner select writes them as they are; the alias of the wrapper; whether the wrapper also passes on every other column (`wrapper.*`, when a customization adds columns) | `buildSelectWithColumnsInfo`, saved and restored around the part they apply to |
 | `forceAliasFor`, `forceAliasAs` | A table written with another alias: the target of an update with old values (`_new_`), the old values subquery (`_old_`), `inserted` / `deleted` in an output of SQL Server, the table name in the on duplicate key update of MySQL 8.0.19+ | Set and restored by the method that writes that part |
-| `fakeNamesOf` | The tables whose columns are written as columns of the `_old_` subquery of an update (`_old_.<table>__<column>`) | `_buildUpdate`; cleared by every insert, delete and the `_old_` subquery itself; a select narrows it to its `subSelectUsing` |
-| `generateExternalWith`, `withGenerated`, `withGeneratedFinished` | Which `with`s are still to be written: the outermost query writes its own; an inline select writes only the ones with external dependencies | `buildWith`, `_buildInlineSelect`, saved and restored by each select |
+| `fakeNamesOf` | The tables whose columns are written as columns of the `_old_` subquery of an update (`_old_.<table>__<column>`) | `buildUpdate`; cleared by every insert, delete and the `_old_` subquery itself; a select narrows it to its `subSelectUsing` |
+| `generateExternalWith`, `withGenerated`, `withGeneratedFinished` | Which `with`s are still to be written: the outermost query writes its own; an inline select writes only the ones with external dependencies | `buildWith`, `buildInlineSelect`, saved and restored by each select |
 | `aggregateArrayWrapped` | The select being written is inside the wrapper of an aggregated array | `buildSelectWithColumnsInfo` |
-| `resultingOperation` | The logical operation (`_and` / `_or`) a condition just written ends in, so the next one knows whether it needs parentheses | `_and`, `_or`; `_buildInlineSelect` saves and restores it, so the and/or inside a subquery don't leak out |
+| `resultingOperation` | The logical operation (`_and` / `_or`) a condition just written ends in, so the next one knows whether it needs parentheses | `_and`, `_or`; `buildInlineSelect` saves and restores it, so the and/or inside a subquery don't leak out |
 | `assigningValueToColumn` | The value being written is assigned to a column (the values of an insert, the set of an update): its parameter is marked `isValueForColumn` | `appendValueForColumn`, only for a plain value (not a value source, nor a row of `values`) |
-| `updateOldRowColumns` | MySQL, MariaDB: the columns of the target that the set must read with their value before the update | `updateSetPropertiesInOrder` (cleared by `_buildUpdate` after the set), `buildInsertOnConflictUpdateSetColumns` (restored at its end) |
+| `updateOldRowColumns` | MySQL, MariaDB: the columns of the target that the set must read with their value before the update | `updateSetPropertiesInOrder` (cleared by `buildUpdate` after the set), `buildInsertOnConflictUpdateSetColumns` (restored at its end) |
 | `uuidTextsAsText` | The `asString()` of a uuid in a column of a compound select whose other arm has another text | `buildCompoundCore`, when `uuidTextKeepsTheUuidType()`; restored in a `finally` |
 | `orderByDecimalAsReal` | SQLite: an exact decimal of the order by is being written by its key or its terms, so the column inside them is written as it is (guard against recursion) | `appendOrderByColumnAlias` and `appendOrderByEntryTerms` of `SqliteSqlBuilder` |
 | `orderByZonedAsInstant` | A zoned date and time kept as text is being ordered by its instant (guard against recursion) | `appendOrderByColumnAlias` |
@@ -159,13 +159,13 @@ before each transform, instead of being created for it: `prepareParam` (a parame
 only to look at it), `prepareProjection` (the SQL of a value that leaves the database), `prepareRead` (a value read),
 `startPlaceholder` (the placeholder of the parameter just converted, which goes through the chain again) and
 `clearParam`. The SQL builder does it: `typeAdapterContextOf(context)` gives the one of the construction (kept in
-`context.typeAdapterContext`), or without a construction the one of the SQL builder; `_transformValueFromDB` uses
+`context.typeAdapterContext`), or without a construction the one of the SQL builder; `transformValueFromDB` uses
 the one for the values read, apart because the requested type of a value read is resolved with a projection, which
 uses the other.
 
 - **A reading inside a reading.** A `transformValueFromDB` may execute and read another query before it returns,
   before or after it calls `next`: a query runner with synchronous promises reads it right away. The context of the
-  value being read must stay pointed at it, so `_transformValueFromDB` uses the read context of the SQL builder only
+  value being read must stay pointed at it, so `transformValueFromDB` uses the read context of the SQL builder only
   when no value is being read with it (`readingValue`), and gives a reading inside it a context of its own: an object
   only for that rare reading, none for each value or row. A context is valid only during the call that receives it.
 
@@ -174,9 +174,9 @@ uses the other.
   what an adapter decides is already in the context of the query the runner reads. Pointed at anything else, they are
   in a `QueryParamImpl` of its own.
 - **The requested type of a value read** is the one its projection requests: it is resolved only when an adapter asks
-  for it (`requestedType`, `requestedSqlDataType`), through the SQL builder (`_resolveRequestedTypeOfProjection`).
+  for it (`requestedType`, `requestedSqlDataType`), through the SQL builder (`resolveRequestedTypeOfProjection`).
 - **The metadata.** `setMetadata` writes only in a parameter being prepared or in the column of the result being
-  resolved (`_resolveResultColumn`, which `_declareResultColumns` and `unnamedResultColumn` call), and
+  resolved (`resolveResultColumn`, which `declareResultColumns` and `unnamedResultColumn` call), and
   `setQueryMetadata` only in the context of the query being built: a value only looked at, or a projection called
   only to learn what it says, writes nothing. A value read (`prepareRead`) takes the requested types of its column,
   resolved when the query was built, and reads its metadata (`getMetadata`); a value without a column (inside an
@@ -233,8 +233,8 @@ don't duplicate"). The naming says what a hook is:
 - `_needs…` — a decision for one query: whether it needs a wrapper or an extra clause (`needsSelectOrderByWrap`,
   `needsCompoundOrderByWrap` and its four parts, `needsResultConversionWrap`, `needsDistinctConversionWrap`,
   `needsOffsetToOrderSubquery`, `needsAggregateArrayWrapper`).
-- `_build…` — a whole clause or query (`_buildSelect`, `buildWith`, `buildFromJoins`, `buildSelectOrderBy`,
-  `buildSelectLimitOffset`, `_buildInsert…`, `buildUpdateFrom`, `buildDeleteUsing`, `_build…Returning`,
+- `_build…` — a whole clause or query (`buildSelect`, `buildWith`, `buildFromJoins`, `buildSelectOrderBy`,
+  `buildSelectLimitOffset`, `buildInsert…`, `buildUpdateFrom`, `buildDeleteUsing`, `_build…Returning`,
   `_build…Output`).
 - `_append…` — a piece inside a clause, returned as a string (`appendRawColumnName`, `appendParam`,
   `appendColumnAlias`, `appendOrderByColumnAlias`, `appendSetValue`, ...).
@@ -250,14 +250,14 @@ The hooks that shape a query, by topic:
 
 | Topic | Hooks |
 |---|---|
-| Identifiers and aliases | `escape` (delegates to the connection), `identifierOpenQuote` / `identifierCloseQuote`, `_forceAsIdentifier`, `_isQuotedIdentifier`, `_isPlainIdentifier` (the names a strict escape leaves without quotes; Oracle: they start with a letter), `_isNameWrittenAsItIs` / `unquotedNameRunPattern` / `endOfQuotedNamePartOfDialect` (see "No text ends early" in [Invariants and traps](#invariants-and-traps)), `identifierWithoutQuotes`, `_isReservedKeyword`, `supportTableAliasWithAs` (Oracle: no `as` before a table alias), `quoteColumnAliasToKeepItsCase` / `appendColumnAliasKeepingItsCase` (PostgreSQL lowers and Oracle uppers an unquoted alias), `_resultColumnKey` (PostgreSQL keeps only 63 bytes of a name) |
-| Columns | `_appendColumnName`, `_appendColumnNameForCondition`, `appendRawColumnName` (aliases, `forceAliasFor`, `fakeNamesOf`, `safeTableOrView`, old values), `appendRawColumnNameForValuesForInsert` (`excluded.`, `values()`, `value()`, `_new_.`), `appendColumnNameForUpdate` |
-| Values and params | `appendValue`, `_appendSql`, `_appendCondition…`, `appendParam`, `appendConditionParam`, `addOutParam`, `transformParamToDB`, `_typedOperand` (PostgreSQL types a constant only where every other operand is a parameter too and the operation needs it), `appendLiteralValue` / `appendUnsafeLiteralValue` |
+| Identifiers and aliases | `escape` (delegates to the connection), `identifierOpenQuote` / `identifierCloseQuote`, `forceAsIdentifier`, `isQuotedIdentifier`, `isPlainIdentifier` (the names a strict escape leaves without quotes; Oracle: they start with a letter), `isNameWrittenAsItIs` / `unquotedNameRunPattern` / `endOfQuotedNamePartOfDialect` (see "No text ends early" in [Invariants and traps](#invariants-and-traps)), `identifierWithoutQuotes`, `isReservedKeyword`, `supportTableAliasWithAs` (Oracle: no `as` before a table alias), `quoteColumnAliasToKeepItsCase` / `appendColumnAliasKeepingItsCase` (PostgreSQL lowers and Oracle uppers an unquoted alias), `resultColumnKey` (PostgreSQL keeps only 63 bytes of a name) |
+| Columns | `appendColumnName`, `appendColumnNameForCondition`, `appendRawColumnName` (aliases, `forceAliasFor`, `fakeNamesOf`, `safeTableOrView`, old values), `appendRawColumnNameForValuesForInsert` (`excluded.`, `values()`, `value()`, `_new_.`), `appendColumnNameForUpdate` |
+| Values and params | `appendValue`, `appendSql`, `_appendCondition…`, `appendParam`, `appendConditionParam`, `addOutParam`, `transformParamToDB`, `typedOperand` (PostgreSQL types a constant only where every other operand is a parameter too and the operation needs it), `appendLiteralValue` / `appendUnsafeLiteralValue` |
 | The result columns | `appendColumnValue`, `appendResultColumnProjection`, `finalizeAggregatedArrayResult`, `appendSelectColumn` |
 | `with` | `buildWith`, `buildWithValues`, `withValuesRowConstructorKeyword` (MySQL: `row(...)`), `appendWithColumns`, `appendWithKeyword`, `usesInsertSupportWith` |
-| Compound selects | `appendCompoundOperator`, `exceptKeyword`, `compoundIntersectHasPrecedence`, `compoundOperandNeedsGrouping`, `buildSelectWithColumnsInfoForCompound`, `wrapCompoundArm`, `hasOrderBy`, `buildCompoundCore`, `uuidTextKeepsTheUuidType` / `_appendUuidTextAsText` |
-| Group by and having | `buildSelectGroupBy`, `appendGroupBySelectColumn`, `appendGroupByPosition`, `appendHavingCondition`, `_appendSelectColumnReference…` |
-| Order by | `buildSelectOrderBy`, `appendOrderByEntry`, `appendOrderByEntryTerms`, `supportOrderByNullsFirstLast` / `appendOrderByEntryEmulatingNulls` / `appendOrderByNullsTerm`, `appendOrderByColumnAlias`, `appendOrderByColumnAliasInsensitive`, `appendInsensitiveOrderByCollateReceiver`, `_appendOrderByColumnForExpression`, `supportOrderByColumnAliasInExpression`, `needsSelectOrderByWrap`, `distinctOrdersOnlyBySelectedExpressions` / `isOrderByTermInExpression`, `_needsCompound…OrderByWrap`, `isUuidTextOrderByEntry` |
+| Compound selects | `appendCompoundOperator`, `exceptKeyword`, `compoundIntersectHasPrecedence`, `compoundOperandNeedsGrouping`, `buildSelectWithColumnsInfoForCompound`, `wrapCompoundArm`, `hasOrderBy`, `buildCompoundCore`, `uuidTextKeepsTheUuidType` / `appendUuidTextAsText` |
+| Group by and having | `buildSelectGroupBy`, `appendGroupBySelectColumn`, `appendGroupByPosition`, `appendHavingCondition`, `appendSelectColumnReference…` |
+| Order by | `buildSelectOrderBy`, `appendOrderByEntry`, `appendOrderByEntryTerms`, `supportOrderByNullsFirstLast` / `appendOrderByEntryEmulatingNulls` / `appendOrderByNullsTerm`, `appendOrderByColumnAlias`, `appendOrderByColumnAliasInsensitive`, `appendInsensitiveOrderByCollateReceiver`, `appendOrderByColumnForExpression`, `supportOrderByColumnAliasInExpression`, `needsSelectOrderByWrap`, `distinctOrdersOnlyBySelectedExpressions` / `isOrderByTermInExpression`, `_needsCompound…OrderByWrap`, `isUuidTextOrderByEntry` |
 | Limit and offset | `buildSelectLimitOffset`, `supportFetchWithoutOffset`, `needsOffsetToOrderSubquery` |
 | Insert | `buildInsertStart` / `buildInsertInto` / `buildInsertEnd`, `buildInsertColumnsAndValues`, `appendInsertSequenceColumns`, `buildInsertSelectSource`, `buildInsertOnConflictBeforeInto` / `…BeforeReturning`, `buildInsertOnConflictUpdateSetColumns`, `buildInsertOutput` / `buildInsertReturning`, `_nextSequenceValue` |
 | Update and delete | `buildAfterUpdateTable`, `updateSetPropertiesInOrder`, `usesUpdateOldValueInFrom`, `buildUpdateFrom`, `appendUpdateOldValueForUpdate`, `buildDeleteUsing`, `_build…Output` / `_build…Returning`, `buildQueryReturning` |
@@ -314,9 +314,9 @@ connection's `compatibilityVersion`; see [`test/PER_DATABASE_LAYOUT.md`](../../t
 
 ## How a select is written
 
-`_buildSelect(query, context)` marks the root query and calls `buildSelectWithColumnsInfo(query, context,
+`buildSelect(query, context)` marks the root query and calls `buildSelectWithColumnsInfo(query, context,
 columnsForInsert, isOutermostQuery)`, which writes both a plain and a compound select. An inline select (a subquery used
-as a value or in `exists`/`in`) goes through `_buildInlineSelect`, which is never the outermost query and saves the
+as a value or in `exists`/`in`) goes through `buildInlineSelect`, which is never the outermost query and saves the
 `with` state and `resultingOperation` around it. `isOutermostQuery` decides whether the columns are converted for the
 result (see below) and whether an aggregated array is finalized to text.
 
@@ -359,7 +359,7 @@ every database. The difficulty is an alias **inside an expression** (`lower(alia
 
 - PostgreSQL and SQL Server resolve a name inside an expression of the order by against the columns of the from,
   never an alias; MariaDB, MySQL and SQLite take a column of the from with the same name before the alias. Their
-  `supportOrderByColumnAliasInExpression()` is `false`, and `_appendOrderByColumnForExpression` writes the column as
+  `supportOrderByColumnAliasInExpression()` is `false`, and `appendOrderByColumnForExpression` writes the column as
   the select list writes it. When the column's SQL has parameters (`getOrderBySelectColumnWithParams`),
   `appendOrderBySelectColumnWithParams` repeats that SQL with the same parameters, except on MariaDB and MySQL, which
   write it again with new ones. Oracle keeps the alias (`true`, the default).
@@ -419,7 +419,7 @@ with a limit or an offset and no order by.
 
 ### The aliases of the result columns
 
-The columns of the result of the outermost query are declared before the query is written (`_declareResultColumns`):
+The columns of the result of the outermost query are declared before the query is written (`declareResultColumns`):
 each one goes through `addResultColumn` of the query runner, which gives its alias (see
 [queryRunners, "The columns of the result"](../queryRunners/README.md#the-columns-of-the-result)). That alias is written
 only where the outermost query names a column of its result, after the `with`s and outside the wrapper of an
@@ -432,7 +432,7 @@ of an aggregated array). A reference to a column of a select whose list writes t
 (`namesResultColumns`): the order by of an arm written apart or of a compound inside the compound, and the having of
 MySQL and MariaDB, by its position (`appendResultColumnAlias`). Every other alias, a select inside the query too (a subquery, the select of an
 `insert … select`, a `with`, the inner alias `<name>_tsq_raw` of the conversion wrapper), is written by
-`appendColumnAlias` with the rule of the SQL builder, which is also the one of `_resultColumnAlias`, the alias the
+`appendColumnAlias` with the rule of the SQL builder, which is also the one of `resultColumnAlias`, the alias the
 runners of the library return: a query of the library writes the same SQL whoever writes its aliases, and a query
 runner that keeps its contract (the key of the row stays the name) gives an alias that names the same column as the
 rule of the library
@@ -525,7 +525,7 @@ already.
 
 ### Insert
 
-`_buildInsert` (one row), `_buildInsertMultiple`, `_buildInsertFromSelect` and `_buildInsertDefaultValues` share the
+`buildInsert` (one row), `buildInsertMultiple`, `buildInsertFromSelect` and `buildInsertDefaultValues` share the
 start (`buildInsertStart`: customization, `with`, `insert … into <table>`) and the end (`buildInsertEnd`: on conflict,
 returning, customization). A shape (`shape`) maps the properties of the values to columns; a property that isn't a
 column of the table is skipped. A column with a sequence that the insert doesn't set gets `_nextSequenceValue`.
@@ -540,7 +540,7 @@ for the runner (`setForcedAffectedRowCount`): the driver gives no count of rows 
 inserts one row per value (Oracle has no on conflict). Only an insert without returning reads it; with returning, the
 count is the rows returned.
 
-In an insert from a select (`_buildInsertFromSelect`), the sequences the select doesn't give are added to the
+In an insert from a select (`buildInsertFromSelect`), the sequences the select doesn't give are added to the
 `columns` of the data of the select while it is written and removed in a `finally`: the builder changes, for that
 time, an object of the query.
 
@@ -554,7 +554,7 @@ The on conflict:
 A `do update set` whose assignments all resolved to nothing (every value dropped by `ignoreAnySetWithNoValue()` or a
 `*IfValue`, or no property that is a column) becomes `do nothing` / `insert ignore`, keeping the conflict target and
 without the where of the update: an empty set is a syntax error, and dropping the clause would make the insert fail on
-the conflict (`_isInsertOnConflictUpdateSetEmpty`). The assignments are resolved
+the conflict (`isInsertOnConflictUpdateSetEmpty`). The assignments are resolved
 (`resolveInsertOnConflictUpdateSetColumns`, with the shape) without writing SQL, so that can be asked first.
 
 Returning: the base writes ` returning …`; SQL Server writes ` output inserted.…` after the columns; Oracle writes
@@ -564,7 +564,7 @@ the inserted row); any other returning is written as asked.
 
 ### Update
 
-`_buildUpdate` writes `update <table> set …`, the from or joins, the where (a missing where is `MISSING_WHERE` unless
+`buildUpdate` writes `update <table> set …`, the from or joins, the where (a missing where is `MISSING_WHERE` unless
 allowed) and the returning. MariaDB and MySQL write the other tables after the target (`buildAfterUpdateTable`), the
 others `from …`.
 
@@ -594,7 +594,7 @@ reached there, though SQLite overrides `appendUpdateOldValueForUpdate` to write 
 
 ### Delete
 
-`_buildDelete` writes `delete from <table>`, the other tables (`using …` by default; `from …` on SQL Server; MariaDB and
+`buildDelete` writes `delete from <table>`, the other tables (`using …` by default; `from …` on SQL Server; MariaDB and
 MySQL `using <table>, …`), the where and the returning (or SQL Server's `output deleted.…`).
 
 ## The other files
@@ -691,7 +691,7 @@ So `uuidTextComparedAsText` decides, at the start of `_equals`, `_notEquals`, `_
 `_greaterThan`, `_lessOrEqual`, `_greaterOrEqual`, `_between`, `_notBetween`, the `_is` and `_isNot` of MariaDB (SQL
 Server's call `_equals`), and the branches of `_equalsInsensitive` and `_notEqualsInsensitive` that compare without
 `lower` (with a collation, only the receiver: on MariaDB the `collate` after the other operand makes a text of it, a
-native UUID too; SQL Server's override converts both, as it is, the case doesn't matter there), whether the text of the uuid is written as a text (`_appendUuidTextAsText`: `lower(convert(nvarchar(36), u))`,
+native UUID too; SQL Server's override converts both, as it is, the case doesn't matter there), whether the text of the uuid is written as a text (`appendUuidTextAsText`: `lower(convert(nvarchar(36), u))`,
 `cast(u as char(36))`), through the operand `UuidTextAsTextOperand` (a `SqlPart`):
 
 - An order (`<`, `between`, ...) always: the order of the texts is the one of every database.
@@ -710,7 +710,7 @@ time) nor compares with another text. The text of a constant uuid is its paramet
 it is, there and as a value of a fragment (`appendFragmentParam`, `appendRawFragmentParam`), the other place where the
 text of a uuid is written as a char.
 
-The `order by` of the text of a uuid writes it as a text (`_appendUuidTextAsText`) where the database would order the
+The `order by` of the text of a uuid writes it as a text (`appendUuidTextAsText`) where the database would order the
 uuid (`isUuidTextOrderByEntry`: an `asString()` named by its column, written as an expression, or a column of a
 compound that is one in every arm; not a column already converted by `uuidTextsAsText`). `appendOrderByColumnAlias`
 and `appendOrderByColumnExpression` convert it once, guarded by `orderByUuidTextAsText`; the null check of the
@@ -766,7 +766,7 @@ with `libraryFunctions`: a PL/SQL function would lose the collation forced on it
   `appendOrderBySelectColumnWithParams`); otherwise write it again with new params, write its position or wrap the
   query.
 - **Context fields are saved and restored.** Every select resets `orderByOnWrapper`; every `_build…` restores
-  `safeTableOrView`, `fakeNamesOf` and the root query; `_buildInlineSelect` restores `resultingOperation`.
+  `safeTableOrView`, `fakeNamesOf` and the root query; `buildInlineSelect` restores `resultingOperation`.
 - **The root query decides the outermost conversions.** `ensureRootQuery` sets it only when unset, so a `with`, a
   subquery or the select of an insert is never the outermost query; `isOutermostQuery` and `isCurrentRootQuery` must
   agree.
@@ -789,11 +789,11 @@ with `libraryFunctions`: a PL/SQL function would lose the collation forced on it
   (the documentation invites it, and an override can depend on the instance, like its `compatibilityVersion`) keeps
   nothing: `keepsEscapedNames`, set when the connection is created, says it, and its names are escaped each time.
   A name used once (a `with`, a forced alias) is escaped each time.
-- **A builder doesn't change the data it reads**, except `_buildInsertFromSelect` (see "Insert"): keep its `finally`.
+- **A builder doesn't change the data it reads**, except `buildInsertFromSelect` (see "Insert"): keep its `finally`.
 - **No text ends early.** Every value goes as a parameter; the text written in the SQL can't close what holds it:
-  - **Identifiers.** `_forceAsIdentifier` doubles the closing quote of the database inside the name (`"` on
+  - **Identifiers.** `forceAsIdentifier` doubles the closing quote of the database inside the name (`"` on
     PostgreSQL, Oracle and SQLite, `` ` `` on MariaDB and MySQL, `]` on SQL Server: `identifierOpenQuote` /
-    `identifierCloseQuote`). A name counts as already quoted (`_isQuotedIdentifier`, written as it is) only when it
+    `identifierCloseQuote`). A name counts as already quoted (`isQuotedIdentifier`, written as it is) only when it
     is a sequence of parts separated by dots, each quoted well (the closing quote doubled inside) or without quotes,
     with at least one quoted (`"s"."T"`, `[s].[t]`, `dbo.[Order]`): only starting and ending with the quote isn't
     enough, and nothing is stuck to a quoted part (`` `a`# `` is quoted). The characters of a part without quotes are

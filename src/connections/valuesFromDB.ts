@@ -497,7 +497,7 @@ export function zonedDateTimeFromDB(value: unknown, type: string, sqlBuilder: Sq
         return value
     }
     const received =
-        typeof value !== 'string' ? undefined : sqlBuilder._zonedKeptAsText() ? parseStoredZonedDateTimeText(value, type) : parseZonedDateTimeText(value, type)
+        typeof value !== 'string' ? undefined : sqlBuilder.zonedKeptAsText() ? parseStoredZonedDateTimeText(value, type) : parseZonedDateTimeText(value, type)
     if (!received) {
         throw new TsSqlProcessingError(
             { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },

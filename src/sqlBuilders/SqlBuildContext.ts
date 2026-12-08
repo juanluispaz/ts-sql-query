@@ -52,7 +52,7 @@ export class SqlBuildContext {
 
     typeAdapterContext: TypeAdapterContextImpl | undefined
     readonly queryContext: QueryContextImpl
-    /** The columns of the result of the outermost query, declared with `_declareResultColumns` of the SQL builder */
+    /** The columns of the result of the outermost query, declared with `declareResultColumns` of the SQL builder */
     resultColumns: readonly QueryResultColumn[] | undefined
     /** The alias addResultColumn gave each of resultColumns */
     resultColumnAliases: readonly string[] | undefined

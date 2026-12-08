@@ -108,7 +108,7 @@ export function newSqlOperationStatic1ValueSource(
  * A value of JavaScript sent as a parameter: the only nodes that hold the constant (`isConstNode`; the reference to a
  * const column of the select, in its having, answers `isConstValue` too, but writes that column), and the only ones that
  * can ask for the type of their parameter (`forceTypeCast`, set on a copy when the const is an operand nothing else
- * gives a type to: see SqlBuilder._typedOperand)
+ * gives a type to: see SqlBuilder.typedOperand)
  */
 abstract class ConstBaseNode extends ValueSourceNode {
     readonly value: unknown
@@ -123,13 +123,13 @@ abstract class ConstBaseNode extends ValueSourceNode {
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (this.forceTypeCast) {
-            return sqlBuilder._typedConst(context, this.value, classOf(this.valueSource))
+            return sqlBuilder.typedConst(context, this.value, classOf(this.valueSource))
         }
         return sqlBuilder._const(context, this.value, classOf(this.valueSource), forceTypeCast)
     }
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (this.forceTypeCast) {
-            return sqlBuilder._typedConstForCondition(context, this.value, classOf(this.valueSource))
+            return sqlBuilder.typedConstForCondition(context, this.value, classOf(this.valueSource))
         }
         return sqlBuilder._constForCondition(context, this.value, classOf(this.valueSource), forceTypeCast)
     }

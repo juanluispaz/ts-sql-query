@@ -45,7 +45,7 @@ class AggregateFunctions1Node extends ValueSourceNode {
         return true
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder[this.operation](context, sqlBuilder._typedOperand(this.value, this.operation))
+        return sqlBuilder[this.operation](context, sqlBuilder.typedOperand(this.value, this.operation))
     }
     override operationName(): keyof SqlOperation {
         return this.operation

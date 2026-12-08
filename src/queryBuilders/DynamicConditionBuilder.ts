@@ -174,7 +174,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<Filte
                 )
             }
 
-            if (!this.sqlBuilder._isValue(value)) {
+            if (!this.sqlBuilder.isValue(value)) {
                 if (operation !== 'is' && operation !== 'isNot' && !operation.endsWith('IfValue')) {
                     continue
                 }

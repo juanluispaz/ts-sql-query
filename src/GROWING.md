@@ -72,7 +72,7 @@ them in a module of their own, `connections/mySqlMariaDB/mySqlMariaDBSqlDataType
   the dialect differs: identifiers and reserved words, booleans, limit and offset, the grouping of compound selects,
   `with`, sequences, returning, on conflict, the aggregated arrays, the operations whose SQL differs. In the same
   folder:
-  - `<db>ReservedWords.ts`, built with `reservedWordsOf`, read by `_isReservedKeyword` of the SQL builder. Measure the
+  - `<db>ReservedWords.ts`, built with `reservedWordsOf`, read by `isReservedKeyword` of the SQL builder. Measure the
     list on the engines, as the header of [`mariaDBReservedWords.ts`](./sqlBuilders/mySqlMariaDB/mariaDBReservedWords.ts)
     says it was done: each word written unquoted in every position the library writes a name. No test checks a list
     word by word: the matrix and `test/runners/general/QuotedIdentifiers.test.ts` reach it only through the queries;

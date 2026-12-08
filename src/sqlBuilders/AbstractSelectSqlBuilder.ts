@@ -107,7 +107,7 @@ function collectFlatColumnsOfArms(select: SelectData, arms: FlatQueryColumns[]):
     }
 }
 
-/** An entry of an order by as an operand: the column it names written where it is used, again in each place (see _appendOrderByColumnForExpression) */
+/** An entry of an order by as an operand: the column it names written where it is used, again in each place (see appendOrderByColumnForExpression) */
 class OrderByEntryOperand extends SqlPart {
     readonly entry: OrderByEntry
     readonly query: SelectData
@@ -117,7 +117,7 @@ class OrderByEntryOperand extends SqlPart {
         this.query = query
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
-        return sqlBuilder._appendOrderByColumnForExpression(this.entry, this.query, context)
+        return sqlBuilder.appendOrderByColumnForExpression(this.entry, this.query, context)
     }
 }
 
@@ -171,7 +171,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 result += this.appendRawFragment(customization.beforeWithQuery, context) + ' '
             }
             result += '('
-            result += this._buildSelect(withView.selectData, context)
+            result += this.buildSelect(withView.selectData, context)
             result += ')'
             if (customization && customization.afterWithQuery) {
                 result += ' ' + this.appendRawFragment(customization.afterWithQuery, context)
@@ -239,14 +239,14 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         return 'with'
     }
     _inlineSelectAsValue(query: SelectData, context: SqlBuildContext): string {
-        const result = '(' + this._buildInlineSelect(query, context) + ')'
+        const result = '(' + this.buildInlineSelect(query, context) + ')'
         return result
     }
-    _inlineSelectAsValueForCondition(query: SelectData, context: SqlBuildContext): string {
-        const result = '(' + this._buildInlineSelect(query, context) + ')'
+    inlineSelectAsValueForCondition(query: SelectData, context: SqlBuildContext): string {
+        const result = '(' + this.buildInlineSelect(query, context) + ')'
         return result
     }
-    _buildInlineSelect(query: SelectData, context: SqlBuildContext): string {
+    buildInlineSelect(query: SelectData, context: SqlBuildContext): string {
         const oldWithGeneratedFinished = context.withGeneratedFinished
         const oldGenerateExternalWith = context.generateExternalWith
         // The and / or of the inner where belong to the inner query: an or around
@@ -260,7 +260,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         context.resultingOperation = oldResultingOperation
         return result
     }
-    _buildSelect(query: SelectData, context: SqlBuildContext): string {
+    buildSelect(query: SelectData, context: SqlBuildContext): string {
         this.ensureRootQuery(query, context)
         const isOutermostQuery = this.isCurrentRootQuery(query, context)
         const result = this.buildSelectWithColumnsInfo(query, context, {}, isOutermostQuery)
@@ -403,18 +403,18 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         }
         return this.appendGroupByPosition(selectColumn)
     }
-    _appendSelectColumnReference(column: AnyValueSource, context: SqlBuildContext): string {
+    appendSelectColumnReference(column: AnyValueSource, context: SqlBuildContext): string {
         // A column of the select the having refers to (having(columns => ...))
         const selectColumn = context.selectColumnsSql?.get(column)
         if (!selectColumn) {
-            return this._appendSql(nodeOf(column), context, false)
+            return this.appendSql(nodeOf(column), context, false)
         }
         return this.appendSelectColumnReferenceSql(selectColumn, context)
     }
-    _appendSelectColumnReferenceForCondition(column: AnyValueSource, context: SqlBuildContext): string {
+    appendSelectColumnReferenceForCondition(column: AnyValueSource, context: SqlBuildContext): string {
         // A boolean column of the select used as a condition of the having: the value the select list writes is
         // a condition too
-        return this._appendSelectColumnReference(column, context)
+        return this.appendSelectColumnReference(column, context)
     }
     protected appendSelectColumnReferenceSql(selectColumn: SelectColumnSql, _context: SqlBuildContext): string {
         // The same SQL as the select list, with the same parameters: the same expression for the database
@@ -479,7 +479,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
      * The text of a uuid received in a column of the result (`asString()`) is lowered by the library: the database
      * gives it in upper case (SQL Server)
      */
-    _lowerCaseUuidTextReceived(): boolean {
+    lowerCaseUuidTextReceived(): boolean {
         return false
     }
     /** The uuid texts of the columns of the arms of a compound query where another arm has a text that isn't a uuid */
@@ -959,7 +959,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         }
         const sql = this.appendColumnValue(value, context, isOutermostQuery)
         if (context.uuidTextsAsText?.has(value)) {
-            return this._appendUuidTextAsText(sql)
+            return this.appendUuidTextAsText(sql)
         }
         return sql
     }
@@ -1130,7 +1130,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
      * `nulls last`: the column with the null check (` is null` or ` is not null`), whose false sorts first
      */
     protected appendOrderByNullsTerm(entry: OrderByEntry, nullCheck: string, query: SelectData, context: SqlBuildContext): string {
-        return this._appendOrderByColumnForExpression(entry, query, context) + nullCheck
+        return this.appendOrderByColumnForExpression(entry, query, context) + nullCheck
     }
     /**
      * The terms of the order by for an entry that a dialect orders by several expressions of its own, with the
@@ -1165,7 +1165,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             // The database would order the uuid, not its text
             context.orderByUuidTextAsText = true
             try {
-                return this._appendUuidTextAsText(this._appendOrderByColumnForExpression(entry, query, context))
+                return this.appendUuidTextAsText(this.appendOrderByColumnForExpression(entry, query, context))
             } finally {
                 context.orderByUuidTextAsText = false
             }
@@ -1205,7 +1205,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             }
             return context.namesResultColumns ? this.appendResultColumnAliasOf(expression, context) : this.appendColumnAlias(expression, context)
         } else if (isValueSource(expression)) {
-            const result = this._appendSql(nodeOf(expression), context, false)
+            const result = this.appendSql(nodeOf(expression), context, false)
             return result
         } else {
             const result = this.appendRawFragment(expression, context)
@@ -1227,7 +1227,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         context.orderByUuidTextAsText = true
         let wrapped: string
         try {
-            wrapped = this._appendOrderByColumnForExpression(entry, query, context)
+            wrapped = this.appendOrderByColumnForExpression(entry, query, context)
         } finally {
             context.orderByUuidTextAsText = previousUuidTextAsText
         }
@@ -1244,7 +1244,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
      * See README.md, "The order by and its wrappers". The column of the select is written so even when no declared
      * column has the name of the alias: the library doesn't know every column of the tables
      */
-    _appendOrderByColumnForExpression(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
+    appendOrderByColumnForExpression(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
         const expression = entry.expression
         if (typeof expression !== 'string' || query.type === 'compound' || context.orderByOnWrapper || this.supportOrderByColumnAliasInExpression()) {
             // An expression is written as it is; in the order by of a compound query, or of the query that wraps the
@@ -1365,7 +1365,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         if (!context.orderByUuidTextAsText && this.isUuidTextOrderByEntry(entry, query, context.uuidTextsAsText)) {
             context.orderByUuidTextAsText = true
             try {
-                return this._appendUuidTextAsText(this.appendOrderByColumnExpression(entry, query, context))
+                return this.appendUuidTextAsText(this.appendOrderByColumnExpression(entry, query, context))
             } finally {
                 context.orderByUuidTextAsText = false
             }
@@ -1379,9 +1379,9 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                     'Column ' + valueForMessage(expression) + ' included in the order by not found in the select clause',
                 )
             }
-            return this._appendSql(nodeOf(column), context, false)
+            return this.appendSql(nodeOf(column), context, false)
         } else if (isValueSource(expression)) {
-            return this._appendSql(nodeOf(expression), context, false)
+            return this.appendSql(nodeOf(expression), context, false)
         } else {
             return this.appendRawFragment(expression, context)
         }
@@ -1527,9 +1527,9 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         }
         return false
     }
-    /** The order by names a zoned date and time kept as text (see _zonedKeptAsText) */
+    /** The order by names a zoned date and time kept as text (see zonedKeptAsText) */
     private isZonedTextOrderByEntry(entry: OrderByEntry, query: SelectData): boolean {
-        if (!this._zonedKeptAsText()) {
+        if (!this.zonedKeptAsText()) {
             return false
         }
         const expression = entry.expression
@@ -1761,7 +1761,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             context.assigningValueToColumn = oldAssigningValueToColumn
         }
     }
-    _aggregateValueAsArray(node: AggregateValueAsArrayNode, context: SqlBuildContext): string {
+    aggregateValueAsArray(node: AggregateValueAsArrayNode, context: SqlBuildContext): string {
         const aggregatedArrayColumns = node.aggregatedArray.columns
         const aggregatedArrayDistinct = node.distinct
         return this.appendAggregateArrayColumns(aggregatedArrayColumns, aggregatedArrayDistinct, context, undefined)
@@ -1966,7 +1966,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
     }
     /** A value of an aggregated array as the aggregate takes it, before converting it for the JSON; the array has distinct elements or not */
     protected appendAggregateArrayValue(value: AnyValueSource, _distinct: boolean, context: SqlBuildContext): string {
-        return this._appendSql(this._typedOperand(nodeOf(value), undefined), context, false)
+        return this.appendSql(this.typedOperand(nodeOf(value), undefined), context, false)
     }
     /** A value of an aggregated array read from the select of the values it wraps (sql, its column there), before converting it for the JSON */
     protected aggregateArrayWrappedValue(_value: AnyValueSource, sql: string): string {

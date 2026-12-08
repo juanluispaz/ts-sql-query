@@ -130,7 +130,7 @@ export class InsertData extends MutationData {
     }
     readInsertedId(idColumn: DBColumn, value: unknown, rowIndex: number | undefined): unknown {
         try {
-            return this.sqlBuilder._transformValueFromDB(value, idColumn, undefined)
+            return this.sqlBuilder.transformValueFromDB(value, idColumn, undefined)
         } catch (e) {
             if (e instanceof TsSqlError) {
                 if (rowIndex !== undefined) {
@@ -160,15 +160,15 @@ export class InsertData extends MutationData {
 
         this.generateWiths()
         const context = new SqlBuildContext((this.params = []))
-        this.sqlBuilder._declareResultColumns(this.columns, context)
+        this.sqlBuilder.declareResultColumns(this.columns, context)
         if (this.from) {
-            this.query = this.sqlBuilder._buildInsertFromSelect(this, context)
+            this.query = this.sqlBuilder.buildInsertFromSelect(this, context)
         } else if (this.multiple) {
-            this.query = this.sqlBuilder._buildInsertMultiple(this, context)
+            this.query = this.sqlBuilder.buildInsertMultiple(this, context)
         } else if (this.sets === DEFAULT_VALUES) {
-            this.query = this.sqlBuilder._buildInsertDefaultValues(this, context)
+            this.query = this.sqlBuilder.buildInsertDefaultValues(this, context)
         } else {
-            this.query = this.sqlBuilder._buildInsert(this, context)
+            this.query = this.sqlBuilder.buildInsert(this, context)
         }
         this.queryContext = context.queryContext
         return this.query
@@ -177,13 +177,13 @@ export class InsertData extends MutationData {
     override toSql(_sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         this.generateWiths()
         if (this.from) {
-            return this.sqlBuilder._buildInsertFromSelect(this, context)
+            return this.sqlBuilder.buildInsertFromSelect(this, context)
         } else if (this.multiple) {
-            return this.sqlBuilder._buildInsertMultiple(this, context)
+            return this.sqlBuilder.buildInsertMultiple(this, context)
         } else if (this.sets === DEFAULT_VALUES) {
-            return this.sqlBuilder._buildInsertDefaultValues(this, context)
+            return this.sqlBuilder.buildInsertDefaultValues(this, context)
         } else {
-            return this.sqlBuilder._buildInsert(this, context)
+            return this.sqlBuilder.buildInsert(this, context)
         }
     }
     flattenColumns(columns: unknown): unknown {
@@ -561,7 +561,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> {
                         if (
                             !this[impl].onConflictDoNothing &&
                             !this[impl].onConflictUpdateWhere &&
-                            !this[impl].sqlBuilder._isInsertOnConflictUpdateSetEmpty(this[impl])
+                            !this[impl].sqlBuilder.isInsertOnConflictUpdateSetEmpty(this[impl])
                         ) {
                             if (result === undefined) {
                                 throw new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')

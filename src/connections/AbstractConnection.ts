@@ -427,7 +427,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
      */
     createQueryContext(): QueryContext {
         const sqlBuilder = connectionImplOf(this).sqlBuilder
-        sqlBuilder._checkConnectionConfiguration()
+        sqlBuilder.checkConnectionConfiguration()
         const context = new QueryContextImpl()
         context.connectionConfiguration = sqlBuilder.connectionConfiguration
         context.resultColumnAliasWriter = sqlBuilder
@@ -828,7 +828,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         try {
             const queryParams: unknown[] = []
             const buildContext = new SqlBuildContext(queryParams)
-            query = sqlBuilder._buildCallProcedure(buildContext, procedureName, params)
+            query = sqlBuilder.buildCallProcedure(buildContext, procedureName, params)
             const executionContext = executionContextOf(source, buildContext.queryContext, sqlBuilder, [])
             return sqlBuilder.queryRunner.executeQuery('executeProcedure', query, queryParams, executionContext).catch((e: unknown) => {
                 throw new TsSqlQueryExecutionError(source, sqlBuilder.queryRunner.getErrorReason(e), e)
@@ -911,7 +911,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             )
             const queryParams: unknown[] = []
             const buildContext = new SqlBuildContext(queryParams)
-            query = sqlBuilder._buildCallFunction(buildContext, functionCall)
+            query = sqlBuilder.buildCallFunction(buildContext, functionCall)
             const resultColumns = unnamedResultColumn(functionCall, sqlBuilder)
             const executionContext = executionContextOf(source, buildContext.queryContext, sqlBuilder, resultColumns)
             return sqlBuilder.queryRunner
@@ -919,7 +919,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
                 .then((value) => {
                     let result
                     try {
-                        result = sqlBuilder._transformValueFromDB(value, functionCall, 'resultColumn', resultColumns[0])
+                        result = sqlBuilder.transformValueFromDB(value, functionCall, 'resultColumn', resultColumns[0])
                     } catch (e) {
                         if (e instanceof TsSqlError) {
                             throw e
@@ -1599,8 +1599,8 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             // re-bind the template — and its embedded name/alias fragments — to
             // itself instead of keeping the alias frozen at customization time.
             const apply = (target: AnyTableOrView) => {
-                const table = asPublicValueSource<ValueSourceOf<NNoTableOrViewRequired<DB>>>(createTableOrViewRawFragment(target, '_rawFragmentTableName'))
-                const alias = asPublicValueSource<ValueSourceOf<NNoTableOrViewRequired<DB>>>(createTableOrViewRawFragment(target, '_rawFragmentTableAlias'))
+                const table = asPublicValueSource<ValueSourceOf<NNoTableOrViewRequired<DB>>>(createTableOrViewRawFragment(target, 'rawFragmentTableName'))
+                const alias = asPublicValueSource<ValueSourceOf<NNoTableOrViewRequired<DB>>>(createTableOrViewRawFragment(target, 'rawFragmentTableAlias'))
                 // The target is a copy being created (`as`, `forUseInLeftJoinAs`)
                 const targetImpl = tableOrViewImplOf(target)
                 targetImpl.template = fn(table, alias, ...params)
@@ -2169,11 +2169,11 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
      * add the words of your version of the database or of an extension
      */
     protected isReservedKeyword(word: string): boolean {
-        return connectionImplOf(this).sqlBuilder._isReservedKeyword(word)
+        return connectionImplOf(this).sqlBuilder.isReservedKeyword(word)
     }
     /** The identifier quoted the way the database quotes one (`"name"`, `` `name` `` or `[name]`) */
     protected forceAsIdentifier(identifier: string): string {
-        return connectionImplOf(this).sqlBuilder._forceAsIdentifier(identifier)
+        return connectionImplOf(this).sqlBuilder.forceAsIdentifier(identifier)
     }
     /**
      * The identifier written in the SQL: as it is when it is already quoted the way the database quotes one (a table or a
@@ -2186,15 +2186,15 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
      */
     protected escape(identifier: string, strict: boolean, allowReservedKeyword?: boolean): string {
         const sqlBuilder = connectionImplOf(this).sqlBuilder
-        if (sqlBuilder._isQuotedIdentifier(identifier)) {
+        if (sqlBuilder.isQuotedIdentifier(identifier)) {
             // Already quoted by the user, the way the database quotes one: written as it is
             return identifier
         }
         if (strict) {
-            if (!sqlBuilder._isPlainIdentifier(identifier)) {
+            if (!sqlBuilder.isPlainIdentifier(identifier)) {
                 return this.forceAsIdentifier(identifier)
             }
-        } else if (!sqlBuilder._isNameWrittenAsItIs(identifier)) {
+        } else if (!sqlBuilder.isNameWrittenAsItIs(identifier)) {
             return this.forceAsIdentifier(identifier)
         }
         if (!allowReservedKeyword && this.isReservedKeyword(identifier)) {

@@ -17,10 +17,10 @@ export class SelectColumnReferenceNode extends ReceiverNode {
         this.aggregatedArray = columnNode.aggregatedArray
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._appendSelectColumnReference(this.receiver.valueSource, context)
+        return sqlBuilder.appendSelectColumnReference(this.receiver.valueSource, context)
     }
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._appendSelectColumnReferenceForCondition(this.receiver.valueSource, context)
+        return sqlBuilder.appendSelectColumnReferenceForCondition(this.receiver.valueSource, context)
     }
     override operationName(): OperationName | undefined {
         return this.receiver.operationName()

@@ -12,11 +12,11 @@ import type { Discovery, OperationName } from './queryPart.js'
  */
 export class TableOrViewRawFragmentNode extends ValueSourceNode {
     readonly tableOrView: AnyTableOrView
-    readonly operation: '_rawFragmentTableName' | '_rawFragmentTableAlias'
+    readonly operation: 'rawFragmentTableName' | 'rawFragmentTableAlias'
     /** The error of `allowWhen` / `disallowWhen` when it doesn't allow it; undefined when it is allowed */
     readonly notAllowedError: Error | undefined
 
-    constructor(tableOrView: AnyTableOrView, operation: '_rawFragmentTableName' | '_rawFragmentTableAlias', notAllowedError: Error | undefined) {
+    constructor(tableOrView: AnyTableOrView, operation: 'rawFragmentTableName' | 'rawFragmentTableAlias', notAllowedError: Error | undefined) {
         super('required')
         this.tableOrView = tableOrView
         this.operation = operation
@@ -43,7 +43,7 @@ export class TableOrViewRawFragmentNode extends ValueSourceNode {
 export function newTableOrViewRawFragment(
     rootClass: DataTypeClass,
     tableOrView: AnyTableOrView,
-    operation: '_rawFragmentTableName' | '_rawFragmentTableAlias',
+    operation: 'rawFragmentTableName' | 'rawFragmentTableAlias',
 ): NodeValueSource {
     return newValueSource(rootClass, new TableOrViewRawFragmentNode(tableOrView, operation, undefined))
 }

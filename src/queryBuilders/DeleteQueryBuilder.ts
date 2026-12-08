@@ -54,15 +54,15 @@ export class DeleteData extends MutationData {
         }
         this.generateWiths()
         const context = new SqlBuildContext((this.params = []))
-        this.sqlBuilder._declareResultColumns(this.columns, context)
-        this.query = this.sqlBuilder._buildDelete(this, context)
+        this.sqlBuilder.declareResultColumns(this.columns, context)
+        this.query = this.sqlBuilder.buildDelete(this, context)
         this.queryContext = context.queryContext
         return this.query
     }
 
     override toSql(_sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         this.generateWiths()
-        return this.sqlBuilder._buildDelete(this, context)
+        return this.sqlBuilder.buildDelete(this, context)
     }
 
     override derive(): this {

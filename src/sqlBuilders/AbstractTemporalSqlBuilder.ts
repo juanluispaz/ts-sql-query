@@ -135,7 +135,7 @@ export abstract class AbstractTemporalSqlBuilder<
         return 'trunc(extract(microseconds from ' + this.appendSqlForDatePartArgument(valueSource, context) + '))::integer % 1000'
     }
     _toPlainDate(context: SqlBuildContext, valueSource: SqlPart): string {
-        return 'cast(' + this._appendSql(valueSource, context, false) + ' as date)'
+        return 'cast(' + this.appendSql(valueSource, context, false) + ' as date)'
     }
     /** The code of the month of a date, `'M01'` to `'M12'` */
     _monthCode(context: SqlBuildContext, valueSource: SqlPart): string {
@@ -178,11 +178,11 @@ export abstract class AbstractTemporalSqlBuilder<
         return yearOfStoredMonthDaysOf(this.connectionConfiguration.yearOfStoredMonthDays)
     }
     _toPlainTime(context: SqlBuildContext, valueSource: SqlPart): string {
-        return 'cast(' + this._appendSql(valueSource, context, false) + ' as time)'
+        return 'cast(' + this.appendSql(valueSource, context, false) + ' as time)'
     }
     _toPlainDateTime(context: SqlBuildContext, valueSource: SqlPart): string {
         // A date at 00:00
-        return 'cast(' + this._appendSql(valueSource, context, false) + ' as timestamp)'
+        return 'cast(' + this.appendSql(valueSource, context, false) + ' as timestamp)'
     }
     /**
      * The nanoseconds since 1970-01-01T00:00Z of an instant: its seconds since the epoch with their fraction (the
@@ -197,7 +197,7 @@ export abstract class AbstractTemporalSqlBuilder<
      */
     _instantToPlainDateTime(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this.isDeclaredWithoutZone(valueSource)) {
-            return this._appendSql(valueSource, context, false)
+            return this.appendSql(valueSource, context, false)
         }
         return this.appendSqlParenthesis(valueSource, context, false) + '::timestamp'
     }
@@ -219,28 +219,28 @@ export abstract class AbstractTemporalSqlBuilder<
      * completes with the zone of its session where the instant meets a value with zone, or is read
      */
     _toInstant(context: SqlBuildContext, valueSource: SqlPart): string {
-        return this._appendSql(valueSource, context, false)
+        return this.appendSql(valueSource, context, false)
     }
     /**
      * A localDate as a plainDate, or a localTime as a plainTime: the same value, kept in the same columns, whose digits
      * are the ones the Temporal value has
      */
     _toTemporalValue(context: SqlBuildContext, valueSource: SqlPart): string {
-        return this._appendSql(valueSource, context, false)
+        return this.appendSql(valueSource, context, false)
     }
     /**
      * A Temporal value as the one with a Date kept in the same columns (a plainDate as a localDate, a plainTime as a
      * localTime, a plainDateTime or an instant as a localDateTime): the same value, which is read as a Date
      */
     _toDateValue(context: SqlBuildContext, valueSource: SqlPart): string {
-        return this._appendSql(valueSource, context, false)
+        return this.appendSql(valueSource, context, false)
     }
     /**
      * The wall clock in UTC of an instant, where Temporal computes its arithmetic: a value without zone of a database in
      * UTC is it, and so is a timestamptz in a session in UTC
      */
     _instantInUtc(context: SqlBuildContext, valueSource: SqlPart): string {
-        return this._appendSql(valueSource, context, false)
+        return this.appendSql(valueSource, context, false)
     }
     /** The instant of an integer of milliseconds since 1970-01-01T00:00Z, as Temporal's `Instant.fromEpochMilliseconds` */
     _instantFromEpochMilliseconds(context: SqlBuildContext, valueSource: SqlPart): string {
@@ -274,7 +274,7 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /** A date with some fields (year, month, day, reject) by the function of the library tsq_date_with */
     protected dateWithFunction(context: SqlBuildContext, valueSource: SqlPart, fields: string): string {
-        return 'tsq_date_with(' + this._appendSql(valueSource, context, this.isConstOperand(valueSource)) + ', ' + fields + ')'
+        return 'tsq_date_with(' + this.appendSql(valueSource, context, this.isConstOperand(valueSource)) + ', ' + fields + ')'
     }
     /** The call of the function of the library that gives the wall clock in UTC of a number of units since the epoch */
     protected utcOfEpochSql(name: string, value: string, unitNanoseconds: string): string {
@@ -291,7 +291,7 @@ export abstract class AbstractTemporalSqlBuilder<
     /** An integer of units since the epoch, as an integer of 64 bits, which its products need: an int is cast */
     private epochOperand(context: SqlBuildContext, valueSource: SqlPart): string {
         if (valueSource instanceof ValueSourceNode && isIntClass(classOf(valueSource.valueSource))) {
-            return this.bigintOfInteger(this._appendSql(valueSource, context, false))
+            return this.bigintOfInteger(this.appendSql(valueSource, context, false))
         }
         return this.appendSqlParenthesis(valueSource, context, false)
     }
@@ -306,7 +306,7 @@ export abstract class AbstractTemporalSqlBuilder<
      * Whether the database computes with the rules of the time zones, which a zonedDateTime needs (Oracle, which also
      * keeps a zone with each value, and PostgreSQL): on the others it is an error of the construction of the query
      */
-    _supportZonedDateTimes(): boolean {
+    supportZonedDateTimes(): boolean {
         return false
     }
     /*
@@ -321,62 +321,62 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /** The wall clock in UTC of the instant of the RFC 9557 text of a zoned date and time, a value without zone of the database */
     protected zonedTextUtc(_context: SqlBuildContext, _valueSource: SqlPart): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /** The wall clock in its zone of the RFC 9557 text of a zoned date and time, a plainDateTime */
     protected zonedTextWall(_context: SqlBuildContext, _valueSource: SqlPart): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /** The zone in brackets of the RFC 9557 text of a zoned date and time */
     protected zonedTextZone(_context: SqlBuildContext, _valueSource: SqlPart): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /** The offset of the RFC 9557 text of a zoned date and time, `+00:00` for a `Z` */
     protected zonedTextOffset(_context: SqlBuildContext, _valueSource: SqlPart): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /** The nanoseconds of the offset of the RFC 9557 text of a zoned date and time, an integer */
     protected zonedTextOffsetNanoseconds(_context: SqlBuildContext, _valueSource: SqlPart): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     _zonedToInstant(context: SqlBuildContext, valueSource: SqlPart): string {
-        if (this._zonedKeptAsText()) {
+        if (this.zonedKeptAsText()) {
             return this.instantOfUtc(context, this.zonedTextUtc(context, valueSource))
         }
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     _zonedToPlainDateTime(context: SqlBuildContext, valueSource: SqlPart): string {
-        if (this._zonedKeptAsText()) {
+        if (this.zonedKeptAsText()) {
             return this.zonedTextWall(context, valueSource)
         }
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     _zonedTimeZoneId(context: SqlBuildContext, valueSource: SqlPart): string {
-        if (this._zonedKeptAsText()) {
+        if (this.zonedKeptAsText()) {
             return this.zonedTextZone(context, valueSource)
         }
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     _zonedOffset(context: SqlBuildContext, valueSource: SqlPart): string {
-        if (this._zonedKeptAsText()) {
+        if (this.zonedKeptAsText()) {
             return this.zonedTextOffset(context, valueSource)
         }
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     _zonedOffsetNanoseconds(context: SqlBuildContext, valueSource: SqlPart): string {
-        if (this._zonedKeptAsText()) {
+        if (this.zonedKeptAsText()) {
             return this.zonedTextOffsetNanoseconds(context, valueSource)
         }
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     _instantToZoned(_context: SqlBuildContext, _valueSource: SqlPart, _value: unknown, _typeClass: DataTypeClass): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     _zonedInUtc(_context: SqlBuildContext, _valueSource: SqlPart): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /*
-     * The arithmetic of a zoned date and time, on the databases that compute with zones (_supportZonedDateTimes), written
+     * The arithmetic of a zoned date and time, on the databases that compute with zones (supportZonedDateTimes), written
      * here with the pieces each of them writes in its own way: the instant is computed on its wall clock in UTC (a value
      * without zone), and taken back to its zone (zonedOfUtc); the wall clock in its zone is the one of that instant
      * there (zonedWallOfUtc). A database without variables writes an operand again in each place it is used, so a
@@ -402,9 +402,9 @@ export abstract class AbstractTemporalSqlBuilder<
      */
     protected zonedComputedOnce(context: SqlBuildContext, sql: string, operand: unknown, name: string, other?: unknown, otherName?: string): string {
         // A const is written with its type: a column of the subquery has the type of what it selects
-        let columns = this.isComputedZonedOperand(operand) ? this._appendSql(operand, context, this.typesTemporalConsts()) + ' as ' + name : ''
+        let columns = this.isComputedZonedOperand(operand) ? this.appendSql(operand, context, this.typesTemporalConsts()) + ' as ' + name : ''
         if (other !== undefined && this.isComputedZonedOperand(other)) {
-            columns += (columns === '' ? '' : ', ') + this._appendSql(other, context, this.typesTemporalConsts()) + ' as ' + otherName
+            columns += (columns === '' ? '' : ', ') + this.appendSql(other, context, this.typesTemporalConsts()) + ' as ' + otherName
         }
         return columns === '' ? sql : '(select ' + sql + ' from (select ' + columns + this.fromNoTable() + this.zonedComputedOnceFence() + ') tsq_z)'
     }
@@ -414,39 +414,39 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /** The zone of a zoned date and time (whose SQL where it is used is sql), as zonedWallOfUtc and zonedOfUtc take it */
     protected zonedZoneOf(_context: SqlBuildContext, _zoned: SqlPart, _sql: string): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /** The wall clock in UTC of a zoned date and time (of its SQL), a value without zone */
     protected zonedUtcOf(_sql: string): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /** The wall clock in its zone of a zoned date and time (of its SQL), a value without zone */
     protected zonedWallOf(_sql: string, _zone: string): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /** The wall clock in a zone of the instant of a wall clock in UTC */
     protected zonedWallOfUtc(_utc: string, _zone: string): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /** The zoned date and time of the instant of a wall clock in UTC, in a zone */
     protected zonedOfUtc(_utc: string, _zone: string): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /** An interval of a number of seconds (with their fraction) */
     protected zonedSecondsInterval(_seconds: string): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /** The midnight of the day of a wall clock, or of the next day */
     protected zonedMidnightOf(_wall: string, _nextDay: boolean): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /** The hours of an interval of days to seconds, with their fraction */
     protected zonedHoursOf(_interval: string): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /** A time zone given to toZonedDateTime or toZonedDateTimeISO, as zonedWallOfUtc and zonedOfUtc take it */
     protected zonedTimeZoneSql(_context: SqlBuildContext, _value: unknown): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /** What zonedTimeZoneSql receives that isn't a zone: a name Temporal rejects, or a value that isn't a text */
     protected invalidTimeZone(zone: unknown, cause?: unknown): never {
@@ -458,7 +458,7 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /** A wall clock plus the months and the days of the date of a duration (see ZonedDurationPartsSql), with Temporal's overflow */
     protected zonedWallPlusDate(_context: SqlBuildContext, _wall: string, _months: string | undefined, _days: string | undefined, _reject: boolean): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /**
      * The parts of a duration of fields of the query (multiplied by sign) a zoned date and time adds, as
@@ -493,7 +493,7 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /** The parts of a duration (multiplied by sign) a zoned date and time adds; undefined when it adds nothing */
     protected zonedDurationParts(_context: SqlBuildContext, _value: unknown, _sign: 1 | -1): ZonedDurationPartsSql | undefined {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /** A plainDateTime as the wall clock the computations of zones take */
     protected zonedWallClockOfPlain(sql: string): string {
@@ -512,25 +512,25 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /** A wall clock in a zone, with Temporal's disambiguation */
     _plainDateTimeToZoned(_context: SqlBuildContext, _valueSource: SqlPart, _value: unknown, _value2: unknown, _typeClass: DataTypeClass): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /**
      * The zoned date and time a wall clock computed from it refers to (see _zonedOfWallClockIn): the value, or its name
      * in the scalar subquery that computes it
      */
     _zonedOperandReference(context: SqlBuildContext, valueSource: SqlPart): string {
-        if (!this._supportZonedDateTimes()) {
-            return this._zonedDateTimeUnsupported()
+        if (!this.supportZonedDateTimes()) {
+            return this.zonedDateTimeUnsupported()
         }
         return this.zonedOperandSql(context, valueSource, 'x')
     }
     /** The hours from the start of its day to the start of the next one, in its zone: Temporal's `hoursInDay` */
     _zonedHoursInDay(_context: SqlBuildContext, _valueSource: SqlPart): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /** Rounded to a day, as Temporal's `round('day')`: the start of its day or of the next one in its zone */
     _zonedRoundToDay(_context: SqlBuildContext, _valueSource: SqlPart, _value: unknown, _typeClass: DataTypeClass): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /**
      * A wall clock (the receiver) in the zone of a zoned date and time (the value) with an offset, as Temporal's option
@@ -542,12 +542,12 @@ export abstract class AbstractTemporalSqlBuilder<
      */
     _zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, _typeClass: DataTypeClass): string {
         const interpretation = operationOptionOf('_zonedOfWallClockIn', value2)
-        if (!this._supportZonedDateTimes() || (interpretation.offset !== 'use' && interpretation.offset !== 'reject')) {
-            return this._zonedDateTimeUnsupported()
+        if (!this.supportZonedDateTimes() || (interpretation.offset !== 'use' && interpretation.offset !== 'reject')) {
+            return this.zonedDateTimeUnsupported()
         }
         const zoned = this.zonedOperandSql(context, value, 'x')
         const zone = this.zonedZoneOf(context, value, zoned)
-        const wall = this.zonedWallClockOfPlain(this._appendSql(valueSource, context, false))
+        const wall = this.zonedWallClockOfPlain(this.appendSql(valueSource, context, false))
         const offset =
             interpretation.offsetNanoseconds === undefined
                 ? '(' + this.zonedWallOf(zoned, zone) + ' - ' + this.zonedUtcOf(zoned) + ')'
@@ -573,13 +573,13 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /** A zoned date and time plus a duration (multiplied by sign), as Temporal adds it */
     protected appendZonedWithDuration(_context: SqlBuildContext, _valueSource: SqlPart, _value: unknown, _sign: 1 | -1, _reject: boolean): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     _zonedUntil(_context: SqlBuildContext, _valueSource: SqlPart, _value: SqlPart, _value2: unknown, _typeClass: DataTypeClass): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     _zonedSince(_context: SqlBuildContext, _valueSource: SqlPart, _value: SqlPart, _value2: unknown, _typeClass: DataTypeClass): string {
-        return this._zonedDateTimeUnsupported()
+        return this.zonedDateTimeUnsupported()
     }
     /** The instant of a wall clock in UTC (see _instantInUtc) */
     protected instantOfUtc(_context: SqlBuildContext, sql: string): string {
@@ -600,7 +600,7 @@ export abstract class AbstractTemporalSqlBuilder<
         const tick = this.roundingTick(rounding)
         if (tick === undefined) {
             // A step that divides the smallest unit the database keeps: nothing to round
-            return this.instantOfUtc(context, this._appendSql(valueSource, context, false))
+            return this.instantOfUtc(context, this.appendSql(valueSource, context, false))
         }
         const byFunction = this.dateTimeRoundedByFunction(context, valueSource, rounding, tick)
         if (byFunction !== undefined) {
@@ -703,7 +703,7 @@ export abstract class AbstractTemporalSqlBuilder<
         const yearMonth = registeredDataType('plainYearMonth')
         const date = this.hasDurationMonths(duration, yearMonth, 'date', sign)
             ? this.datePlusDurationMonths(context, valueSource, duration, sign)
-            : this._appendSql(valueSource, context, false)
+            : this.appendSql(valueSource, context, false)
         const belowMonths = this.durationHasUnitsBelowMonthsSql(context, duration)
         return this.withSignOfDurationFieldsChecked(
             context,
@@ -770,7 +770,7 @@ export abstract class AbstractTemporalSqlBuilder<
             '(' +
             this.plusDurationOperand(context, valueSource, fields) +
             ', ' +
-            this._appendSql(duration, context, false) +
+            this.appendSql(duration, context, false) +
             ', ' +
             sign +
             this.plusDurationExtraArguments(fields) +
@@ -786,7 +786,7 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /** The value a function that adds a duration takes */
     protected plusDurationOperand(context: SqlBuildContext, valueSource: SqlPart, _fields: 'date' | 'time' | 'timestamp' | 'instant'): string {
-        return this._appendSql(valueSource, context, this.isConstOperand(valueSource))
+        return this.appendSql(valueSource, context, this.isConstOperand(valueSource))
     }
     /** The arguments after the sign of a function that adds a duration */
     protected plusDurationExtraArguments(_fields: 'date' | 'time' | 'timestamp' | 'instant'): string {
@@ -805,7 +805,7 @@ export abstract class AbstractTemporalSqlBuilder<
         if (!(value instanceof ValueSourceNode)) {
             const parts = this.constantDurationParts(value, typeClass, fields, sign)
             if (isZeroDuration(parts)) {
-                return this._appendSql(valueSource, context, false)
+                return this.appendSql(valueSource, context, false)
             }
             const written = this.appendSqlParenthesis(valueSource, context, typed)
             if (fields === 'date' && parts.months === 0) {
@@ -884,7 +884,7 @@ export abstract class AbstractTemporalSqlBuilder<
         if (fields === 'date') {
             const days = this.durationOfFieldsWholeDays(context, duration)
             if (!hasMonths) {
-                return days === undefined ? this._appendSql(valueSource, context, false) : value + operator + days
+                return days === undefined ? this.appendSql(valueSource, context, false) : value + operator + days
             }
             const interval = 'make_interval(months => ' + this.durationTextPart(context, duration, 'M') + (days === undefined ? '' : ', days => ' + days) + ')'
             return 'cast(' + value + operator + interval + ' as date)'
@@ -904,7 +904,7 @@ export abstract class AbstractTemporalSqlBuilder<
                 'secs => ' +
                 (seconds === undefined ? nanoseconds : nanoseconds === undefined ? seconds : seconds + ' + ' + nanoseconds)
         }
-        return interval === '' ? this._appendSql(valueSource, context, false) : value + operator + 'make_interval(' + interval + ')'
+        return interval === '' ? this.appendSql(valueSource, context, false) : value + operator + 'make_interval(' + interval + ')'
     }
     /**
      * The parts of a duration (multiplied by sign) as SQL, in the order months, days, seconds, nanoseconds, each
@@ -1506,7 +1506,7 @@ export abstract class AbstractTemporalSqlBuilder<
         const tick = this.roundingTick(rounding)
         if (tick === undefined) {
             // A step that divides the smallest unit the database keeps: nothing to round
-            return this._appendSql(valueSource, context, false)
+            return this.appendSql(valueSource, context, false)
         }
         if (fields === 'time') {
             return this.timeOfTicks(context, this.roundedSinceMidnight(context, valueSource, rounding, tick), tick)
@@ -1532,7 +1532,7 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /** A date and time as a function of the library takes it whole: the value */
     protected dateTimeFunctionOperand(context: SqlBuildContext, valueSource: SqlPart): string {
-        return this._appendSql(valueSource, context, false)
+        return this.appendSql(valueSource, context, false)
     }
     /**
      * The name of the function of the library that rounds a date and time to a step of units of tick nanoseconds in a
@@ -1633,12 +1633,12 @@ export abstract class AbstractTemporalSqlBuilder<
     /** The nanoseconds since midnight of a time or a date and time, with the digits the database keeps */
     protected nanosecondsSinceMidnight(context: SqlBuildContext, valueSource: SqlPart): string {
         // The epoch of a time is its seconds since midnight; a timestamp is taken to its time first
-        const value = this._appendSql(valueSource, context, false)
+        const value = this.appendSql(valueSource, context, false)
         const time = temporalFieldsOf(classOfPart(valueSource)) === 'time' ? value : 'cast(' + value + ' as time)'
         return '(round(extract(epoch from ' + time + ') * 1000000)::bigint * 1000)'
     }
     protected dateOfValue(context: SqlBuildContext, valueSource: SqlPart): string {
-        return 'cast(' + this._appendSql(valueSource, context, false) + ' as date)'
+        return 'cast(' + this.appendSql(valueSource, context, false) + ' as date)'
     }
     /** The time of the day of a number of nanoseconds since midnight, going round at midnight */
     protected timeOfNanoseconds(_context: SqlBuildContext, nanoseconds: string): string {
@@ -1834,7 +1834,7 @@ export abstract class AbstractTemporalSqlBuilder<
      * 'reject'), with the function of the library
      */
     protected dayInMonthOrErrorSql(context: SqlBuildContext, valueSource: SqlPart, months: string): string {
-        return 'tsq_day_in_month_or_error(' + this._appendSql(valueSource, context, this.isConstOperand(valueSource)) + ', ' + months + ')'
+        return 'tsq_day_in_month_or_error(' + this.appendSql(valueSource, context, this.isConstOperand(valueSource)) + ', ' + months + ')'
     }
     /** Whether the duration may have months: a constant with them, or a value source (an interval of days to seconds of Oracle has none) */
     protected hasDurationMonths(value: unknown, typeClass: DataTypeClass, fields: 'date' | 'time' | 'timestamp', sign: 1 | -1): boolean {
@@ -2114,7 +2114,7 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /** A date or a date and time as tsq_duration_round_of takes it: the value */
     protected durationRoundOfOperand(context: SqlBuildContext, valueSource: SqlPart): string {
-        return this._appendSql(valueSource, context, this.isConstOperand(valueSource))
+        return this.appendSql(valueSource, context, this.isConstOperand(valueSource))
     }
     /** The name of the function of the library that negates the ISO 8601 text of a duration */
     protected durationNegatedFunctionName(): string {
@@ -2319,7 +2319,7 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /** The date of a value of a difference: the value of a date, the date of a date and time */
     protected differenceDateOf(context: SqlBuildContext, d: PlainTemporalDifferenceSql, valueSource: SqlPart): string {
-        return d.fields === 'date' ? this._appendSql(valueSource, context, false) : this.dateOfValue(context, valueSource)
+        return d.fields === 'date' ? this.appendSql(valueSource, context, false) : this.dateOfValue(context, valueSource)
     }
     /** The days from the date of the first value to the one of the second */
     private differenceDays(context: SqlBuildContext, d: PlainTemporalDifferenceSql): string {
@@ -2440,7 +2440,7 @@ export abstract class AbstractTemporalSqlBuilder<
             }
             // Another part of the duration as it is kept: of its text
         }
-        return this.durationPartFunctionName() + '(' + this._appendSql(valueSource, context, false) + ", '" + part + "')"
+        return this.durationPartFunctionName() + '(' + this.appendSql(valueSource, context, false) + ", '" + part + "')"
     }
     /**
      * A field of a duration as Temporal reads the duration kept: of its ISO 8601 text, the field as written (with
@@ -2500,21 +2500,21 @@ export abstract class AbstractTemporalSqlBuilder<
             return negatedSql(this.appendSqlParenthesis(valueSource, context, false))
         }
         if (this.libraryFunctionsInstalled()) {
-            return this.durationNegatedFunctionName() + '(' + this._appendSql(valueSource, context, false) + ')'
+            return this.durationNegatedFunctionName() + '(' + this.appendSql(valueSource, context, false) + ')'
         }
         // The text without its sign, or with a minus; a duration of zero as it is (Temporal writes it without sign)
         let result =
             'case when ' +
-            this.textFirstCharacter(this._appendSql(valueSource, context, false)) +
+            this.textFirstCharacter(this.appendSql(valueSource, context, false)) +
             " = '-' then " +
-            this.textFromSecondCharacter(this._appendSql(valueSource, context, false))
-        result += ' when ' + this.durationTextPart(context, valueSource, 'sign') + ' = 0 then ' + this._appendSql(valueSource, context, false)
+            this.textFromSecondCharacter(this.appendSql(valueSource, context, false))
+        result += ' when ' + this.durationTextPart(context, valueSource, 'sign') + ' = 0 then ' + this.appendSql(valueSource, context, false)
         result +=
             ' when ' +
-            this.textFirstCharacter(this._appendSql(valueSource, context, false)) +
+            this.textFirstCharacter(this.appendSql(valueSource, context, false)) +
             " = '+' then " +
-            this.textWithMinus(this.textFromSecondCharacter(this._appendSql(valueSource, context, false)))
-        return result + ' else ' + this.textWithMinus(this._appendSql(valueSource, context, false)) + ' end'
+            this.textWithMinus(this.textFromSecondCharacter(this.appendSql(valueSource, context, false)))
+        return result + ' else ' + this.textWithMinus(this.appendSql(valueSource, context, false)) + ' end'
     }
     _durationAbs(context: SqlBuildContext, operand: SqlPart): string {
         const valueSource = this.temporalOperand(operand)
@@ -2524,10 +2524,10 @@ export abstract class AbstractTemporalSqlBuilder<
         }
         const result =
             'case when ' +
-            this.textFirstCharacter(this._appendSql(valueSource, context, false)) +
+            this.textFirstCharacter(this.appendSql(valueSource, context, false)) +
             " in ('-', '+') then " +
-            this.textFromSecondCharacter(this._appendSql(valueSource, context, false))
-        return result + ' else ' + this._appendSql(valueSource, context, false) + ' end'
+            this.textFromSecondCharacter(this.appendSql(valueSource, context, false))
+        return result + ' else ' + this.appendSql(valueSource, context, false) + ' end'
     }
     /**
      * The duration in a unit, as Temporal's `total`, with the function of the library tsq_duration_total: the months
@@ -2768,7 +2768,7 @@ export abstract class AbstractTemporalSqlBuilder<
      * its ISO 8601 text, or its interval where the function takes one (PostgreSQL)
      */
     protected durationOperandForFunction(context: SqlBuildContext, valueSource: SqlPart): string {
-        return this._appendSql(valueSource, context, false)
+        return this.appendSql(valueSource, context, false)
     }
     /**
      * A duration of the query kept in an interval of the database, written in a column that keeps its ISO 8601 text: the
@@ -2782,7 +2782,7 @@ export abstract class AbstractTemporalSqlBuilder<
      * the interval of its parts (only a database with intervals has both)
      */
     protected durationTextAsInterval(context: SqlBuildContext, valueSource: SqlPart, _column: SqlPart): string {
-        return this._appendSql(valueSource, context, false)
+        return this.appendSql(valueSource, context, false)
     }
     /**
      * The value (of any type), or an error of the query when the condition holds, as Temporal throws: the value when the
@@ -2828,15 +2828,15 @@ export abstract class AbstractTemporalSqlBuilder<
     protected supportDatabaseOutsideUtc(): boolean {
         return false
     }
-    _isDatabaseOutsideUtc(): boolean {
+    isDatabaseOutsideUtc(): boolean {
         return isDatabaseTimeZoneOutsideUtc(this.connectionConfiguration.databaseTimeZone)
     }
     /** Rejects, for each query executed, a configuration of the connection this database can't honor */
-    _checkConnectionConfiguration(): void {
+    checkConnectionConfiguration(): void {
         dayOfStoredYearMonthsOf(this.connectionConfiguration.dayOfStoredYearMonths)
         yearOfStoredMonthDaysOf(this.connectionConfiguration.yearOfStoredMonthDays)
         dateOfStoredTimesOf(this.connectionConfiguration.dateOfStoredTimes)
-        if (!this._isDatabaseOutsideUtc()) {
+        if (!this.isDatabaseOutsideUtc()) {
             return
         }
         const zone = this.connectionConfiguration.databaseTimeZone
@@ -2860,8 +2860,8 @@ export abstract class AbstractTemporalSqlBuilder<
         // A const receiver is forced to carry its type cast: an untyped placeholder inside
         // `extract(... from $1)` has no type for the engine to resolve.
         if (valueSource instanceof ValueSourceNode && valueSource.isConstValue()) {
-            return this._appendSql(this._typedOperand(valueSource, undefined), context, true)
+            return this.appendSql(this.typedOperand(valueSource, undefined), context, true)
         }
-        return this._appendSql(valueSource, context, false)
+        return this.appendSql(valueSource, context, false)
     }
 }

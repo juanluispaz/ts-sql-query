@@ -33,7 +33,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlConnect
         const strategy = this.connectionConfiguration.uuidStrategy
         return strategy === 'string as sent' ? 'string' : strategy || 'binary'
     }
-    override _isReservedKeyword(word: string): boolean {
+    override isReservedKeyword(word: string): boolean {
         return isMySqlReservedWord(word)
     }
     protected override withValuesRowConstructorKeyword(): string {
@@ -104,16 +104,16 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlConnect
     protected override appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
         if (isOutermostQuery && this.getUuidStrategy() === 'binary') {
             if (isUuidValueSource(asNodeValueSource(value))) {
-                return 'bin_to_uuid(' + this._appendSql(nodeOf(value), context, false) + ')'
+                return 'bin_to_uuid(' + this.appendSql(nodeOf(value), context, false) + ')'
             }
         }
         return super.appendColumnValue(value, context, isOutermostQuery)
     }
     override _asString(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this.getUuidStrategy() === 'string') {
-            return this._appendSql(valueSource, context, false)
+            return this.appendSql(valueSource, context, false)
         }
-        return 'bin_to_uuid(' + this._appendSql(valueSource, context, false) + ')'
+        return 'bin_to_uuid(' + this.appendSql(valueSource, context, false) + ')'
     }
     // regexp_replace came with MySQL 8.0
     protected override supportReplaceAllEmptyFind(): boolean {
@@ -125,7 +125,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlConnect
     /** See README.md, "`replaceAll` with an empty text to look for": a parameter without a value has the character set binary */
     protected override appendRegexpTextToEscape(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         const sql = this.appendValue(value, context, typeClass, forceTypeCast)
-        if (value instanceof ValueSourceNode && value.isConstValue() && !this._isValue(value.getConstValue())) {
+        if (value instanceof ValueSourceNode && value.isConstValue() && !this.isValue(value.getConstValue())) {
             return "concat('', " + sql + ')'
         }
         return sql
@@ -166,7 +166,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlConnect
                     if (withData.recursive) {
                         throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'Recursive queries are not supported in MySql compatibility mode')
                     }
-                    return '(' + this._buildSelect(withData.selectData, context) + ')'
+                    return '(' + this.buildSelect(withData.selectData, context) + ')'
                 } else {
                     throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'Values are not supported in MySql compatibility mode')
                 }

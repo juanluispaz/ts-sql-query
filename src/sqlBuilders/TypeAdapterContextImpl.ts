@@ -20,7 +20,7 @@ import { typeAdapterOf, unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
 /** Who gives the type a `transformProjection` requests for a value (the SQL builder) */
 interface RequestedTypeOfProjection {
     /** Writes in `into` the requested type of the value that leaves the database in `output` */
-    _resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryValueImpl): void
+    resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryValueImpl): void
 }
 
 /** The context the type adapters receive, pointed at what is processed: see README.md, "The context of the type adapters" */
@@ -187,7 +187,7 @@ export class TypeAdapterContextImpl
         const projector = this.projector
         if (value && projector) {
             this.pendingProjection = undefined
-            projector._resolveRequestedTypeOfProjection(value, this.pendingOutput, this.state)
+            projector.resolveRequestedTypeOfProjection(value, this.pendingOutput, this.state)
         }
     }
 

@@ -97,7 +97,7 @@ class AggregateSelectNode extends AggregatedArrayBaseNode {
         return sqlBuilder._inlineSelectAsValue(this.selectData, context)
     }
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._inlineSelectAsValueForCondition(this.selectData, context)
+        return sqlBuilder.inlineSelectAsValueForCondition(this.selectData, context)
     }
     override operationName(): keyof SqlOperation {
         return '_inlineSelectAsValue'
@@ -265,10 +265,10 @@ export class AggregateValueAsArrayNode extends AggregatedArrayBaseNode {
             throw this.notAllowedError
         }
         // The SQL builder types it as the value source its users see
-        return sqlBuilder._aggregateValueAsArray(this, context)
+        return sqlBuilder.aggregateValueAsArray(this, context)
     }
     override operationName(): OperationName {
-        return '_aggregateValueAsArray'
+        return 'aggregateValueAsArray'
     }
     override addWiths(discovery: Discovery, withs: AnyTableOrView[]): void {
         aggregatedColumnsAddWiths(discovery, withs, this.aggregatedArray.columns)
@@ -294,7 +294,7 @@ export class AggregateValueAsArrayNode extends AggregatedArrayBaseNode {
     override asNull(): NodeValueSource {
         return newValueSource(
             sameTypeClassOf(this.valueSource),
-            new NullAggregatedArrayNode('optional', nullShapeOf(this.aggregatedArray), '_aggregateValueAsArray'),
+            new NullAggregatedArrayNode('optional', nullShapeOf(this.aggregatedArray), 'aggregateValueAsArray'),
         )
     }
 }
@@ -326,9 +326,9 @@ export function newAggregateValueAsArrayValueSource(
 /** The null that replaces an aggregate as array: it reaches nothing */
 class NullAggregatedArrayNode extends AggregatedArrayBaseNode {
     /** The operation of the aggregate it replaces */
-    readonly operation: '_inlineSelectAsValue' | '_aggregateValueAsArray'
+    readonly operation: '_inlineSelectAsValue' | 'aggregateValueAsArray'
 
-    constructor(optionalType: OptionalType, aggregatedArray: AggregatedArrayShape, operation: '_inlineSelectAsValue' | '_aggregateValueAsArray') {
+    constructor(optionalType: OptionalType, aggregatedArray: AggregatedArrayShape, operation: '_inlineSelectAsValue' | 'aggregateValueAsArray') {
         super(optionalType, aggregatedArray)
         this.operation = operation
     }

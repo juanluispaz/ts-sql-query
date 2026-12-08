@@ -89,7 +89,7 @@ export class FragmentFunctionBuilderIfValue {
                     const optional = definition.optionalType !== 'required'
                     const valueMode = definition.mode === 'value'
                     if (optional && valueMode) {
-                        if (!this.sqlBuilder._isValue(arg)) {
+                        if (!this.sqlBuilder.isValue(arg)) {
                             noValue = true
                         }
                     }
@@ -132,7 +132,7 @@ export class FragmentFunctionBuilderMaybeOptional {
                     argOptionalType = asNodeValueSource(arg)[impl].optionalType
                     newArgs.push(arg)
                 } else {
-                    if (this.sqlBuilder._isValue(arg)) {
+                    if (this.sqlBuilder.isValue(arg)) {
                         argOptionalType = 'required'
                     } else {
                         argOptionalType = 'optional'

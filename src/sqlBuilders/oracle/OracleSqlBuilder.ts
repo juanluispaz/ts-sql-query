@@ -75,7 +75,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
 
     override _cot(context: SqlBuildContext, valueSource: SqlPart): string {
         // Oracle has no COT (ORA-00904)
-        return '1 / tan(' + this._appendSql(valueSource, context, false) + ')'
+        return '1 / tan(' + this.appendSql(valueSource, context, false) + ')'
     }
 
     protected override appendGroupBySelectColumn(
@@ -400,21 +400,17 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     // An empty pattern is null, as an empty text; `()` matches at every position, also at the start and at the end
     protected override replaceAllEmptyFind(context: SqlBuildContext, valueSource: SqlPart, value2: unknown, typeClass: DataTypeClass): string {
         return (
-            'regexp_replace(' +
-            this._appendSql(valueSource, context, false) +
-            ", '()', " +
-            this.escapeRegexpReplacement(value2, context, typeClass, false) +
-            ')'
+            'regexp_replace(' + this.appendSql(valueSource, context, false) + ", '()', " + this.escapeRegexpReplacement(value2, context, typeClass, false) + ')'
         )
     }
     // An empty text is null: a text of the query that is empty can't be told from a null one
     protected override emptyTextCondition(_context: SqlBuildContext, _value: unknown, _typeClass: DataTypeClass): string | undefined {
         return undefined
     }
-    override _isReservedKeyword(word: string): boolean {
+    override isReservedKeyword(word: string): boolean {
         return isOracleReservedWord(word)
     }
-    override _isPlainIdentifier(identifier: string): boolean {
+    override isPlainIdentifier(identifier: string): boolean {
         return plainIdentifier.test(identifier)
     }
     protected override unquotedNameRunPattern(): RegExp {
@@ -465,7 +461,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     override _false(context: SqlBuildContext): string {
         return this.nativeBoolean() ? 'false' : super._false(context)
     }
-    override _appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
+    override appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (!this.nativeBoolean() && value instanceof ValueSourceNode && !(value instanceof ColumnNode)) {
             const nodeValueSource = value.valueSource
             if (isCondition(nodeValueSource)) {
@@ -482,31 +478,31 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
                 }
             }
         }
-        return super._appendSql(value, context, forceTypeCast)
+        return super.appendSql(value, context, forceTypeCast)
     }
-    override _appendSelectColumnReferenceForCondition(column: AnyValueSource, context: SqlBuildContext): string {
+    override appendSelectColumnReferenceForCondition(column: AnyValueSource, context: SqlBuildContext): string {
         if (this.nativeBoolean()) {
             if (isColumn(column) && !(typeAdapterOfValueSource(asDBColumnValueSource(column)) instanceof CustomBooleanTypeAdapter)) {
                 // A BOOLEAN column of the table is a condition by itself
-                return super._appendSelectColumnReferenceForCondition(column, context)
+                return super.appendSelectColumnReferenceForCondition(column, context)
             }
             // A boolean expression of the select (a custom boolean column is one too) is read by Oracle in the having
             // as a condition over the columns it uses, which aren't grouped (ORA-00979): compared with true it is the
             // grouped value
-            return '((' + this._appendSelectColumnReference(column, context) + ') = true)'
+            return '((' + this.appendSelectColumnReference(column, context) + ') = true)'
         }
         // The select list writes a boolean as a value (1 / 0), and the having must refer to that same expression
         // (the grouped one): it is compared with 1 to make it a condition, like appendConditionSql does with a
         // boolean value. Only a reference to a column gets here: appendConditionSql handles the other ones
-        return '(' + this._appendSelectColumnReference(column, context) + ' = 1)'
+        return '(' + this.appendSelectColumnReference(column, context) + ' = 1)'
     }
     protected override appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (!this.nativeBoolean() && value instanceof ValueSourceNode && !(value instanceof ColumnNode)) {
             const nodeValueSource = value.valueSource
             if (isBooleanValueSource(nodeValueSource) && !isCondition(nodeValueSource)) {
                 // A boolean used as a condition is a 1 / 0 number: it gets its `= 1` once here, over its value form
-                // (`_appendSql`): the condition form of a const or a param is already `(:0 = 1)`
-                const sql = this._appendSql(value, context, forceTypeCast)
+                // (`appendSql`): the condition form of a const or a param is already `(:0 = 1)`
+                const sql = this.appendSql(value, context, forceTypeCast)
                 if (!sql) {
                     return sql
                 } else if (sql === this.trueValue()) {
@@ -557,13 +553,13 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         if (!(value instanceof ValueSourceNode)) {
             return super.appendValueForColumn(column, value, context, forceTypeCast)
         }
-        return 'to_char(' + this._appendSql(value, context, false) + ', \'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM"["TZR"]"\', \'NLS_DATE_LANGUAGE=AMERICAN\')'
+        return 'to_char(' + this.appendSql(value, context, false) + ', \'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM"["TZR"]"\', \'NLS_DATE_LANGUAGE=AMERICAN\')'
     }
     /** The total of a difference is long here: halfEven writes it once (see AbstractTemporalSqlBuilder) */
     protected override differenceHalfEvenOverTotalOnce(): boolean {
         return true
     }
-    override _appendColumnName(column: DBColumn, context: SqlBuildContext): string {
+    override appendColumnName(column: DBColumn, context: SqlBuildContext): string {
         if (this.isOracleZonedTextColumn(column)) {
             // In the query, the TIMESTAMP WITH TIME ZONE of its text in its zone (a Z is the offset +00:00)
             const raw = this.appendRawColumnName(column, context)
@@ -588,7 +584,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
             )
         }
         if (this.nativeBoolean()) {
-            return super._appendColumnName(column, context)
+            return super.appendColumnName(column, context)
         }
         const nodeColumn = asDBColumnValueSource(column)
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
@@ -621,9 +617,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
 
         return this.appendRawColumnName(column, context)
     }
-    override _appendColumnNameForCondition(column: DBColumn, context: SqlBuildContext): string {
+    override appendColumnNameForCondition(column: DBColumn, context: SqlBuildContext): string {
         if (this.nativeBoolean()) {
-            return super._appendColumnNameForCondition(column, context)
+            return super.appendColumnNameForCondition(column, context)
         }
         const nodeColumn = asDBColumnValueSource(column)
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
@@ -637,22 +633,22 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
 
         return this.appendRawColumnName(column, context)
     }
-    override _inlineSelectAsValueForCondition(query: SelectData, context: SqlBuildContext): string {
+    override inlineSelectAsValueForCondition(query: SelectData, context: SqlBuildContext): string {
         if (this.nativeBoolean()) {
-            return super._inlineSelectAsValueForCondition(query, context)
+            return super.inlineSelectAsValueForCondition(query, context)
         }
         if (query.oneColumn) {
             const columns = query.columns
             for (const prop in columns) {
                 const column = columns[prop]
                 if (isValueSource(column) && isBooleanValueSource(asNodeValueSource(column))) {
-                    return '((' + this._buildInlineSelect(query, context) + ') = 1)'
+                    return '((' + this.buildInlineSelect(query, context) + ') = 1)'
                 } else {
-                    return this._buildInlineSelect(query, context)
+                    return this.buildInlineSelect(query, context)
                 }
             }
         }
-        return this._buildInlineSelect(query, context)
+        return this.buildInlineSelect(query, context)
     }
     protected override buildWithValues(withValues: WithValuesData, context: SqlBuildContext): string {
         if (this.connectionConfiguration.compatibilityVersion >= 23_004_000) {
@@ -735,16 +731,16 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     protected override appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
         if (isOutermostQuery && this.uuidUsesRawFunctions()) {
             if (isUuidValueSource(asNodeValueSource(value))) {
-                return this.rawToUuidFunction() + '(' + this._appendSql(nodeOf(value), context, false) + ')'
+                return this.rawToUuidFunction() + '(' + this.appendSql(nodeOf(value), context, false) + ')'
             }
         }
-        return this._appendSql(nodeOf(value), context, false)
+        return this.appendSql(nodeOf(value), context, false)
     }
     override _asString(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this.getUuidStrategy() === 'string') {
-            return this._appendSql(valueSource, context, false)
+            return this.appendSql(valueSource, context, false)
         }
-        return this.rawToUuidFunction() + '(' + this._appendSql(valueSource, context, false) + ')'
+        return this.rawToUuidFunction() + '(' + this.appendSql(valueSource, context, false) + ')'
     }
     protected override exceptKeyword(): string {
         return 'minus'
@@ -773,7 +769,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         // on 23.26; a derived table or a with accepts it, and the offset is written there too)
         return true
     }
-    override _buildInsertMultiple(query: InsertData, context: SqlBuildContext): string {
+    override buildInsertMultiple(query: InsertData, context: SqlBuildContext): string {
         const multiple = query.multiple
         if (!multiple) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'expecting insert of multiple values' }, 'Expected a multiple insert')
@@ -817,7 +813,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
 
         return insertQuery
     }
-    override _buildInsertDefaultValues(query: InsertData, context: SqlBuildContext): string {
+    override buildInsertDefaultValues(query: InsertData, context: SqlBuildContext): string {
         this.ensureRootQuery(query, context)
         const oldSafeTableOrView = context.safeTableOrView
         const oldFakeNameOf = context.fakeNamesOf
@@ -879,7 +875,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         const idColumn = query.idColumn
         if (idColumn) {
             this.setContainsInsertReturningClause(context, true)
-            const idColumnSql = this._appendSql(nodeOf(idColumn), context, false)
+            const idColumnSql = this.appendSql(nodeOf(idColumn), context, false)
             const placeholder = this.addOutParam(context, '', idColumn, undefined) // Empty name for the out params, no special name is requiered
             return ' returning ' + idColumnSql + ' into ' + placeholder
         }
@@ -902,7 +898,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
                 result += ', '
             }
             const column = columns[property]!
-            const sql = this._appendSql(nodeOf(column), context, false)
+            const sql = this.appendSql(nodeOf(column), context, false)
             result += this.appendResultColumnProjection(column, sql, context)
             requireComma = true
         }
@@ -1057,9 +1053,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
             // nvl has the type of its first operand: a DATE read as a timestamp with something else makes it a
             // TIMESTAMP, so the result needs nothing more (it doesn't keep the adapter). A first operand of another
             // type already decides it, and two of them stay a DATE that keeps the adapter
-            return 'nvl(cast(' + this._appendSql(valueSource, context, false) + ' as timestamp), ' + this.appendValueOperand(value, context, typeClass) + ')'
+            return 'nvl(cast(' + this.appendSql(valueSource, context, false) + ' as timestamp), ' + this.appendValueOperand(value, context, typeClass) + ')'
         }
-        return 'nvl(' + this._appendSql(valueSource, context, false) + ', ' + this.appendValueOperand(value, context, typeClass) + ')'
+        return 'nvl(' + this.appendSql(valueSource, context, false) + ', ' + this.appendValueOperand(value, context, typeClass) + ')'
     }
     override _divide(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         // Oracle divides in NUMBER, exact to 38 significant digits, more than a double: a cast to float would lose them
@@ -1074,7 +1070,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         // Use the built-in MOD(a, b) function instead.
         return (
             'mod(' +
-            this._appendSql(valueSource, context, false) +
+            this.appendSql(valueSource, context, false) +
             ', ' +
             this.appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this.operandNeedsTypeCast(typeClass, value)) +
             ')'
@@ -1089,10 +1085,10 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     }
     override _log10(context: SqlBuildContext, valueSource: SqlPart): string {
         // Oracle's LOG signature is LOG(base, value), so the base 10 goes first.
-        return 'log(10, ' + this._appendSql(valueSource, context, false) + ')'
+        return 'log(10, ' + this.appendSql(valueSource, context, false) + ')'
     }
     override _day(context: SqlBuildContext, valueSource: SqlPart): string {
-        return 'extract(day from ' + (this.appendZonedUtcTimestamp(context, valueSource) ?? this._appendSql(valueSource, context, false)) + ')'
+        return 'extract(day from ' + (this.appendZonedUtcTimestamp(context, valueSource) ?? this.appendSql(valueSource, context, false)) + ')'
     }
     protected override supportDatabaseOutsideUtc(): boolean {
         return true
@@ -1103,12 +1099,12 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
      * keep giving the parts in UTC. Undefined in UTC, or for a value of another type
      */
     private appendZonedUtcTimestamp(context: SqlBuildContext, valueSource: SqlPart): string | undefined {
-        if (!this._isDatabaseOutsideUtc() || !(valueSource instanceof ValueSourceNode)) {
+        if (!this.isDatabaseOutsideUtc() || !(valueSource instanceof ValueSourceNode)) {
             return undefined
         }
         const nodeValueSource = valueSource.valueSource
         const zoned = oracleZonedValueSql(
-            this._appendSql(valueSource, context, false),
+            this.appendSql(valueSource, context, false),
             classOf(nodeValueSource),
             this.connectionConfiguration.dateToConvertTimesBetweenZones,
         )
@@ -1126,14 +1122,14 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     // character (the empty string IS NULL here), so `greatest(-1, -length(x))` is always -1.
     private substrNegativeStart(context: SqlBuildContext, valueSource: SqlPart, value: number): string {
         if (value === -1) {
-            return this._appendSql(valueSource, context, false) + ', ' + this.appendValue(value, context, registeredDataType('int'), false)
+            return this.appendSql(valueSource, context, false) + ', ' + this.appendValue(value, context, registeredDataType('int'), false)
         }
         return (
-            this._appendSql(valueSource, context, false) +
+            this.appendSql(valueSource, context, false) +
             ', greatest(' +
             this.appendValue(value, context, registeredDataType('int'), false) +
             ', -length(' +
-            this._appendSql(valueSource, context, false) +
+            this.appendSql(valueSource, context, false) +
             '))'
         )
     }
@@ -1167,8 +1163,8 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
             // The difference of two DATEs is a decimal number of days, inexact for a second (1/86400): rounded to seconds
             const date =
                 valueSource instanceof ColumnNode
-                    ? this._appendSql(valueSource, context, false)
-                    : 'cast(' + this._appendSql(valueSource, context, false) + ' as date)'
+                    ? this.appendSql(valueSource, context, false)
+                    : 'cast(' + this.appendSql(valueSource, context, false) + ' as date)'
             return 'round((' + date + " - date '1970-01-01') * 86400) * 1000"
         }
         // Whole days from trunc, the seconds since midnight and the milliseconds from 'SSSSSFF3' (FF3 truncates, like a
@@ -1179,24 +1175,24 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     override _epochNanoseconds(context: SqlBuildContext, valueSource: SqlPart): string {
         // Its wall clock in UTC with all its digits (a value without zone, a DATE too, is completed with the zone of the
         // session): the whole days, the seconds since midnight and the nanoseconds ('SSSSSFF9'), always forward
-        const utc = this.oracleDeclaredUtcWallClock(context, valueSource) ?? this.oracleUtcOf(this._appendSql(valueSource, context, false))
+        const utc = this.oracleDeclaredUtcWallClock(context, valueSource) ?? this.oracleUtcOf(this.appendSql(valueSource, context, false))
         return '(trunc(' + utc + ") - date '1970-01-01') * 86400000000000 + to_number(to_char(" + utc + ", 'SSSSSFF9'))"
     }
     override _instantInUtc(context: SqlBuildContext, valueSource: SqlPart): string {
-        return this.oracleDeclaredUtcWallClock(context, valueSource) ?? this.oracleUtcOf(this._appendSql(valueSource, context, false))
+        return this.oracleDeclaredUtcWallClock(context, valueSource) ?? this.oracleUtcOf(this.appendSql(valueSource, context, false))
     }
     /**
      * A value declared without zone (see isDeclaredWithoutZone), its wall clock as a timestamp: the value itself, and a
      * DATE (no fraction of a second) as a timestamp, whose parts extract and to_char read
      */
     private oracleDeclaredWallClock(context: SqlBuildContext, valueSource: SqlPart): string {
-        const sql = this._appendSql(valueSource, context, false)
+        const sql = this.appendSql(valueSource, context, false)
         const sqlDataType = sqlDataTypeOfPart(valueSource)
         return sqlDataType?.family === 'datetime' && sqlDataType.precision === 0 ? 'cast(' + sql + ' as timestamp(9))' : sql
     }
     /** The wall clock in UTC of a value declared without zone of a database in UTC (see oracleDeclaredWallClock); undefined otherwise */
     private oracleDeclaredUtcWallClock(context: SqlBuildContext, valueSource: SqlPart): string | undefined {
-        return !this._isDatabaseOutsideUtc() && this.isDeclaredWithoutZone(valueSource) ? this.oracleDeclaredWallClock(context, valueSource) : undefined
+        return !this.isDatabaseOutsideUtc() && this.isDeclaredWithoutZone(valueSource) ? this.oracleDeclaredWallClock(context, valueSource) : undefined
     }
     /**
      * The date and time in UTC of the SQL of an instant: of one the query computed in UTC, that date and time (see
@@ -1213,7 +1209,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     protected override instantOfUtc(_context: SqlBuildContext, sql: string): string {
         return 'from_tz(' + sql + ", '+00:00')"
     }
-    override _supportZonedDateTimes(): boolean {
+    override supportZonedDateTimes(): boolean {
         return true
     }
     /** A zoned date and time is a TIMESTAMP WITH TIME ZONE with its region: its instant as it is */
@@ -1244,7 +1240,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         return 'from_tz(' + this._instantInUtc(context, valueSource) + ", '+00:00') at time zone " + this.oracleTimeZoneSql(context, value)
     }
     override _zonedInUtc(context: SqlBuildContext, valueSource: SqlPart): string {
-        return 'sys_extract_utc(' + this._appendSql(valueSource, context, false) + ')'
+        return 'sys_extract_utc(' + this.appendSql(valueSource, context, false) + ')'
     }
     /** The zone of a zoned date and time, as `at time zone` takes it: its region (in capitals) or its offset */
     protected override zonedZoneOf(_context: SqlBuildContext, _zoned: SqlPart, sql: string): string {
@@ -1359,7 +1355,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
                 hasDate: parts.hasDate,
             }
         }
-        const sql = this.isComputedZonedOperand(duration) ? 'tsq_z.d' : this._appendSql(duration, context, false)
+        const sql = this.isComputedZonedOperand(duration) ? 'tsq_z.d' : this.appendSql(duration, context, false)
         const negative = sign < 0 ? '-' : ''
         if (this.isDurationKeptAsText(duration)) {
             const months = this.durationPartFunctionName() + '(' + sql + ", 'M')"
@@ -1436,7 +1432,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         return this.oracleInstantOfWall(this.zonedMidnightOf(this.zonedWallOf(zoned, zone), nextDay), zone, 'compatible', undefined)
     }
     override _plainDateTimeToZoned(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
-        const wall = this.zonedWallClockOfPlain(this._appendSql(valueSource, context, false))
+        const wall = this.zonedWallClockOfPlain(this.appendSql(valueSource, context, false))
         const zone = this.isComputedZonedOperand(value) ? 'tsq_z.z' : this.zonedTimeZoneSql(context, value)
         return this.zonedComputedOnce(
             context,
@@ -1455,7 +1451,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         }
         const zoned = this.zonedOperandSql(context, value, 'x')
         const zone = this.zonedZoneOf(context, value, zoned)
-        const wall = this.zonedWallClockOfPlain(this._appendSql(valueSource, context, false))
+        const wall = this.zonedWallClockOfPlain(this.appendSql(valueSource, context, false))
         let offset: string | undefined
         if (interpretation.offset === 'prefer') {
             offset =
@@ -1473,14 +1469,14 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     protected override appendZonedWithDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, sign: 1 | -1, reject: boolean): string {
         const parts = this.zonedDurationParts(context, value, sign)
         if (!parts) {
-            return this._appendSql(valueSource, context, this.typesTemporalConsts())
+            return this.appendSql(valueSource, context, this.typesTemporalConsts())
         }
         if (this.libraryFunctionsInstalled() && (parts.months !== undefined || parts.days !== undefined)) {
             // The function of the library adds the months and the days to the wall clock in its zone and takes it back
             // to the zone, writing the value once; the value itself without them; then the time to that instant
             const added =
                 'tsq_zoned_plus_date(' +
-                this._appendSql(valueSource, context, false) +
+                this.appendSql(valueSource, context, false) +
                 ', ' +
                 (parts.months ?? '0') +
                 ', ' +
@@ -1506,7 +1502,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     /** The hours from the start of its day to the start of the next one, in its zone: Temporal's `hoursInDay` */
     override _zonedHoursInDay(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this.libraryFunctionsInstalled()) {
-            return 'tsq_zoned_hours_in_day(' + this._appendSql(valueSource, context, false) + ')'
+            return 'tsq_zoned_hours_in_day(' + this.appendSql(valueSource, context, false) + ')'
         }
         const zoned = this.zonedOperandSql(context, valueSource, 'x')
         const zone = this.zonedZoneOf(context, valueSource, zoned)
@@ -1523,7 +1519,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     override _zonedRoundToDay(context: SqlBuildContext, valueSource: SqlPart, value: unknown, _typeClass: DataTypeClass): string {
         const mode = expectPlainTemporalRoundingMode(value)
         if (this.libraryFunctionsInstalled()) {
-            return 'tsq_zoned_round_day(' + this._appendSql(valueSource, context, false) + ", '" + mode + "')"
+            return 'tsq_zoned_round_day(' + this.appendSql(valueSource, context, false) + ", '" + mode + "')"
         }
         const zoned = this.zonedOperandSql(context, valueSource, 'x')
         const zone = this.zonedZoneOf(context, valueSource, zoned)
@@ -1565,7 +1561,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
                 'Invalid options of ' + (since ? 'since' : 'until') + ': ' + valueForMessage(options),
             )
         }
-        const result = 'tsq_zoned_until(' + this._appendSql(valueSource, context, false) + ', ' + this._appendSql(other, context, false) + ', '
+        const result = 'tsq_zoned_until(' + this.appendSql(valueSource, context, false) + ', ' + this.appendSql(other, context, false) + ', '
         return (
             result +
             "'" +
@@ -1603,13 +1599,13 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         }
         // The wall clock of the session (the zone of the database), with all its digits: a value without zone, a DATE
         // too, is completed with it first (`at local` rejects a DATE, ORA-30084)
-        return 'cast(cast(' + this._appendSql(valueSource, context, false) + ' as timestamp(9) with time zone) at local as timestamp(9))'
+        return 'cast(cast(' + this.appendSql(valueSource, context, false) + ' as timestamp(9) with time zone) at local as timestamp(9))'
     }
     override _year(context: SqlBuildContext, valueSource: SqlPart): string {
-        return 'extract(year from ' + (this.appendZonedUtcTimestamp(context, valueSource) ?? this._appendSql(valueSource, context, false)) + ')'
+        return 'extract(year from ' + (this.appendZonedUtcTimestamp(context, valueSource) ?? this.appendSql(valueSource, context, false)) + ')'
     }
     override _monthFromZero(context: SqlBuildContext, valueSource: SqlPart): string {
-        return 'extract(month from ' + (this.appendZonedUtcTimestamp(context, valueSource) ?? this._appendSql(valueSource, context, false)) + ') - 1'
+        return 'extract(month from ' + (this.appendZonedUtcTimestamp(context, valueSource) ?? this.appendSql(valueSource, context, false)) + ') - 1'
     }
     override _dayOfWeekFromSunday(context: SqlBuildContext, valueSource: SqlPart): string {
         // https://riptutorial.com/oracle/example/31649/getting-the-day-of-the-week
@@ -1624,36 +1620,36 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     private appendValueForTheDay(context: SqlBuildContext, valueSource: SqlPart): string {
         // A Temporal value without zone has no instant: its day is the one of its digits, as it is read
         if (valueSource instanceof ValueSourceNode && isPlainTemporalClass(classOf(valueSource.valueSource))) {
-            return this._appendSql(valueSource, context, false)
+            return this.appendSql(valueSource, context, false)
         }
         return (
             this.appendZonedUtcTimestamp(context, valueSource) ??
             (valueSource instanceof ValueSourceNode && isLocalDateTimeValueSource(valueSource.valueSource) && !this.isDateReadAsTimestamp(valueSource)
                 ? this.appendUtcTimestamp(context, valueSource)
-                : this._appendSql(valueSource, context, false))
+                : this.appendSql(valueSource, context, false))
         )
     }
     override _month(context: SqlBuildContext, valueSource: SqlPart): string {
-        return 'extract(month from ' + (this.appendZonedUtcTimestamp(context, valueSource) ?? this._appendSql(valueSource, context, false)) + ')'
+        return 'extract(month from ' + (this.appendZonedUtcTimestamp(context, valueSource) ?? this.appendSql(valueSource, context, false)) + ')'
     }
     override _daysInMonthOf(context: SqlBuildContext, valueSource: SqlPart): string {
-        return 'extract(day from last_day(' + this._appendSql(valueSource, context, false) + '))'
+        return 'extract(day from last_day(' + this.appendSql(valueSource, context, false) + '))'
     }
     override _monthCode(context: SqlBuildContext, valueSource: SqlPart): string {
-        return 'to_char(' + this._appendSql(valueSource, context, false) + ', \'"M"MM\')'
+        return 'to_char(' + this.appendSql(valueSource, context, false) + ', \'"M"MM\')'
     }
     override _toPlainMonthDay(context: SqlBuildContext, valueSource: SqlPart): string {
         // Its month and day in the reference year: a text of numbers, read with a format of numbers (no setting of the
         // session takes part)
-        return "to_date('" + this.yearOfStoredMonthDays() + "' || to_char(" + this._appendSql(valueSource, context, false) + ", 'MMDD'), 'YYYYMMDD')"
+        return "to_date('" + this.yearOfStoredMonthDays() + "' || to_char(" + this.appendSql(valueSource, context, false) + ", 'MMDD'), 'YYYYMMDD')"
     }
     protected override durationRoundOfMonthOperand(context: SqlBuildContext, valueSource: SqlPart): string {
-        return 'trunc(' + this._appendSql(valueSource, context, this.isConstOperand(valueSource)) + ", 'MM')"
+        return 'trunc(' + this.appendSql(valueSource, context, this.isConstOperand(valueSource)) + ", 'MM')"
     }
     override _toPlainYearMonth(context: SqlBuildContext, valueSource: SqlPart): string {
         // The first day of its month, and the days to the reference day
         const day = this.dayOfStoredYearMonths()
-        return 'trunc(' + this._appendSql(valueSource, context, false) + ", 'MM')" + (day === 1 ? '' : ' + ' + (day - 1))
+        return 'trunc(' + this.appendSql(valueSource, context, false) + ", 'MM')" + (day === 1 ? '' : ' + ' + (day - 1))
     }
     override _dayOfWeek(context: SqlBuildContext, valueSource: SqlPart): string {
         // The days since the Monday of its ISO week, 'IW': 1 Monday to 7 Sunday, whatever the territory of the session
@@ -1669,7 +1665,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     }
     override _toPlainDate(context: SqlBuildContext, valueSource: SqlPart): string {
         // trunc of a DATE or a TIMESTAMP is the DATE of its day
-        return 'trunc(' + this._appendSql(valueSource, context, false) + ')'
+        return 'trunc(' + this.appendSql(valueSource, context, false) + ')'
     }
     override _toPlainTime(context: SqlBuildContext, valueSource: SqlPart): string {
         // Oracle has no TIME type: a time of the day is a TIMESTAMP on dateOfStoredTimes, the time since the start of its day
@@ -1678,7 +1674,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         return this.oracleDateOfStoredTimes() + ' + (' + value + ' - trunc(' + value + '))'
     }
     override _toPlainDateTime(context: SqlBuildContext, valueSource: SqlPart): string {
-        return 'cast(' + this._appendSql(valueSource, context, false) + ' as timestamp(9))'
+        return 'cast(' + this.appendSql(valueSource, context, false) + ' as timestamp(9))'
     }
     /**
      * A date, a time or a date and time plus a duration (multiplied by sign), as Temporal adds it: the months keeping
@@ -1696,7 +1692,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         if (!(value instanceof ValueSourceNode)) {
             const constant = this.constantDurationParts(value, typeClass, fields, sign)
             if (isZeroDuration(constant)) {
-                return this._appendSql(valueSource, context, false)
+                return this.appendSql(valueSource, context, false)
             }
             const int = registeredDataType('int')
             months = constant.months === 0 ? undefined : this.appendValue(constant.months, context, int, false)
@@ -1727,7 +1723,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
                     seconds = secondsPart === undefined ? fraction : fraction === undefined ? secondsPart : '(' + secondsPart + ' + ' + fraction + ')'
                 }
                 if (months === undefined && days === undefined && seconds === undefined) {
-                    return this._appendSql(valueSource, context, false)
+                    return this.appendSql(valueSource, context, false)
                 }
             } else if (this.isDurationKeptAsText(duration)) {
                 if (fields !== 'time') {
@@ -1746,7 +1742,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
                 }
             } else if (this.isYearToMonthDuration(duration)) {
                 if (fields === 'time') {
-                    return this._appendSql(valueSource, context, false)
+                    return this.appendSql(valueSource, context, false)
                 }
                 const interval = this.appendSqlParenthesis(duration, context, false)
                 months = negative + '(extract(year from ' + interval + ') * 12 + extract(month from ' + interval + '))'
@@ -1788,14 +1784,14 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
             result =
                 months === undefined
                     ? this.appendSqlParenthesis(valueSource, context, false)
-                    : this.appendKeepingTheDay(this._appendSql(valueSource, context, false), months)
+                    : this.appendKeepingTheDay(this.appendSql(valueSource, context, false), months)
             return days === undefined ? result : result + ' + ' + days
         }
         if (months === undefined) {
             result = this.appendSqlParenthesis(valueSource, context, false)
         } else {
             // The months added to its day, and its time of the day added back
-            const value = this._appendSql(valueSource, context, false)
+            const value = this.appendSql(valueSource, context, false)
             result =
                 'cast(' +
                 this.appendKeepingTheDay('trunc(' + value + ')', months) +
@@ -1827,7 +1823,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         return 'extract(day from last_day(' + this.makeDate(context, year, month, '1') + '))'
     }
     protected override datePlusMonths(context: SqlBuildContext, valueSource: SqlPart, months: string): string {
-        return 'add_months(' + this._appendSql(valueSource, context, false) + ', ' + months + ')'
+        return 'add_months(' + this.appendSql(valueSource, context, false) + ', ' + months + ')'
     }
     protected override makeDate(_context: SqlBuildContext, year: string, month: string, day: string): string {
         // The months and days from January 1st of the year 1: no text, so no format of the session takes part
@@ -1938,9 +1934,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
             return super.durationOperandForFunction(context, valueSource)
         }
         // An interval as its ISO 8601 text
-        return (
-            (this.isYearToMonthDuration(valueSource) ? 'tsq_ym_interval_text(' : 'tsq_ds_interval_text(') + this._appendSql(valueSource, context, false) + ')'
-        )
+        return (this.isYearToMonthDuration(valueSource) ? 'tsq_ym_interval_text(' : 'tsq_ds_interval_text(') + this.appendSql(valueSource, context, false) + ')'
     }
     protected override durationIntervalAsText(context: SqlBuildContext, valueSource: SqlPart): string {
         // The text of the fields of the interval, each with the sign of the duration, by tsq_duration_text, which every
@@ -2113,7 +2107,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     protected override differenceTotal(context: SqlBuildContext, d: PlainTemporalDifferenceSql): string {
         if (this.libraryFunctionsInstalled() && d.fields === 'timestamp') {
             // The days of the dates and the nanoseconds of the times of the day, each value written once
-            return 'tsq_nanoseconds_between(' + this._appendSql(d.one, context, false) + ', ' + this._appendSql(d.two, context, false) + ')'
+            return 'tsq_nanoseconds_between(' + this.appendSql(d.one, context, false) + ', ' + this.appendSql(d.two, context, false) + ')'
         }
         return super.differenceTotal(context, d)
     }
@@ -2130,7 +2124,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         return this.appendSqlParenthesis(valueSource, context, false) + ' + numtodsinterval(' + this.withSeconds(context, valueSource, given) + ", 'second')"
     }
     protected override dateOfValue(context: SqlBuildContext, valueSource: SqlPart): string {
-        return 'trunc(' + this._appendSql(valueSource, context, false) + ')'
+        return 'trunc(' + this.appendSql(valueSource, context, false) + ')'
     }
     protected override timeOfNanoseconds(_context: SqlBuildContext, nanoseconds: string): string {
         return this.oracleDateOfStoredTimes() + ' + numtodsinterval(mod(' + nanoseconds + ", 86400000000000) / 1000000000, 'second')"
@@ -2171,7 +2165,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         // The time of the day (a TIMESTAMP on dateOfStoredTimes, written once) as the interval since the start of its day
         return (
             'cast(' +
-            this._appendSql(valueSource, context, false) +
+            this.appendSql(valueSource, context, false) +
             " as timestamp(9)) + to_dsinterval('0 ' || to_char(cast(" +
             this.appendPlainTimeOperand(context, value) +
             " as timestamp(9)), 'HH24:MI:SS.FF9'))"
@@ -2187,7 +2181,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         if (declared !== undefined) {
             return declared
         }
-        const sql = this._appendSql(valueSource, context, false)
+        const sql = this.appendSql(valueSource, context, false)
         // An instant the query computed in UTC is that date and time (see oracleUtcOfInstantOfUtc)
         return oracleUtcOfInstantOfUtc(sql) ?? "timestamp '1970-01-01 00:00:00' + (" + sql + " - timestamp '1970-01-01 00:00:00')"
     }
@@ -2206,7 +2200,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
             // A DATE has no fraction of a second to truncate
             return 'extract(second from ' + this.appendTimestampForTimeGetter(context, valueSource) + ')'
         }
-        return 'trunc(extract(second from ' + this._appendSql(valueSource, context, false) + '))'
+        return 'trunc(extract(second from ' + this.appendSql(valueSource, context, false) + '))'
     }
     override _millisecond(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'to_number(to_char(' + this.appendTimestampForTimeGetter(context, valueSource) + ", 'FF3'))"
@@ -2218,53 +2212,51 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
             return zoned
         }
         if (this.isDateReadAsTimestamp(valueSource)) {
-            return 'cast(' + this._appendSql(valueSource, context, false) + ' as timestamp)'
+            return 'cast(' + this.appendSql(valueSource, context, false) + ' as timestamp)'
         }
-        return this._appendSql(valueSource, context, false)
+        return this.appendSql(valueSource, context, false)
     }
-    override _buildCallProcedure(context: SqlBuildContext, procedureName: string, procedureParams: readonly AnyValueSource[]): string {
+    override buildCallProcedure(context: SqlBuildContext, procedureName: string, procedureParams: readonly AnyValueSource[]): string {
         let result = 'begin ' + this.escape(procedureName, false, true) + '('
         for (let i = 0, length = procedureParams.length; i < length; i++) {
-            result += (i > 0 ? ', ' : '') + this._appendSql(nodeOf(procedureParams[i]!), context, false)
+            result += (i > 0 ? ', ' : '') + this.appendSql(nodeOf(procedureParams[i]!), context, false)
         }
 
         return result + '); end;'
     }
-    override _buildCallFunction(context: SqlBuildContext, functionCall: AnyValueSource): string {
-        return super._buildCallFunction(context, functionCall) + ' from dual'
+    override buildCallFunction(context: SqlBuildContext, functionCall: AnyValueSource): string {
+        return super.buildCallFunction(context, functionCall) + ' from dual'
     }
     override _stringConcat(context: SqlBuildContext, separator: string | undefined, value: SqlPart): string {
         if (separator === undefined || separator === null) {
-            return 'listagg(' + this._appendSql(value, context, false) + ", ',') within group (order by " + this._appendSql(value, context, false) + ')'
+            return 'listagg(' + this.appendSql(value, context, false) + ", ',') within group (order by " + this.appendSql(value, context, false) + ')'
         } else if (separator === '') {
-            return 'listagg(' + this._appendSql(value, context, false) + ') within group (order by ' + this._appendSql(value, context, false) + ')'
+            return 'listagg(' + this.appendSql(value, context, false) + ') within group (order by ' + this.appendSql(value, context, false) + ')'
         } else {
             return (
                 'listagg(' +
-                this._appendSql(value, context, false) +
+                this.appendSql(value, context, false) +
                 ', ' +
                 this.appendValue(separator, context, registeredDataType('string'), false) +
                 ') within group (order by ' +
-                this._appendSql(value, context, false) +
+                this.appendSql(value, context, false) +
                 ')'
             )
         }
     }
     override _stringConcatDistinct(context: SqlBuildContext, separator: string | undefined, value: SqlPart): string {
         if (separator === undefined || separator === null) {
-            return (
-                'listagg(distinct ' + this._appendSql(value, context, false) + ", ',') within group (order by " + this._appendSql(value, context, false) + ')'
-            )
+            return 'listagg(distinct ' + this.appendSql(value, context, false) + ", ',') within group (order by " + this.appendSql(value, context, false) + ')'
         } else if (separator === '') {
-            return 'listagg(distinct ' + this._appendSql(value, context, false) + ') within group (order by ' + this._appendSql(value, context, false) + ')'
+            return 'listagg(distinct ' + this.appendSql(value, context, false) + ') within group (order by ' + this.appendSql(value, context, false) + ')'
         } else {
             return (
                 'listagg(distinct ' +
-                this._appendSql(value, context, false) +
+                this.appendSql(value, context, false) +
                 ', ' +
                 this.appendValue(separator, context, registeredDataType('string'), false) +
                 ') within group (order by ' +
-                this._appendSql(value, context, false) +
+                this.appendSql(value, context, false) +
                 ')'
             )
         }
@@ -2283,9 +2275,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
     }
     protected override appendAggregateArrayValue(value: AnyValueSource, _distinct: boolean, context: SqlBuildContext): string {
         if (isUuidValueSource(asNodeValueSource(value)) && this.uuidUsesRawFunctions()) {
-            return this.rawToUuidFunction() + '(' + this._appendSql(nodeOf(value), context, false) + ')'
+            return this.rawToUuidFunction() + '(' + this.appendSql(nodeOf(value), context, false) + ')'
         }
-        return this._appendSql(nodeOf(value), context, false)
+        return this.appendSql(nodeOf(value), context, false)
     }
     protected override aggregateArrayWrappedValue(value: AnyValueSource, sql: string): string {
         if (isUuidValueSource(asNodeValueSource(value)) && this.uuidUsesRawFunctions()) {

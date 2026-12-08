@@ -170,7 +170,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         const executed = this.executeWithBinds(query, params.length, this.bindParams(params, context), { autoCommit: this.autoCommit() })
         // A multi-row INSERT is executed as an anonymous PL/SQL block, for
         // which Oracle doesn't populate rowsAffected; the SqlBuilder recorded
-        // the affected-row count instead (see OracleSqlBuilder._buildInsertMultiple).
+        // the affected-row count instead (see OracleSqlBuilder.buildInsertMultiple).
         const forced = this.getForcedAffectedRowCount(context)
         if (forced !== undefined) {
             return executed.then(() => forced)

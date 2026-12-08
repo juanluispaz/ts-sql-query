@@ -16,7 +16,7 @@ export class UuidTextAsTextOperand extends SqlPart {
         this.valueSource = valueSource
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext): string {
-        return sqlBuilder._appendUuidTextAsText(sqlBuilder._appendSql(this.valueSource, context, false))
+        return sqlBuilder.appendUuidTextAsText(sqlBuilder.appendSql(this.valueSource, context, false))
     }
 }
 

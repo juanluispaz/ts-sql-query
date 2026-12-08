@@ -9,7 +9,7 @@ import type { UpdateCustomization } from '../expressions/update.js'
 import type { DeleteCustomization } from '../expressions/delete.js'
 import type { InsertCustomization } from '../expressions/insert.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
-import type { QueryResultColumnImpl, QueryValueImpl } from '../queryRunners/QueryContextImpl.js'
+import type { QueryResultColumnImpl, QueryValueImpl, ResultColumnAliasWriter } from '../queryRunners/QueryContextImpl.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { Discovery, SqlPart } from '../nodes/queryPart.js'
 import type { AggregateValueAsArrayNode } from '../nodes/aggregatedArrays.js'
@@ -166,27 +166,93 @@ export interface DeleteData extends WithQueryData {
     joins?: Array<JoinData> | undefined
 }
 
-/** What the rest of the library calls of the SQL builder (README.md, "The hierarchy, and how a connection gets its builder") */
-export interface SqlBuilder extends SqlOperation {
-    defaultTypeAdapter: DefaultTypeAdapter
-    nextTypeAdapter: DefaultTypeAdapter
+/**
+ * What the rest of the library calls of the SQL builder, in groups by who calls them (README.md, "The hierarchy, and
+ * how a connection gets its builder", and "The boundary")
+ */
+export interface SqlBuilder
+    extends
+        SqlOperation,
+        SqlBuilderForQueryBuilders,
+        SqlBuilderForNodes,
+        SqlBuilderForConnections,
+        SqlBuilderWiring,
+        SqlBuilderForItsParts,
+        ResultColumnAliasWriter {}
+
+/** What the query builders call: the SQL of a whole query, and the columns of its result and how they are read */
+export interface SqlBuilderForQueryBuilders {
+    buildSelect(query: SelectData, context: SqlBuildContext): string
+    buildInlineSelect(query: SelectData, context: SqlBuildContext): string
+    buildInsertDefaultValues(query: InsertData, context: SqlBuildContext): string
+    buildInsert(query: InsertData, context: SqlBuildContext): string
+    buildInsertFromSelect(query: InsertData, context: SqlBuildContext): string
+    buildInsertMultiple(query: InsertData, context: SqlBuildContext): string
+    isInsertOnConflictUpdateSetEmpty(query: InsertData): boolean
+    buildUpdate(query: UpdateData, context: SqlBuildContext): string
+    buildDelete(query: DeleteData, context: SqlBuildContext): string
+    checkConnectionConfiguration(): void
+    lowerCaseUuidTextReceived(): boolean
+    resultColumnKey(name: string): string
     /**
-     * Writes in `into` the type of the value the converted SQL of the value gives for output (the one its
-     * transformProjection requests), or the original one when it isn't converted
+     * Declares in the context of the construction the columns of the result of the outermost query that projects these
+     * columns (none without them), each with what the library knows of it and the alias addResultColumn of the query
+     * runner gives it, which the SQL builder then writes wherever it writes that column of the result
      */
-    _resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryValueImpl): void
+    declareResultColumns(columns: QueryColumns | undefined, context: SqlBuildContext): void
     /**
      * Resolves the column of the result of the value with the transformProjection of its type adapter or of the
      * connection, pointed at the column: the type and the SQL data type it requests, and what it keeps of the column
      * (setMetadata)
      */
-    _resolveResultColumn(value: AnyValueSource, column: QueryResultColumnImpl): void
+    resolveResultColumn(value: AnyValueSource, column: QueryResultColumnImpl): void
     /**
      * The value read from the database, converted by the transformValueFromDB of its type adapter or of the connection:
      * read where it leaves the database in output, or as it is without output; read with what its column of the
      * result, when given, already resolved
      */
-    _transformValueFromDB(value: unknown, valueSource: AnyValueSource, output: ProjectionOutput | undefined, column?: QueryResultColumnImpl): unknown
+    transformValueFromDB(value: unknown, valueSource: AnyValueSource, output: ProjectionOutput | undefined, column?: QueryResultColumnImpl): unknown
+}
+
+/** What the nodes call to write themselves, besides the operations (SqlOperation) */
+export interface SqlBuilderForNodes {
+    appendColumnName(column: DBColumn, context: SqlBuildContext): string
+    appendColumnNameForCondition(column: DBColumn, context: SqlBuildContext): string
+    appendSelectColumnReference(column: AnyValueSource, context: SqlBuildContext): string
+    appendSelectColumnReferenceForCondition(column: AnyValueSource, context: SqlBuildContext): string
+    appendFunctionCall(context: SqlBuildContext, functionName: string, functionParams: readonly SqlPart[]): string
+    typedConst(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string
+    typedConstForCondition(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string
+    typedOperand(operand: SqlPart, operation: keyof SqlOperation | undefined, otherOperand?: unknown, otherOperand2?: unknown): SqlPart
+    rawFragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly SqlPart[]): string
+    rawFragmentTableName(context: SqlBuildContext, tableOrView: AnyTableOrView): string
+    rawFragmentTableAlias(context: SqlBuildContext, tableOrView: AnyTableOrView): string
+    inlineSelectAsValueForCondition(query: SelectData, context: SqlBuildContext): string
+    aggregateValueAsArray(node: AggregateValueAsArrayNode, context: SqlBuildContext): string
+    isValue(value: unknown): boolean
+}
+
+/** What the connection asks of the dialect: the calls of procedures and functions, its names and its time zones */
+export interface SqlBuilderForConnections {
+    buildCallProcedure(context: SqlBuildContext, procedureName: string, procedureParams: readonly AnyValueSource[]): string
+    buildCallFunction(context: SqlBuildContext, functionCall: AnyValueSource): string
+    isReservedKeyword(word: string): boolean
+    forceAsIdentifier(identifier: string): string
+    isQuotedIdentifier(identifier: string): boolean
+    isNameWrittenAsItIs(identifier: string): boolean
+    isPlainIdentifier(identifier: string): boolean
+    isDatabaseOutsideUtc(): boolean
+    /** Whether the database keeps a time zone with each value and computes with its rules: a zonedDateTime */
+    supportZonedDateTimes(): boolean
+    zonedKeptAsText(): boolean
+    /** The error of a zonedDateTime on a database without zones */
+    zonedDateTimeUnsupported(): never
+}
+
+/** What the connection gives its SQL builder when it creates it, and what the query builders read of it */
+export interface SqlBuilderWiring {
+    defaultTypeAdapter: DefaultTypeAdapter
+    nextTypeAdapter: DefaultTypeAdapter
     queryRunner: QueryRunner
     connectionConfiguration: ConnectionConfiguration
     /** The small id of the class of the connection, the index of what is kept per class of connection */
@@ -197,60 +263,20 @@ export interface SqlBuilder extends SqlOperation {
     readonly discovery: Discovery
     readonly discoveryOfThisQueryOnly: Discovery
     readonly discoveryOutsideAggregates: Discovery
-    _checkConnectionConfiguration(): void
-    _isDatabaseOutsideUtc(): boolean
-    /** Whether the database keeps a time zone with each value and computes with its rules: a zonedDateTime */
-    _supportZonedDateTimes(): boolean
-    _zonedKeptAsText(): boolean
-    /** The error of a zonedDateTime on a database without zones */
-    _zonedDateTimeUnsupported(): never
-    _isValue(value: unknown): boolean
-    _lowerCaseUuidTextReceived(): boolean
-    _resultColumnKey(name: string): string
-    /** The alias of a column of the result as the library writes it, under the key in the row (ResultColumnAliasWriter) */
-    _resultColumnAlias(name: string): string
-    /**
-     * Declares in the context of the construction the columns of the result of the outermost query that projects these
-     * columns (none without them), each with what the library knows of it and the alias addResultColumn of the query
-     * runner gives it, which the SQL builder then writes wherever it writes that column of the result
-     */
-    _declareResultColumns(columns: QueryColumns | undefined, context: SqlBuildContext): void
-    _isReservedKeyword(word: string): boolean
-    _forceAsIdentifier(identifier: string): string
-    _isQuotedIdentifier(identifier: string): boolean
-    _isNameWrittenAsItIs(identifier: string): boolean
-    _isPlainIdentifier(identifier: string): boolean
-    _appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
-    _appendColumnName(column: DBColumn, context: SqlBuildContext): string
-    _appendColumnNameForCondition(column: DBColumn, context: SqlBuildContext): string
-    _buildSelect(query: SelectData, context: SqlBuildContext): string
-    _buildInlineSelect(query: SelectData, context: SqlBuildContext): string
-    _buildInsertDefaultValues(query: InsertData, context: SqlBuildContext): string
-    _buildInsert(query: InsertData, context: SqlBuildContext): string
-    _buildInsertFromSelect(query: InsertData, context: SqlBuildContext): string
-    _buildInsertMultiple(query: InsertData, context: SqlBuildContext): string
-    _isInsertOnConflictUpdateSetEmpty(query: InsertData): boolean
-    _buildUpdate(query: UpdateData, context: SqlBuildContext): string
-    _buildDelete(query: DeleteData, context: SqlBuildContext): string
-    _typedOperand(operand: SqlPart, operation: keyof SqlOperation | undefined, otherOperand?: unknown, otherOperand2?: unknown): SqlPart
-    _appendSelectColumnReference(column: AnyValueSource, context: SqlBuildContext): string
-    _appendSelectColumnReferenceForCondition(column: AnyValueSource, context: SqlBuildContext): string
-    _typedConst(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string
-    _typedConstForCondition(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string
-    _buildCallProcedure(context: SqlBuildContext, procedureName: string, procedureParams: readonly AnyValueSource[]): string
-    _buildCallFunction(context: SqlBuildContext, functionCall: AnyValueSource): string
-    _appendFunctionCall(context: SqlBuildContext, functionName: string, functionParams: readonly SqlPart[]): string
+}
 
-    _rawFragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly SqlPart[]): string
-    _rawFragmentTableName(context: SqlBuildContext, tableOrView: AnyTableOrView): string
-    _rawFragmentTableAlias(context: SqlBuildContext, tableOrView: AnyTableOrView): string
-
-    _inlineSelectAsValueForCondition(query: SelectData, context: SqlBuildContext): string
+/** What only the parts the SQL builder creates itself call, which receive it as a SqlBuilder (src/sqlBuilders/) */
+export interface SqlBuilderForItsParts {
+    appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
     /** The column an entry of the order by names, written where an expression uses it */
-    _appendOrderByColumnForExpression(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string
+    appendOrderByColumnForExpression(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string
     /** The text of a uuid written as text where it meets another text */
-    _appendUuidTextAsText(sql: string): string
-    _aggregateValueAsArray(node: AggregateValueAsArrayNode, context: SqlBuildContext): string
+    appendUuidTextAsText(sql: string): string
+    /**
+     * Writes in `into` the type of the value the converted SQL of the value gives for output (the one its
+     * transformProjection requests), or the original one when it isn't converted
+     */
+    resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryValueImpl): void
 }
 
 export interface SqlComparator0 {

@@ -229,11 +229,11 @@ export function zonedDateTimeToDB(value: unknown, type: string, sqlBuilder: SqlB
             'Invalid zonedDateTime value to send to the db: ' + valueForMessage(value),
         )
     }
-    if (sqlBuilder._zonedKeptAsText()) {
+    if (sqlBuilder.zonedKeptAsText()) {
         return zonedDateTimeText(value)
     }
-    if (!sqlBuilder._supportZonedDateTimes()) {
-        return sqlBuilder._zonedDateTimeUnsupported()
+    if (!sqlBuilder.supportZonedDateTimes()) {
+        return sqlBuilder.zonedDateTimeUnsupported()
     }
     return value
 }

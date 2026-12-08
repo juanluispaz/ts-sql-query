@@ -99,8 +99,8 @@ export abstract class AbstractSelectData extends SelectQueryData {
             return this.query
         }
         const context = new SqlBuildContext((this.params = []))
-        this.sqlBuilder._declareResultColumns(this.columns, context)
-        this.query = this.sqlBuilder._buildSelect(this.asSelectData(), context)
+        this.sqlBuilder.declareResultColumns(this.columns, context)
+        this.query = this.sqlBuilder.buildSelect(this.asSelectData(), context)
         this.queryContext = context.queryContext
         return this.query
     }
@@ -177,7 +177,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
     }
 
     isValue<T>(value: T): value is NonNullable<T> {
-        return this.sqlBuilder._isValue(value)
+        return this.sqlBuilder.isValue(value)
     }
 
     getColumnFromColumnsObject(prop: string): AnyValueSource | undefined {
@@ -386,7 +386,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
 
     abstract asSelectData(): SelectData & AbstractSelectData
     override toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._buildInlineSelect(this.asSelectData(), context)
+        return sqlBuilder.buildInlineSelect(this.asSelectData(), context)
     }
 }
 
@@ -745,7 +745,7 @@ export class PlainSelectData extends AbstractSelectData {
             selectCountData.withsGenerated = true
             selectCountData.subSelectUsing = this.subSelectUsing
             selectCountData.requiredTablesOrViews = this.requiredTablesOrViews
-            return this.sqlBuilder._buildSelect(selectCountData, context)
+            return this.sqlBuilder.buildSelect(selectCountData, context)
         }
 
         this.asSelectData() // See README.md, "Building the SQL"
@@ -758,7 +758,7 @@ export class PlainSelectData extends AbstractSelectData {
         selectCountData.withsGenerated = true
         selectCountData.subSelectUsing = this.subSelectUsing
         selectCountData.requiredTablesOrViews = this.requiredTablesOrViews
-        return this.sqlBuilder._buildSelect(selectCountData, context)
+        return this.sqlBuilder.buildSelect(selectCountData, context)
     }
     join(joinType: JoinData['joinType'], tableOrView: AnyTableOrView, optional: boolean): this {
         const result = addJoin(this, joinType, tableOrView, optional)
@@ -1616,7 +1616,7 @@ export class CompoundSelectData extends AbstractSelectData {
         selectCountData.withs = withs
         selectCountData.withsGenerated = true
         selectCountData.subSelectUsing = this.subSelectUsing
-        return this.sqlBuilder._buildSelect(selectCountData, context)
+        return this.sqlBuilder.buildSelect(selectCountData, context)
     }
     override asSelectData(): SelectData & AbstractSelectData {
         if (!this.withsGenerated) {

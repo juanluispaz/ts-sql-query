@@ -296,7 +296,7 @@ user overrides:
 | `exactDecimalTextLacksTheDecimalsOfTheDatabase(output)` | `false`: the text keeps the decimals of the database | Oracle: inside an aggregated array; SQLite: always. The decimals of the SQL data type complete the text |
 | `hasNativeDurations()` / `isDurationKeptAsInterval(sqlDataType)` | no interval: a duration is its ISO 8601 text | PostgreSQL and Oracle: an interval, unless the SQL data type of the column is a text |
 | `getDurationFractionDigits()` | 9 | the user |
-| `isDatabaseOutsideUtc()` | asks the SQL builder (`_isDatabaseOutsideUtc`) | — |
+| `isDatabaseOutsideUtc()` | asks the SQL builder (`isDatabaseOutsideUtc`) | — |
 
 ### What each dialect overrides
 
@@ -356,10 +356,10 @@ of each field. What each one touches in the code:
 
 | Option | Where | What reads it |
 |---|---|---|
-| `allowEmptyString` | every connection | the conversions (`''` is no value) and the SQL builder (`_isValue`, which the `*IfValue` methods ask) |
+| `allowEmptyString` | every connection | the conversions (`''` is no value) and the SQL builder (`isValue`, which the `*IfValue` methods ask) |
 | `insensitiveCollation` | every connection | the insensitive operations of the SQL builder |
 | `compatibilityVersion` | every connection, with the breakpoints of its database in its JSDoc | the SQL builder, and the native names of the types (see the [SQL builders](../sqlBuilders/README.md#compatibilityversion-one-dialect-several-versions)) |
-| `databaseTimeZone`, `dateToConvertTimesBetweenZones` | every connection | `isDatabaseOutsideUtc()` of the impl, the conversions of PostgreSQL and Oracle, the SQL builder, and the query runners of PostgreSQL and Oracle, which check that the session is in that zone; the SQL builder checks both for each query executed, and on MariaDB, MySQL, SQL Server and SQLite rejects a zone other than UTC before the query is sent (`_checkConnectionConfiguration`) |
+| `databaseTimeZone`, `dateToConvertTimesBetweenZones` | every connection | `isDatabaseOutsideUtc()` of the impl, the conversions of PostgreSQL and Oracle, the SQL builder, and the query runners of PostgreSQL and Oracle, which check that the session is in that zone; the SQL builder checks both for each query executed, and on MariaDB, MySQL, SQL Server and SQLite rejects a zone other than UTC before the query is sent (`checkConnectionConfiguration`) |
 | `dayOfStoredYearMonths`, `yearOfStoredMonthDays` | every connection | the conversions of a plainYearMonth and a plainMonthDay, and the SQL builder, which checks them for each query executed |
 | `getDurationFractionDigits()` | every connection | the text of a duration sent |
 | `uuidStrategy` | MariaDB, MySQL, Oracle, SQLite | `normalizeUuidText` of the impl, the SQL builder, the native name of a uuid |

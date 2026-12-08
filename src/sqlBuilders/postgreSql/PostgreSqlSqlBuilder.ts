@@ -57,7 +57,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         // The same SQL as the select list: a numbered placeholder ($1) can be repeated, and it is the same expression
         return selectColumn.sql
     }
-    override _isReservedKeyword(word: string): boolean {
+    override isReservedKeyword(word: string): boolean {
         return isPostgreSqlReservedWord(word)
     }
     protected override unquotedNameRunPattern(): RegExp {
@@ -77,7 +77,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return unicodeEscapeClause.test(identifier) ? unicodeEscapeClause.lastIndex : quotedEnd
     }
     override _cbrt(context: SqlBuildContext, valueSource: SqlPart): string {
-        return 'cbrt(' + this._appendSql(valueSource, context, false) + ')'
+        return 'cbrt(' + this.appendSql(valueSource, context, false) + ')'
     }
     protected override usesUpdateOldValueInFrom(): boolean {
         // From PostgreSQL 18 the returning reads the values before the update with `old.`
@@ -98,9 +98,9 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return true
     }
     protected override appendColumnAliasKeepingItsCase(name: string): string {
-        name = this._resultColumnKey(name)
+        name = this.resultColumnKey(name)
         if (changesInLowerCase(name)) {
-            return this._forceAsIdentifier(name)
+            return this.forceAsIdentifier(name)
         }
         return this.escape(name, true)
     }
@@ -108,7 +108,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * PostgreSQL keeps the first 63 bytes of an identifier and silently drops the rest, so the column of a long path
      * wouldn't be found in the row. A long alias is written as its beginning and a hash of the whole name.
      */
-    override _resultColumnKey(name: string): string {
+    override resultColumnKey(name: string): string {
         if (fitsInPostgreSqlIdentifier(name)) {
             return name
         }
@@ -131,11 +131,11 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     protected override appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
         const nodeValueSource = asNodeValueSource(value)
         if (nodeValueSource.isConstValue()) {
-            return this._appendSql(nodeOf(value), context, true)
+            return this.appendSql(nodeOf(value), context, true)
         }
         return super.appendColumnValue(value, context, isOutermostQuery)
     }
-    override _typedOperand(operand: SqlPart, operation: keyof SqlOperation | undefined, otherOperand?: unknown, otherOperand2?: unknown): SqlPart {
+    override typedOperand(operand: SqlPart, operation: keyof SqlOperation | undefined, otherOperand?: unknown, otherOperand2?: unknown): SqlPart {
         // A const is a parameter, `unknown` to PostgreSQL until something next to it gives it a type: a column, an
         // expression. When every other operand is a parameter too, some operations fail or compute on text
         // (`$1 + $2`, `$1 < $2`, `coalesce($1, $2)`, `greatest($1, $2)`, `sum($1)`, a uuid or a date compared with
@@ -322,7 +322,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         // collation, or accents (a documented per-engine limitation). `g` replaces every match.
         return (
             'regexp_replace(' +
-            this._appendSql(valueSource, context, false) +
+            this.appendSql(valueSource, context, false) +
             ', ' +
             this.escapeRegexpForReplace(value, context, typeClass, false) +
             ', ' +
@@ -340,7 +340,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     protected override replaceAllEmptyFind(context: SqlBuildContext, valueSource: SqlPart, value2: unknown, typeClass: DataTypeClass): string {
         return (
             'regexp_replace(' +
-            this._appendSql(valueSource, context, false) +
+            this.appendSql(valueSource, context, false) +
             ", '', " +
             this.escapeRegexpReplacement(value2, context, typeClass, false) +
             ", 'g')"
@@ -420,7 +420,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             // cast to numeric. Integer operands keep the plain `%` below
             return (
                 'mod((' +
-                this._appendSql(valueSource, context, false) +
+                this.appendSql(valueSource, context, false) +
                 ')::numeric, (' +
                 this.appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this.operandNeedsTypeCast(typeClass, value)) +
                 ')::numeric)'
@@ -435,7 +435,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             'log((' +
             this.appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this.operandNeedsTypeCast(typeClass, value)) +
             ')::numeric, (' +
-            this._appendSql(valueSource, context, false) +
+            this.appendSql(valueSource, context, false) +
             ')::numeric)'
         )
     }
@@ -443,7 +443,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         // PostgreSQL has round(numeric, integer) only (`function round(double precision, integer) does not exist`, the
         // result of a division): cast to numeric. usePlatformDependentRound doesn't change it: the other way is invalid
         // SQL, not another rule of ties. round(numeric, s) breaks ties away from zero, the rule of the library
-        const receiver = this._appendSql(valueSource, context, false)
+        const receiver = this.appendSql(valueSource, context, false)
         const roundnScale = this.roundnScale(value, typeClass)
         const integerScale = this.isIntegerOperand(roundnScale.value, roundnScale.typeClass)
         const scale = this.appendValue(roundnScale.value, context, roundnScale.typeClass, !integerScale)
@@ -458,40 +458,40 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         // round(double precision) breaks ties as the platform does (to even on most: round(0.5) is 0), round(numeric)
         // away from zero, the rule of the library on every database: cast to numeric, unless usePlatformDependentRound
         if (this.connectionConfiguration.usePlatformDependentRound) {
-            return 'round(' + this._appendSql(valueSource, context, false) + ')'
+            return 'round(' + this.appendSql(valueSource, context, false) + ')'
         }
         // The cast also goes on an exact operand: it gives the expression a type, without which an operator next to a
         // parameter doesn't resolve (`round($1) % $2` is `double precision % unknown`)
-        return 'round((' + this._appendSql(valueSource, context, false) + ')::numeric)'
+        return 'round((' + this.appendSql(valueSource, context, false) + ')::numeric)'
     }
     protected override appendCollationName(collation: string): string {
         // PostgreSQL folds an unquoted name to lowercase: the built-in `"C"` / `"POSIX"` / `"ucs_basic"` and any
         // mixed-case ICU name resolve only with the quotes, and `und-x-icu` isn't valid without them.
-        return this._forceAsIdentifier(collation)
+        return this.forceAsIdentifier(collation)
     }
     protected override supportILike(): boolean {
         return !this.connectionConfiguration.useLikeInsteadOfIlike
     }
     override _stringConcat(context: SqlBuildContext, separator: string | undefined, value: SqlPart): string {
         if (separator === undefined || separator === null) {
-            return 'string_agg(' + this._appendSql(value, context, false) + ", ',')"
+            return 'string_agg(' + this.appendSql(value, context, false) + ", ',')"
         } else if (separator === '') {
-            return 'string_agg(' + this._appendSql(value, context, false) + ", '')"
+            return 'string_agg(' + this.appendSql(value, context, false) + ", '')"
         } else {
             return (
-                'string_agg(' + this._appendSql(value, context, false) + ', ' + this.appendValue(separator, context, registeredDataType('string'), false) + ')'
+                'string_agg(' + this.appendSql(value, context, false) + ', ' + this.appendValue(separator, context, registeredDataType('string'), false) + ')'
             )
         }
     }
     override _stringConcatDistinct(context: SqlBuildContext, separator: string | undefined, value: SqlPart): string {
         if (separator === undefined || separator === null) {
-            return 'string_agg(distinct ' + this._appendSql(value, context, false) + ", ',')"
+            return 'string_agg(distinct ' + this.appendSql(value, context, false) + ", ',')"
         } else if (separator === '') {
-            return 'string_agg(distinct ' + this._appendSql(value, context, false) + ", '')"
+            return 'string_agg(distinct ' + this.appendSql(value, context, false) + ", '')"
         } else {
             return (
                 'string_agg(distinct ' +
-                this._appendSql(value, context, false) +
+                this.appendSql(value, context, false) +
                 ', ' +
                 this.appendValue(separator, context, registeredDataType('string'), false) +
                 ')'
@@ -504,7 +504,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     // arms are overridden; the rest of the family is the base's.
     override _substrToEnd(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         if (typeof value === 'number' && value < 0) {
-            return 'right(' + this._appendSql(valueSource, context, false) + ', ' + this.appendValue(-value, context, registeredDataType('int'), false) + ')'
+            return 'right(' + this.appendSql(valueSource, context, false) + ', ' + this.appendValue(-value, context, registeredDataType('int'), false) + ')'
         }
         return super._substrToEnd(context, valueSource, value, typeClass)
     }
@@ -513,7 +513,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         if (typeof value === 'number' && value < 0) {
             return (
                 'left(right(' +
-                this._appendSql(valueSource, context, false) +
+                this.appendSql(valueSource, context, false) +
                 ', ' +
                 this.appendValue(-value, context, registeredDataType('int'), false) +
                 '), ' +
@@ -528,18 +528,18 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * never a column: its SQL is its instant, a timestamptz, which compares, orders and groups it as Temporal's compare;
      * its zone is known when the query is built, from the operation that computed it (pgZoneOf)
      */
-    override _supportZonedDateTimes(): boolean {
+    override supportZonedDateTimes(): boolean {
         return true
     }
     /**
      * A column of a zoned date and time keeps its RFC 9557 text, the one of Temporal's toString: in the query its SQL is
      * the instant of the text, a timestamptz, and its zone the one in brackets (see pgZoneOf)
      */
-    override _appendColumnName(column: DBColumn, context: SqlBuildContext): string {
+    override appendColumnName(column: DBColumn, context: SqlBuildContext): string {
         if (isZonedDateTimeClass(classOf(asDBColumnValueSource(column)))) {
-            return 'split_part(' + super._appendColumnName(column, context) + ", '[', 1)::timestamptz"
+            return 'split_part(' + super.appendColumnName(column, context) + ", '[', 1)::timestamptz"
         }
-        return super._appendColumnName(column, context)
+        return super.appendColumnName(column, context)
     }
     /**
      * The value of a column of a zoned date and time, its RFC 9557 text: of a value, the text of Temporal's toString; of a
@@ -571,8 +571,8 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         let node: ValueSourceNode | undefined = zoned instanceof ValueSourceNode ? zoned : undefined
         while (node) {
             if (node instanceof ColumnNode) {
-                // A column keeps its zone in brackets after its date and time (see _appendColumnName)
-                return 'rtrim(split_part(' + super._appendColumnName(node.column(), context) + ", '[', 2), ']')"
+                // A column keeps its zone in brackets after its date and time (see appendColumnName)
+                return 'rtrim(split_part(' + super.appendColumnName(node.column(), context) + ", '[', 2), ']')"
             }
             if (node instanceof ConstNode) {
                 const value: unknown = node.getConstValue()
@@ -917,7 +917,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     protected override appendZonedWithDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, sign: 1 | -1, reject: boolean): string {
         const parts = this.zonedDurationParts(context, value, sign)
         if (!parts) {
-            return this._appendSql(valueSource, context, this.typesTemporalConsts())
+            return this.appendSql(valueSource, context, this.typesTemporalConsts())
         }
         if (this.libraryFunctionsInstalled() && (parts.months !== undefined || parts.days !== undefined)) {
             // The function of the library adds the months and the days to the wall clock in its zone and takes it back
@@ -1125,7 +1125,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             return super._durationOfFields(context, valueSource)
         }
         // The text the library writes for a duration it sends, of the function of the library
-        return 'tsq_interval_text(' + this._appendSql(valueSource, context, false) + ')'
+        return 'tsq_interval_text(' + this.appendSql(valueSource, context, false) + ')'
     }
     /** A duration of fields of the query, an interval of them; an error of the query when they have different signs */
     override _durationOfFields(context: SqlBuildContext, valueSource: SqlPart): string {
@@ -1189,7 +1189,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     }
     /** The instant of a zoned date and time as an argument of a function: without a parenthesis */
     private pgZonedArgument(context: SqlBuildContext, valueSource: SqlPart): string {
-        return this._appendSql(valueSource, context, this.isConstOperand(valueSource))
+        return this.appendSql(valueSource, context, this.isConstOperand(valueSource))
     }
     /** A zoned date and time is its instant, a timestamptz */
     override _zonedToInstant(context: SqlBuildContext, valueSource: SqlPart): string {
@@ -1220,7 +1220,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     }
     /** The instant in a zone: the instant itself, a timestamptz; the zone is the one of the query (see pgZoneOf) */
     override _instantToZoned(context: SqlBuildContext, valueSource: SqlPart, _value: unknown, _typeClass: DataTypeClass): string {
-        const sql = this._appendSql(valueSource, context, this.isConstOperand(valueSource))
+        const sql = this.appendSql(valueSource, context, this.isConstOperand(valueSource))
         // A parameter with its type, and the instant of a zoned date and time, are already a timestamptz
         if (/^\$\d+::timestamptz$/.test(sql) || (valueSource instanceof ValueSourceNode && valueSource.operationName() === '_zonedToInstant')) {
             return sql
@@ -1358,7 +1358,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         return this.appendSqlForDatePartArgument(valueSource, context)
     }
     protected override instantOfUtc(_context: SqlBuildContext, sql: string): string {
-        return this._isDatabaseOutsideUtc() ? '(' + sql + ") at time zone 'UTC'" : sql
+        return this.isDatabaseOutsideUtc() ? '(' + sql + ") at time zone 'UTC'" : sql
     }
     /**
      * With a databaseTimeZone other than UTC, the date functions of a localDateTime or a localTime give the parts in
@@ -1366,7 +1366,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      */
     protected override appendSqlForDatePartArgument(valueSource: SqlPart, context: SqlBuildContext): string {
         const sql = super.appendSqlForDatePartArgument(valueSource, context)
-        if (!this._isDatabaseOutsideUtc() || !(valueSource instanceof ValueSourceNode)) {
+        if (!this.isDatabaseOutsideUtc() || !(valueSource instanceof ValueSourceNode)) {
             return sql
         }
         const nodeValueSource = valueSource.valueSource

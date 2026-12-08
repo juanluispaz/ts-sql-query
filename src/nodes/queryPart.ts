@@ -8,16 +8,16 @@ import { impl, type HasImpl } from './impl.js'
 export class Discovery {
     readonly thisQueryOnly: boolean
     readonly outsideAggregates: boolean
-    private readonly sqlBuilder: Pick<SqlBuilder, '_isValue'>
+    private readonly sqlBuilder: Pick<SqlBuilder, 'isValue'>
 
-    constructor(sqlBuilder: Pick<SqlBuilder, '_isValue'>, thisQueryOnly: boolean, outsideAggregates: boolean) {
+    constructor(sqlBuilder: Pick<SqlBuilder, 'isValue'>, thisQueryOnly: boolean, outsideAggregates: boolean) {
         this.thisQueryOnly = thisQueryOnly
         this.outsideAggregates = outsideAggregates
         this.sqlBuilder = sqlBuilder
     }
 
     isValue(value: unknown): boolean {
-        return this.sqlBuilder._isValue(value)
+        return this.sqlBuilder.isValue(value)
     }
 }
 
@@ -63,7 +63,7 @@ export abstract class SqlPart extends QueryPart {
  * The name of the operation a part writes: an operation of the SQL builder, or one of the methods it writes the parts
  * with that aren't operations (the aggregated array of a value, the name and the alias of a table in a raw fragment)
  */
-export type OperationName = keyof SqlOperation | '_aggregateValueAsArray' | '_rawFragmentTableName' | '_rawFragmentTableAlias'
+export type OperationName = keyof SqlOperation | 'aggregateValueAsArray' | 'rawFragmentTableName' | 'rawFragmentTableAlias'
 
 /**
  * The root of every object of the library the user holds, recognised with `instanceof`, its part under `[impl]`. It

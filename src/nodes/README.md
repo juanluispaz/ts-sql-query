@@ -198,7 +198,7 @@ one (the rules are in [`src/CONVENTIONS.md`](../CONVENTIONS.md#1-library-objects
   reaches nothing. A value of the user is never taken for an object of the library, whatever methods or keys it has: a
   `toSql` of its own, a JSON with `operation`, a `Proxy` that throws on an unknown key or a spread of a value source all
   go to the database as a value.
-- **`Discovery`** is what a walk receives: whether a value counts as given (`isValue`, the `_isValue` of the SQL
+- **`Discovery`** is what a walk receives: whether a value counts as given (`isValue`, the `isValue` of the SQL
   builder, which the `*IfValue` operations ask), and what the walk asks for. Each SQL builder makes three once:
   `discovery`; `discoveryOfThisQueryOnly` (`thisQueryOnly`: `hasAggregationIn` looks only at the aggregates of the
   query, not of a subquery inside it, which aggregates its own rows); and `discoveryOutsideAggregates`
@@ -335,7 +335,7 @@ operation it is and passes its parts, and never writes the SQL of a database.
 `RawFragmentImpl` is `connection.rawFragment\`...\``: SQL without a data type, with value sources and queries inside,
 created by `rawFragment` of the connection. It is not a value source (it has no node): it can't be projected nor
 compared, and goes in an order by, the hooks of `customizeQuery`, a table customization and `onConflictOnConstraint`.
-Its template and its parameters are in its `[impl]`, a `RawFragmentPart`. It is written by `_rawFragment` of the SQL builder, and reaches what its parameters reach. The SQL builder recognises
+Its template and its parameters are in its `[impl]`, a `RawFragmentPart`. It is written by `rawFragment` of the SQL builder, and reaches what its parameters reach. The SQL builder recognises
 it with `instanceof` where it must (on a database that doesn't take an expression in the order by of a compound
 select, a fragment with parameters there makes the select written over a wrapper). The name or the alias of a table
 inside a raw fragment is a value source of its own, in [`tableOrViewRawFragment.ts`](./tableOrViewRawFragment.ts).

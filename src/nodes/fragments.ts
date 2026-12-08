@@ -133,7 +133,7 @@ class FunctionCallNode extends ValueSourceNode {
         this.functionParams = nodesOf(functionParams)
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._appendFunctionCall(context, this.functionName, this.functionParams)
+        return sqlBuilder.appendFunctionCall(context, this.functionName, this.functionParams)
     }
 }
 

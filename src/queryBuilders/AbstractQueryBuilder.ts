@@ -82,7 +82,7 @@ export function unnamedResultColumn(valueSource: AnyValueSource, projectedBy?: S
     const valueClass = classOf(asNodeValueSource(valueSource))
     const result = new QueryResultColumnImpl('', unadaptedClassOf(valueClass))
     if (projectedBy) {
-        projectedBy._resolveResultColumn(valueSource, result)
+        projectedBy.resolveResultColumn(valueSource, result)
     } else {
         const sqlDataType = sqlDataTypeOf(valueClass)
         result.setSqlDataTypes(sqlDataType, sqlDataType)
@@ -94,7 +94,7 @@ export function unnamedResultColumn(valueSource: AnyValueSource, projectedBy?: S
  * The context of one execution of the query, built from the context of its construction (`built`, none for a statement
  * of a transaction): where it was executed, the name and metadata the user gave it, the columns of its result, and the
  * configuration of the connection. The query is executed with its params and this context. Without resultColumns, the
- * columns are the ones the construction declared (`_declareResultColumns` of the SQL builder).
+ * columns are the ones the construction declared (`declareResultColumns` of the SQL builder).
  */
 export function executionContextOf(
     source: Error,
@@ -104,7 +104,7 @@ export function executionContextOf(
     queryMetadata?: { queryExecutionName?: string; queryExecutionMetadata?: unknown },
     isSelectPageCountQuery?: boolean,
 ): QueryContextImpl {
-    sqlBuilder._checkConnectionConfiguration()
+    sqlBuilder.checkConnectionConfiguration()
     const queryContext = new QueryContextImpl(built ? libraryQueryContextOf(built) : undefined)
     queryContext.executionSource = source
     if (resultColumns) {
@@ -282,13 +282,13 @@ export function transformValueFromDB(
     resultColumn?: QueryResultColumnImpl,
 ): unknown {
     const nodeValueSource = asNodeValueSource(valueSource)
-    if (isUuidTextClass(classOf(valueSource)) && typeof value === 'string' && data.sqlBuilder._lowerCaseUuidTextReceived()) {
+    if (isUuidTextClass(classOf(valueSource)) && typeof value === 'string' && data.sqlBuilder.lowerCaseUuidTextReceived()) {
         // The text of a uuid, which the database gives in upper case
         value = value.toLowerCase()
     }
     let result
     try {
-        result = data.sqlBuilder._transformValueFromDB(value, valueSource, output, resultColumn)
+        result = data.sqlBuilder.transformValueFromDB(value, valueSource, output, resultColumn)
     } catch (e) {
         if (e instanceof TsSqlError) {
             if (
@@ -386,7 +386,7 @@ function transformRootObject(
         const valueSource = columns[prop]!
         let transformed
         if (isUsableValueSource(valueSource)) {
-            const value = prop in row ? row[prop] : row[data.sqlBuilder._resultColumnKey(prop)]
+            const value = prop in row ? row[prop] : row[data.sqlBuilder.resultColumnKey(prop)]
             const nodeValueSource = asNodeValueSource(valueSource)
             const column = resultColumns?.declaredResultColumn(nextColumn++)
             if (nodeValueSource[impl].aggregatedArray?.columns) {
@@ -785,7 +785,7 @@ function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBui
         }
         columnCount++
         paths.push(propName)
-        keys.push(sqlBuilder._resultColumnKey(propName))
+        keys.push(sqlBuilder.resultColumnKey(propName))
         parts.push(propName.split('.'))
     }
 

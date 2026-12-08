@@ -33,7 +33,7 @@ export function addResultColumnOf(database: DatabaseType, name: string, type: Da
     }
     const libraryContext = libraryQueryContextOf(context)
     const writer = libraryContext?.resultColumnAliasWriter
-    const alias = writer ? writer._resultColumnAlias(name) : quotedName(quote, name)
+    const alias = writer ? writer.resultColumnAlias(name) : quotedName(quote, name)
     if (libraryContext) {
         libraryContext.addResultColumn(name, type === undefined ? undefined : dataTypeClassFrom(type))
     }

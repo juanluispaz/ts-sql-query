@@ -345,7 +345,7 @@ as a floating point number, a question of their SQL data types.
 ## The operations that disappear without a value (`*IfValue`)
 
 An `*IfValue` method gives an operation that disappears when its operand is not a value. Whether it is a value is
-decided when the SQL is written, by `sqlBuilder._isValue`: `null`, `undefined`, an empty array, and `''` when the
+decided when the SQL is written, by `sqlBuilder.isValue`: `null`, `undefined`, an empty array, and `''` when the
 connection doesn't allow empty strings (`allowEmptyString`, which only the connection knows), are not values. Without a
 value the operation becomes one of two things:
 

@@ -56,7 +56,7 @@ export class RawFragmentPart extends SqlPart {
         this.params = parts
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._rawFragment(context, this.template, this.params)
+        return sqlBuilder.rawFragment(context, this.template, this.params)
     }
 
     override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {

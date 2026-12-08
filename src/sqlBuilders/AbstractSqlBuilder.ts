@@ -39,13 +39,13 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         }
         return rawFragment[impl].toSql(this, context, false)
     }
-    _appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
+    appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         return value.toSql(this, context, forceTypeCast)
     }
     protected appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         return value.toSqlForCondition(this, context, forceTypeCast)
     }
-    _buildInsertMultiple(query: InsertData, context: SqlBuildContext): string {
+    buildInsertMultiple(query: InsertData, context: SqlBuildContext): string {
         const multiple = query.multiple
         if (!multiple) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'expecting insert of multiple values' }, 'Expected a multiple insert')
@@ -176,7 +176,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         this.resetRootQuery(query, context)
         return insertQuery
     }
-    _buildInsertDefaultValues(query: InsertData, context: SqlBuildContext): string {
+    buildInsertDefaultValues(query: InsertData, context: SqlBuildContext): string {
         this.ensureRootQuery(query, context)
         const oldSafeTableOrView = context.safeTableOrView
         const oldFakeNameOf = context.fakeNamesOf
@@ -206,7 +206,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         this.resetRootQuery(query, context)
         return insertQuery
     }
-    _buildInsert(query: InsertData, context: SqlBuildContext): string {
+    buildInsert(query: InsertData, context: SqlBuildContext): string {
         this.ensureRootQuery(query, context)
         const oldSafeTableOrView = context.safeTableOrView
         const oldFakeNameOf = context.fakeNamesOf
@@ -355,7 +355,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         result += ' values (' + values + ')'
         return result
     }
-    _buildInsertFromSelect(query: InsertData, context: SqlBuildContext): string {
+    buildInsertFromSelect(query: InsertData, context: SqlBuildContext): string {
         const from = query.from
         if (!from) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'expecting insert from select' }, 'Expected an insert from a subquery')
@@ -454,7 +454,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         const idColumn = query.idColumn
         if (idColumn) {
             this.setContainsInsertReturningClause(context, true)
-            return ' returning ' + this._appendSql(nodeOf(idColumn), context, false)
+            return ' returning ' + this.appendSql(nodeOf(idColumn), context, false)
         }
 
         const isOutermostQuery = this.isCurrentRootQuery(query, context)
@@ -527,7 +527,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         }
         return result
     }
-    _isInsertOnConflictUpdateSetEmpty(query: InsertData): boolean {
+    isInsertOnConflictUpdateSetEmpty(query: InsertData): boolean {
         if (!query.onConflictUpdateSets) {
             return false
         }
@@ -562,7 +562,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
                     result += ', '
                 }
                 const column = onConflictOnColumns[i]!
-                result += this._appendSql(nodeOf(column), context, false)
+                result += this.appendSql(nodeOf(column), context, false)
             }
             result += ')'
             const where = query.onConflictOnColumnsWhere
@@ -609,7 +609,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
     _currentSequenceValue(_context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass): string {
         return "currval('" + sequenceName + "')"
     }
-    _buildUpdate(query: UpdateData, context: SqlBuildContext): string {
+    buildUpdate(query: UpdateData, context: SqlBuildContext): string {
         this.ensureRootQuery(query, context)
         const oldSafeTableOrView = context.safeTableOrView
         const oldFakeNameOf = context.fakeNamesOf
@@ -943,7 +943,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
             for (let i = 0, length = additionalColumns.length; i < length; i++) {
                 const column = additionalColumns[i]!
                 from += ', '
-                from += this._appendSql(nodeOf(column), context, false)
+                from += this.appendSql(nodeOf(column), context, false)
                 from += ' as '
 
                 const nodeColumn = asDBColumnValueSource(column)
@@ -998,7 +998,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         const isOutermostQuery = this.isCurrentRootQuery(query, context)
         return this.buildQueryReturning(query.columns, context, isOutermostQuery)
     }
-    _buildDelete(query: DeleteData, context: SqlBuildContext): string {
+    buildDelete(query: DeleteData, context: SqlBuildContext): string {
         this.ensureRootQuery(query, context)
         const oldFakeNameOf = context.fakeNamesOf
         context.fakeNamesOf = undefined

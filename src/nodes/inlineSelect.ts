@@ -26,7 +26,7 @@ export class InlineSelectNode extends ValueSourceNode {
         return sqlBuilder._inlineSelectAsValue(this.selectData, context)
     }
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
-        return sqlBuilder._inlineSelectAsValueForCondition(this.selectData, context)
+        return sqlBuilder.inlineSelectAsValueForCondition(this.selectData, context)
     }
     override operationName(): keyof SqlOperation {
         return '_inlineSelectAsValue'

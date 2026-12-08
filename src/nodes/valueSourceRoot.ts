@@ -82,6 +82,6 @@ export function ignoreWhenAsNullOf(valueSource: AnyType, when: boolean): NodeVal
 }
 
 /** The name or the alias of a table or a view in a raw fragment: a value source without a data type, an instance of ValueSourceRoot itself */
-export function createTableOrViewRawFragment(tableOrView: AnyTableOrView, operation: '_rawFragmentTableName' | '_rawFragmentTableAlias'): NodeValueSource {
+export function createTableOrViewRawFragment(tableOrView: AnyTableOrView, operation: 'rawFragmentTableName' | 'rawFragmentTableAlias'): NodeValueSource {
     return newTableOrViewRawFragment(ValueSourceRoot as unknown as DataTypeClass, tableOrView, operation)
 }

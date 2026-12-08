@@ -119,7 +119,7 @@ function copyOfResultColumn(column: QueryResultColumn): QueryResultColumnImpl {
  * connection, for the queries it builds and the contexts of SQL written by hand that the connection creates
  */
 export interface ResultColumnAliasWriter {
-    _resultColumnAlias(name: string): string
+    resultColumnAlias(name: string): string
 }
 
 /**

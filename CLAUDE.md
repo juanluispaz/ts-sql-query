@@ -111,7 +111,7 @@ to keep in mind while working:
   ([src/queryBuilders/](src/queryBuilders/README.md)); its SQL builder ([src/sqlBuilders/](src/sqlBuilders/README.md))
   writes their SQL; the query runner ([src/queryRunners/](src/queryRunners/README.md), contract in
   [CONTRACT.md](src/queryRunners/CONTRACT.md)) is the seam to the driver that users override to log, mock or chain
-  (the connector-specialised mocks of the tests are in [test/lib/mockRunners/](test/lib/mockRunners/README.md)).
+  (how the mock of a cell imitates its runner: [`test/TEST_LIB.md`](test/TEST_LIB.md)).
 - The types of a result live in [src/complexProjections/](src/complexProjections/README.md), with two result-shape
   projectors (`resultWithOptionalsAsNull` vs `resultWithOptionalsAsUndefined`): when adding result-shape logic, update
   both, and the code that reads the rows at run time with the same rules

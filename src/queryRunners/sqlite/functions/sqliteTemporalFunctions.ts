@@ -1,6 +1,7 @@
 // The functions of the library for the dates, the times and the durations (see sqliteFunctions.ts)
 
 import { daysInMonth, pad } from '../../../values/calendar.js'
+import { nanosecondsOfTemporalUnit } from '../../../typeSystem/temporalOptions/plainTemporalDifference.js'
 
 /**
  * tsq_round_to: an integer, given as its text (a function would read an integer of more than 53 bits as a rounded
@@ -330,20 +331,10 @@ function roundsAway(num: bigint, den: bigint, mode: string, negative: boolean, r
     return unsigned === 'halfInfinity' || (unsigned === 'halfEven' && !r1IsEven)
 }
 
-type TimeUnit = 'day' | 'hour' | 'minute' | 'second' | 'millisecond' | 'microsecond' | 'nanosecond'
-
-const nanosecondsOfUnit: Readonly<Record<TimeUnit, bigint>> = {
-    day: 86_400_000_000_000n,
-    hour: 3_600_000_000_000n,
-    minute: 60_000_000_000n,
-    second: 1_000_000_000n,
-    millisecond: 1_000_000n,
-    microsecond: 1000n,
-    nanosecond: 1n,
-}
+type TimeUnit = keyof typeof nanosecondsOfTemporalUnit
 
 function isTimeUnit(name: string): name is TimeUnit {
-    return Object.hasOwn(nanosecondsOfUnit, name)
+    return Object.hasOwn(nanosecondsOfTemporalUnit, name)
 }
 
 /** The nanoseconds of the unit of the time (or the day) named by the SQL of the library */
@@ -351,7 +342,7 @@ function nanosecondsOf(name: string): bigint {
     if (!isTimeUnit(name)) {
         throw new Error('Unknown unit of the time: ' + name)
     }
-    return nanosecondsOfUnit[name]
+    return nanosecondsOfTemporalUnit[name]
 }
 
 /**

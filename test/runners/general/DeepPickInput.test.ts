@@ -1,5 +1,5 @@
 // deepPick and deepOmit never write in the object they receive: with a path and another one under it (`['a', 'a.b']`,
-// in either order) the first picks the object whole, and the result is the same as with that path alone. The object given here is frozen, with a getter without setter, so a write would throw.
+// in either order) the shorter one picks the object whole, and the result is the same as with that path alone. The object given here is frozen, with a getter without setter, so a write would throw.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { deepOmit, deepPick } from '#ts-sql-query'
@@ -42,6 +42,28 @@ describe('deepPick and deepOmit leave the object they receive as it is', () => {
         const picked = deepPick(model, ['d.e', 'a.c'])
         expect(picked).toEqual({ d: { e: 5 }, a: { c: 3 } })
         expect(model.d).toEqual({ e: 5, f: 6 })
+    })
+
+    test('deepPick with a path that starts with the text of another one but not with its segment picks both', () => {
+        const model = { a: 1, ab: { c: 2, d: 3 } }
+        expect(deepPick(model, ['a', 'ab.c'])).toEqual({ a: 1, ab: { c: 2 } })
+        expect(model.ab).toEqual({ c: 2, d: 3 })
+    })
+
+    test('deepPick with a path repeated picks it once and leaves the original as it is', () => {
+        const model = frozenModel()
+        const picked = deepPick(model, ['d.e', 'd.e', 'a', 'a'])
+        expect(picked).toEqual({ d: { e: 5 }, a: model.a })
+        expect(picked.a).toBe(model.a)
+    })
+
+    test('deepPick with a path under another one whose value is null or a primitive keeps that value', () => {
+        interface Nullable {
+            n: { x: number } | null
+            p: number | { x: number }
+        }
+        const model: Nullable = Object.freeze({ n: null, p: 7 })
+        expect(deepPick(model, ['n', 'n.x', 'p.x', 'p'])).toEqual({ n: null, p: 7 })
     })
 
     test('deepOmit with a path and another one under it leaves the object as it is', () => {

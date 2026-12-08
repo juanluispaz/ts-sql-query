@@ -432,12 +432,10 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
-    // TODO[LIMITATION]: see LIMITATIONS.md — SQL Server rejects a bare bind parameter as an ORDER BY term (error 1008: it reads a lone variable/literal there as an ordinal column position). `orderBy(<no-table value source>)` renders the const as a bare `@param`, so the compound wrapper's `order by [label], @0` is rejected — the same way a plain `select … order by col, @p` is. The compound wrapping itself is correct; only the bare-parameter ORDER BY term is unsupported here.
-    /*
     test('compound-order-by-value-source-secondary', async () => {
         // `orderBy(valueSource)` on a compound — the no-table-required ValueSource
         // overload. A compound can only order by result columns / no-table expressions, so
-        // the value source is exercised as a benign constant secondary key after
+        // the value source is exercised as a benign no-table secondary key after
         // a primary `orderBy('label')`; the result stays deterministic (label asc)
         // while the second ORDER BY item pins the overload's emission.
         const expected = [
@@ -451,18 +449,25 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label')
-            .orderBy(ctx.conn.const(1, 'int'))
+            .orderBy(ctx.conn.const(1, 'int').add(0))
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot()
-        expect(ctx.lastParams).toMatchInlineSnapshot()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, @0 + @1"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+            0,
+          ]
+        `)
         assertType<Exact<typeof result, Array<{ label: string }>>>()
         expect(result).toEqual(expected)
     })
-    */
 
     // TODO[LIMITATION]: see LIMITATIONS.md — SQL Server rejects a bare bind parameter as an ORDER BY term (error 1008: it reads a lone variable/literal there as an ordinal column position). A `rawFragment` embedding a `<no-table value source>` renders it as a bare `@param`, so the compound wrapper's `order by [label], @0` is rejected — the same limitation as the `compound-order-by-value-source-secondary` sibling. The compound wrapping itself (now applied to the fragment too) is correct; only the bare-parameter ORDER BY term is unsupported here.
     /*
@@ -470,7 +475,7 @@ describe(ctx.label, () => {
         // `orderBy(rawFragment)` whose fragment *embeds* a value source (here a
         // no-table `const(1, 'int')`). Unlike the bare `rawFragment`1`` ordinal,
         // it renders as a bound parameter, so — like a bare value source — it must
-        // trigger the same compound-order-by handling as `orderBy(const(1, 'int'))`
+        // trigger the same compound-order-by handling as `orderBy(const(1, 'int').add(0))`
         // rather than staying inline as an opaque literal. Exercised as a benign
         // constant secondary key after `orderBy('label')`, so the result stays
         // deterministic (label asc) while the fragment pins the emission.
@@ -926,8 +931,6 @@ describe(ctx.label, () => {
         assertType<Exact<typeof result, Array<{ label: string }>>>()
         expect(result).toEqual(expected)
     })
-    // TODO[LIMITATION]: see LIMITATIONS.md — SQL Server rejects a bare bind parameter as an ORDER BY term (error 1008: it reads a lone variable/literal there as an ordinal column position). `orderBy(<no-table value source>, <mode>)` renders the const as a bare `@param`, so the compound wrapper's `order by [label], @0 desc` is rejected — the same limitation as the unmoded `compound-order-by-value-source-secondary`.
-    /*
     test('compound-order-by-value-source-with-explicit-mode', async () => {
         // A compound `orderBy(valueSource, <mode>)`: the value source forces the `select * from
         // (...)` wrap and the mode rides on the secondary item. Primary `orderBy('label')` keeps the
@@ -943,18 +946,25 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label')
-            .orderBy(ctx.conn.const(1, 'int'), 'desc')
+            .orderBy(ctx.conn.const(1, 'int').add(0), 'desc')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot()
-        expect(ctx.lastParams).toMatchInlineSnapshot()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, @0 + @1 desc"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+            0,
+          ]
+        `)
         assertType<Exact<typeof result, Array<{ label: string }>>>()
         expect(result).toEqual(expected)
     })
-    */
     test('compound-order-by-raw-fragment-with-explicit-mode', async () => {
         // A compound `orderBy(rawFragment, <mode>)`: a bare `rawFragment` of `1` is the first output column
         // (`label`); `'desc'` orders it descending inline.
@@ -1010,28 +1020,34 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
-    // TODO[LIMITATION]: see LIMITATIONS.md — SQL Server rejects a bare bind parameter as an ORDER BY term (error 1008: it reads a lone variable/literal there as an ordinal column position). `orderBy(<no-table value source>)` renders the const as a bare `@param`, so the compound wrapper's `order by [label], @0` is rejected — the same way a plain `select … order by col, @p` is. The compound wrapping itself is correct; only the bare-parameter ORDER BY term is unsupported here.
-    /*
     test('compound-value-source-order-by-wrap-with-limit', async () => {
-        // A compound value-source order-by (the no-table `const(1)` secondary key)
+        // A compound value-source order-by (the no-table `const(1).add(0)` secondary key)
         // forces the `select * from (...) as o_1_` wrap; chaining `limit(2)` pages the
         // wrapped result. Primary `orderBy('label')` keeps it deterministic — the first
         // two ascending labels come back.
         const expected = [{ label: 'Document /v2/users' }, { label: 'Internal tools' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tProject)
+        const result = await ctx.conn
+            .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label')
-            .orderBy(ctx.conn.const(1, 'int'))
+            .orderBy(ctx.conn.const(1, 'int').add(0))
             .limit(2)
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot()
-        expect(ctx.lastParams).toMatchInlineSnapshot()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, @0 + @1 offset 0 rows fetch next @2 rows only"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+            0,
+            2,
+          ]
+        `)
         assertType<Exact<typeof result, Array<{ label: string }>>>()
         expect(result).toEqual(expected)
     })
-    */
 
     test('compound-wrap-execute-select-page', async () => {
         // A compound consumed via `executeSelectPage` where the DATA query WRAPS (the

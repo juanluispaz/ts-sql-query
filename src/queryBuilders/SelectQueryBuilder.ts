@@ -21,7 +21,7 @@ import { priorOf } from '../nodes/operations.js'
 import { createColumnsFrom, projectedColumnClassOf } from '../tables/columnsFrom.js'
 import { AggregatedArrayProjectableAsNullableType } from '../typeSystem/aggregatedArrays.js'
 import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
-import { asNodeValueSource, asPublicValueSource, type NodeValueSource, type ValueSourceNode } from '../nodes/ValueSourceNode.js'
+import { asNodeValueSource, asPublicValueSource, nodeOf, type NodeValueSource, type ValueSourceNode } from '../nodes/ValueSourceNode.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { WithViewImpl } from '../tables/WithViewImpl.js'
 import { View } from '../tables/View.js'
@@ -455,6 +455,11 @@ abstract class AbstractSelect<DATA extends AbstractSelectData = AbstractSelectDa
             )
         }
         const result = this[impl].derive()
+        if (isValueSource(column) && nodeOf(column).isConstValue()) {
+            // A constant doesn't change the order, and MariaDB and MySQL would read an integer sent there as the
+            // position of a column of the select (mysql2 and mariadb write the value in the SQL)
+            return this.facadeOf(result)
+        }
         result.orderBy = this[impl].orderBy ? this[impl].orderBy.slice() : []
         result.addOrderBy(column, mode)
         return this.facadeOf(result)

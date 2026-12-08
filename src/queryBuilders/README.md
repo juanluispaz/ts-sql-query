@@ -386,6 +386,8 @@ executions, the compound operators, the uses inside another query.
   (`ORDER_BY_COLUMN_NOT_IN_SELECT`). `orderByFromString('name desc, other')` lowers the text, splits it by commas,
   finds each column in the projection ignoring case (nested ones with a dot: `'company.name'`) and accepts only the
   orderings of `OrderByMode` (`INVALID_ORDER_BY_ORDERING`). Both share `addOrderByClauseFromString` / `addOrderBy`.
+  `orderBy` of a constant adds nothing: it doesn't change the order, SQL Server rejects a parameter there, and on
+  MariaDB and MySQL mysql2 and mariadb write the value in the SQL, where an integer is the position of a column.
 - **The group by and the having.** `groupBy('name')` groups by the column of the select with that name
   (`GROUP_BY_COLUMN_NOT_IN_SELECT` when there is none) and remembers it in `groupByColumnNames`. `groupByNonAggregatedColumns()` adds every column of the projection that uses a table and
   isn't an aggregate, and the columns outside the aggregate of a column that mixes both. `having(columns => ...)` gives

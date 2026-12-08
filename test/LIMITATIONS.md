@@ -254,8 +254,6 @@ closest`, and run live everywhere else.
 
 ## SQL Server rejects a bare bind parameter as an ORDER BY term (error 1008)
 
-`orderBy(<no-table value source>)` — the overload a compound query's
-`orderBy(...)` accepts — renders the value source as a bare `@param`.
 SQL Server reads a lone variable / literal in an ORDER BY position as an
 **ordinal column position** and raises `Msg 1008 … The SELECT item
 identified by the ORDER BY number N contains a variable as part of the
@@ -265,19 +263,14 @@ against a real `mcr.microsoft.com/mssql/server:2025-latest` container:
 `select … order by col, @p` fails, while wrapping the term in any
 expression — `order by col, @p + 0` — succeeds.
 
-- This is **not specific to compounds**: a plain `select … order by
-  col, @param` fails the same way. The separate compound-wrapping fix
-  (wrap the compound in `select * from (<compound>)` so a value-source
-  ORDER BY term is legal w.r.t. the compound restriction) is correct and
-  runs live on every other engine — SQL Server simply can't order by a
-  bare parameter in any select. Affects `select.compound` →
-  `compound-order-by-value-source-secondary`.
-
-This stays `TODO[LIMITATION]` rather than `NOT-APPLICABLE` because the
-library could close the gap (render the no-table ORDER BY term as an
-expression on SQL Server) and the API is callable — a deliberate gap,
-not a permanent dialect frontier. Ordering a result set by a bare
-constant is a no-op sort, so the payoff for closing it is low.
+The library never writes a bare parameter there from a value source:
+`orderBy` of a constant adds nothing to the query (a constant doesn't
+change the order), and any other value source is an expression. What
+remains is SQL the user writes: a `rawFragment` whose text is only an
+embedded value source (`` rawFragment`${const(1, 'int')}` ``) renders a
+bare `@param`. Affects the `*-order-by-raw-fragment-embedding-value-source`
+tests of `select.compound`. Ordering by a bare constant is a no-op sort,
+so the payoff of rewriting the text of a raw fragment is nil.
 
 
 ## Query introspection (`isAllowed`, `hasAggregation`) has no public API yet — tests reach internals via a single helper

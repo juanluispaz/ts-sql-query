@@ -97,7 +97,7 @@ describe(ctx.label, () => {
             .orderBy('projectId')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select ? as kind, project_id as projectId, count(*) as issues from issue group by 1, project_id order by projectId"`,
+            `"select ? as kind, project_id as projectId, count(*) as issues from issue group by project_id order by projectId"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -124,7 +124,7 @@ describe(ctx.label, () => {
                 .groupBy('kind')
                 .executeSelectMany()
         const rows = await byKind(0)
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as kind, count(*) as issues from issue where priority >= ? group by 1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as kind, count(*) as issues from issue where priority >= ? group by null"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "issue",
@@ -134,6 +134,53 @@ describe(ctx.label, () => {
         assertType<Exact<typeof rows, Array<{ kind: string; issues: number }>>>()
         expect(rows).toEqual([{ kind: 'issue', issues: 4 }])
         const none = await byKind(100)
+        expect(none).toEqual([])
+    })
+
+    test('group-by-a-constant-given-as-an-expression', async () => {
+        // A constant given to the group by as an expression doesn't change the groups: one per project, and with
+        // only the constant, one group of every issue and none without issues. An integer is not the position of a
+        // column of the select (the count, first here, can't be grouped)
+        const expected = [
+            { issues: 2, projectId: 1 },
+            { issues: 1, projectId: 2 },
+            { issues: 1, projectId: 3 },
+        ]
+        ctx.mockNext(expected)
+        ctx.mockNext([{ issues: 4 }])
+        ctx.mockNext([])
+        const connection = ctx.conn
+        const rows = await connection
+            .selectFrom(tIssue)
+            .select({
+                issues: connection.countAll(),
+                projectId: tIssue.projectId,
+            })
+            .groupBy(connection.const(1, 'int'), tIssue.projectId)
+            .orderBy('projectId')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) as issues, project_id as projectId from issue group by project_id order by projectId"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof rows, Array<{ issues: number; projectId: number }>>>()
+        expect(rows).toEqual(expected)
+        const total = (minimumPriority: number) =>
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.priority.greaterOrEqual(minimumPriority))
+                .select({
+                    issues: connection.countAll(),
+                })
+                .groupBy(connection.const(1, 'int'))
+                .executeSelectMany()
+        const all = await total(0)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) as issues from issue where priority >= ? group by null"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            0,
+          ]
+        `)
+        expect(all).toEqual([{ issues: 4 }])
+        const none = await total(100)
         expect(none).toEqual([])
     })
 

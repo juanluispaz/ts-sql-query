@@ -77,6 +77,13 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
     protected supportCastAsDouble(): boolean {
         return false
     }
+    protected override supportConstantInGroupBy(): boolean {
+        // mysql2 and mariadb write the value of a parameter in the SQL, and an integer there is the position of a column
+        return false
+    }
+    protected override groupByOfConstantsOnly(): string {
+        return ' group by null'
+    }
     protected override buildSelectGroupBy(
         query: PlainSelectData,
         context: SqlBuildContext,

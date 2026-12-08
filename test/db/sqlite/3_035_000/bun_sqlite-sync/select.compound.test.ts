@@ -445,7 +445,7 @@ describe(ctx.label, () => {
     test('compound-order-by-value-source-secondary', async () => {
         // `orderBy(valueSource)` on a compound — the no-table-required ValueSource
         // overload. A compound can only order by result columns / no-table expressions, so
-        // the value source is exercised as a benign constant secondary key after
+        // the value source is exercised as a benign no-table secondary key after
         // a primary `orderBy('label')`; the result stays deterministic (label asc)
         // while the second ORDER BY item pins the overload's emission.
         const expected = [
@@ -465,15 +465,16 @@ describe(ctx.label, () => {
                 .select({ label: tProject.name })
                 .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
                 .orderBy('label')
-                .orderBy(ctx.conn.const(1, 'int'))
+                .orderBy(ctx.conn.const(1, 'int').add(0))
                 .executeSelectMany(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, ?1"`,
+            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, ?1 + ?2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
+            0,
           ]
         `)
         assertType<Exact<typeof result, Array<{ label: string }>>>()
@@ -484,7 +485,7 @@ describe(ctx.label, () => {
         // `orderBy(rawFragment)` whose fragment *embeds* a value source (here a
         // no-table `const(1, 'int')`). Unlike the bare `rawFragment`1`` ordinal,
         // it renders as a bound parameter, so — like a bare value source — it must
-        // trigger the same compound-order-by handling as `orderBy(const(1, 'int'))`
+        // trigger the same compound-order-by handling as `orderBy(const(1, 'int').add(0))`
         // rather than staying inline as an opaque literal. Exercised as a benign
         // constant secondary key after `orderBy('label')`, so the result stays
         // deterministic (label asc) while the fragment pins the emission.
@@ -987,15 +988,16 @@ describe(ctx.label, () => {
                 .select({ label: tProject.name })
                 .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
                 .orderBy('label')
-                .orderBy(ctx.conn.const(1, 'int'), 'desc')
+                .orderBy(ctx.conn.const(1, 'int').add(0), 'desc')
                 .executeSelectMany(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, ?1 desc"`,
+            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, ?1 + ?2 desc"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
+            0,
           ]
         `)
         assertType<Exact<typeof result, Array<{ label: string }>>>()
@@ -1061,7 +1063,7 @@ describe(ctx.label, () => {
     })
 
     test('compound-value-source-order-by-wrap-with-limit', async () => {
-        // A compound value-source order-by (the no-table `const(1)` secondary key)
+        // A compound value-source order-by (the no-table `const(1).add(0)` secondary key)
         // forces the `select * from (...) as o_1_` wrap; chaining `limit(2)` pages the
         // wrapped result. Primary `orderBy('label')` keeps it deterministic — the first
         // two ascending labels come back.
@@ -1073,16 +1075,17 @@ describe(ctx.label, () => {
                 .select({ label: tProject.name })
                 .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
                 .orderBy('label')
-                .orderBy(ctx.conn.const(1, 'int'))
+                .orderBy(ctx.conn.const(1, 'int').add(0))
                 .limit(2)
                 .executeSelectMany(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, ?1 limit ?2"`,
+            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, ?1 + ?2 limit ?3"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
+            0,
             2,
           ]
         `)

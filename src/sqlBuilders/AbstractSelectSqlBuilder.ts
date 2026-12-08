@@ -456,7 +456,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             }
         }
         // Grouped only by constants: one group of every row, and none without rows, as the group by of a constant
-        return result || ' group by ()'
+        return result || this.groupByOfConstantsOnly()
     }
     /** The two queries of a compound query joined by its operator, without its order by and its limit */
     protected buildCompoundCore(
@@ -1422,11 +1422,15 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             return false
         }
     }
-    /** The database takes an alias of the select inside an expression of the order by (see README.md, "The order by and its wrappers") */
     /** Whether a constant can be a term of the group by; without it, it is left out (see README.md, "A plain select") */
     protected supportConstantInGroupBy(): boolean {
         return true
     }
+    /** The group by of a select grouped only by constants, when a constant isn't a term of the group by */
+    protected groupByOfConstantsOnly(): string {
+        return ' group by ()'
+    }
+    /** The database takes an alias of the select inside an expression of the order by (see README.md, "The order by and its wrappers") */
     protected supportOrderByColumnAliasInExpression(): boolean {
         return true
     }

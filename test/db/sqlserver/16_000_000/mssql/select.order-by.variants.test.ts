@@ -402,4 +402,29 @@ describe(ctx.label, () => {
         assertType<Exact<typeof result, Array<{ id: number }>>>()
         expect(result).toEqual(expected)
     })
+
+    test('order-by-a-constant-then-a-column', async () => {
+        // A constant doesn't change the order: the issues by id descending. An integer is not the position of a
+        // column of the select (the id, second here)
+        const expected = [
+            { title: 'Document /v2/users', id: 4 },
+            { title: 'Migrate to ESM', id: 3 },
+            { title: 'Redesign navbar', id: 2 },
+            { title: 'Update hero copy', id: 1 },
+        ]
+        ctx.mockNext(expected)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .select({
+                title: tIssue.title,
+                id: tIssue.id,
+            })
+            .orderBy(ctx.conn.const(2, 'int'))
+            .orderBy(tIssue.id, 'desc')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select title as title, id as id from issue order by issue.id desc"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof rows, Array<{ title: string; id: number }>>>()
+        expect(rows).toEqual(expected)
+    })
 })

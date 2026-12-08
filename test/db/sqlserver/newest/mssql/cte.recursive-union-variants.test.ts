@@ -789,11 +789,9 @@ describe(ctx.label, () => {
         expect(page.data).toEqual(dataRows)
     })
 
-    // TODO[LIMITATION]: see LIMITATIONS.md — SQL Server rejects a bare bind parameter as an ORDER BY term (error 1008: it reads a lone variable/literal there as an ordinal column position). `orderBy(<no-table value source>)` renders the const as a bare `@param`, so `select … from recursive_select_1 order by id, @param` is rejected — the same way a plain `select … order by col, @p` is. Only the bare-parameter ORDER BY term is unsupported here; the recursive routing to the outer select is correct.
-    /*
     test('recursive-result-order-by-value-source-secondary', async () => {
         // `orderBy(<no-table valueSource>)` on a recursive result orders the outer
-        // `select ... from <cte>`. A benign constant (`const(1)`) is used as a
+        // `select ... from <cte>`. A benign no-table expression (`const(1).add(0)`) is used as a
         // secondary key after `orderBy('id')`, so the result stays ordered by id
         // while the constant ORDER BY term is exercised. The anchor selects issues
         // 1, 2, 3 and the recursion adds no rows, so the order is deterministic.
@@ -804,22 +802,32 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
         const connection = ctx.conn
-        const result = await connection.selectFrom(tIssue)
+        const result = await connection
+            .selectFrom(tIssue)
             .where(tIssue.id.in([1, 2, 3]))
             .select({ id: tIssue.id, title: tIssue.title })
-            .recursiveUnionAll((parent) => connection.selectFrom(tIssue)
-                .join(parent).on(tIssue.parentId.equals(parent.id))
-                .select({ id: tIssue.id, title: tIssue.title }))
+            .recursiveUnionAll((parent) =>
+                connection.selectFrom(tIssue).join(parent).on(tIssue.parentId.equals(parent.id)).select({ id: tIssue.id, title: tIssue.title }),
+            )
             .orderBy('id')
-            .orderBy(connection.const(1, 'int'))
+            .orderBy(connection.const(1, 'int').add(0))
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot()
-        expect(ctx.lastParams).toMatchInlineSnapshot()
-        assertType<Exact<typeof result, Array<{ id: number, title: string }>>>()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with recursive_select_1 as (select id as id, title as title from issue where id in (@0, @1, @2) union all select issue.id as id, issue.title as title from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as id, title as title from recursive_select_1 order by id, @3 + @4"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+            2,
+            3,
+            1,
+            0,
+          ]
+        `)
+        assertType<Exact<typeof result, Array<{ id: number; title: string }>>>()
         expect(result).toEqual(expected)
     })
-    */
 
     test('recursive-result-order-by-raw-fragment', async () => {
         // `orderBy(rawFragment, 'desc')` on a recursive result orders the final

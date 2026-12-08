@@ -64,13 +64,13 @@ const unquotedNameRun = /(?:[\p{L}\p{M}\p{N}_][\p{L}\p{M}\p{N}_$]*|\.)+/uy
 const collationName = /^[\p{L}\p{N}_][\p{L}\p{N}_$]*$/u
 
 /** What the connection of SQLite gives its SQL builder */
-interface SqliteConnectionConfiguration extends ConnectionConfiguration {
+interface SqliteSqlBuilderConfiguration extends ConnectionConfiguration {
     getDateTimeFormat(type: SqliteDateTimeFormatType): SqliteDateTimeFormat
     readonly uuidStrategy?: 'string' | 'string as sent' | 'uuid-extension'
     readonly decimalStrategy?: SqliteDecimalStrategy
 }
 
-export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfiguration> {
+export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfiguration> {
     declare [database]: 'sqlite'
     protected override parenthesisedOperations() {
         return sqliteOperationsThatNeedParenthesis

@@ -14,11 +14,11 @@ import type { database } from '../../vocabulary/marks.js'
 import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
 
 /** What the connection of MariaDB gives its SQL builder */
-interface MariaDBConnectionConfiguration extends ConnectionConfiguration {
+interface MariaDBSqlBuilderConfiguration extends ConnectionConfiguration {
     readonly uuidStrategy?: 'string' | 'string as sent' | 'uuid'
 }
 
-export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBConnectionConfiguration> {
+export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBSqlBuilderConfiguration> {
     // MariaDB 10.5+ reads a column of the row in its on duplicate key update with a subquery over a derived table of
     // the table (measured on 10.5.29 and 13.0.2; 10.4 and 10.3 reject the outer reference, 1054)
     protected override supportOldRowReadInOnDuplicateKeyUpdate(): boolean {

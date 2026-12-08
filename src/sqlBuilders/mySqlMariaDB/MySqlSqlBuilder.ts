@@ -18,11 +18,11 @@ import type { database } from '../../vocabulary/marks.js'
 import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
 
 /** What the connection of MySQL gives its SQL builder */
-interface MySqlConnectionConfiguration extends ConnectionConfiguration {
+interface MySqlSqlBuilderConfiguration extends ConnectionConfiguration {
     readonly uuidStrategy?: 'string' | 'string as sent' | 'binary'
 }
 
-export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlConnectionConfiguration> {
+export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuilderConfiguration> {
     declare [database]: 'mySql'
     // MySQL 8.0.17 added DOUBLE (and FLOAT / REAL) as cast targets.
     protected override supportCastAsDouble(): boolean {

@@ -59,11 +59,11 @@ const collationName = /^[\p{L}\p{N}_$#]+$/u
 const plainIdentifier = /^[a-zA-Z][a-zA-Z0-9_]*$/
 
 /** What the connection of Oracle gives its SQL builder */
-interface OracleConnectionConfiguration extends ConnectionConfiguration {
+interface OracleSqlBuilderConfiguration extends ConnectionConfiguration {
     readonly uuidStrategy?: 'string' | 'string as sent' | 'custom-functions' | 'built-in'
 }
 
-export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfiguration> {
+export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfiguration> {
     // Oracle truncates a fractional scale of round
     protected override roundnTruncatesTheScale(): boolean {
         return true

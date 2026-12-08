@@ -2874,6 +2874,9 @@ interface TypeAdapterProjectionContext extends TypeAdapterContext {
     resetRequestedSqlDataType(): void
     readonly output: ProjectionOutput
     comparison: ProjectionComparison
+    /** Kept for the column of the result: the query runner reads it, and transformValueFromDB in its context */
+    setMetadata(key: symbol, value: unknown): void
+    getMetadata(key: symbol): unknown
     setQueryMetadata(key: symbol, value: unknown): void
     getQueryMetadata(key: symbol): unknown
 }
@@ -2886,6 +2889,8 @@ interface TypeAdapterValueFromDBContext extends TypeAdapterContext {
     resetRequestedType(): void
     setRequestedSqlDataType(sqlDataType: SqlDataType | undefined): void
     resetRequestedSqlDataType(): void
+    /** What the type adapter of the value kept for its column of the result in its transformProjection */
+    getMetadata(key: symbol): unknown
 }
 
 /** Sets the SQL data type on the adapter given (a new one per column), or creates one that only says it */

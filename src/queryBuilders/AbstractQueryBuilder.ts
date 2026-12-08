@@ -399,12 +399,12 @@ function transformRootObject(
                 transformed = transformValueFromDB(data, valueSource, value, output, errorPrefix, prop, index, undefined, column)
             }
         } else if (isUsableValue(valueSource, columns)) {
-            const pathPrefix = prop + '.'
+            const info = projectedObjectInfoOf(valueSource, prop + '.', data.sqlBuilder, read)
             transformed = transformProjectedObject(
                 data,
                 projectOptionalValuesAsNullable,
                 errorPrefix,
-                pathPrefix,
+                info,
                 valueSource,
                 row,
                 output,
@@ -413,9 +413,7 @@ function transformRootObject(
                 resultColumns,
                 nextColumn,
             )
-            if (resultColumns) {
-                nextColumn += projectedObjectInfoOf(valueSource, pathPrefix, data.sqlBuilder, read).columnCount
-            }
+            nextColumn += info.columnCount
         } else {
             continue
         }
@@ -547,13 +545,14 @@ function transformAggregatedArray(
             result.push(resultObject)
         }
     } else {
+        const info = projectedObjectInfoOf(columns, '', data.sqlBuilder, read)
         for (let i = 0, length = json.length; i < length; i++) {
             const row = json[i]
             const resultObject = transformProjectedObject(
                 data,
                 projectOptionalValuesAsNullable,
                 errorPrefix + '[' + i + '].',
-                '',
+                info,
                 columns,
                 row,
                 'aggregatedArrayValue',
@@ -584,7 +583,7 @@ function transformProjectedObject(
     data: QueryData,
     projectOptionalValuesAsNullable: boolean,
     errorPrefix: string,
-    pathPrefix: string,
+    info: ProjectedObjectInfo,
     columns: QueryColumns,
     row: any,
     output: ProjectionOutput,
@@ -600,7 +599,6 @@ function transformProjectedObject(
     let requiredInOptionalObjectHaveValue = true
     let originallyRequiredHaveValue = true
 
-    const info = projectedObjectInfoOf(columns, pathPrefix, data.sqlBuilder, read)
     const props = info.props
     const paths = info.paths
     const firstColumns = info.firstColumns
@@ -659,7 +657,7 @@ function transformProjectedObject(
                 data,
                 projectOptionalValuesAsNullable,
                 errorPrefix,
-                paths[p]!,
+                info.nested[p]!,
                 valueSource,
                 row,
                 output,
@@ -702,6 +700,8 @@ interface ProjectedObjectInfo {
     parts: string[][]
     /** The index of the first column of the result of each property, from the first one of the object */
     firstColumns: number[]
+    /** The analysis of each property that is a nested object */
+    nested: (ProjectedObjectInfo | undefined)[]
     /** The number of columns of the result of the object, its nested objects included */
     columnCount: number
     allFromSameLeftJoin: boolean
@@ -726,6 +726,7 @@ function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBui
     const keys: string[] = []
     const parts: string[][] = []
     const firstColumns: number[] = []
+    const nested: (ProjectedObjectInfo | undefined)[] = []
     let columnCount = 0
 
     for (const prop in columns) {
@@ -741,9 +742,12 @@ function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBui
             paths.push(nestedPrefix)
             keys.push('')
             parts.push([])
-            columnCount += projectedObjectInfoOf(valueSource, nestedPrefix, sqlBuilder, read).columnCount
+            const nestedInfo = projectedObjectInfoOf(valueSource, nestedPrefix, sqlBuilder, read)
+            nested.push(nestedInfo)
+            columnCount += nestedInfo.columnCount
             continue
         }
+        nested.push(undefined)
         columnCount++
         paths.push(propName)
         keys.push(sqlBuilder._resultColumnKey(propName))
@@ -758,6 +762,7 @@ function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBui
         keys,
         parts,
         firstColumns,
+        nested,
         columnCount,
         allFromSameLeftJoin: allValuesFromSameLeftJoin(sqlBuilder.discovery, columns),
     }

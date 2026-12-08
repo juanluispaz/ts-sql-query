@@ -332,15 +332,18 @@ The insert counts what it got: the length of the rows or ids, 1 or 0 for one id,
 
 **The analysis of a nested object, once per reading.** What `transformProjectedObject` needs that depends only on
 the object, the SQL builder and its place in the row (its properties, their paths and keys, the index of the first
-column of each one and its number of columns, rule 2) is computed by
-`projectedObjectInfoOf` on the first row and kept on the object itself, under a symbol, not enumerable. It is valid
+column of each one and its number of columns, rule 2, and the analysis of each nested object inside it) is computed by
+`projectedObjectInfoOf` on the first row and kept on the object itself, under a symbol, not enumerable. The reading
+asks for it once for each nested object of the root and row (once for each aggregated array of objects), and passes
+it down to `transformProjectedObject`, which takes the analysis of a nested object from its parent's. It is valid
 only for one reading and one path: each execution takes a new number (`++readNumber`, a counter of the module), passed
 down as `read`, and the kept info is used only when its `read` and `pathPrefix` match. The user can change a nested
 object of the projection between two executions, use the same object at two places, or execute it on two connections
 whose keys differ; each reading sees it as it is
 ([`ProjectionReadAnalysis.test.ts`](../../test/runners/general/ProjectionReadAnalysis.test.ts)). The library never
 freezes a projection; an object of the user that can't be extended (`Object.isExtensible` is false: frozen, sealed)
-can't keep it, and computes it on every row. The root object is walked without it.
+can't keep it: a nested object of the root that can't be extended computes it on every row, with the objects inside
+it, once (an aggregated array of objects, once per reading). The root object is walked without it.
 
 **`parseJsonPreservingNumbers`.** `JSON.parse` turns every number into a double, so an integer past 2^53 is rounded,
 and a reviver only sees the rounded value. The reviver's third argument (`context.source`) is the text of each

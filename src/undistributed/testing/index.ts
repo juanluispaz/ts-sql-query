@@ -18,6 +18,24 @@ export { type QueryContextImpl } from '../../queryRunners/QueryContextImpl.js'
 // that shape of error
 export { type SqliteEngineError, getSqliteEngineErrorReason } from '../../queryRunners/sqlite/errorMappers/SqliteErrorMapper.js'
 
+// The mapper of each driver: the synthetic tests of test/runners/general/mappers/ give each one the errors no engine
+// raises on demand (a socket reset, a pool closed, a corrupted file); the query runner reaches its mapper only from an
+// instance, which needs the driver it wraps (a connection, a pool), and no path of the package exports the mappers
+export { getPgErrorReason, isPgError } from '../../queryRunners/postgreSql/errorMappers/PgErrorMapper.js'
+export { getPgLiteErrorReason, isPgLiteError } from '../../queryRunners/postgreSql/errorMappers/PgLiteErrorMapper.js'
+export { getPostgresJsErrorReason, isPostgresJsError } from '../../queryRunners/postgreSql/errorMappers/PostgresJsErrorMapper.js'
+export { getBunSqlPostgresErrorReason, isBunSqlPostgresError } from '../../queryRunners/postgreSql/errorMappers/BunSqlPostgresErrorMapper.js'
+export { getMySql2ErrorReason, isMySql2Error } from '../../queryRunners/mySqlMariaDB/errorMappers/MySql2ErrorMapper.js'
+export { getMariaDBErrorReason, isMariaDBError } from '../../queryRunners/mySqlMariaDB/errorMappers/MariaDBErrorMapper.js'
+export { getBunSqlMySqlErrorReason, isBunSqlMySqlAnyError } from '../../queryRunners/mySqlMariaDB/errorMappers/BunSqlMySqlErrorMapper.js'
+export { getBetterSqlite3ErrorReason, isBetterSqlite3Error } from '../../queryRunners/sqlite/errorMappers/BetterSqlite3ErrorMapper.js'
+export { getBunSqliteErrorReason, isBunSqliteError } from '../../queryRunners/sqlite/errorMappers/BunSqliteErrorMapper.js'
+export { getBunSqlSqliteErrorReason, isBunSqlSqliteError } from '../../queryRunners/sqlite/errorMappers/BunSqlSqliteErrorMapper.js'
+export { getNodeSqliteErrorReason, isNodeSqliteError } from '../../queryRunners/sqlite/errorMappers/NodeSqliteErrorMapper.js'
+export { getSqlite3WasmOO1ErrorReason, isSqlite3WasmOO1Error } from '../../queryRunners/sqlite/errorMappers/Sqlite3WasmOO1ErrorMapper.js'
+export { getMssqlErrorReason, isMssqlError } from '../../queryRunners/sqlServer/errorMappers/MssqlErrorMapper.js'
+export { getOracleDBErrorReason, isOracleDBError } from '../../queryRunners/oracle/errorMappers/OracleDBErrorMapper.js'
+
 // The options of Temporal as the library normalizes them: the tests compare thousands of combinations with Temporal by
 // their normalized value, which the public surface shows only in the SQL of each database or by executing it
 export { durationTotalOf } from '../../typeSystem/temporalOptions/durationTotal.js'

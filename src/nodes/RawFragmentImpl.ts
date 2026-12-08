@@ -1,4 +1,5 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
+import type { NSource } from '../vocabulary/sourceName.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
@@ -117,9 +118,9 @@ export class RawFragmentPart extends SqlPart {
 }
 
 /** The raw fragment the user holds (`connection.rawFragment`), its state under `[impl]` */
-export class RawFragmentImpl extends LibraryObject implements RawFragment<any> {
+export class RawFragmentImpl extends LibraryObject implements RawFragment<NSource> {
     declare [sourceKind]: 'rawFragment'
-    declare [source]: any
+    declare [source]: NSource
     declare readonly [impl]: RawFragmentPart
 
     constructor(template: TemplateStringsArray, params: Array<RawFragmentParam>) {

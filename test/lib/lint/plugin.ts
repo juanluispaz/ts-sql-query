@@ -1242,23 +1242,13 @@ const oneSpelling: Rule = {
                     return
                 }
                 if (node.operator === '===' || node.operator === '!==' || node.operator === '==' || node.operator === '!=') {
-                    // x.constructor === IntType, Object.getPrototypeOf(x) === IntType.prototype
+                    // x.constructor === IntType. The other forms of the same question (its prototype, a case, Object.is,
+                    // a list of classes) are found with the checker by test/runners/general/InstanceofRows.test.ts
                     const sides = [node.left!, node.right!]
                     for (let i = 0; i < 2; i++) {
-                        const side = unwrap(sides[i]!)
-                        const other = unwrap(sides[1 - i]!)
-                        const isConstructor = memberName(side) === 'constructor'
-                        const isPrototypeOf = isCallOf(side, 'Object', ['getPrototypeOf']) || isCallOf(side, 'Reflect', ['getPrototypeOf'])
-                        const name = isConstructor
-                            ? dataTypeClassName(other)
-                            : isPrototypeOf && memberName(other) === 'prototype'
-                              ? dataTypeClassName(other.object!)
-                              : undefined
+                        const name = memberName(unwrap(sides[i]!)) === 'constructor' ? dataTypeClassName(unwrap(sides[1 - i]!)) : undefined
                         if (name !== undefined) {
-                            reportDataTypeClass(
-                                node,
-                                isConstructor ? '`x.constructor === ' + name + '`' : '`Object.getPrototypeOf(x) === ' + name + '.prototype`',
-                            )
+                            reportDataTypeClass(node, '`x.constructor === ' + name + '`')
                             return
                         }
                     }
@@ -1270,56 +1260,6 @@ const oneSpelling: Rule = {
                             return
                         }
                     }
-                }
-            },
-            SwitchCase(node) {
-                // switch (x) { case IntType: … }: a comparison by identity with the class
-                const name = node.test ? dataTypeClassName(node.test) : undefined
-                if (name !== undefined) {
-                    reportDataTypeClass(node, '`case ' + name + '`')
-                }
-            },
-            CallExpression(node) {
-                const callee = unwrap(node.callee!)
-                const method = memberName(callee)
-                const args = node.arguments ?? []
-                // Object.is(x, IntType): the comparison by identity under another name
-                if (isCallOf(node, 'Object', ['is'])) {
-                    for (let i = 0, length = args.length; i < length; i++) {
-                        const name = dataTypeClassName(args[i]!)
-                        if (name !== undefined) {
-                            reportDataTypeClass(node, '`Object.is(x, ' + name + ')`')
-                            return
-                        }
-                    }
-                }
-                // [IntType, DoubleType].includes(x), new Set([IntType]).has(x): the comparison with each class of a list
-                if ((method === 'includes' || method === 'indexOf' || method === 'has') && callee.object) {
-                    let list = unwrap(callee.object)
-                    if (list.type === 'NewExpression' && list.callee?.type === 'Identifier' && list.callee.name === 'Set' && list.arguments?.[0]) {
-                        list = unwrap(list.arguments[0])
-                    }
-                    const elements = list.type === 'ArrayExpression' ? ((list as { elements?: readonly (Node | null)[] }).elements ?? []) : []
-                    for (let i = 0, length = elements.length; i < length; i++) {
-                        const element = elements[i]
-                        const name = element ? dataTypeClassName(element) : undefined
-                        if (name !== undefined) {
-                            reportDataTypeClass(node, '`[' + name + ', …].' + method + '(x)`')
-                            return
-                        }
-                    }
-                }
-                // IntType.prototype.isPrototypeOf(x), and through call or apply, whose first argument is the prototype
-                // asked: IntType.prototype.isPrototypeOf.call(IntType.prototype, x), Object.prototype.isPrototypeOf.call(…)
-                let prototype: Node | undefined
-                if (method === 'isPrototypeOf') {
-                    prototype = unwrap(callee.object!)
-                } else if ((method === 'call' || method === 'apply') && memberName(unwrap(callee.object!)) === 'isPrototypeOf' && node.arguments?.[0]) {
-                    prototype = unwrap(node.arguments[0])
-                }
-                const name = prototype && memberName(prototype) === 'prototype' ? dataTypeClassName(prototype.object!) : undefined
-                if (name !== undefined) {
-                    reportDataTypeClass(node, '`' + name + '.prototype.isPrototypeOf(x)`')
                 }
             },
             'Program:exit': (program) => allowed.reportUnused(program),

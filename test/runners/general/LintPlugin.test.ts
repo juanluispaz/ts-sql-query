@@ -662,24 +662,14 @@ run('one-spelling', {
         { code: `const plain = prototype === Object.prototype || prototype === null`, errors: 1 },
         { code: `if (valueSource instanceof DoubleType) { f() }`, errors: 1 },
         { code: `if (!(type instanceof ScaledBigIntsType)) { f() }`, errors: 1 },
-        // A class of a data type reached through a namespace, and the other spellings of the same question
+        // A class of a data type reached through a namespace, and its constructor compared
         { code: `if (valueSource instanceof types.IntType) { f() }`, errors: 1 },
         { code: `if (valueSource instanceof types['IntType']) { f() }`, errors: 1 },
         { code: `if (valueSource.constructor === IntType) { f() }`, errors: 1 },
         { code: `if (types.UuidType !== value.constructor) { f() }`, errors: 1 },
-        { code: `if (Object.getPrototypeOf(value) === IntType.prototype) { f() }`, errors: 1 },
-        { code: `if (IntType.prototype.isPrototypeOf(value)) { f() }`, errors: 1 },
-        // The class itself compared, and isPrototypeOf through call or apply
+        // The class itself compared
         { code: `if (types.IntType === other) { f() }`, errors: 1 },
         { code: `if (unadapted !== IntType) { f() }`, errors: 1 },
-        { code: `if (IntType.prototype.isPrototypeOf.call(IntType.prototype, value)) { f() }`, errors: 1 },
-        { code: `if (Object.prototype.isPrototypeOf.call(types.IntType.prototype, value)) { f() }`, errors: 1 },
-        { code: `if (Object.prototype.isPrototypeOf.apply(IntType.prototype, [value])) { f() }`, errors: 1 },
-        // The comparison by identity under other forms: a case, Object.is, a list or a set of classes
-        { code: `switch (c) { case IntType: f() }`, errors: 1 },
-        { code: `if (Object.is(c, IntType)) { f() }`, errors: 1 },
-        { code: `if ([IntType, DoubleType].includes(c)) { f() }`, errors: 1 },
-        { code: `if (new Set([types.IntType]).has(c)) { f() }`, errors: 1 },
         {
             // One more than the count of its entry, and an entry with nothing left
             code: `export function f(c: unknown) { return c === IntType || c === DoubleType }`,

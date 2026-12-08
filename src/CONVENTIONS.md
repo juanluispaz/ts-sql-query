@@ -334,14 +334,16 @@ the plain object and the data type, `ts-sql-query/library-errors-only` for the e
 `static is`; a class of a data type compared by identity (`unadapted === IntType`) only where the question is that
 class and not its family: `valueNeedsTheTextOfItsNumber`, which leaves out a class of the user that extends a data
 type of the library on purpose (its `transformValueFromDB` receives the text of the numbers), listed with that reason.
-Three checks keep the table true, because an agent imitates the `instanceof` it sees: the lint
-(`ts-sql-query/one-spelling`) by the name of the class, in every form (`instanceof`, `x.constructor === IntType`,
-`Object.getPrototypeOf(x) === IntType.prototype`, `IntType.prototype.isPrototypeOf(x)` also through `.call` or `.apply`,
-`x === IntType`, `case IntType:`, `Object.is(x, IntType)`, `[IntType, …].includes(x)` and `new Set([IntType]).has(x)`),
-with its `allow` list; `test/runners/general/InstanceofRows.test.ts` by the class the checker
-resolves, whatever its name or the way it arrives, in the same forms, which also fails on a comparison of any form
-that answers no row of the table (fix it, or add its row with its reason; `Object` and `Function` answer none); and the
-ratchet of `AnyAsBaseline`, which counts the `instanceof` of each module, so a new one is raised with a reason.
+Three checks keep the table true, because an agent imitates the `instanceof` it sees:
+`test/runners/general/InstanceofRows.test.ts` by the class the checker resolves, whatever its name or the way it
+arrives, in every form (`instanceof`, `x.constructor === IntType`, `Object.getPrototypeOf(x) === IntType.prototype`,
+`IntType.prototype.isPrototypeOf(x)` also through `.call` or `.apply`, `x === IntType`, `case IntType:`,
+`Object.is(x, IntType)`, `[IntType, …].includes(x)` and `new Set([IntType]).has(x)`), which also fails on a comparison of
+any form that answers no row of the table (fix it, or add its row with its reason; `Object` and `Function` answer none);
+the lint (`ts-sql-query/one-spelling`), by the name of the class, in the cheap forms (`instanceof`,
+`x.constructor === IntType`, `x === IntType`), so the usual ones are seen in the second of `lint`; both read the one
+list of the comparisons that stay, the `allow` of the rule in `.oxlintrc.json`; and the ratchet of `AnyAsBaseline`,
+which counts the `instanceof` of each module, so a new one is raised with a reason.
 
 ```ts
 if (isDoubleClass(classOf(valueSource))) { … }       // not: valueSource instanceof DoubleType

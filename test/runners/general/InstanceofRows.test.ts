@@ -4,8 +4,10 @@
 // every module of src/ (but src/undistributed/, not distributed):
 // - `x instanceof C`, `x.constructor === C`, `C.prototype.isPrototypeOf(x)` (also through `.call` or `.apply`, the
 //   prototype being its first argument), `Object.getPrototypeOf(x) === C.prototype` and the class itself compared
-//   (`x === C`, `C !== x`, `case C:`, `Object.is(x, C)`, `[C, D].includes(x)`, `new Set([C]).has(x)`) with a class of a data type (one that extends BaseType) only where the bits of the families
-//   are computed, in the public `static is`, and in DATA_TYPE_SITES with their reason;
+//   (`x === C`, `C !== x`, `case C:`, `Object.is(x, C)`, `[C, D].includes(x)`, `new Set([C]).has(x)`) with a class of a
+//   data type (one that extends BaseType) only where the bits of the families are computed (DATA_TYPE_SITES), in the
+//   public `static is`, and in the `allow` of the lint rule one-spelling in .oxlintrc.json, one list for both, with
+//   their reason (the lint, by names, sees the cheap forms: instanceof, the constructor, the class compared);
 // - every comparison with a class is of a row of the table of §5 (ROWS below), by the classes its class extends: one
 //   that fits no row is fixed, or the row it answers is added to the table with its reason. Object and Function answer
 //   no row (every object is an Object). A class the checker can't resolve (a value typed Function) is in SITES, by the
@@ -14,6 +16,7 @@
 // The fixture at the end checks that the detection finds a class of a data type through an alias and a variable, in
 // each form, and a class that fits no row.
 
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as ts from 'typescript/ast'
 import type { API, Checker, Program, Type } from 'typescript/async'
@@ -83,18 +86,33 @@ const SITES: readonly { readonly file: string; readonly function: string; readon
     },
 ]
 
-/** Where a class of a data type may be compared: where the bits are computed, and the public static is */
+/** The `allow` of the lint rule one-spelling in .oxlintrc.json (its comments are whole lines): the comparisons by identity that stay */
+function oneSpellingAllowed(): { readonly file: string; readonly function: string; readonly reason: string }[] {
+    const text = readFileSync(join(ROOT, '.oxlintrc.json'), 'utf8')
+        .split('\n')
+        .filter((line) => !line.trim().startsWith('//'))
+        .join('\n')
+    const config = JSON.parse(text) as { overrides: { rules?: Record<string, unknown> }[] }
+    for (const override of config.overrides) {
+        const rule = override.rules?.['ts-sql-query/one-spelling']
+        if (Array.isArray(rule)) {
+            return (rule[1] as { allow: { file: string; function: string; reason: string }[] }).allow
+        }
+    }
+    return []
+}
+
+/**
+ * Where a class of a data type may be compared: where the bits are computed (the prototype of a class against
+ * another, which the lint doesn't report), and the comparisons by identity the lint allows
+ */
 const DATA_TYPE_SITES: readonly { readonly file: string; readonly function: string; readonly reason: string }[] = [
     {
         file: 'src/typeSystem/familyQuestions.ts',
         function: 'extendsClass',
         reason: 'The bits of the families are computed here, once per class: the prototype of the class against the class of the family',
     },
-    {
-        file: 'src/queryBuilders/AbstractQueryBuilder.ts',
-        function: 'valueNeedsTheTextOfItsNumber',
-        reason: 'Only the classes of the library themselves, by identity, read a number and its text alike: a class of the user that extends one of them receives the text of its numbers in its transformValueFromDB, as the documentation of the data types of the user says (src/queryBuilders/README.md, "parseJsonPreservingNumbers"), and a family bit answers for it too',
-    },
+    ...oneSpellingAllowed(),
 ]
 
 /** Where the data of a select is asked by its class */

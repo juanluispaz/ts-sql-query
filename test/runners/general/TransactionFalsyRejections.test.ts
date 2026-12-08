@@ -1,12 +1,13 @@
 // A transaction whose function rejects or throws a falsy value (`Promise.reject()`, `throw undefined`, `null`, `0`,
 // `''`), and a commit or a rollback the runner rejects with one, reject with that value: the error isn't swallowed into a resolved
 // `undefined`. With the global Promise and with SynchronousPromise, the one of the `-sync` SQLite runners, and with and
-// without a function registered after the next rollback.
+// without a function registered after the next rollback. When that function fails, its error carries the falsy value as
+// its `transactionError`.
 
 import { SynchronousPromise } from 'synchronous-promise'
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { SqliteConnection } from '#ts-sql-query/sqlite'
-import { MockQueryRunner, type PromiseProvider } from '#ts-sql-query'
+import { MockQueryRunner, TsSqlQueryExecutionError, type PromiseProvider } from '#ts-sql-query'
 
 class DBConnection extends SqliteConnection<'DBConnection'> {}
 
@@ -107,6 +108,36 @@ for (const [name, promise] of providers) {
                 const settlement = await settlementOf(conn.rollback())
                 expect(settlement).toEqual({ rejected: true, value })
                 expect(statements).toEqual(['beginTransaction', 'rollback', 'after rollback'])
+            })
+
+            test('a rollback the runner rejects with it, with a function after the rollback that fails, gives its error with it as the transaction error', async () => {
+                const statements: string[] = []
+                const conn = connectionOf(promise, statements, { statement: 'rollback', value })
+                await conn.beginTransaction()
+                const failure = new Error('after rollback')
+                conn.executeAfterNextRollback(() => {
+                    throw failure
+                })
+                const settlement = await settlementOf(conn.rollback())
+                expect(settlement.rejected).toBe(true)
+                const error = settlement.value
+                expect(error).toBeInstanceOf(TsSqlQueryExecutionError)
+                if (!(error instanceof TsSqlQueryExecutionError)) {
+                    return
+                }
+                expect(error.errorReason.reason).toBe('ERROR_EXECUTING_DEFERRED_IN_TRANSACTION')
+                expect(error.cause).toBe(failure)
+                expect(Object.hasOwn(error, 'transactionError')).toBe(true)
+                expect(error.transactionError).toBe(value)
+            })
+
+            test('a transaction whose commit the runner rejects with it rejects with it', async () => {
+                const statements: string[] = []
+                const conn = connectionOf(promise, statements, { statement: 'commit', value })
+                const settlement = await settlementOf(conn.transaction(() => promise.resolve(1)))
+                expect(settlement).toEqual({ rejected: true, value })
+                expect(statements).toEqual(['beginTransaction', 'commit', 'rollback'])
+                expect(conn.isTransactionActive()).toBe(false)
             })
 
             test('a commit the runner rejects with it rejects with it and leaves the transaction open', async () => {

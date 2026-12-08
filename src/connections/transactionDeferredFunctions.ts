@@ -10,10 +10,8 @@ export function callDeferredFunctions<T>(
     fns: Array<() => void | Promise<void>> | null | undefined,
     result: T,
     source: QueryExecutionSource,
-    transactionError?: unknown,
-    throwError?: unknown,
 ): T | Promise<T> {
-    return internalCallDeferredFunctions(false, name, fns, result, source, transactionError, throwError)
+    return internalCallDeferredFunctions(false, name, fns, result, source, false, undefined, undefined)
 }
 
 export function callDeferredFunctionsStoppingOnError<T>(
@@ -21,10 +19,8 @@ export function callDeferredFunctionsStoppingOnError<T>(
     fns: Array<() => void | Promise<void>> | null | false | undefined,
     result: T,
     source: QueryExecutionSource,
-    transactionError?: unknown,
-    throwError?: unknown,
 ): T | Promise<T> {
-    return internalCallDeferredFunctions(true, name, fns, result, source, transactionError, throwError)
+    return internalCallDeferredFunctions(true, name, fns, result, source, false, undefined, undefined)
 }
 
 /**
@@ -38,7 +34,7 @@ export function callDeferredFunctionsThenThrow(
     transactionError: unknown,
     throwError: unknown,
 ): Promise<never> {
-    const pending = internalCallDeferredFunctions(false, name, fns, undefined, source, transactionError, throwError)
+    const pending = internalCallDeferredFunctions(false, name, fns, undefined, source, true, transactionError, throwError)
     if (pending === undefined) {
         return rethrow(throwError)
     }
@@ -51,11 +47,12 @@ function internalCallDeferredFunctions<T>(
     fns: Array<() => void | Promise<void>> | null | false | undefined,
     result: T,
     source: QueryExecutionSource,
-    transactionError?: unknown,
-    throwError?: unknown,
+    afterTransactionError: boolean,
+    transactionError: unknown,
+    throwError: unknown,
 ): T | Promise<T> {
     if (!fns) {
-        if (throwError) {
+        if (afterTransactionError) {
             rethrow(throwError)
         }
         return result
@@ -68,6 +65,7 @@ function internalCallDeferredFunctions<T>(
         error: throwError instanceof TsSqlQueryExecutionError ? throwError : undefined,
         name,
         source,
+        afterTransactionError,
         transactionError,
     }
     for (let i = 0, length = fns.length; i < length; i++) {
@@ -103,7 +101,7 @@ function internalCallDeferredFunctions<T>(
                 if (errorContainer.error) {
                     throw errorContainer.error
                 }
-                if (throwError) {
+                if (afterTransactionError) {
                     rethrow(throwError)
                 }
                 return result
@@ -154,7 +152,8 @@ function deferredError(errorContainer: ErrorContainer, fn: () => void | Promise<
         { reason: 'ERROR_EXECUTING_DEFERRED_IN_TRANSACTION', fn, index, deferredType: errorContainer.name },
         cause,
     ).attachTransactionSource(errorContainer.source)
-    if (errorContainer.transactionError) {
+    if (errorContainer.afterTransactionError) {
+        // Also a falsy one: what the transaction was rejected with, whatever it is
         err.attachTransactionError(errorContainer.transactionError)
     }
     return err
@@ -194,5 +193,6 @@ interface ErrorContainer {
     error: TsSqlQueryExecutionError | undefined
     readonly name: 'before next commit' | 'after next commit' | 'after next rollback'
     readonly source: QueryExecutionSource
-    readonly transactionError?: unknown
+    readonly afterTransactionError: boolean
+    readonly transactionError: unknown
 }

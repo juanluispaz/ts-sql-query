@@ -71,7 +71,7 @@ import type { HasImpl, impl } from '../nodes/impl.js'
 import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 import { NoopQueryRunner } from '../queryRunners/NoopQueryRunner.js'
 import { Table } from '../tables/Table.js'
-import type { LogicalValueSourceLike } from '../typeSystem/base.js'
+import type { LogicalOperand } from '../typeSystem/base.js'
 import type { CompileError } from '../vocabulary/compileErrors.js'
 
 type AnyFunction = (...args: any) => any
@@ -449,7 +449,7 @@ export function statementsServeTheirStates(): void {
     {
         type DeleteState = DeleteExpression<any, any, any, any>
         type NarrowerWhere = Omit<DeleteQueryBuilder, 'where'> & {
-            where(condition: LogicalValueSourceLike<any, any> & { readonly narrower: true }): DeleteQueryBuilder
+            where(condition: LogicalOperand & { readonly narrower: true }): DeleteQueryBuilder
         }
         // @ts-expect-error a where that takes less than the state: a method is bivariant, so it is compared one way
         servesState<ServesState<DeleteState, NarrowerWhere>>()
@@ -480,7 +480,7 @@ export function statementsServeTheirStates(): void {
         // @ts-expect-error a member that is an object of never only in part is not a compile error, and is required
         servesState<ServesState<{ run: { readonly message: never; readonly other: string } }, {}>>()
 
-        type WhereReturning<RETURN> = Omit<DeleteQueryBuilder, 'where'> & { where(condition: LogicalValueSourceLike<any, any>): RETURN }
+        type WhereReturning<RETURN> = Omit<DeleteQueryBuilder, 'where'> & { where(condition: LogicalOperand): RETURN }
         servesState<ServesState<DeleteState, WhereReturning<DeleteQueryBuilder>>>()
         // @ts-expect-error a method that returns, for the next state, something that isn't a class of a statement
         servesState<ServesState<DeleteState, WhereReturning<string>>>()

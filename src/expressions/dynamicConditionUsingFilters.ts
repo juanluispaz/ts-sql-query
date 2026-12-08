@@ -1,7 +1,7 @@
 import type { DataToProjectOf, DataToProjectOfAny, GetDataToProjectSource } from '../complexProjections/dataToProject.js'
 import type { UsableKeyOf } from '../vocabulary/objectTypes.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
-import type { AnyType, LogicalValueSourceLike, ValueSource } from '../typeSystem/base.js'
+import type { AnyType, LogicalOperand, ValueSource } from '../typeSystem/base.js'
 import type { valueSourceType } from '../vocabulary/marks.js'
 import type { DataTypeName, DataTypeOfName, ScaledBigIntName } from '../typeSystem/dataTypeNames.js'
 import type { BooleanType } from '../typeSystem/logical.js'
@@ -155,7 +155,7 @@ export type MapValueSourceToFilter<TYPE> = TYPE extends { [valueSourceType]: inf
 export type Filterable = DataToProjectOfAny
 
 export type DynamicConditionExtension = DataToProjectOf<DynamicConditionRule<any>>
-export type DynamicConditionRule<T> = (rule: T) => LogicalValueSourceLike<any, any>
+export type DynamicConditionRule<T> = (rule: T) => LogicalOperand
 
 type NonReplacedField<DEFINITION, EXTENSION> = Exclude<UsableKeyOf<DEFINITION>, DynamicConditionExtensionKeys<EXTENSION>>
 type DynamicConditionExtensionKeys<EXTENSION> = { [K in keyof EXTENSION]: EXTENSION[K] extends DynamicConditionRule<never> ? K : never }[keyof EXTENSION]

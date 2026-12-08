@@ -1,4 +1,4 @@
-import type { OptionalityOf, SourceOf, DataTypeOf, ValueSource, TypeClass, AnyTypeClass, ValueTypeOf, OperandOf, BaseType } from './base.js'
+import type { OptionalityOf, SourceOf, DataTypeOf, ValueSource, TypeClass, AnyTypeClass, ValueTypeOf, OperandOf, AnyType } from './base.js'
 import type { nullableType } from '../vocabulary/marks.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
@@ -94,7 +94,7 @@ function samePlainValue(a: unknown, b: unknown): boolean {
  * Any data type whose value can be null, as a position that takes a data type asks for it (`column`, `const`): its mark,
  * not the methods of NullableType, so TypeScript doesn't compare them; a condition has no mark
  */
-export interface AnyNullableType extends BaseType<any> {
+export interface AnyNullableType extends AnyType {
     [nullableType]: true
 }
 

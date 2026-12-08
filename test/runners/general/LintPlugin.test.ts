@@ -811,3 +811,94 @@ run('casts-only-in-bridges', {
         { code: `type A = any\nconst x = value as Map<string, A>` },
     ],
 })
+
+run('any-only-as-wildcard', {
+    valid: [
+        // The argument of a type: any instantiation
+        `let x: ValueSource<any, BooleanType, any>`,
+        `class A extends Base<any> {}`,
+        `interface A extends B<any> {}`,
+        `function f<T extends ValueSourceLike<any>>(v: T): T { return v }`,
+        // The branch of a conditional that detects any
+        `type A<T> = 0 extends 1 & T ? any : T`,
+        `type A<T> = IsAny<T> extends true ? any : T`,
+        `type A<T> = 'any' extends T ? any : T`,
+        // A pattern: what a conditional compares with, the constraint of a type parameter
+        `type F<T> = T extends (...args: infer P) => any ? P : never`,
+        `type F<T> = T extends (value?: any) => infer R ? R : never`,
+        `type F<T> = T extends { as(as: any): any } ? T : never`,
+        `function f<R extends { data: any[] }>(r: R): R { return r }`,
+        // A hole of a template literal type
+        `type N<DB extends string> = \`\${DB}\${any}\``,
+        // A cast is the rule of casts-only-in-bridges
+        `const x = value as any`,
+        // The implementation of overloads is the rule of overload-implementation-unknown
+        `function f(v: string): string\nfunction f(v: any): any { return v }`,
+        {
+            code: `export function f(v: any): void { use(v) }`,
+            filename: 'src/a/Listed.ts',
+            options: [{ allow: [{ file: 'src/a/Listed.ts', function: 'f', reason: 'r' }] }],
+        },
+        {
+            code: `export interface A { params(): any[]; other: any }`,
+            filename: 'src/a/Counted.ts',
+            options: [{ allow: [{ file: 'src/a/Counted.ts', function: 'A.params', reason: 'r' }, { file: 'src/a/Counted.ts', function: 'A.other', reason: 'r' }] }],
+        },
+    ],
+    invalid: [
+        { code: `let x: any` },
+        { code: `function f(v: any) {}` },
+        { code: `function f(): any { return 1 }` },
+        { code: `class A { field: any }` },
+        { code: `const f = (v: number): any => v` },
+        { code: `let x: any[] = []` },
+        { code: `let x: Array<any> = []` },
+        { code: `let x: Promise<any>` },
+        { code: `let x: Record<string, any> = {}` },
+        { code: `let x: { [key: string]: any } = {}` },
+        { code: `let f: (v: string) => any` },
+        { code: `let f: ValueSource<(v: any) => void>` },
+        { code: `type A<T> = T extends string ? any : never` },
+        { code: `type A<T> = 0 extends 1 & T ? T : any` },
+        { code: `type Anything = any` },
+        { code: `db.aggregate<any>('f', {})` },
+        { code: `let x: [string, any]` },
+        { code: `let x: string | any` },
+        {
+            // One more than the count of its entry, and an entry without any left
+            code: `export function f(v: any, w: any): void { use(v, w) }`,
+            filename: 'src/a/More.ts',
+            options: [{ allow: [{ file: 'src/a/More.ts', function: 'f', reason: 'r' }, { file: 'src/a/More.ts', function: 'g', reason: 'r' }] }],
+            errors: 2,
+        },
+        {
+            // Fewer than the count of its entry
+            code: `export function f(v: any): void { use(v) }`,
+            filename: 'src/a/Fewer.ts',
+            options: [{ allow: [{ file: 'src/a/Fewer.ts', function: 'f', count: 2, reason: 'r' }] }],
+        },
+    ],
+})
+
+run('overload-implementation-unknown', {
+    valid: [
+        `function f(v: string): string\nfunction f(v: number): number\nfunction f(v: unknown): unknown { return String(v) }`,
+        `class A { m(v: string): string\n m(v: unknown): unknown { return v } }`,
+        `class A { m(v: string): any\n m(v: unknown): unknown { return v } }`,
+        // Not an implementation of overloads
+        `function f(v: any): any { return v }`,
+        {
+            code: `export class A { m(v: string): string\n m(v: any): unknown { return this.n(v) } }`,
+            filename: 'src/a/Listed.ts',
+            options: [{ allow: [{ file: 'src/a/Listed.ts', function: 'A.m', reason: 'r' }] }],
+        },
+    ],
+    invalid: [
+        { code: `function f(v: string): string\nfunction f(v: any): unknown { return v }` },
+        { code: `function f(v: string): string\nfunction f(v: unknown): any { return v }` },
+        { code: `export function f(v: string): string\nexport function f(v: any[]): unknown { return v }` },
+        { code: `class A { m(v: string): string\n m(v: any): unknown { return v } }` },
+        { code: `class A { static m(v: string): string\n static m(...v: any[]): unknown { return v } }` },
+        { code: `function f(v: string): string\nfunction f(v: Record<string, any>): unknown { return v }` },
+    ],
+})

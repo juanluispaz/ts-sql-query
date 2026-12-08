@@ -1447,25 +1447,23 @@ function parameterNames(fn: Node): Set<string> {
 }
 
 /**
- * The `return <parameter>` written directly in the body of the implementation of overloads: the overloads say what it
- * gives, and the body gives back what it received, a cast without `as`. The implementation is a function declared after
- * a signature of the same name (`function f(…): X` followed by `function f(…) { … }`), or a method after a method
- * without body of the same name
+ * The implementations of overloads of a list of statements and of the classes among them: a function declared after a
+ * signature of the same name (`function f(…): X` followed by `function f(…) { … }`), or a method after a method without
+ * body of the same name (its function, the value of the method)
  */
-function returnsOfOverloadsAsCasts(statements: readonly Node[], found: Node[]): void {
+function overloadImplementationsOf(statements: readonly Node[], found: Node[]): void {
     for (let i = 0, length = statements.length; i < length; i++) {
         let statement = statements[i]!
         if ((statement.type === 'ExportNamedDeclaration' || statement.type === 'ExportDefaultDeclaration') && statement.declaration) {
             statement = statement.declaration
         }
-        let fn: Node | undefined
         if (statement.type === 'FunctionDeclaration' && statement.id?.name && i > 0) {
             let previous = statements[i - 1]!
             if ((previous.type === 'ExportNamedDeclaration' || previous.type === 'ExportDefaultDeclaration') && previous.declaration) {
                 previous = previous.declaration
             }
             if (previous.type === 'TSDeclareFunction' && previous.id?.name === statement.id.name) {
-                fn = statement
+                found.push(statement)
             }
         } else if (statement.type === 'MethodDefinition' && i > 0) {
             const previous = statements[i - 1]!
@@ -1478,15 +1476,22 @@ function returnsOfOverloadsAsCasts(statements: readonly Node[], found: Node[]): 
                 previous.key.name === statement.key?.name &&
                 !!previous.static === !!statement.static
             ) {
-                fn = value
+                found.push(value)
             }
         } else if (statement.type === 'ClassDeclaration' || statement.type === 'ClassExpression') {
             const classBody = statement.body as Node | undefined
-            returnsOfOverloadsAsCasts((classBody?.body as readonly Node[] | undefined) ?? [], found)
+            overloadImplementationsOf((classBody?.body as readonly Node[] | undefined) ?? [], found)
         }
-        if (!fn) {
-            continue
-        }
+    }
+}
+
+/**
+ * The `return <parameter>` written directly in the body of the implementation of overloads: the overloads say what it
+ * gives, and the body gives back what it received, a cast without `as`
+ */
+function returnsOfOverloadsAsCasts(implementations: readonly Node[], found: Node[]): void {
+    for (let i = 0, length = implementations.length; i < length; i++) {
+        const fn = implementations[i]!
         const names = parameterNames(fn)
         const body = ((fn.body as Node | undefined)?.body as readonly Node[] | undefined) ?? []
         for (let j = 0, bodyLength = body.length; j < bodyLength; j++) {
@@ -1498,62 +1503,106 @@ function returnsOfOverloadsAsCasts(statements: readonly Node[], found: Node[]): 
     }
 }
 
-const castsOnlyInBridges: Rule = {
-    meta: {
-        type: 'problem',
-        docs: { description: 'A cast only inside a named bridge of the allow list, each with its reason' },
-        schema: [
-            {
-                type: 'object',
-                properties: {
-                    bridges: {
-                        type: 'array',
-                        items: {
-                            type: 'object',
-                            properties: {
-                                file: { type: 'string' },
-                                function: { type: 'string' },
-                                count: { type: 'integer', minimum: 2 },
-                                reason: { type: 'string' },
-                            },
-                            required: ['file', 'function', 'reason'],
-                            additionalProperties: false,
+/** The schema of a list of entries by file and declaration, with its reason and the count of what it allows */
+function listSchema(name: string): unknown {
+    return [
+        {
+            type: 'object',
+            properties: {
+                [name]: {
+                    type: 'array',
+                    items: {
+                        type: 'object',
+                        properties: {
+                            file: { type: 'string' },
+                            function: { type: 'string' },
+                            count: { type: 'integer', minimum: 2 },
+                            reason: { type: 'string' },
                         },
+                        required: ['file', 'function', 'reason'],
+                        additionalProperties: false,
                     },
                 },
-                additionalProperties: false,
             },
-        ],
-    },
-    create(context) {
-        const bridges = (context.options[0] as { bridges?: readonly Bridge[] } | undefined)?.bridges ?? []
-        const filename = normalizedPath(context.filename)
-        const used = new Map<number, number>()
-        let anyAliases: ReadonlySet<string> = new Set()
-        const inBridge = (node: Node): boolean => {
-            // A cast at the top level of a module is never a bridge: a bridge is a function, listed by its name
+            additionalProperties: false,
+        },
+    ]
+}
+
+interface ListedSites {
+    /** Whether the node is in a declaration of the list, counted; one more than its count is reported */
+    listed(node: Node): boolean
+    /** Reports the entries of the file that allow more than what is left */
+    reportUnused(program: Node): void
+}
+
+/**
+ * The entries of a list by file and declaration (`name`, `Class.method`, `Interface.member`, a type): what they allow is
+ * counted, one more than the count of its entry is reported, and an entry with less than its count asks to lower it or
+ * to be removed. The top level of a module is never an entry
+ */
+function listedSites(context: RuleContext, entries: readonly Bridge[], what: string, listName: string): ListedSites {
+    const filename = normalizedPath(context.filename)
+    const used = new Map<number, number>()
+    return {
+        listed(node) {
             const name = enclosingFunctionName(node)
-            for (let i = 0, length = bridges.length; i < length; i++) {
-                if (name !== '<module>' && filename.endsWith(bridges[i]!.file) && bridges[i]!.function === name) {
-                    const casts = (used.get(i) ?? 0) + 1
-                    used.set(i, casts)
-                    const count = bridges[i]!.count ?? 1
-                    if (casts > count) {
+            for (let i = 0, length = entries.length; i < length; i++) {
+                if (name !== '<module>' && filename.endsWith(entries[i]!.file) && entries[i]!.function === name) {
+                    const found = (used.get(i) ?? 0) + 1
+                    used.set(i, found)
+                    const count = entries[i]!.count ?? 1
+                    if (found > count) {
                         context.report({
                             node,
                             message:
-                                'One more cast in the bridge `' +
+                                'One more ' +
+                                what +
+                                ' in `' +
                                 name +
-                                '` than its count in .oxlintrc.json (' +
+                                '` than the count of its entry in the `' +
+                                listName +
+                                '` of .oxlintrc.json (' +
                                 String(count) +
-                                '): give the value the type it has, or raise the count of the bridge with the reason of the new cast.',
+                                '): give the value the type it has, or raise the count with the reason of the new one.',
                         })
                     }
                     return true
                 }
             }
             return false
-        }
+        },
+        reportUnused(program) {
+            for (let i = 0, length = entries.length; i < length; i++) {
+                if (!filename.endsWith(entries[i]!.file)) {
+                    continue
+                }
+                const found = used.get(i) ?? 0
+                if (found === 0) {
+                    context.report({
+                        node: program,
+                        message: 'The entry `' + entries[i]!.function + '` of this file in the `' + listName + '` of .oxlintrc.json has no ' + what + ' left: remove it.',
+                    })
+                } else if (found < (entries[i]!.count ?? 1)) {
+                    context.report({
+                        node: program,
+                        message: 'The entry `' + entries[i]!.function + '` in the `' + listName + '` of .oxlintrc.json has ' + String(found) + ', fewer than its count: lower it.',
+                    })
+                }
+            }
+        },
+    }
+}
+
+const castsOnlyInBridges: Rule = {
+    meta: {
+        type: 'problem',
+        docs: { description: 'A cast only inside a named bridge of the allow list, each with its reason' },
+        schema: listSchema('bridges'),
+    },
+    create(context) {
+        const bridges = listedSites(context, (context.options[0] as { bridges?: readonly Bridge[] } | undefined)?.bridges ?? [], 'cast', 'bridges')
+        let anyAliases: ReadonlySet<string> = new Set()
         const reportOutside = (node: Node, what: string): void => {
             context.report({
                 node,
@@ -1574,36 +1623,19 @@ const castsOnlyInBridges: Rule = {
             if (target.type === 'TSUnknownKeyword' || (target.type === 'TSTypeReference' && target.typeName?.type === 'Identifier' && target.typeName.name === 'const')) {
                 return
             }
-            if (!inBridge(node)) {
+            if (!bridges.listed(node)) {
                 reportOutside(node, castDescription(node, anyAliases, context))
-            }
-        }
-        const reportUnused = (program: Node): void => {
-            for (let i = 0, length = bridges.length; i < length; i++) {
-                if (!filename.endsWith(bridges[i]!.file)) {
-                    continue
-                }
-                const casts = used.get(i) ?? 0
-                if (casts === 0) {
-                    context.report({
-                        node: program,
-                        message: 'The bridge `' + bridges[i]!.function + '` of this file in .oxlintrc.json has no cast left: remove it from the list.',
-                    })
-                } else if (casts < (bridges[i]!.count ?? 1)) {
-                    context.report({
-                        node: program,
-                        message: 'The bridge `' + bridges[i]!.function + '` has ' + String(casts) + ' casts, fewer than its count in .oxlintrc.json: lower it.',
-                    })
-                }
             }
         }
         return {
             Program(program) {
                 anyAliases = anyAliasesOf(program)
+                const implementations: Node[] = []
+                overloadImplementationsOf(program.body as readonly Node[], implementations)
                 const returns: Node[] = []
-                returnsOfOverloadsAsCasts(program.body as readonly Node[], returns)
+                returnsOfOverloadsAsCasts(implementations, returns)
                 for (let i = 0, length = returns.length; i < length; i++) {
-                    if (!inBridge(returns[i]!)) {
+                    if (!bridges.listed(returns[i]!)) {
                         reportOutside(
                             returns[i]!,
                             'The implementation of overloads gives back a parameter as it is: the overloads say what it is, a cast without `as`',
@@ -1613,7 +1645,174 @@ const castsOnlyInBridges: Rule = {
             },
             TSAsExpression: check,
             TSTypeAssertion: check,
-            'Program:exit': reportUnused,
+            'Program:exit': (program) => bridges.reportUnused(program),
+        }
+    },
+}
+
+// any only as a wildcard: an argument of a type, or the branch of a conditional that detects any
+
+/** The references whose argument any is a value of any type, not a wildcard of a type of the library */
+const VALUE_CONTAINERS = new Set(['Array', 'ReadonlyArray', 'Record', 'Map', 'ReadonlyMap', 'Set', 'ReadonlySet', 'WeakMap', 'WeakSet', 'Promise', 'PromiseLike', 'Iterable', 'AsyncIterable'])
+
+/** Whether the conditional asks whether a type is any: `IsAny<X> extends true`, `0 extends 1 & X`, `'any' extends X` */
+function detectsAny(conditional: Node): boolean {
+    const check = unwrapTypeParentheses((conditional as { checkType?: Node }).checkType!)
+    const extendsType = unwrapTypeParentheses((conditional as { extendsType?: Node }).extendsType!)
+    if (check.type === 'TSTypeReference' && check.typeName?.type === 'Identifier' && check.typeName.name === 'IsAny') {
+        return extendsType.type === 'TSLiteralType' && (extendsType as { literal?: Node }).literal?.value === true
+    }
+    const literal = check.type === 'TSLiteralType' ? (check as { literal?: Node }).literal : undefined
+    if (literal?.value === 0 && extendsType.type === 'TSIntersectionType') {
+        const types = (extendsType as { types?: readonly Node[] }).types ?? []
+        for (let i = 0, length = types.length; i < length; i++) {
+            const member = unwrapTypeParentheses(types[i]!)
+            if (member.type === 'TSLiteralType' && (member as { literal?: Node }).literal?.value === 1) {
+                return true
+            }
+        }
+        return false
+    }
+    return literal?.value === 'any'
+}
+
+/**
+ * Why an any of a type is accepted as a wildcard: the argument of a reference to a type (`ValueSource<any, …>`: any
+ * instantiation), not of a container of values (`any[]`, `Array<any>`, `Promise<any>`, `Record<K, any>`), nor of a call;
+ * the branch of a conditional that detects any (`0 extends 1 & T ? any : …`), which gives back the any it received; a
+ * hole of a template literal type (`${DB}${any}`), a text; or a pattern, inside the type a conditional compares with or
+ * the constraint of a type parameter
+ */
+function isWildcard(node: Node): boolean {
+    const parent = node.parent
+    if (!parent) {
+        return false
+    }
+    if (parent.type === 'TSTypeParameterInstantiation') {
+        const owner = parent.parent
+        if (!owner) {
+            return false
+        }
+        if (owner.type === 'TSTypeReference') {
+            return !(owner.typeName?.type === 'Identifier' && VALUE_CONTAINERS.has(owner.typeName.name!))
+        }
+        return owner.type === 'TSClassImplements' || owner.type === 'TSInterfaceHeritage' || owner.type === 'TSTypeQuery' || owner.type === 'TSImportType' || (owner.type === 'ClassDeclaration' || owner.type === 'ClassExpression')
+    }
+    if (parent.type === 'TSConditionalType' && (parent as { trueType?: Node }).trueType === node && detectsAny(parent)) {
+        return true
+    }
+    // A hole of a template literal type (`${DB}${any}`): a text, never a value of type any
+    if (parent.type === 'TSTemplateLiteralType') {
+        return true
+    }
+    // A pattern: inside what a conditional compares with (`T extends (...args: infer P) => any`) or the constraint of a
+    // type parameter (`<R extends { data: any[] }>`), any matches whatever is there, and no value gets its type
+    let previous = node
+    for (
+        let current: Node | null | undefined = parent;
+        current && (current.type.startsWith('TS') || current.type === 'Identifier' || current.type === 'RestElement');
+        previous = current, current = current.parent
+    ) {
+        if (current.type === 'TSConditionalType' && (current as { extendsType?: Node }).extendsType === previous) {
+            return true
+        }
+        if (current.type === 'TSTypeParameter' && (current as { constraint?: Node }).constraint === previous) {
+            return true
+        }
+    }
+    return false
+}
+
+/** Whether the node is in the signature (the parameters and the return type, not the body) of one of the functions */
+function inSignatureOf(node: Node, functions: ReadonlySet<Node>): boolean {
+    let previous = node
+    for (let current = node.parent; current; current = current.parent) {
+        if (functions.has(current)) {
+            return previous !== current.body
+        }
+        previous = current
+    }
+    return false
+}
+
+/** Whether the node is the type of a cast (`as any`, `<any>`), which casts-only-in-bridges checks */
+function isCastTarget(node: Node): boolean {
+    for (let current: Node | null | undefined = node, parent = node.parent; parent; current = parent, parent = parent.parent) {
+        if ((parent.type === 'TSAsExpression' || parent.type === 'TSTypeAssertion') && parent.typeAnnotation === current) {
+            return true
+        }
+        if (parent.type.startsWith('TS') && parent.type !== 'TSAsExpression' && parent.type !== 'TSTypeAssertion') {
+            continue
+        }
+        return false
+    }
+    return false
+}
+
+const anyOnlyAsWildcard: Rule = {
+    meta: {
+        type: 'problem',
+        docs: { description: 'any only as a wildcard: the argument of a type, or the branch of a conditional that detects any' },
+        schema: listSchema('allow'),
+    },
+    create(context) {
+        const allowed = listedSites(context, (context.options[0] as { allow?: readonly Bridge[] } | undefined)?.allow ?? [], 'any', 'allow')
+        let implementations: ReadonlySet<Node> = new Set()
+        return {
+            Program(program) {
+                const found: Node[] = []
+                overloadImplementationsOf(program.body as readonly Node[], found)
+                implementations = new Set(found)
+            },
+            TSAnyKeyword(node) {
+                // The cast is the rule of casts-only-in-bridges, and the implementation of overloads of
+                // overload-implementation-unknown
+                if (isWildcard(node) || isCastTarget(node) || inSignatureOf(node, implementations) || allowed.listed(node)) {
+                    return
+                }
+                context.report({
+                    node,
+                    message:
+                        '`any` as the type of a value (a variable, a parameter, a return, a field, `any[]`, `Promise<any>`, a template, a call) in `' +
+                        enclosingFunctionName(node) +
+                        "`: a value of type any turns the compiler off wherever it goes, a cast nobody sees. Write the type it has, `unknown` for what isn't checked yet, or `never` for the parameter of a function that accepts any function; any stays only as a wildcard, the argument of a type (`ValueSource<any, …>`) or the branch of a conditional that detects any. One that stays goes in the `allow` of this rule in .oxlintrc.json, by its file and declaration, with its reason (CLAUDE.md, \"Lint\").",
+                })
+            },
+            'Program:exit': (program) => allowed.reportUnused(program),
+        }
+    },
+}
+
+// The implementation of overloads: its signature is unknown, never any
+
+const overloadImplementationUnknown: Rule = {
+    meta: {
+        type: 'problem',
+        docs: { description: 'The signature of the implementation of overloads has no any' },
+        schema: listSchema('allow'),
+    },
+    create(context) {
+        const allowed = listedSites(context, (context.options[0] as { allow?: readonly Bridge[] } | undefined)?.allow ?? [], 'any', 'allow')
+        let implementations: ReadonlySet<Node> = new Set()
+        return {
+            Program(program) {
+                const found: Node[] = []
+                overloadImplementationsOf(program.body as readonly Node[], found)
+                implementations = new Set(found)
+            },
+            TSAnyKeyword(node) {
+                if (!inSignatureOf(node, implementations) || allowed.listed(node)) {
+                    return
+                }
+                context.report({
+                    node,
+                    message:
+                        '`any` in the signature of the implementation of overloads `' +
+                        enclosingFunctionName(node) +
+                        '`: the overloads say what it receives and gives, and the implementation, which nobody calls, takes `unknown` (or the type its body needs) and gives `unknown`; with any the body is not checked (src/COMPILER.md, "Less branching"). One that stays goes in the `allow` of this rule in .oxlintrc.json, by its file and its name, with its reason.',
+                })
+            },
+            'Program:exit': (program) => allowed.reportUnused(program),
         }
     },
 }
@@ -2434,6 +2633,8 @@ const plugin = {
         'no-object-create': noObjectCreate,
         'non-null-where-proven': nonNullWhereProven,
         'casts-only-in-bridges': castsOnlyInBridges,
+        'any-only-as-wildcard': anyOnlyAsWildcard,
+        'overload-implementation-unknown': overloadImplementationUnknown,
     },
 }
 

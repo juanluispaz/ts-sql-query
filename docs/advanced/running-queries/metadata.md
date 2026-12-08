@@ -89,7 +89,7 @@ With the connection created on a `HidingLoggingQueryRunner` that wraps the query
 
 ## Hiding the columns of the result
 
-The same adapter can mark the column too, in its `transformProjection`, so the logger hides the values of that column in the rows it logs, in `onQueryResult`. A query of one column (`selectOneColumn`, a `returningOneColumn`) gives the values of that column instead of rows: its only column is `context.resultColumns[0]`.
+The same adapter can mark the column too, in its `transformProjection`, so the logger hides the values of that column in the rows it logs, in `onQueryResult`. A query of one column (`selectOneColumn`, a `returningOneColumn`) gives the values of that column instead of rows, and the call of a function of the database (`executeFunction`) gives its value: their only column is `context.resultColumns[0]`.
 
 ```ts
 import { InterceptorQueryRunner } from "ts-sql-query";
@@ -111,7 +111,7 @@ const personalDataAdapter: TypeAdapter = {
 
 // The row, with the values of the columns marked as personal data hidden; in a query of one column, its value
 function hidden(row: unknown, queryType: QueryType, context: QueryContext): unknown {
-    if (queryType.includes('OneColumn')) {
+    if (queryType.includes('OneColumn') || queryType === 'executeFunction') {
         return context.resultColumns?.[0]?.getMetadata?.(personalData) ? '***' : row
     }
     if (typeof row !== 'object' || row === null) {

@@ -4,7 +4,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { Table, type TypeAdapter } from '#ts-sql-query'
+import { InterceptorQueryRunner, Table, type QueryContext, type QueryRunner, type QueryType, type TypeAdapter } from '#ts-sql-query'
 import { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
@@ -27,29 +27,43 @@ const personalDataAdapter: TypeAdapter = {
     },
 }
 
-// What the logger of the page writes of the last query: its params without the values marked as personal data, and a
-// note
-function logged() {
-    const context = ctx.lastContext
-    const shown = ctx.lastParams.map((value, index) => (context.getParam(index)?.getMetadata(personalData) ? '***' : value))
-    const note = context.getMetadata(personalData) ? '(with personal data)' : ''
-    return { shown, note }
+// The row, with the values of the columns marked as personal data hidden; in a query of one column, its value
+function hidden(row: unknown, queryType: QueryType, context: QueryContext): unknown {
+    if (queryType.includes('OneColumn') || queryType === 'executeFunction') {
+        return context.resultColumns?.[0]?.getMetadata?.(personalData) ? '***' : row
+    }
+    if (typeof row !== 'object' || row === null) {
+        return row
+    }
+    const shown: { [key: string]: unknown } = {}
+    for (const [key, value] of Object.entries(row)) {
+        shown[key] = context.getResultColumn(key)?.getMetadata?.(personalData) ? '***' : value
+    }
+    return shown
 }
 
-// What the logger of the page writes of the rows of the last query: the values of the columns marked as personal data
-// hidden
-function loggedRows(rows: readonly { id: number; name: string }[]) {
-    const context = ctx.lastContext
-    return rows.map((row) =>
-        Object.fromEntries(Object.entries(row).map(([key, value]) => [key, context.getResultColumn(key)?.getMetadata?.(personalData) ? '***' : value])),
-    )
+// What the loggers of the page log, kept for the assertions instead of written to the console
+const logs: unknown[][] = []
+
+// The two loggers of the page: each query without the values marked as personal data, and its rows without the
+// values of the columns marked as personal data
+class HidingLoggingQueryRunner extends InterceptorQueryRunner<void> {
+    onQuery(queryType: QueryType, query: string, params: readonly unknown[], context: QueryContext): void {
+        const shown = params.map((value, index) => (context.getParam(index)?.getMetadata(personalData) ? '***' : value))
+        const note = context.getMetadata(personalData) ? '(with personal data)' : ''
+        logs.push([queryType, query, shown, note])
+    }
+    onQueryResult(queryType: QueryType, _query: string, _params: readonly unknown[], result: unknown, _payload: void, context: QueryContext): void {
+        const rows = Array.isArray(result) ? result.map((row) => hidden(row, queryType, context)) : hidden(result, queryType, context)
+        logs.push([queryType, rows])
+    }
+    onQueryError(): void {}
 }
 
-// What the logger of the page writes of the values of the last query of one column: hidden when its column is marked
-// as personal data
-function loggedValues(values: readonly string[]) {
-    const marked = ctx.lastContext.resultColumns?.[0]?.getMetadata?.(personalData)
-    return values.map((value) => (marked ? '***' : value))
+class HidingLoggingConnection extends DBConnection {
+    constructor(queryRunner: QueryRunner, compatibilityVersion?: number) {
+        super(new HidingLoggingQueryRunner(queryRunner), compatibilityVersion)
+    }
 }
 
 const tOrganizationPersonal = new (class TOrganizationPersonal extends Table<DBConnection, 'TOrganizationPersonal'> {
@@ -65,11 +79,12 @@ describe(ctx.label, () => {
     afterAll(() => ctx.down(), ctx.timeoutMs)
     beforeEach(() => {
         ctx.reset()
+        logs.length = 0
     })
 
     test('docs:metadata/personal-data-out-of-the-logs', async () => {
         ctx.mockNext([{ id: 1 }])
-        const connection = ctx.conn
+        const connection = ctx.withConnection(HidingLoggingConnection)
         // doc-start
         const organizations = await connection
             .selectFrom(tOrganizationPersonal)
@@ -87,12 +102,15 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof organizations, { id: number }[]>>()
         expect(organizations).toEqual([{ id: 1 }])
-        expect(logged()).toEqual({ shown: ['***'], note: '(with personal data)' })
+        expect(logs).toEqual([
+            ['selectManyRows', ctx.lastSql, ['***'], '(with personal data)'],
+            ['selectManyRows', [{ id: 1 }]],
+        ])
     })
 
     test('docs:metadata/personal-data-out-of-the-logged-rows', async () => {
         ctx.mockNext([{ id: 1, name: 'Acme Corp' }])
-        const connection = ctx.conn
+        const connection = ctx.withConnection(HidingLoggingConnection)
         // doc-start
         const organizations = await connection
             .selectFrom(tOrganizationPersonal)
@@ -112,13 +130,13 @@ describe(ctx.label, () => {
         assertType<Exact<typeof organizations, { id: number; name: string }[]>>()
         expect(organizations).toEqual([{ id: 1, name: 'Acme Corp' }])
         // The column of the personal data is marked, the other isn't
-        expect(loggedRows(organizations)).toEqual([{ id: 1, name: '***' }])
+        expect(logs[1]).toEqual(['selectManyRows', [{ id: 1, name: '***' }]])
         expect(ctx.lastContext.getResultColumn('id')?.getMetadata?.(personalData)).toBeUndefined()
     })
 
     test('docs:metadata/personal-data-out-of-a-logged-column', async () => {
         ctx.mockNext(['Acme Corp'])
-        const connection = ctx.conn
+        const connection = ctx.withConnection(HidingLoggingConnection)
         // doc-start
         const names = await connection
             .selectFrom(tOrganizationPersonal)
@@ -135,7 +153,7 @@ describe(ctx.label, () => {
         assertType<Exact<typeof names, string[]>>()
         expect(names).toEqual(['Acme Corp'])
         expect(ctx.lastType).toBe('selectOneColumnManyRows')
-        expect(loggedValues(names)).toEqual(['***'])
+        expect(logs[1]).toEqual(['selectOneColumnManyRows', ['***']])
 
         // A value inside an aggregated array isn't a column of the result: the column of the array has no mark
         ctx.mockNext([{ id: 1, names: '["Acme Corp"]' }])
@@ -156,12 +174,15 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof aggregated, { id: number; names: string[] }[]>>()
         expect(aggregated).toEqual([{ id: 1, names: ['Acme Corp'] }])
+        // Logged as it comes, with the personal data in it
+        expect(logs[3]).toEqual(['selectManyRows', [{ id: 1, names: '["Acme Corp"]' }]])
         expect(ctx.lastContext.getResultColumn('names')?.getMetadata?.(personalData)).toBeUndefined()
     })
 
     test('docs:metadata/a-query-without-the-column-has-no-mark', async () => {
         ctx.mockNext([{ id: 1 }])
-        const organizations = await ctx.conn
+        const organizations = await ctx
+            .withConnection(HidingLoggingConnection)
             .selectFrom(tOrganizationPersonal)
             .where(tOrganizationPersonal.id.equals(1))
             .select({
@@ -176,6 +197,9 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof organizations, { id: number }[]>>()
         expect(organizations).toEqual([{ id: 1 }])
-        expect(logged()).toEqual({ shown: [1], note: '' })
+        expect(logs).toEqual([
+            ['selectManyRows', ctx.lastSql, [1], ''],
+            ['selectManyRows', [{ id: 1 }]],
+        ])
     })
 })

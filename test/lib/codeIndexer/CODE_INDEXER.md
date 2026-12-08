@@ -199,7 +199,7 @@ bulk-inserted by [`build.ts`](build.ts) (which also writes the `meta` table dire
   for context), `callee_name`, `kind`, `line`/`col`, plus the type-resolved
   **`resolved_symbol_id`** / **`resolved_member_id`** of the callee (an exact call edge,
   not just a name). **`kind='operation'`** bridges the `keyof` dispatch (pattern §1): the
-  operation name `'_op'` passed where an operation is expected, resolved to the member of the
+  operation name `'op'` passed where an operation is expected, resolved to the member of the
   `SqlBuilder` that its node will call through an element access.
 
 #### Publics-marking phase (derives `symbol.is_public_surface` + `member.visibility`)

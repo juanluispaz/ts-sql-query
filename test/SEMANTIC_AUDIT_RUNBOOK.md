@@ -127,7 +127,7 @@ Ordered by yield. Lens #2 alone found the whole date-part family.
 
 ### 1. Declared vs emitted
 
-Walk the classes of the data types in `src/typeSystem/` for every operation they create with a declared data type — `operation0(this, '_op', <DataTypeClass>)`, `operation1(this, '_op', value, <DataTypeClass>)`, `newSqlOperation*ValueSource('_op', vs, …, <DataTypeClass>, …)` (the creations live in `src/nodes/`) — and ask: **does `_op`'s SQL actually produce `<DataTypeClass>` on every dialect?** Then walk every guard in `src/sqlBuilders/` that keys on a declared type (`isDoubleClass`, `isIntClass`) and ask: **can a declared-vs-emitted divergence route around it?**
+Walk the classes of the data types in `src/typeSystem/` for every operation they create with a declared data type — `operation0(this, 'op', <DataTypeClass>)`, `operation1(this, 'op', value, <DataTypeClass>)`, `newSqlOperation*ValueSource('op', vs, …, <DataTypeClass>, …)` (the creations live in `src/nodes/`) — and ask: **does `op`'s SQL actually produce `<DataTypeClass>` on every dialect?** Then walk every guard in `src/sqlBuilders/` that keys on a declared type (`isDoubleClass`, `isIntClass`) and ask: **can a declared-vs-emitted divergence route around it?**
 
 Found: `asInt`/`asBigint`, and the `modulo` guard that a declared-bigint receiver walks straight past.
 
@@ -154,7 +154,7 @@ disagreement *is* the finding. Every time:
 bun run tests:where-is --search second --for emission-bug
 for f in AbstractSqlBuilder PostgreSqlSqlBuilder AbstractMySqlMariaDBSqlBuilder \
          OracleSqlBuilder SqlServerSqlBuilder SqliteSqlBuilder; do
-  echo "── $f"; awk '/_theMethod\(params/,/^    }$/' src/sqlBuilders/$f.ts
+  echo "── $f"; awk '/ theMethod\(/,/^    }$/' src/sqlBuilders/$f.ts
 done
 ```
 
@@ -266,7 +266,7 @@ Give each agent **one lens or one surface**, never "find bugs":
 
 | Agent | Scope |
 |---|---|
-| A | Lens 2 over the **date/time** surface — every `_getX` / `_asX` spelled per dialect; do they agree? |
+| A | Lens 2 over the **date/time** surface — every `getX` / `asX` spelled per dialect; do they agree? |
 | B | Lens 2 over the **string** surface — `concat`, `length`, `substr*`, `like*`, `asString`, uuid↔string |
 | C | Lens 1 over the classes of `src/typeSystem/` — every declared data type vs its operation's SQL |
 | D | Lens 3+4 — every `private` helper on one dialect doing a general job; every base method all dialects override |

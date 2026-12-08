@@ -409,7 +409,7 @@ is a *missing* override, three layers from anything the test or the stack shows.
 - **`--emits-keyword <fragment>`** — SQL token → the emitting code. Built (over `sql_emit`).
 - **"Who does NOT override" is the finding** — `--ref-implements` lists base + overriders +
   **non-overriders** ("inherits it, does not override"). Built. No chain can express an absence.
-- **The dialect decision predicates (`_use*…()`)** are a navigation target — surfaced via
+- **The dialect decision predicates (`uses*…()`)** are a navigation target — surfaced via
   `--ref-implements` + `--version-gates`.
 
 ---

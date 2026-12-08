@@ -288,7 +288,7 @@ They are the scaffolding for an unfinished **query introspection
 API** — the planned public surface (something like
 `query.isAllowed()` alongside a future `query.resultSchema()` for
 OpenAPI emission) is not yet exposed. No `execute*` / `query()` /
-`_build*` call invokes `isAllowed`. `hasAggregation` has one caller
+`build*` call invokes `isAllowed`. `hasAggregation` has one caller
 outside its own web: `groupByNonAggregatedColumns()` in
 [`SelectQueryBuilder.ts`](../src/queryBuilders/SelectQueryBuilder.ts) asks it
 which selected columns to leave out of the `GROUP BY`. It has no other entry

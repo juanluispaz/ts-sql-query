@@ -872,7 +872,11 @@ run('any-only-as-wildcard', {
         `type F<T> = T extends (...args: infer P) => any ? P : never`,
         `type F<T> = T extends (value?: any) => infer R ? R : never`,
         `type F<T> = T extends { as(as: any): any } ? T : never`,
-        `function f<R extends { data: any[] }>(r: R): R { return r }`,
+        `type F<R extends { data: any[] }> = R`,
+        `interface I { m<R extends { data: any }>(r: R): R }`,
+        `declare function f<R extends { data: any }>(r: R): R`,
+        // An alias of the module that gives back another of its arguments
+        `type Second<A, B> = B\nlet x: Second<any, string>`,
         // A hole of a template literal type
         `type N<DB extends string> = \`\${DB}\${any}\``,
         // A cast is the rule of casts-only-in-bridges
@@ -915,6 +919,22 @@ run('any-only-as-wildcard', {
         { code: `type Anything = any` },
         { code: `db.aggregate<any>('f', {})` },
         { code: `let x: [string, any]` },
+        // A type that gives back its argument: a type of TypeScript, an alias of the module
+        { code: `let x: Readonly<any>` },
+        { code: `let x: NonNullable<any>` },
+        { code: `let x: Awaited<any>` },
+        { code: `let x: Exclude<any, null>` },
+        { code: `type Id<T> = T\nlet x: Id<any>` },
+        { code: `export type Id<T> = (T)\nfunction f(v: Id<any>) {}` },
+        // A container in an extends or an implements: what the class or the interface reads of it is any
+        { code: `class A extends Array<any> {}` },
+        { code: `interface A extends Map<string, any> {}` },
+        { code: `class A implements Iterable<any> {}` },
+        // The constraint of a type parameter of a function or a class types its values: r.data is any
+        { code: `function f<R extends { data: any }>(r: R): number { return r.data }` },
+        { code: `function f<R extends { data: any[] }>(r: R): R { return r }` },
+        { code: `const f = <F extends (v: string) => any>(f: F) => f('a')` },
+        { code: `class A<T extends { a: any }> {}` },
         { code: `let x: string | any` },
         {
             // One more than the count of its entry, and an entry without any left

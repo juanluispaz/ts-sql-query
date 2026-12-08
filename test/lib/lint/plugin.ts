@@ -1786,7 +1786,60 @@ const VALUE_CONTAINERS = new Set([
     'PromiseLike',
     'Iterable',
     'AsyncIterable',
+    // The types of TypeScript that give back the type they receive, or its members: with any they are any
+    'Readonly',
+    'Partial',
+    'Required',
+    'NonNullable',
+    'Awaited',
+    'NoInfer',
+    'Exclude',
+    'Extract',
 ])
+
+/**
+ * The aliases of a module that give back one of their type parameters as it is (`type Id<T> = T`), also through
+ * parentheses: with any as that argument they are any. One imported from another module is seen by
+ * test/runners/general/AnyWildcards.test.ts, with the checker
+ */
+function identityAliasesOf(program: Node): Map<string, number> {
+    const found = new Map<string, number>()
+    const body = program.body as readonly Node[]
+    for (let i = 0, length = body.length; i < length; i++) {
+        let statement = body[i]!
+        if ((statement.type === 'ExportNamedDeclaration' || statement.type === 'ExportDefaultDeclaration') && statement.declaration) {
+            statement = statement.declaration
+        }
+        const params = (statement as { typeParameters?: { params?: readonly Node[] } | null }).typeParameters?.params
+        if (statement.type !== 'TSTypeAliasDeclaration' || !statement.id?.name || !params) {
+            continue
+        }
+        const type = unwrapTypeParentheses(statement.typeAnnotation!)
+        if (type.type !== 'TSTypeReference' || type.typeName?.type !== 'Identifier' || type.typeArguments) {
+            continue
+        }
+        for (let j = 0, paramsLength = params.length; j < paramsLength; j++) {
+            const name = params[j]!.name as unknown as Node | string | undefined
+            if ((typeof name === 'string' ? name : name?.name) === type.typeName.name) {
+                found.set(statement.id.name, j)
+            }
+        }
+    }
+    return found
+}
+
+/** Whether a type parameter list belongs to code that types values with it: a function with a body or a class */
+function typesValues(typeParameters: Node | null | undefined): boolean {
+    const owner = typeParameters?.parent
+    return (
+        !!owner &&
+        (owner.type === 'FunctionDeclaration' ||
+            owner.type === 'FunctionExpression' ||
+            owner.type === 'ArrowFunctionExpression' ||
+            owner.type === 'ClassDeclaration' ||
+            owner.type === 'ClassExpression')
+    )
+}
 
 /** Whether the conditional asks whether a type is any: `IsAny<X> extends true`, `0 extends 1 & X`, `'any' extends X` */
 function detectsAny(conditional: Node): boolean {
@@ -1809,14 +1862,31 @@ function detectsAny(conditional: Node): boolean {
     return literal?.value === 'any'
 }
 
+/** Whether a reference to a type gives a value of the type of its argument at that position: a container, an identity */
+function givesItsArgument(name: Node | boolean | null | undefined, argument: Node, identityAliases: ReadonlyMap<string, number>): boolean {
+    if (typeof name !== 'object' || name?.type !== 'Identifier') {
+        return false
+    }
+    if (VALUE_CONTAINERS.has(name.name!)) {
+        return true
+    }
+    const position = identityAliases.get(name.name!)
+    const args = (argument.parent as { params?: readonly Node[] } | undefined)?.params ?? []
+    return position !== undefined && args[position] === argument
+}
+
 /**
  * Why an any of a type is accepted as a wildcard: the argument of a reference to a type (`ValueSource<any, …>`: any
- * instantiation), not of a container of values (`any[]`, `Array<any>`, `Promise<any>`, `Record<K, any>`), nor of a call;
- * the branch of a conditional that detects any (`0 extends 1 & T ? any : …`), which gives back the any it received; a
- * hole of a template literal type (`${DB}${any}`), a text; or a pattern, inside the type a conditional compares with or
- * the constraint of a type parameter
+ * instantiation, also in an `extends` or an `implements`), not of a container of values (`any[]`, `Array<any>`,
+ * `Promise<any>`, `Record<K, any>`, `class C extends Map<string, any>`) nor of a type that gives it back (`Readonly<any>`,
+ * `NonNullable<any>`, `type Id<T> = T` of the module), nor of a call; the branch of a conditional that detects any
+ * (`0 extends 1 & T ? any : …`), which gives back the any it received; a hole of a template literal type
+ * (`${DB}${any}`), a text; or a pattern, inside the type a conditional compares with or the constraint of a type
+ * parameter of a type (an alias, an interface, a signature without body): the constraint of the type parameter of a
+ * function or a class types its values (`<R extends { data: any }>(r: R)`: `r.data` is any), so there any is accepted
+ * only as the argument of a type
  */
-function isWildcard(node: Node): boolean {
+function isWildcard(node: Node, identityAliases: ReadonlyMap<string, number>): boolean {
     const parent = node.parent
     if (!parent) {
         return false
@@ -1827,16 +1897,15 @@ function isWildcard(node: Node): boolean {
             return false
         }
         if (owner.type === 'TSTypeReference') {
-            return !(owner.typeName?.type === 'Identifier' && VALUE_CONTAINERS.has(owner.typeName.name!))
+            return !givesItsArgument(owner.typeName, node, identityAliases)
         }
-        return (
-            owner.type === 'TSClassImplements' ||
-            owner.type === 'TSInterfaceHeritage' ||
-            owner.type === 'TSTypeQuery' ||
-            owner.type === 'TSImportType' ||
-            owner.type === 'ClassDeclaration' ||
-            owner.type === 'ClassExpression'
-        )
+        if (owner.type === 'TSClassImplements' || owner.type === 'TSInterfaceHeritage') {
+            return !givesItsArgument(owner.expression, node, identityAliases)
+        }
+        if (owner.type === 'ClassDeclaration' || owner.type === 'ClassExpression') {
+            return !givesItsArgument(owner.superClass, node, identityAliases)
+        }
+        return owner.type === 'TSTypeQuery' || owner.type === 'TSImportType'
     }
     if (parent.type === 'TSConditionalType' && (parent as { trueType?: Node }).trueType === node && detectsAny(parent)) {
         return true
@@ -1857,7 +1926,7 @@ function isWildcard(node: Node): boolean {
             return true
         }
         if (current.type === 'TSTypeParameter' && (current as { constraint?: Node }).constraint === previous) {
-            return true
+            return !typesValues(current.parent)
         }
     }
     return false
@@ -1898,24 +1967,26 @@ const anyOnlyAsWildcard: Rule = {
     create(context) {
         const allowed = listedSites(context, (context.options[0] as { allow?: readonly Bridge[] } | undefined)?.allow ?? [], 'any', 'allow')
         let implementations: ReadonlySet<Node> = new Set()
+        let identityAliases: ReadonlyMap<string, number> = new Map()
         return {
             Program(program) {
                 const found: Node[] = []
                 overloadImplementationsOf(program.body as readonly Node[], found)
                 implementations = new Set(found)
+                identityAliases = identityAliasesOf(program)
             },
             TSAnyKeyword(node) {
                 // The cast is the rule of casts-only-in-bridges, and the implementation of overloads of
                 // overload-implementation-unknown
-                if (isWildcard(node) || isCastTarget(node) || inSignatureOf(node, implementations) || allowed.listed(node)) {
+                if (isWildcard(node, identityAliases) || isCastTarget(node) || inSignatureOf(node, implementations) || allowed.listed(node)) {
                     return
                 }
                 context.report({
                     node,
                     message:
-                        '`any` as the type of a value (a variable, a parameter, a return, a field, `any[]`, `Promise<any>`, a template, a call) in `' +
+                        '`any` as the type of a value (a variable, a parameter, a return, a field, `any[]`, `Promise<any>`, `Readonly<any>`, a container in an `extends`, the constraint of a type parameter of a function or a class, a call) in `' +
                         enclosingFunctionName(node) +
-                        '`: a value of type any turns the compiler off wherever it goes, a cast nobody sees. Write the type it has, `unknown` for what isn\'t checked yet, or `never` for the parameter of a function that accepts any function; any stays only as a wildcard, the argument of a type (`ValueSource<any, …>`) or the branch of a conditional that detects any. One that stays goes in the `allow` of this rule in .oxlintrc.json, by its file and declaration, with its reason (CLAUDE.md, "Lint").',
+                        '`: a value of type any turns the compiler off wherever it goes, a cast nobody sees. Write the type it has, `unknown` for what isn\'t checked yet, or `never` for the parameter of a function that accepts any function; any stays only as a wildcard, the argument of a type that does not give it back (`ValueSource<any, …>`) or the branch of a conditional that detects any. One that stays goes in the `allow` of this rule in .oxlintrc.json, by its file and declaration, with its reason (CLAUDE.md, "Lint").',
                 })
             },
             'Program:exit': (program) => allowed.reportUnused(program),

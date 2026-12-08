@@ -1,6 +1,6 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
-import { isPlainObject, propertyOf } from '../objects/plainObjects.js'
+import { emptyDictionary, isPlainObject, propertyOf } from '../objects/plainObjects.js'
 
 /**
  * The statics a family gives the class `of` makes for its options (the values of an enum, the scale of a scaled bigint):
@@ -38,7 +38,7 @@ export function dataTypeOfName(family: OfFamily, typeName: unknown, options: rea
     const statics = family[ofStatics](options)
     let types = Object.hasOwn(family, typesOfNameKey) ? family[typesOfNameKey] : undefined
     if (!types) {
-        types = Object.create(null) as { [typeName: string]: Function | undefined }
+        types = emptyDictionary<Function | undefined>()
         Object.defineProperty(family, typesOfNameKey, { value: types })
     }
     const made = types[typeName]

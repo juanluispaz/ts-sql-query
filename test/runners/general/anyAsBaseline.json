@@ -146,7 +146,7 @@
     "typeSystem/comparable.ts": { "any": 2, "as": 0, "instanceof": 0, "predicate": 0, "bridgeCall": 0 },
     "typeSystem/dataTypeClass.ts": { "any": 0, "as": 2, "instanceof": 0, "predicate": 0, "bridgeCall": 0 },
     "typeSystem/dataTypeClasses.ts": { "any": 0, "as": 2, "instanceof": 0, "predicate": 0, "bridgeCall": 0 },
-    "typeSystem/dataTypeOfName.ts": { "any": 0, "as": 3, "instanceof": 0, "predicate": 0, "bridgeCall": 0 },
+    "typeSystem/dataTypeOfName.ts": { "any": 0, "as": 2, "instanceof": 0, "predicate": 0, "bridgeCall": 1 },
     "typeSystem/dataTypeRegistry.ts": { "any": 0, "as": 0, "instanceof": 0, "predicate": 0, "bridgeCall": 2 },
     "typeSystem/familyQuestions.ts": { "any": 0, "as": 5, "instanceof": 1, "predicate": 0, "bridgeCall": 0 },
     "typeSystem/filterOperations.ts": { "any": 3, "as": 0, "instanceof": 0, "predicate": 0, "bridgeCall": 1 },

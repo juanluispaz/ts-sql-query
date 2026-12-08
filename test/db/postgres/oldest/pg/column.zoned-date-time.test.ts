@@ -1011,6 +1011,20 @@ describe(ctx.label, () => {
         )
     })
 
+    test('zoned-dates-and-times-of-a-column-of-text-in-an-ordered-aggregated-array', async () => {
+        // An aggregated array with an order by reads its values from the select that orders them, where the text of the
+        // column, and with it the zone of each value, isn't: PostgreSQL keeps no zone with a value, so the query isn't built
+        const reason = await reasonOf(() => {
+            const ats = ctx.conn
+                .selectFrom(tZonedValue)
+                .select({ id: tZonedValue.id, at: tZonedValue.zonedText })
+                .orderBy('id')
+                .forUseAsInlineAggregatedArrayValue()
+            return ctx.conn.selectFromNoTable().select({ ats }).executeSelectOne()
+        })
+        expect(reason).toBe('UNSUPPORTED_QUERY')
+    })
+
     test('a-zoned-date-and-time-needs-a-database-with-zones', async () => {
         // PostgreSQL computes a zoned date and time in the query: the query is built
         ctx.mockNext([{ id: 1, at: '2024-01-14T09:15:30.123456Z AD[EUROPE/MADRID]' }])

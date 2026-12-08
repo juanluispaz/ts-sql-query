@@ -1036,6 +1036,21 @@ describe(ctx.label, () => {
         )
     })
 
+    test('zoned-dates-and-times-of-a-column-of-text-in-an-ordered-aggregated-array', async () => {
+        // An aggregated array with an order by reads its values from the select that orders them: each value keeps its zone
+        ctx.mockNext({ ats: zoned.map((value, i) => ({ id: i + 1, at: value.toInstant().toString() + ' AD[' + value.timeZoneId.toUpperCase() + ']' })) })
+        const ats = ctx.conn
+            .selectFrom(tZonedValue)
+            .select({ id: tZonedValue.id, at: tZonedValue.zonedText })
+            .orderBy('id')
+            .forUseAsInlineAggregatedArrayValue()
+        const row = await ctx.conn.selectFromNoTable().select({ ats }).executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (select json_arrayagg(json_object('id' value a_1_.id, 'at' value to_char(a_1_.at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN'))) from (select id as id, (to_timestamp_tz(substr(replace(zoned_text, 'Z[', '+00:00['), 1, instr(replace(zoned_text, 'Z[', '+00:00['), '[') - 1), 'YYYY-MM-DD"T"HH24:MI:SS.FFTZH:TZM') at time zone substr(replace(zoned_text, 'Z[', '+00:00['), instr(replace(zoned_text, 'Z[', '+00:00['), '[') + 1, length(replace(zoned_text, 'Z[', '+00:00[')) - instr(replace(zoned_text, 'Z[', '+00:00['), '[') - 1)) as at from zoned_value order by id offset 0 rows) a_1_) as "ats" from dual"`,
+        )
+        expect(row.ats.map((entry) => [entry.id, entry.at?.toString()])).toEqual(zoned.map((value, i) => [i + 1, value.toString()]))
+    })
+
     test('a-zoned-date-and-time-needs-a-database-with-zones', async () => {
         // Oracle keeps a zone with each value: the query is built
         ctx.mockNext([{ id: 1, at: '2024-01-14T09:15:30.123456Z AD[EUROPE/MADRID]' }])

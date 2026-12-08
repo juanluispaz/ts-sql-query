@@ -699,6 +699,21 @@ describe(ctx.label, () => {
         )
     })
 
+    test('zoned-dates-and-times-of-a-column-of-text-in-an-ordered-aggregated-array', async () => {
+        // An aggregated array with an order by reads its values from the select that orders them: each value keeps its zone
+        ctx.mockNext({ ats: zoned.map((value, i) => ({ id: i + 1, at: value.toString() })) })
+        const ats = ctx.conn
+            .selectFrom(tZonedValue)
+            .select({ id: tZonedValue.id, at: tZonedValue.zonedText })
+            .orderBy('id')
+            .forUseAsInlineAggregatedArrayValue()
+        const row = sync(ctx.conn.selectFromNoTable().select({ ats }).executeSelectOne())
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (select json_group_array(json_object('id', a_1_.id, 'at', a_1_.at)) from (select id as id, zoned_at as at from zoned_value order by id) as a_1_) as ats"`,
+        )
+        expect(row.ats.map((entry) => [entry.id, entry.at?.toString()])).toEqual(zoned.map((value, i) => [i + 1, value.toString()]))
+    })
+
     // NOT-APPLICABLE: this database keeps a zonedDateTime as its text and computes no time zone with the rules of IANA: what needs them is not offered here
     /*
     test('a-zoned-date-and-time-needs-a-database-with-zones', async () => {

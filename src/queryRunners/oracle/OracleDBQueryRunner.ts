@@ -691,7 +691,7 @@ function readLobsOfOutBinds(outBinds: object): Promise<Readonly<Record<string, u
                 }),
             )
         } else if (Array.isArray(value) && value.some(isLob)) {
-            const values = value.slice()
+            const values: unknown[] = value.slice()
             result[key] = values
             for (let index = 0, length = values.length; index < length; index++) {
                 const item = values[index]

@@ -304,7 +304,7 @@ function rowsOfRawResult(result: RawResult, plainTemporalColumns: string[]): Raw
     const columns = result.columns ?? []
     const columnsLength = columns.length
     // Whether each column is parsed, or stays its text
-    const parsed: boolean[] = new Array(columnsLength)
+    const parsed = new Array<boolean>(columnsLength)
     for (let i = 0; i < columnsLength; i++) {
         const column = columns[i]!
         parsed[i] = !!column.parser && !plainTemporalColumns.includes(column.name)

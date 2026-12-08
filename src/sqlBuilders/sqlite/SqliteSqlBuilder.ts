@@ -542,7 +542,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
                 if (i > 0) {
                     result += ', '
                 }
-                const item = value[i]
+                const item: unknown = value[i]
                 result += this._decimalComparableText(item, this._appendValue(item, context, typeClass, false))
             }
             return result + ')'

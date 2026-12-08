@@ -113,7 +113,7 @@
     "sqlDataTypes/sqlDataTypeNames.ts": { "any": 0, "as": 1, "instanceof": 0 },
     "tables/Column.ts": { "any": 0, "as": 2, "instanceof": 0 },
     "tables/Table.ts": { "any": 5, "as": 0, "instanceof": 0 },
-    "tables/TableOrViewImpl.ts": { "any": 1, "as": 1, "instanceof": 0 },
+    "tables/TableOrViewImpl.ts": { "any": 0, "as": 1, "instanceof": 0 },
     "tables/TableOrViewLike.ts": { "any": 1, "as": 0, "instanceof": 0 },
     "tables/TableOrViewRoot.ts": { "any": 0, "as": 0, "instanceof": 1 },
     "tables/Values.ts": { "any": 3, "as": 7, "instanceof": 0 },

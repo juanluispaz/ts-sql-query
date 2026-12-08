@@ -496,7 +496,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
         if (!conflict || onlyTable === undefined) {
             return undefined
         }
-        const reads: Array<Set<DBColumn> | undefined> = new Array(count)
+        const reads = new Array<Set<DBColumn> | undefined>(count)
         for (let i = 0; i < count; i++) {
             const value = assignments[i]!.value
             if (readsColumns(value)) {

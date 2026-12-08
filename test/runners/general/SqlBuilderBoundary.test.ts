@@ -4,12 +4,14 @@
 // 1. every public member of a class of the SQL builders is a member of the interface SqlBuilder: what isn't is private
 //    or protected;
 // 2. every member of a group has a reference in the folder of its consumer (a member called, or its name as a literal
-//    of the type that names it, as the raw fragments of a table name theirs), and the members of SqlBuilderForItsParts
+//    whose type is a union of names, as the raw fragments of a table name theirs: a text of any value equal to a name
+//    is no reference), and the members of SqlBuilderForItsParts
 //    none outside src/sqlBuilders/;
 // 3. every protected member is overridden in another class of the SQL builders or read from another of their files:
 //    otherwise it is private;
 // 4. a literal text that names an operation, given to a parameter that receives an operation, is typed (keyof
-//    SqlOperation, OperationName), never a text of any value: so the compiler catches a rename that leaves it behind.
+//    SqlOperation, OperationName), never a text of any value (string, any, unknown, or a union with one of them): so
+//    the compiler catches a rename that leaves it behind.
 
 import { join } from 'node:path'
 import * as ts from 'typescript/ast'
@@ -29,6 +31,59 @@ const GROUPS: Readonly<Record<string, readonly string[]>> = {
     SqlBuilderForConnections: ['connections'],
     SqlBuilderWiring: ['connections', 'queryBuilders', 'nodes'],
     SqlBuilderForItsParts: [],
+}
+
+/** Whether a literal type is a key picked from a group of the interface: `Pick<SqlBuilderForNodes, 'a' | 'b'>` */
+function pickedFromTheInterface(literal: ts.StringLiteral): boolean {
+    let current: ts.Node | undefined = literal.parent
+    if (!current || !ts.isLiteralTypeNode(current)) {
+        return false
+    }
+    while (current.parent && ts.isUnionTypeNode(current.parent)) {
+        current = current.parent
+    }
+    const reference = current.parent
+    if (!reference || !ts.isTypeReferenceNode(reference) || !ts.isIdentifier(reference.typeName) || reference.typeName.text !== 'Pick') {
+        return false
+    }
+    const picked = reference.typeArguments?.[0]
+    return (
+        !!picked &&
+        ts.isTypeReferenceNode(picked) &&
+        ts.isIdentifier(picked.typeName) &&
+        (picked.typeName.text in GROUPS || picked.typeName.text === 'SqlBuilder')
+    )
+}
+
+/** Whether a type takes any text: string, any, unknown, or a union with one of them (`string | undefined`) */
+async function admitsAnyText(type: Type): Promise<boolean> {
+    if (type.flags & (TypeFlags.String | TypeFlags.Any | TypeFlags.Unknown)) {
+        return true
+    }
+    if (type.isUnionType()) {
+        for (const constituent of await type.getTypes()) {
+            if (constituent.flags & (TypeFlags.String | TypeFlags.Any | TypeFlags.Unknown)) {
+                return true
+            }
+        }
+    }
+    return false
+}
+
+/** Whether a type is a literal text or a union of literal texts (with undefined or null): a name a type gives */
+async function isUnionOfLiterals(type: Type): Promise<boolean> {
+    if (type.flags & TypeFlags.StringLiteral) {
+        return true
+    }
+    if (!type.isUnionType()) {
+        return false
+    }
+    for (const constituent of await type.getTypes()) {
+        if (!(constituent.flags & (TypeFlags.StringLiteral | TypeFlags.Undefined | TypeFlags.Null))) {
+            return false
+        }
+    }
+    return true
 }
 
 /** The classes of the SQL builders: the classes of src/sqlBuilders/ whose name ends in SqlBuilder or SqlBuilderCore */
@@ -149,13 +204,14 @@ async function readBoundary(program: Program, checker: Checker): Promise<Boundar
         const folder = path.split('/')[0]!
         const source = (await program.getSourceFile(file))!
         const accesses: ts.PropertyAccessExpression[] = []
+        const named: ts.StringLiteral[] = []
         const literals: ts.StringLiteral[] = []
         const visit = (node: ts.Node): void => {
             if (ts.isPropertyAccessExpression(node) && groupOf.has(node.name.text) && folder !== 'sqlBuilders') {
                 accesses.push(node)
             } else if (ts.isStringLiteral(node)) {
                 if (groupOf.has(node.text) && folder !== 'sqlBuilders') {
-                    addConsumer(node.text, folder)
+                    named.push(node)
                 }
                 if (operations.has(node.text) && node.parent && (ts.isCallExpression(node.parent) || ts.isNewExpression(node.parent))) {
                     literals.push(node)
@@ -164,6 +220,18 @@ async function readBoundary(program: Program, checker: Checker): Promise<Boundar
             node.forEachChild(visit)
         }
         visit(source)
+        // A literal names a member only when its type does (keyof SqlOperation, OperationName…): a text of any value
+        // that happens to be equal to a name is no reference
+        for (const literal of named) {
+            if (pickedFromTheInterface(literal)) {
+                addConsumer(literal.text, folder)
+                continue
+            }
+            const contextual = await checker.getContextualType(literal)
+            if (contextual && (await isUnionOfLiterals(contextual))) {
+                addConsumer(literal.text, folder)
+            }
+        }
         const symbols = accesses.length ? await checker.getSymbolAtLocation(accesses.map((access) => access.name)) : []
         for (let i = 0; i < accesses.length; i++) {
             const declaration = await symbols[i]?.declarations?.[0]?.resolve()
@@ -186,7 +254,7 @@ async function readBoundary(program: Program, checker: Checker): Promise<Boundar
                 continue
             }
             const contextual = await checker.getContextualType(literal)
-            if (contextual && contextual.flags & TypeFlags.String) {
+            if (contextual && (await admitsAnyText(contextual))) {
                 const position = source.getLineAndCharacterOfPosition(literal.getStart(source))
                 untypedOperationNames.push(path + ':' + (position.line + 1) + " '" + literal.text + "' to " + parameter.name)
             }

@@ -630,7 +630,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             },
         )
 
-        test.skipIf(dialect.database !== 'sqlite')('configuration-of-several-statements-runs-them-all', async () => {
+        test.skipIf((dialect.database !== 'sqlite' && dialect.database !== 'postgreSql') || !!opts.pool)('configuration-of-several-statements-runs-them-all', async () => {
             try {
                 await r().executeQuery(
                     'executeConnectionConfiguration',
@@ -640,7 +640,9 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                 )
                 const created = await r().executeQuery(
                     'selectOneColumnOneRow',
-                    "select count(*) from sqlite_master where name in ('rt_cfg_a', 'rt_cfg_b')",
+                    dialect.database === 'sqlite'
+                        ? "select count(*) from sqlite_master where name in ('rt_cfg_a', 'rt_cfg_b')"
+                        : "select count(*) from information_schema.tables where table_name in ('rt_cfg_a', 'rt_cfg_b') and table_schema = current_schema()",
                     [],
                     new QueryContextImpl(),
                 )

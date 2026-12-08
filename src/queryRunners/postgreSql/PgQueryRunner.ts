@@ -2,7 +2,7 @@ import type { DatabaseType } from '../QueryRunner.js'
 import type { QueryContext } from '../QueryContext.js'
 import type { ClientBase, CustomTypesConfig, QueryResult } from 'pg'
 import { SqlTransactionQueryRunner } from '../SqlTransactionQueryRunner.js'
-import { nothing, severalStatementsReadError } from '../ManagedTransactionQueryRunner.js'
+import { severalStatementsReadError } from '../ManagedTransactionQueryRunner.js'
 import { PostgresTransactionOutcome, checkPostgresCommit } from './postgresTransactionOutcome.js'
 import { TsSqlError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
@@ -84,23 +84,12 @@ export class PgQueryRunner extends SqlTransactionQueryRunner {
         )
     }
     protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
-        return this.executeStatement(query, params, context, rowCountOf)
-    }
-    protected override executeWithoutCount(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
-        return this.executeStatement(query, params, context, nothing)
-    }
-    private executeStatement<RESULT>(
-        query: string,
-        params: readonly unknown[],
-        context: QueryContext,
-        resultOf: (result: QueryResult | QueryResult[]) => RESULT,
-    ): Promise<RESULT> {
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
             rejectSessionNotInDatabaseZone(this.sessionTimeZone, context) ||
             this.connection
                 .query({ text: query, values: postgreSqlDriverParams(params, context), types: this.types })
-                .then(resultOf, this.statementOfTheTransactionFailed)
+                .then(rowCountOf, this.statementOfTheTransactionFailed)
         )
     }
     protected override executeCommitQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<void> {

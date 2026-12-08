@@ -105,32 +105,21 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
                 .then(rowsOf, this.statementOfTheTransactionFailed)
         )
     }
-    protected override executeDatabaseSchemaModification(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
-        // A script of several statements, without params, runs whole with exec: a query with the extended protocol
-        // rejects more than one
-        if (params.length > 0) {
-            return super.executeDatabaseSchemaModification(query, params, context)
-        }
-        return this.rejectWhenRolledBackByTheDatabase() || this.connection.exec(query).then(nothing, this.statementOfTheTransactionFailed)
-    }
     protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
-        return this.executeStatement(query, params, context, affectedRowsOf)
-    }
-    protected override executeWithoutCount(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
-        return this.executeStatement(query, params, context, nothing)
-    }
-    private executeStatement<RESULT>(
-        query: string,
-        params: readonly unknown[],
-        context: QueryContext,
-        resultOf: (result: Results<unknown>) => RESULT,
-    ): Promise<RESULT> {
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
             this.connection
                 .query(query, postgreSqlDriverParams(params, context), this.queryOptions(params, context))
-                .then(resultOf, this.statementOfTheTransactionFailed)
+                .then(affectedRowsOf, this.statementOfTheTransactionFailed)
         )
+    }
+    protected override executeWithoutCount(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
+        // SQL without params runs whole with exec (a script, a configuration of several statements): a query with the
+        // extended protocol rejects more than one statement
+        if (params.length > 0) {
+            return super.executeWithoutCount(query, params, context)
+        }
+        return this.rejectWhenRolledBackByTheDatabase() || this.connection.exec(query).then(nothing, this.statementOfTheTransactionFailed)
     }
     protected override executeCommitQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<void> {
         return this.connection.query(query, paramsReadByTheDriver(params)).then((result) => {
@@ -205,9 +194,8 @@ function rowsOf(result: Results<unknown>): unknown[] {
 /**
  * The number of rows of the statement, as PostgreSQL's command tag gives it (rowCount): the rows an insert, an update or
  * a delete changed, the rows a `create table as` created, or the rows of a select; 0 for a statement whose command tag
- * has no number (a create table). affectedRows counts only an insert, an update, a delete, a merge and a copy: it is
- * the count of a PGlite older than rowCount
+ * has no number (a create table)
  */
 function affectedRowsOf(result: Results<unknown>): number {
-    return result.rowCount ?? (result.affectedRows || 0)
+    return result.rowCount ?? 0
 }

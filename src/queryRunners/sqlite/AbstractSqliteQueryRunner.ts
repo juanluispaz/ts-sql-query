@@ -76,7 +76,7 @@ export interface SqliteRunResult {
  * database rolled the transaction back, and one that fails asks the driver whether the transaction is still open
  * (isTransactionOpenInTheDatabase). A prepared statement takes one statement: better-sqlite3 rejects more than one, and
  * node:sqlite and bun:sqlite run only the first and ignore the rest without an error. So SQL of several statements is
- * refused before anything runs, but a statement whose count isn't read without params, which runs whole with exec.
+ * refused before anything runs, except SQL without params whose count isn't read, which runs whole with exec.
  */
 export abstract class AbstractSqliteStatementQueryRunner<CONNECTION extends SqliteExecConnection> extends AbstractSqliteQueryRunner<CONNECTION> {
     /** The rows of the query, with its params */

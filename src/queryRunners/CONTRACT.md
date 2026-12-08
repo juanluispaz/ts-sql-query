@@ -502,7 +502,8 @@ driver executes it and gives that count:
 SQL of several statements whose count isn't read (a change of the schema, a configuration of the connection, a
 procedure) runs whole on every runner whose driver executes it. On better-sqlite3, bun:sqlite and node:sqlite it runs
 with `exec` when it has no params; with params, whose prepared statement takes only one statement, it is refused by the
-library before anything is sent, with `UNSUPPORTED_QUERY` (bun:sqlite and node:sqlite ran only the first one).
+library before anything is sent, with `UNSUPPORTED_QUERY` (bun:sqlite and node:sqlite ran only the first one). On
+PGlite it runs with `exec` when it has no params; with params the driver refuses more than one statement.
 
 SQL of several statements executed as a query that reads rows (a select, or a statement with `returning`) is
 rejected with `UNSUPPORTED_QUERY`, never read as the rows of one of them:

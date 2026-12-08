@@ -177,13 +177,6 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         }
         return executed.then(rowsAffectedOf)
     }
-    protected override executeWithoutCount(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
-        const rejected = rejectSessionNotInDatabaseZone(this.sessionTimeZone, context)
-        if (rejected) {
-            return rejected
-        }
-        return this.executeWithBinds(query, params.length, this.bindParams(params, context), { autoCommit: this.autoCommit() }).then(nothing)
-    }
     protected override executeMutationReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown[]> {
         const rejected = rejectSessionNotInDatabaseZone(this.sessionTimeZone, context)
         if (rejected) {

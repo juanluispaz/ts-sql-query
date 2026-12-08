@@ -426,7 +426,7 @@ the emission; use `--emits-keyword` instead (and `--for emission-bug` sets `--ch
 
 **The chain is type-precise.** It walks the **checker-resolved** call edges (`resolved_member_id` for
 method calls, `resolved_symbol_id` for plain calls/`new`; an operation of the SqlBuilder reached through
-its name, `'_concat'`, resolves to the member of the SqlBuilder, so `--search _concat` climbs to `concat`) and keys visited nodes by the caller's resolved
+its name, `'concat'`, resolves to the member of the SqlBuilder, so `--search concat` climbs to `concat`) and keys visited nodes by the caller's resolved
 **identity**, so two distinct methods that happen to share a name never collapse into one node (e.g. the
 dozen-plus distinct `toSql` implementations stay separate). The level (`strict`/`broad`/`full`) is
 orthogonal — it only controls depth/stopping, not precision. (Seeding is still by name: `--search toSql`

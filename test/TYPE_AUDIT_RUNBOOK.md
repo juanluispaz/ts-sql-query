@@ -293,7 +293,7 @@ later shipped a real bug fix. Carry the narrowed bar:
 
 Worked distinctions:
 
-- The same getter impl (`SqlOperation0ValueSource('_monthFromZero', …)`) on a plain
+- The same getter impl (`SqlOperation0ValueSource('monthFromZero', …)`) on a plain
   vs a custom temporal type emits **distinct SQL** (`extract(month…)-1`) → two
   paths, both tested. *Not* degenerate.
 - `shapedAs().set().onConflictOn(c).doUpdateDynamicSet()` produces a *distinct
@@ -837,7 +837,7 @@ these first; they are where output-coincidence most often masks a real defect:
    adapter column (`scaledTenth` ×10, `bracket`, the custom-booleans) is almost always
    tested only via `.equals` / bare projection — never fed into the *other* methods of
    its value-source type, even though the adapter provably propagates to the bound
-   operand (`_appendValue` threads the column `typeAdapter`) **and** to a transform's
+   operand (`appendValue` threads the column `typeAdapter`) **and** to a transform's
    result leaf (which inherits `transformValueFromDB`). Two facets, both value-observable
    and mock-blind (`--docker` PG/mssql/oracle):
    - **other operand POSITIONS:** a JOIN `.on()` predicate, a correlated-subquery
@@ -954,9 +954,9 @@ technique that catches it:
   masked because no test input carries the triggering feature** (the sharpest form of
   "output-coincidence"; theme 1). The method/receiver *is* covered, yet a branch inside its
   emission only fires its distinct string for a specific input the suite never supplies — an
-  affix predicate's `_escapeLikeWildcard` string arm is a no-op unless the literal contains
+  affix predicate's `escapeLikeWildcard` string arm is a no-op unless the literal contains
   `%`/`_`/`\` (per-dialect `\%` vs `[%]`); a temporal getter's `isConstValue()` cast arm
-  (`extract(part from $1::date)`) fires only on a **const** receiver, never a column; `_or`'s
+  (`extract(part from $1::date)`) fires only on a **const** receiver, never a column; `or`'s
   right-parenthesising arm (`A or (B and C)`) fires only when an `.or(...)` operand is itself an
   `.and(...)`. *Technique:* grep for the branch's **distinguishing output token** (the escaped
   `\%`/`[%]`, the `::date` inside `extract`, the `or (… and …)` shape), NOT the method name — a

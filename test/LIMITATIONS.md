@@ -413,7 +413,7 @@ the way the managed runners do.
 
 The four slicing methods mirror JS, where a negative index means "from the end"
 for `substr` and "clamp to 0" for `substring`. Both are resolved **at build
-time** (see `AbstractSqlBuilder._substrToEnd` and its per-dialect overrides), so
+time** (see `AbstractSqlBuilder.substrToEnd` and its per-dialect overrides), so
 they need the sign of the index to be known while the SQL is built — which is
 true for a number literal and false for a value source:
 
@@ -439,7 +439,7 @@ contract.
 
 `.length()` mirrors JS `String.length`, which counts trailing blanks; T-SQL's
 `LEN()` excludes them (`len('Draft  ')` is 5, not 7). The library bridges the gap
-in `SqlServerSqlBuilder._length` by appending a sentinel character and subtracting
+in `SqlServerSqlBuilder.length` by appending a sentinel character and subtracting
 it back: `len(<x> + '.') - 1`. This is correct for every normal string.
 
 It fails at **one exact extreme**: a value whose length already equals its
@@ -506,9 +506,9 @@ live on SQLite. It stays a **`TODO[LIMITATION]`** rather than a
 [`NOT-SUPPORTED`](./ENGINE_SUPPORT.md) precisely because a close path exists that
 covers **every** SQLite runner, UDF API or not:
 
-1. **Emulate `cot(x)` as `1 / tan(x)`** — exactly what `OracleSqlBuilder._cot`
+1. **Emulate `cot(x)` as `1 / tan(x)`** — exactly what `OracleSqlBuilder.cot`
    already does (Oracle also lacks a native `COT`). SQLite exposes `tan`, so a
-   `SqliteSqlBuilder._cot` override emitting `1 / tan(<x>)` (plus `_cot: true` in a
+   `SqliteSqlBuilder.cot` override emitting `1 / tan(<x>)` (plus `cot: true` in a
    SQLite list of the operations that need parenthesis, built from the base list as
    `sqlBuilders/oracle/oracleOperationsThatNeedParenthesis.ts` is) would make `cot`
    work on SQLite and turn every `cot` test there live. This is the cheapest close

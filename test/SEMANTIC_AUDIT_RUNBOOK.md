@@ -93,7 +93,7 @@ the single rule that separates this method's hits from its misses:
   overflow and blind to precision: `avg(<int>)` on MySQL / MariaDB returns
   `decimal(14,4)`, so `avg(1,2,2)` is `1.6667`, not `1.6666666666666667`. **The
   probe found it in one query.**
-- The reverse also bites. A sweep *predicted* `_asDouble`'s `* 1.0` was DECIMAL
+- The reverse also bites. A sweep *predicted* `asDouble`'s `* 1.0` was DECIMAL
   from MySQL's documented literal rules. Correct — but only `DESCRIBE` turned it
   into a fact (`decimal(3,1)`), and only the probe revealed that fixing it would
   **regress** `round()` and `asBigint()` on the same dialect.
@@ -129,7 +129,7 @@ Ordered by yield. Lens #2 alone found the whole date-part family.
 
 Walk the classes of the data types in `src/typeSystem/` for every operation they create with a declared data type — `operation0(this, '_op', <DataTypeClass>)`, `operation1(this, '_op', value, <DataTypeClass>)`, `newSqlOperation*ValueSource('_op', vs, …, <DataTypeClass>, …)` (the creations live in `src/nodes/`) — and ask: **does `_op`'s SQL actually produce `<DataTypeClass>` on every dialect?** Then walk every guard in `src/sqlBuilders/` that keys on a declared type (`isDoubleClass`, `isIntClass`) and ask: **can a declared-vs-emitted divergence route around it?**
 
-Found: `asInt`/`asBigint`, and the `_modulo` guard that a declared-bigint receiver walks straight past.
+Found: `asInt`/`asBigint`, and the `modulo` guard that a declared-bigint receiver walks straight past.
 
 ### 2. The drift lens — the highest-yield question in this runbook
 
@@ -138,20 +138,20 @@ Found: `asInt`/`asBigint`, and the `_modulo` guard that a declared-bigint receiv
 Not "is this method right" — **line the 6 spellings up next to each other**. The
 disagreement *is* the finding. Every time:
 
-- `_second` is spelled six ways. Oracle writes `trunc(extract(second …))`;
+- `second` is spelled six ways. Oracle writes `trunc(extract(second …))`;
   PostgreSQL writes `extract(second …)::integer`. **Oracle's `trunc` is the proof
   that truncation was intended, and PostgreSQL drifted** — straight to
   `getSeconds()` returning 60.
-- `_divide` is literally `_asDouble(x) / _asDouble(y)` **re-spelled by hand** in
+- `divide` is literally `asDouble(x) / asDouble(y)` **re-spelled by hand** in
   three dialects. That's how MySQL came to be wrong in both places
-  independently, and how SQL Server's `_cbrt` kept a private copy of the
+  independently, and how SQL Server's `cbrt` kept a private copy of the
   defective `1.0 / 3.0` exponent the bug report had blamed on MySQL alone.
-- `_unixEpochMilliseconds` writes `cast(… as integer)` where `_epochMilliseconds` writes
+- `unixEpochMilliseconds` writes `cast(… as integer)` where `epochMilliseconds` writes
   `round(…)` **of the same expression**. One truncates. 29 818 of 60 000
   millisecond values came back one early.
 
 ```bash
-bun run tests:where-is --search _second --for emission-bug
+bun run tests:where-is --search second --for emission-bug
 for f in AbstractSqlBuilder PostgreSqlSqlBuilder AbstractMySqlMariaDBSqlBuilder \
          OracleSqlBuilder SqlServerSqlBuilder SqliteSqlBuilder; do
   echo "── $f"; awk '/_theMethod\(params/,/^    }$/' src/sqlBuilders/$f.ts
@@ -161,7 +161,7 @@ done
 ### 3. The local fix
 
 **A dialect that fixed a bug only for itself is a signpost, not a solution.**
-SQL Server had a `private _averageOperandSql` casting integer operands to float,
+SQL Server had a `private averageOperandSql` casting integer operands to float,
 with a comment stating T-SQL's `AVG` truncation "diverges from every other
 supported dialect". That claim was **false** — MySQL / MariaDB diverge too, just
 less visibly (`1.6667` instead of `2`), which is exactly why nobody looked.
@@ -174,8 +174,8 @@ was false twice in one round (this one, and PostgreSQL's `round` note).
 A base-dialect method every subclass overrides is **not dead code — it is
 untested code**. Two shipped for the library's entire life:
 
-- `_divide` emitted `cast(… as double presition)` — a typo, i.e. invalid SQL.
-- `_stringConcat` emitted `string_concat(…)` — **a function no supported engine
+- `divide` emitted `cast(… as double presition)` — a typo, i.e. invalid SQL.
+- `stringConcat` emitted `string_concat(…)` — **a function no supported engine
   has**.
 
 Both had been seen by earlier audits and dismissed as "cosmetic / dormant / OUT".
@@ -195,7 +195,7 @@ Ranked by hit rate in the round that produced this runbook.
 | **`toBeCloseTo(x, n)` with n ≤ 5** | price the defect: a DECIMAL-truncated divisor errs ~1.4e-6, which `n=5` (5e-6) **masks** | SQL Server's `cbrt` passing with the wrong value |
 | **Value-degenerate fixtures** | `avg = 1.5` is exact in 4 decimals; `.123` ms makes `round ≡ trunc`; `priority = 2` is exact in a double | every date-part bug; `average` |
 | **A knob nothing reads** | either it should do something, or its docs lie | MariaDB `uuidStrategy` (ruled: an intentional seam — see below) |
-| **A `private` helper on one dialect doing a general job** | see [lens #3](#3-the-local-fix) | `_averageOperandSql` |
+| **A `private` helper on one dialect doing a general job** | see [lens #3](#3-the-local-fix) | `averageOperandSql` |
 
 ## Where the round before you was wrong
 
@@ -212,7 +212,7 @@ The round's own worst misses, and its predecessors':
   forcing `safeIntegers(true)` on purpose, and every SQLite runner's page
   documents the opt-in. The maintainer caught it. **Before filing: grep the
   docs and the CHANGELOG for the symbol.**
-- **"R45/R46 closed it."** The base `_asDouble` typo was filed and dismissed
+- **"R45/R46 closed it."** The base `asDouble` typo was filed and dismissed
   twice as cosmetic before someone re-derived it.
 - **"The changelog says `* 1.0` is the MySQL spelling."** It said so, and it was
   wrong — ratified without noticing it yields DECIMAL.
@@ -267,7 +267,7 @@ Give each agent **one lens or one surface**, never "find bugs":
 | Agent | Scope |
 |---|---|
 | A | Lens 2 over the **date/time** surface — every `_getX` / `_asX` spelled per dialect; do they agree? |
-| B | Lens 2 over the **string** surface — `_concat`, `_length`, `_substr*`, `_like*`, `_asString`, uuid↔string |
+| B | Lens 2 over the **string** surface — `concat`, `length`, `substr*`, `like*`, `asString`, uuid↔string |
 | C | Lens 1 over the classes of `src/typeSystem/` — every declared data type vs its operation's SQL |
 | D | Lens 3+4 — every `private` helper on one dialect doing a general job; every base method all dialects override |
 | E | The **test** surface — fingerprints: string `expected` for numeric leaves, rationalising comments, `Number(...)`/`BigInt(...)`, loose `toBeCloseTo`, degenerate fixtures |

@@ -1,4 +1,7 @@
-import type { DynamicConditionExpression, DynamicFilter, Filterable } from '../expressions/dynamicConditionUsingFilters.js'
+import type { DynamicConditionExpression, DynamicConditionExtension, Filterable } from '../expressions/dynamicConditionUsingFilters.js'
+import type { NSource } from '../vocabulary/sourceName.js'
+import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
+import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
 import { createIfValueAlwaysNoop } from '../nodes/ifValue.js'
 import { isIfValueAlwaysNoop } from '../nodes/nodeQuestions.js'
 import { asNodeValueSource, asPublicValueSource } from '../nodes/ValueSourceNode.js'
@@ -18,29 +21,50 @@ function joinPath(prefix: string, key: string): string {
     return prefix ? prefix + '.' + key : key
 }
 
-export class DynamicConditionBuilder implements DynamicConditionExpression<any, any> {
+/** A condition the walk of a filter builds, which withValues gives with the sources of its definition */
+type Condition = ValueSource<NSource, BooleanType, OptionalType>
+
+function noCondition(): Condition {
+    return asPublicValueSource(createIfValueAlwaysNoop('required'))
+}
+
+/** The fields of a filter, or the operations of the filter of a column, read by their name */
+interface FilterFields {
+    readonly [key: string]: unknown
+}
+
+/**
+ * Whether a value of a filter received at run time can have fields: the types of the filter say an object, the JSON of
+ * a request can give anything
+ */
+function hasFilterFields(value: unknown): value is FilterFields {
+    return isObjectLike(value)
+}
+
+export class DynamicConditionBuilder implements DynamicConditionExpression<Filterable, DynamicConditionExtension> {
     sqlBuilder: SqlBuilder
     definition: Filterable
-    extension: any
+    extension: unknown
 
-    constructor(sqlBuilder: SqlBuilder, definition: Filterable, extension: any) {
+    constructor(sqlBuilder: SqlBuilder, definition: Filterable, extension: unknown) {
         this.sqlBuilder = sqlBuilder
         this.definition = definition
         this.extension = extension
     }
 
-    withValues(filter: DynamicFilter<any, any>): any {
-        // The definition is walked as the columns it holds, nested objects included
-        return this.processFilter(filter, this.definition as QueryColumns, this.extension, '')
+    withValues(filter: unknown): ValueSource<never, BooleanType, 'optional'> {
+        // The definition is walked as the columns it holds, nested objects included; the condition is given as the public type
+        // of a condition
+        return asPublicValueSource(asNodeValueSource(this.processFilter(filter, this.definition as QueryColumns, this.extension, '')))
     }
 
-    processFilter(filter: DynamicFilter<any, any>, definitionColumns: QueryColumns, extension: any, prefix: string): ValueSource<any, BooleanType, any> {
-        let result: ValueSource<any, BooleanType, any> = asPublicValueSource(createIfValueAlwaysNoop('required'))
+    processFilter(filter: unknown, definitionColumns: QueryColumns, extension: unknown, prefix: string): Condition {
+        let result = noCondition()
 
         if (filter === null || filter === undefined) {
             return result
         }
-        if (typeof filter !== 'object' || filter instanceof Date || isTemporalValue(filter)) {
+        if (!hasFilterFields(filter) || typeof filter === 'function' || filter instanceof Date || isTemporalValue(filter)) {
             throw new TsSqlProcessingError(
                 { reason: 'DYNAMIC_CONDITION_INVALID_FILTER', value: filter, path: prefix },
                 'Invalid dynamic filter condition received; an object is expected. Received value: ' + valueForMessage(filter),
@@ -48,8 +72,8 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
         }
 
         for (const key in filter) {
-            const value: any = filter[key]
-            let condition: ValueSource<any, BooleanType, any>
+            const value = filter[key]
+            let condition: Condition
             if (key === 'and') {
                 if (value === null || value === undefined) {
                     continue
@@ -81,7 +105,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                 if (value === null || value === undefined) {
                     continue
                 }
-                condition = extensionConditionOf(extension[key](value), value, joinPath(prefix, key), key, false)
+                condition = extensionConditionOf(applyRule(extension, key, value), value, joinPath(prefix, key), key, false)
             } else {
                 const column = Object.hasOwn(definitionColumns, key) ? definitionColumns[key] : undefined
                 if (!column || !isUsableValue(column, definitionColumns)) {
@@ -93,7 +117,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                 if (value === null || value === undefined) {
                     continue
                 }
-                if (typeof value !== 'object' || value instanceof Date || isTemporalValue(value)) {
+                if (!hasFilterFields(value) || typeof value === 'function' || value instanceof Date || isTemporalValue(value)) {
                     throw new TsSqlProcessingError(
                         { reason: 'DYNAMIC_CONDITION_INVALID_FILTER', value, path: joinPath(prefix, key) },
                         'Invalid dynamic filter condition received for the column "' +
@@ -113,8 +137,8 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
         return result
     }
 
-    processColumnFilter(filter: any, valueSource: any, extension: any, column: string) {
-        let result: ValueSource<any, BooleanType, any> = asPublicValueSource(createIfValueAlwaysNoop('required'))
+    processColumnFilter(filter: FilterFields, valueSource: AnyValueSource, extension: unknown, column: string): Condition {
+        let result = noCondition()
         for (const key in filter) {
             const value = filter[key]
 
@@ -122,16 +146,17 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                 if (value === null || value === undefined) {
                     continue
                 }
-                result = result.and(extensionConditionOf(extension[key](value), value, column, key, true))
+                result = result.and(extensionConditionOf(applyRule(extension, key, value), value, column, key, true))
                 continue
             }
 
-            if (rulesOf(extension, key)) {
+            const rules = rulesOf(extension, key)
+            if (rules) {
                 if (value === null || value === undefined) {
                     continue
                 }
 
-                const condition = this.processAdditionalColumnFilter(value, extension[key], column + '.' + key)
+                const condition = this.processAdditionalColumnFilter(value, rules, column + '.' + key)
                 result = result.and(condition)
                 continue
             }
@@ -155,7 +180,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
                 }
             }
             const method = operationFor(valueSource, operation, column, key)
-            let condition: ValueSource<any, BooleanType, any>
+            let condition: Condition
             if (method.length === 0) {
                 condition = conditionOf(method.call(valueSource), value, column, key)
                 if (!value) {
@@ -169,67 +194,90 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<any, 
         return result
     }
 
-    processAndFilter(filter: DynamicFilter<any, any>[], definition: QueryColumns, extension: any, prefix: string) {
-        let result: ValueSource<any, BooleanType, any> = asPublicValueSource(createIfValueAlwaysNoop('required'))
+    processAndFilter(filter: readonly unknown[], definition: QueryColumns, extension: unknown, prefix: string): Condition {
+        let result = noCondition()
         for (let i = 0, length = filter.length; i < length; i++) {
-            const condition = this.processFilter(filter[i]!, definition, extension, prefix)
+            const condition = this.processFilter(filter[i], definition, extension, prefix)
             result = result.and(condition)
         }
         return result
     }
 
-    processOrFilter(filter: DynamicFilter<any, any>[], definition: QueryColumns, extension: any, prefix: string) {
-        let result: ValueSource<any, BooleanType, any> = asPublicValueSource(createIfValueAlwaysNoop('required'))
+    processOrFilter(filter: readonly unknown[], definition: QueryColumns, extension: unknown, prefix: string): Condition {
+        let result = noCondition()
         for (let i = 0, length = filter.length; i < length; i++) {
-            const condition = this.processFilter(filter[i]!, definition, extension, prefix)
+            const condition = this.processFilter(filter[i], definition, extension, prefix)
             result = result.or(condition)
         }
         return result
     }
 
-    processAdditionalColumnFilter(filter: any, extension: any, path: string) {
-        let result: ValueSource<any, BooleanType, any> = asPublicValueSource(createIfValueAlwaysNoop('required'))
-        for (const key in filter) {
-            const value = filter[key]
-
-            if (isRuleOf(extension, key)) {
-                if (value === null || value === undefined) {
-                    continue
-                }
-                result = result.and(extensionConditionOf(extension[key](value), value, path, key, true))
-                continue
+    /**
+     * The rules of an object of rules of the extension, given in the filter of a column. The value is walked as `for…in`
+     * walks it, also when it isn't an object: a text by the index of its characters (which are no rules), a number or a
+     * boolean gives nothing to walk
+     */
+    processAdditionalColumnFilter(filter: unknown, extension: unknown, path: string): Condition {
+        let result = noCondition()
+        if (hasFilterFields(filter)) {
+            for (const key in filter) {
+                result = this.processAdditionalRule(result, key, filter[key], extension, path)
             }
-
-            if (rulesOf(extension, key)) {
-                if (value === null || value === undefined) {
-                    continue
-                }
-
-                const condition = this.processAdditionalColumnFilter(value, extension[key], path + '.' + key)
-                result = result.and(condition)
-                continue
+        } else if (typeof filter === 'string') {
+            for (let i = 0, length = filter.length; i < length; i++) {
+                result = this.processAdditionalRule(result, String(i), filter[i], extension, path)
             }
-
-            throw new TsSqlProcessingError(
-                { reason: 'DYNAMIC_CONDITION_UNKNOWN_OPERATION', path, name: key },
-                'Unknown operation with name "' + valueForMessage(key) + '" for "' + valueForMessage(path) + '" provided as dynamic filter condition',
-            )
         }
         return result
     }
+
+    private processAdditionalRule(result: Condition, key: string, value: unknown, extension: unknown, path: string): Condition {
+        if (isRuleOf(extension, key)) {
+            if (value === null || value === undefined) {
+                return result
+            }
+            return result.and(extensionConditionOf(applyRule(extension, key, value), value, path, key, true))
+        }
+
+        const rules = rulesOf(extension, key)
+        if (rules) {
+            if (value === null || value === undefined) {
+                return result
+            }
+            return result.and(this.processAdditionalColumnFilter(value, rules, path + '.' + key))
+        }
+
+        throw new TsSqlProcessingError(
+            { reason: 'DYNAMIC_CONDITION_UNKNOWN_OPERATION', path, name: key },
+            'Unknown operation with name "' + valueForMessage(key) + '" for "' + valueForMessage(path) + '" provided as dynamic filter condition',
+        )
+    }
+}
+
+/** A rule of the extension: a function the user wrote, called as a method of its object of rules */
+type Rule = (this: unknown, value: unknown) => unknown
+
+function isRule(value: unknown): value is Rule {
+    return typeof value === 'function'
 }
 
 /**
  * Whether the extension has a rule with that name: of its own or of its class, never one every object inherits
  * (`constructor`, `toString`…), so a key of a request can't call it
  */
-function isRuleOf(extension: any, key: string): boolean {
-    return !!extension && isNotInheritedFromObject(extension, key) && typeof extension[key] === 'function'
+function isRuleOf(extension: unknown, key: string): boolean {
+    return isRule(rulesOf(extension, key))
 }
 
-/** The object of rules of the extension with that name, when it has one */
-function rulesOf(extension: any, key: string): any {
-    return extension && isNotInheritedFromObject(extension, key) ? extension[key] : undefined
+/** The condition the rule of the extension with that name gives for the value (see isRuleOf) */
+function applyRule(extension: unknown, key: string, value: unknown): unknown {
+    const rule = rulesOf(extension, key)
+    return isRule(rule) ? rule.call(extension, value) : undefined
+}
+
+/** The object of rules, or the rule, of the extension with that name, when it has one */
+function rulesOf(extension: unknown, key: string): unknown {
+    return isObjectLike(extension) && isNotInheritedFromObject(extension, key) ? propertyOf(extension, key) : undefined
 }
 
 function isNotInheritedFromObject(extension: object, key: string): boolean {
@@ -250,7 +298,7 @@ interface ExtensionErrorDetails {
  * (`isRule` false) is named by its path, the `key` of the error; a rule of a column, or of an object of rules, by its
  * name at the path of the column (the `rule` and the `path` of the error)
  */
-function extensionConditionOf(extensionResult: unknown, value: unknown, path: string, name: string, isRule: boolean): ValueSource<any, BooleanType, any> {
+function extensionConditionOf(extensionResult: unknown, value: unknown, path: string, name: string, isRule: boolean): Condition {
     let error: TsSqlProcessingError
     if (!isValueSource(extensionResult)) {
         error = new TsSqlProcessingError(
@@ -265,7 +313,7 @@ function extensionConditionOf(extensionResult: unknown, value: unknown, path: st
     } else {
         const nodeValueSource = asNodeValueSource(extensionResult)
         if (isBooleanValueSource(nodeValueSource) || isIfValueAlwaysNoop(extensionResult)) {
-            return extensionResult as ValueSource<any, BooleanType, any>
+            return extensionResult as Condition
         }
         const returnedTypeName = valueSourceTypeNameOf(nodeValueSource)
         error = new TsSqlProcessingError(
@@ -306,11 +354,11 @@ function filterMethodOf(valueClass: FilterOperationsClass, name: string): string
  * The condition an operation of a data type gives: the compiler checks that an exposed method gives one, but a method
  * typed `any`, or code without types, can give something else
  */
-function conditionOf(result: unknown, value: unknown, column: string, key: string): ValueSource<any, BooleanType, any> {
+function conditionOf(result: unknown, value: unknown, column: string, key: string): Condition {
     if (isValueSource(result)) {
         const nodeValueSource = asNodeValueSource(result)
         if (isBooleanValueSource(nodeValueSource) || isIfValueAlwaysNoop(result)) {
-            return result as ValueSource<any, BooleanType, any>
+            return result as Condition
         }
         const returnedTypeName = valueSourceTypeNameOf(nodeValueSource)
         throw new TsSqlProcessingError(
@@ -342,13 +390,20 @@ function conditionOf(result: unknown, value: unknown, column: string, key: strin
  * The method of the operation of a filter, of the data type of the column: an operation the data type doesn't have is
  * rejected, also when a filter typed from a model offers it (a type of the user written as a plain type in the model)
  */
-function operationFor(valueSource: any, operation: string, column: string, key: string): (value?: any) => any {
-    const method = valueSource[operation]
-    if (typeof method !== 'function') {
+function operationFor(valueSource: AnyValueSource, operation: string, column: string, key: string): Operation {
+    const method = propertyOf(valueSource, operation)
+    if (!isOperation(method)) {
         throw new TsSqlProcessingError(
             { reason: 'DYNAMIC_CONDITION_UNKNOWN_OPERATION', path: column, name: key },
             'Unknown operation with name "' + valueForMessage(key) + '" for the column "' + valueForMessage(column) + '" provided as dynamic filter condition',
         )
     }
     return method
+}
+
+/** A method of an operation of a data type, called on the value source of the column with the value of the filter, if any */
+type Operation = (this: AnyValueSource, value?: unknown) => unknown
+
+function isOperation(value: unknown): value is Operation {
+    return typeof value === 'function'
 }

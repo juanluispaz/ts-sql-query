@@ -38,6 +38,15 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
         context: QueryContext,
     ): Promise<QueryResultOf<TYPE>>
     executeQuery(queryType: ExecutableQueryType, query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
+        // What a query runner finds wrong before it sends the query (a driverTypeOf that gives what the driver can't
+        // bind) rejects the promise, as an error of the driver does: a wrapper sees it in its onQueryError
+        try {
+            return this.executeQueryOfType(queryType, query, params, context)
+        } catch (error) {
+            return this.createRejectedPromise(error)
+        }
+    }
+    private executeQueryOfType(queryType: ExecutableQueryType, query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
         switch (queryType) {
             case 'selectOneRow':
                 return this.executeQueryReturning(query, params, context).then(oneRowOf)
@@ -179,7 +188,13 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
         if (this.transactionOutcome.isRolledBackByTheDatabase()) {
             return this.createRejectedPromise(this.transactionOutcome.rolledBackError())
         }
-        return this.doCommit(opts, context).then(() => {
+        let committed
+        try {
+            committed = this.doCommit(opts, context)
+        } catch (error) {
+            return this.createRejectedPromise(error)
+        }
+        return committed.then(() => {
             this.transactionOutcome.transactionEnded()
             this.transactionEnded()
         })
@@ -195,7 +210,13 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
             this.transactionEnded()
             return this.createResolvedPromise(undefined)
         }
-        return this.doRollback(opts, context).then(
+        let rolledBack
+        try {
+            rolledBack = this.doRollback(opts, context)
+        } catch (error) {
+            rolledBack = this.createRejectedPromise<void>(error)
+        }
+        return rolledBack.then(
             () => {
                 this.transactionEnded()
             },

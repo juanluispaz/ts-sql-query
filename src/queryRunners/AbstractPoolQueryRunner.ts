@@ -57,7 +57,7 @@ export abstract class AbstractPoolQueryRunner<CONNECTION, RUNNER extends QueryRu
             current.queries++
             return this.executeCountedQuery(current, queryType, query, params, context)
         }
-        return this.getConnection().then((connection) => {
+        return this.takeConnection().then((connection) => {
             const use = this.useConnection(connection)
             const begun = use.begun
             if (begun) {
@@ -175,6 +175,14 @@ export abstract class AbstractPoolQueryRunner<CONNECTION, RUNNER extends QueryRu
      */
     protected abstract releaseConnection(connection: CONNECTION): void
 
+    /** A connection of the pool; a driver that fails at once, without a promise, rejects it */
+    private takeConnection(): Promise<CONNECTION> {
+        try {
+            return this.getConnection()
+        } catch (error) {
+            return this.createRejectedPromise(error)
+        }
+    }
     /**
      * The connection the query runs on: the one of the transaction, or one taken from the pool (and, inside a
      * transaction, the transaction begun on it), with the query counted on it: the caller calls its ended when it ends
@@ -182,7 +190,7 @@ export abstract class AbstractPoolQueryRunner<CONNECTION, RUNNER extends QueryRu
     private getConnectionUse(): Promise<ConnectionUse<CONNECTION, RUNNER>> {
         const current = this.current
         if (!current) {
-            return this.getConnection().then((connection) => {
+            return this.takeConnection().then((connection) => {
                 const use = this.useConnection(connection)
                 const begun = use.begun
                 if (begun) {

@@ -150,7 +150,11 @@ QueryRunner (interface)
 `executeQueryReturning` (the rows), `executeMutation` (the count of rows changed) and, when the driver reads it apart,
 `executeInsertReturningLastInsertedId`; `executeQuery` turns each type of query into one of them and gives the result
 its shape (`oneRowOf`, `oneColumnOfOneRowOf`, `oneColumnOfEachRowOf`, which throw `MORE_THAN_ONE_ROW` and
-`ONLY_ONE_COLUMN_EXPECTED`). A statement whose count isn't read (a procedure, a change of the schema, a configuration of
+`ONLY_ONE_COLUMN_EXPECTED`; a row that isn't an object has no columns). What a primitive throws before it sends the
+query (a `driverTypeOf` that throws, or gives what the driver can't bind) rejects the promise of `executeQuery`, as
+`doCommit` and `doRollback` do the ones of the commit and the rollback: a query runner never throws from the call, so a
+wrapper (`InterceptorQueryRunner`, `LoggingQueryRunner`) sees the error in its `onQueryError`; a pool runner rejects
+too when the driver fails at once to give a connection. A statement whose count isn't read (a procedure, a change of the schema, a configuration of
 the connection, a returning that collapsed) goes through `executeWithoutCount`, by default `executeMutation`: mssql
 overrides it so that only an insert, update or delete is rejected without a count (NOCOUNT). It counts the transactions
 (`transactionLevel`) and follows the ones the database rolls back by itself (see [Transactions](#transactions)). A

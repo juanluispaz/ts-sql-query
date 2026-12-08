@@ -266,15 +266,50 @@ run('no-hash-private', {
     ],
 })
 
-run('no-dunder-names', {
-    valid: [`function isIntClass() {}`, `const x = { __proto__: null }`, `class C { [impl]: number }`],
+run('no-prefixed-names', {
+    valid: [
+        `function isIntClass() {}`,
+        `const x = { __proto__: null }`,
+        `const words = { _FILENAME: true }`,
+        `class C { [impl]: number }`,
+        `function f(_unused: number) {}`,
+        `class C { m(_context: Context): void {} }`,
+        `type T<_TABLE> = number`,
+    ],
     invalid: [
         { code: `function __isIntClass() {}`, errors: 1 },
+        { code: `function _isIntClass() {}`, errors: 1 },
         { code: `const __x = 1`, errors: 1 },
+        { code: `const _x = 1`, errors: 1 },
         { code: `class C { __x = 1; __m(): void {} }`, errors: 2 },
+        { code: `class C { private _x = 1; protected _m(): void {} }`, errors: 2 },
+        { code: `class C { _equals(): string { return '' } }`, errors: 1 },
         { code: `interface I { __x: number; __m(): void }`, errors: 2 },
+        { code: `interface I { _x: number; _m(): void }`, errors: 2 },
         { code: `type __T = number`, errors: 1 },
+        { code: `type _T = number`, errors: 1 },
         { code: `class __C {}`, errors: 1 },
+        { code: `class _C {}`, errors: 1 },
+    ],
+})
+
+run('typed-operation-names', {
+    valid: [
+        `const operation: keyof SqlOperation = 'concat'`,
+        `const scalar = new Set<keyof SqlOperation>(['multiply', 'divide'])`,
+        `function f(node: Node): OperationName | undefined { return node.operationName() }`,
+        `const name = node.operationName()`,
+        `const text = value as string`,
+        `const key = name as keyof Row`,
+    ],
+    invalid: [
+        { code: `const operation = 'aggregateValueAsArray' as keyof SqlOperation`, errors: 1 },
+        { code: `const operation = name as keyof SqlBuilder`, errors: 1 },
+        { code: `const operation = name as (keyof SqlOperation)`, errors: 1 },
+        { code: `const operation = <keyof SqlOperation>name`, errors: 1 },
+        { code: `const operation = node.operationName() as string`, errors: 1 },
+        { code: `const operation = node.operationName() as string | undefined`, errors: 1 },
+        { code: `const operation = node.operationName() as OperationName`, errors: 1 },
     ],
 })
 

@@ -684,16 +684,16 @@ const noHashPrivate: Rule = {
     },
 }
 
-// Names that start with __
+// Names that start with _
 
-const noDunderNames: Rule = {
-    meta: { type: 'problem', docs: { description: 'No name that starts with `__`' } },
+const noPrefixedNames: Rule = {
+    meta: { type: 'problem', docs: { description: 'No declared name that starts with `_`' } },
     create(context) {
         const check = (name: Node | null | undefined): void => {
-            if (name && name.type === 'Identifier' && name.name!.startsWith('__')) {
+            if (name && name.type === 'Identifier' && name.name!.startsWith('_')) {
                 context.report({
                     node: name,
-                    message: `\`${name.name}\`: no prefix says "internal" on a function, constant, type, field or method; what is public is what src/exports/ re-exports. Name it for what it does (src/CONVENTIONS.md §3.1).`,
+                    message: `\`${name.name}\`: no prefix on a function, constant, type, class, field or method; who calls it is said by private and protected, and what is public by src/exports/. Name it for what it does, with the verb of its role (src/CONVENTIONS.md §3.1, §3.4). Only a parameter that isn't used starts with _ (§3.5).`,
                 })
             }
         }
@@ -714,6 +714,60 @@ const noDunderNames: Rule = {
             TSPropertySignature: checkKey,
             TSMethodSignature: checkKey,
         }
+    },
+}
+
+// The name of an operation is typed
+
+/** Whether a type written is `keyof X` of a type whose name starts with Sql (`keyof SqlOperation`, `keyof SqlBuilder`) */
+function isKeyofOfSqlType(type: Node): boolean {
+    const current = unwrapTypeParentheses(type)
+    if (current.type !== 'TSTypeOperator' || current.operator !== 'keyof' || !current.typeAnnotation) {
+        return false
+    }
+    const target = unwrapTypeParentheses(current.typeAnnotation)
+    return target.type === 'TSTypeReference' && target.typeName?.type === 'Identifier' && target.typeName.name!.startsWith('Sql')
+}
+
+/** Whether a type written is string or OperationName, alone or in a union */
+function isStringOrOperationName(type: Node): boolean {
+    const current = unwrapTypeParentheses(type)
+    if (current.type === 'TSUnionType') {
+        const types = (current as { types?: readonly Node[] }).types ?? []
+        for (let i = 0, length = types.length; i < length; i++) {
+            if (isStringOrOperationName(types[i]!)) {
+                return true
+            }
+        }
+        return false
+    }
+    return (
+        current.type === 'TSStringKeyword' ||
+        (current.type === 'TSTypeReference' && current.typeName?.type === 'Identifier' && current.typeName.name === 'OperationName')
+    )
+}
+
+const typedOperationNames: Rule = {
+    meta: { type: 'problem', docs: { description: 'The name of an operation is typed, never cast' } },
+    create(context) {
+        const check = (node: Node): void => {
+            const target = node.typeAnnotation
+            if (!target) {
+                return
+            }
+            const value = unwrap(node.expression as Node)
+            const castsTheNameOfAnOperation =
+                isKeyofOfSqlType(target) ||
+                (isStringOrOperationName(target) && value.type === 'CallExpression' && memberName(unwrap(value.callee!)) === 'operationName')
+            if (castsTheNameOfAnOperation) {
+                context.report({
+                    node,
+                    message:
+                        'The name of an operation is typed with keyof SqlOperation (or OperationName), never cast: with a cast a renamed operation leaves its old name behind without an error. Give the literal or the value that type (src/CONVENTIONS.md §3.4).',
+                })
+            }
+        }
+        return { TSAsExpression: check, TSTypeAssertion: check }
     },
 }
 
@@ -2781,7 +2835,8 @@ const plugin = {
         'module-without-side-effects': moduleWithoutSideEffects,
         'no-field-initializer': noFieldInitializer,
         'no-hash-private': noHashPrivate,
-        'no-dunder-names': noDunderNames,
+        'no-prefixed-names': noPrefixedNames,
+        'typed-operation-names': typedOperationNames,
         'impl-written-in-constructor': implWrittenInConstructor,
         'no-underscore-import': noUnderscoreImport,
         'sql-literal-in-runner': sqlLiteralInRunner,

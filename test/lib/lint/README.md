@@ -100,7 +100,8 @@ Its exceptions, in `.oxlintrc.json` with their reason:
 | `ts-sql-query/no-field-initializer` | a field or an `accessor` with an initializer (not `static`, not `declare`) | CLAUDE.md: constants, marks and state of a class. Exceptions in the configuration: the protected options of a connection (API), a function bound to the instance in a query runner (what it hands to a `.then` or the driver on each query, created once), and `TypeAdapterContextImpl` (measured, CONVENTIONS §2.3) |
 | `typescript/parameter-properties` | `constructor(private x: T)` | CLAUDE.md: state is a field created in the constructor |
 | `ts-sql-query/no-hash-private` | a `#` member | CONVENTIONS §3.2 |
-| `ts-sql-query/no-dunder-names` | a function, constant, type, class, field or method whose name starts with `__` | CONVENTIONS §3.1 |
+| `ts-sql-query/no-prefixed-names` | a function, constant, type, class, field or method whose name starts with `_` (a parameter that isn't used, and a type parameter, keep theirs) | CONVENTIONS §3.1, §3.4 |
+| `ts-sql-query/typed-operation-names` | a cast to `keyof Sql…` (`as keyof SqlOperation`, `<keyof SqlBuilder>x`), and `as string` or `as OperationName` of an `operationName()` | CONVENTIONS §3.4: the name of an operation is typed, so the compiler catches a rename |
 | `ts-sql-query/impl-written-in-constructor` | `x[impl] = …` or `Object.defineProperty(x, impl, …)` on another object than `this`, or outside a constructor (of a class, or a function in PascalCase written as one, as `facadeConstructorOf` creates); `impl` also under the name it is imported with, and read from a namespace imported (`this[symbols.impl]`) | CONVENTIONS §2.2 |
 | `ts-sql-query/no-underscore-import` | an import whose name starts with `_` | an unused import would hide from `noUnusedLocals` |
 | `ts-sql-query/no-export-all` | `export *` | CLAUDE.md: a re-export lists its names |

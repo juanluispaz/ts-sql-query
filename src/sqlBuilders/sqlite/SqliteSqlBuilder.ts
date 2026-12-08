@@ -934,16 +934,6 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
      * of the library (tsq_), which the decimal extension doesn't have; abs, without functions of the library, without
      * the minus sign of the text; with 'text' and 'canonical text' no other emission is exact
      */
-    private decimalOperationNotExact(computation: string): never {
-        throw new TsSqlProcessingError(
-            { reason: 'UNSUPPORTED_QUERY' },
-            'The ' +
-                computation +
-                " of a decimal is not exact with the decimal strategy '" +
-                this.getDecimalStrategy() +
-                "' of SQLite: use a decimal strategy with functions, like 'decimal-extension and tsq-functions with canonical text'",
-        )
-    }
     override abs(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this.isCustomDecimal(valueSource)) {
             if (this.usesDecimalKeyFunctions()) {
@@ -958,7 +948,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
     override ceil(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this.isCustomDecimal(valueSource)) {
             if (!this.usesDecimalExtensionFunctions()) {
-                this.decimalOperationNotExact('ceiling')
+                this.rejectDecimalArithmeticAsText('ceiling')
             }
             return 'tsq_decimal_ceil(' + this.appendSql(valueSource, context, false) + ')'
         }
@@ -967,7 +957,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
     override floor(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this.isCustomDecimal(valueSource)) {
             if (!this.usesDecimalExtensionFunctions()) {
-                this.decimalOperationNotExact('floor')
+                this.rejectDecimalArithmeticAsText('floor')
             }
             return 'tsq_decimal_floor(' + this.appendSql(valueSource, context, false) + ')'
         }
@@ -976,7 +966,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
     override round(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this.isCustomDecimal(valueSource)) {
             if (!this.usesDecimalExtensionFunctions()) {
-                this.decimalOperationNotExact('rounding')
+                this.rejectDecimalArithmeticAsText('rounding')
             }
             return 'tsq_decimal_round(' + this.appendSql(valueSource, context, false) + ', 0)'
         }
@@ -989,7 +979,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
     override roundn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         if (isExactDecimalSql(typeClass)) {
             if (!this.usesDecimalExtensionFunctions()) {
-                this.decimalOperationNotExact('rounding')
+                this.rejectDecimalArithmeticAsText('rounding')
             }
             return 'tsq_decimal_round(' + this.appendSql(valueSource, context, false) + ', ' + this.appendRoundnScale(value, context, typeClass) + ')'
         }
@@ -998,7 +988,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
     override modulo(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         if (isExactDecimalSql(typeClass)) {
             if (!this.usesDecimalExtensionFunctions()) {
-                this.decimalOperationNotExact('modulo')
+                this.rejectDecimalArithmeticAsText('modulo')
             }
             return 'tsq_decimal_mod(' + this.appendSql(valueSource, context, false) + ', ' + this.appendValue(value, context, typeClass, false) + ')'
         }

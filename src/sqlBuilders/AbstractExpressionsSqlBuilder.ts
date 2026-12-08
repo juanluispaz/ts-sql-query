@@ -1169,14 +1169,18 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     // HERE, at build time, where the sign of a literal is known and the emitted SQL stays as
     // clean as the common path's.
     //
-    // This family is written in SQLite's form, and SQLite is the dialect that reaches it —
-    // every other dialect overrides the negative arms with its own idiom.
+    // This family is written in SQLite's form; a dialect with `right()` and `left()` writes the
+    // negative arms with them (`supportRightAndLeft`), and Oracle and SQL Server override the
+    // family.
     //
     // A value-source index cannot be resolved at build time (the sign is unknown until the
     // query runs) and keeps the `+ 1`: see LIMITATIONS.md.
     substrToEnd(context: SqlBuildContext, valueSource: SqlPart, value: unknown, _typeClass: DataTypeClass): string {
         if (typeof value === 'number') {
             if (value < 0) {
+                if (this.supportRightAndLeft()) {
+                    return this.rightOf(this.appendSql(valueSource, context, false), value, context)
+                }
                 // SQLite counts a negative start from the end and clamps an out-of-range one
                 // to the whole string, which is exactly `String.prototype.substr`.
                 return 'substr(' + this.appendSql(valueSource, context, false) + ', ' + this.appendValue(value, context, registeredDataType('int'), false) + ')'
@@ -1191,6 +1195,17 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
                 ' + 1)'
             )
         }
+    }
+    /**
+     * Whether the dialect has `right()` and `left()`, which are exactly `String.prototype.substr`'s negative start, out-of-range
+     * clamp included; where `substr()` has a negative start, it doesn't count from the end or diverges from JS out of range
+     */
+    protected supportRightAndLeft(): boolean {
+        return false
+    }
+    /** The tail of the text written as `receiverSql` that a negative start of `substr` takes */
+    protected rightOf(receiverSql: string, start: number, context: SqlBuildContext): string {
+        return 'right(' + receiverSql + ', ' + this.appendValue(-start, context, registeredDataType('int'), false) + ')'
     }
     substringToEnd(context: SqlBuildContext, valueSource: SqlPart, value: unknown, _typeClass: DataTypeClass): string {
         if (typeof value === 'number') {
@@ -1533,6 +1548,15 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         value2 = this.clampSubstrCount(value2)
         if (typeof value === 'number') {
             if (value < 0) {
+                if (this.supportRightAndLeft()) {
+                    return (
+                        'left(' +
+                        this.rightOf(this.appendSql(valueSource, context, false), value, context) +
+                        ', ' +
+                        this.appendValue(value2, context, registeredDataType('int'), false) +
+                        ')'
+                    )
+                }
                 // The 3-argument form does NOT clamp an out-of-range negative start the way
                 // the 2-argument one does: `substr('abcdef', -10, 2)` is '' here, where JS
                 // clamps the start to 0 and answers 'ab'. So the tail is taken with the

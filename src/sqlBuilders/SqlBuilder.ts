@@ -320,7 +320,7 @@ export interface SqlComparator2 {
     notBetween(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string
 }
 
-export interface SqlFunctionStatic0 {
+export interface SqlOperationStatic0 {
     pi(context: SqlBuildContext): string
     random(context: SqlBuildContext): string
     currentDate(context: SqlBuildContext): string
@@ -335,7 +335,7 @@ export interface SqlFunctionStatic0 {
     falseLiteralForCondition(context: SqlBuildContext): string
 }
 
-export interface SqlFunctionStatic1 {
+export interface SqlOperationStatic1 {
     constant(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, forceTypeCast: boolean): string
     constantForCondition(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, forceTypeCast: boolean): string
     exists(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, forceTypeCast: boolean): string
@@ -542,10 +542,6 @@ export interface AggregateFunctions1or2 {
     stringConcat(context: SqlBuildContext, separator: string | undefined, value: SqlPart): string
     stringConcatDistinct(context: SqlBuildContext, separator: string | undefined, value: SqlPart): string
 }
-
-export interface SqlOperationStatic0 extends SqlFunctionStatic0 {}
-
-export interface SqlOperationStatic1 extends SqlFunctionStatic1 {}
 
 export interface SqlOperation0 extends SqlComparator0, SqlBoolean0, SqlFunction0 {}
 

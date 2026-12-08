@@ -1012,30 +1012,8 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
             )
         }
     }
-    // `substr()` with a negative start does not count from the end on this dialect, and where
-    // it does the out-of-range case still diverges from JS. `right()` / `left()` are exactly
-    // `String.prototype.substr`'s negative-start semantics, clamp included. Only the negative
-    // arms are overridden; the rest of the family is the base's.
-    override substrToEnd(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (typeof value === 'number' && value < 0) {
-            return 'right(' + this.appendSql(valueSource, context, false) + ', ' + this.appendValue(-value, context, registeredDataType('int'), false) + ')'
-        }
-        return super.substrToEnd(context, valueSource, value, typeClass)
-    }
-    override substr(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
-        value2 = this.clampSubstrCount(value2)
-        if (typeof value === 'number' && value < 0) {
-            return (
-                'left(right(' +
-                this.appendSql(valueSource, context, false) +
-                ', ' +
-                this.appendValue(-value, context, registeredDataType('int'), false) +
-                '), ' +
-                this.appendValue(value2, context, registeredDataType('int'), false) +
-                ')'
-            )
-        }
-        return super.substr(context, valueSource, value, value2, typeClass)
+    protected override supportRightAndLeft(): boolean {
+        return true
     }
     override length(context: SqlBuildContext, valueSource: SqlPart): string {
         // On this dialect family `length()` counts BYTES, not characters: it answers 5 for

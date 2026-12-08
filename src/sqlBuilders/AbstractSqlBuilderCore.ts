@@ -272,36 +272,24 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         if (!this.keepsEscapedNames) {
             return this.escape(node.name, true)
         }
-        const connectionClassId = this.connectionClassId
         let kept = node.escapedNames
-        let escaped = kept === undefined ? undefined : kept[connectionClassId]
-        if (escaped === undefined) {
-            escaped = this.escape(node.name, true)
-            if (kept === undefined) {
-                kept = []
-                node.escapedNames = kept
-            }
-            kept[connectionClassId] = escaped
+        if (kept === undefined) {
+            kept = []
+            node.escapedNames = kept
         }
-        return escaped
+        return this.keptEscape(kept, node.name, true)
     }
     /** The alias of the table or view escaped (strict), kept in its `[impl]` */
     private escapedTableOrViewAlias(tableOrViewImpl: TableOrViewImpl, as: string): string {
         if (!this.keepsEscapedNames) {
             return this.escape(as, true)
         }
-        const connectionClassId = this.connectionClassId
         let kept = tableOrViewImpl.escapedAliases
-        let escaped = kept === undefined ? undefined : kept[connectionClassId]
-        if (escaped === undefined) {
-            escaped = this.escape(as, true)
-            if (kept === undefined) {
-                kept = []
-                tableOrViewImpl.escapedAliases = kept
-            }
-            kept[connectionClassId] = escaped
+        if (kept === undefined) {
+            kept = []
+            tableOrViewImpl.escapedAliases = kept
         }
-        return escaped
+        return this.keptEscape(kept, as, true)
     }
     /**
      * The name of the table or view as it is written in the query, escaped; kept in its `[impl]` unless it is a
@@ -314,15 +302,19 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         if (!this.keepsEscapedNames) {
             return this.escape(tableOrViewImpl.name, false)
         }
-        const connectionClassId = this.connectionClassId
         let kept = tableOrViewImpl.escapedNames
-        let escaped = kept === undefined ? undefined : kept[connectionClassId]
+        if (kept === undefined) {
+            kept = []
+            tableOrViewImpl.escapedNames = kept
+        }
+        return this.keptEscape(kept, tableOrViewImpl.name, false)
+    }
+    /** The name escaped for the class of this connection, kept in `kept` (indexed by the id of the class) the first time */
+    private keptEscape(kept: (string | undefined)[], name: string, strict: boolean): string {
+        const connectionClassId = this.connectionClassId
+        let escaped = kept[connectionClassId]
         if (escaped === undefined) {
-            escaped = this.escape(tableOrViewImpl.name, false)
-            if (kept === undefined) {
-                kept = []
-                tableOrViewImpl.escapedNames = kept
-            }
+            escaped = this.escape(name, strict)
             kept[connectionClassId] = escaped
         }
         return escaped

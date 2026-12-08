@@ -1898,9 +1898,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             // `substring()` has no negative-start semantics at all on this dialect — it just
             // reads a negative start as 1. `right()` is exactly `String.prototype.substr`'s
             // negative start, out-of-range clamp included, and it needs no version gate.
-            return (
-                'right(' + this.appendSqlMaybeUuidText(valueSource, context) + ', ' + this.appendValue(-value, context, registeredDataType('int'), false) + ')'
-            )
+            return this.rightOf(this.appendSqlMaybeUuidText(valueSource, context), value, context)
         }
         if (this.connectionConfiguration.compatibilityVersion >= 17_000_000) {
             if (typeof value === 'number') {
@@ -1990,11 +1988,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         value2 = this.clampSubstrCount(value2)
         if (typeof value === 'number' && value < 0) {
             return (
-                'left(right(' +
-                this.appendSqlMaybeUuidText(valueSource, context) +
+                'left(' +
+                this.rightOf(this.appendSqlMaybeUuidText(valueSource, context), value, context) +
                 ', ' +
-                this.appendValue(-value, context, registeredDataType('int'), false) +
-                '), ' +
                 this.appendValue(value2, context, registeredDataType('int'), false) +
                 ')'
             )

@@ -2,15 +2,15 @@ import type { QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { SqlPart } from './queryPart.js'
 import type { QueryContext } from '../queryRunners/QueryContext.js'
 
+/** The parameters of a query whose SQL isn't written yet: shared, and nothing is added to it */
+export const noParamsWritten: unknown[] = []
+
 /**
  * The data of a query: what a statement keeps, which its SQL builder reads. The query the user holds is a facade over
  * it (see queryBuilders/README.md, "A query is immutable"). This module imports nothing at run time but the protocol:
  * the layer of the nodes asks whether a value is a select (inlineSelect.ts), and the execution and the reading of the
  * rows, which need the data types, are functions of queryBuilders/AbstractQueryBuilder.ts
  */
-/** The parameters of a query whose SQL isn't written yet: shared, and nothing is added to it */
-export const noParamsWritten: unknown[] = []
-
 export abstract class QueryData extends SqlPart {
     sqlBuilder: SqlBuilder
     columns: QueryColumns | undefined

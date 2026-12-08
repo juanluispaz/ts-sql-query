@@ -169,6 +169,25 @@ for (const driver of drivers) {
             }
         })
 
+        test('a-blob-operand-of-a-decimal-function-is-read-as-its-text', async () => {
+            const db = await driver.open()
+            try {
+                // As the decimal extension reads its operands
+                expect(
+                    db.all(
+                        "select decimal_add(cast('1.50' as blob), '2') as a, decimal_cmp(cast('1.50' as blob), '1.5') as c, tsq_decimal_abs(cast('-1.50' as blob)) as abs, tsq_decimal_key(cast('1.50' as blob)) = tsq_decimal_key('1.5') as k",
+                    ),
+                ).toEqual([{ a: '3.50', c: 0, abs: '1.50', k: 1 }])
+                expect(
+                    db.all(
+                        "with t(v) as (values (cast('-9' as blob)), ('1.25'), (cast('12' as blob)), ('1.75')) select decimal_sum(v) as s, tsq_decimal_key(tsq_decimal_min(v)) = tsq_decimal_key('-9') as mn, tsq_decimal_key(tsq_decimal_max(v)) = tsq_decimal_key('12') as mx from t",
+                    ),
+                ).toEqual([{ s: '6.00', mn: 1, mx: 1 }])
+            } finally {
+                db.close()
+            }
+        })
+
         test('decimal_sum-as-a-window-function', async () => {
             const db = await driver.open()
             try {

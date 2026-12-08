@@ -8,7 +8,8 @@
  *   end down to the smaller scale, decimal_sum keeps the largest scale, is 0 when every value is null and null without
  *   rows, decimal_cmp gives -1, 0 or 1, a null operand gives null, and a zero keeps the sign of the operation that gave
  *   it ('-0.00'). The extension's decimal_add and decimal_sub fail with "out of memory" on a null operand; these return
- *   null (the library never sends them one).
+ *   null (the library never sends them one). A blob operand is read as its text, as the extension reads it, by these
+ *   and by the tsq_ decimal functions alike.
  * - The functions of the library the decimal extension doesn't have, named with the prefix of the library (tsq_) so no
  *   function of SQLite or of an extension has their name: tsq_decimal_key, tsq_decimal_abs, tsq_decimal_ceil,
  *   tsq_decimal_floor, tsq_decimal_round, tsq_decimal_mod, tsq_decimal_min and tsq_decimal_max.

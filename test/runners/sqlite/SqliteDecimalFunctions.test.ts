@@ -98,6 +98,18 @@ describe.skipIf('reason' in extension)('SQLite: the JavaScript decimal functions
         }
     })
 
+    test('a-blob-operand-is-read-as-its-text', () => {
+        const blob = Buffer.from('1.50')
+        for (const sql of ['select decimal_add(?, 2) as v', 'select decimal_mul(?, 2) as v', 'select decimal_cmp(?, 1.5) as v']) {
+            const [fromExtension, fromJavaScript] = both(sql, blob)
+            expect([sql, fromJavaScript]).toEqual([sql, fromExtension])
+        }
+        const sum = "select decimal_sum(v) as v from (select ? as v union all select '-0.25')"
+        const [fromExtension, fromJavaScript] = both(sum, blob)
+        expect([sum, fromJavaScript]).toEqual([sum, fromExtension])
+        expect(fromJavaScript).toEqual({ v: '1.25' })
+    })
+
     test('decimal_sum', () => {
         const cases: (string | null)[][] = [
             [],

@@ -7,8 +7,9 @@ interface ExactDecimal {
 }
 
 function parseExactDecimal(value: unknown): ExactDecimal | null {
-    if (value === null || value === undefined) return null
-    const text = String(value).trim()
+    if (!isDecimalOperand(value)) return null
+    // A blob is read as its text, as the decimal extension reads its operands
+    const text = (typeof value === 'object' ? new TextDecoder().decode(value) : String(value)).trim()
     let negative = false
     let i = 0
     if (text[i] === '-') {
@@ -39,6 +40,13 @@ function parseExactDecimal(value: unknown): ExactDecimal | null {
         scale = 0
     }
     return { negative: negative && magnitude !== 0n, digits: magnitude, scale }
+}
+
+/** A value SQLite gives that isn't null: a text, a number, an integer or a blob */
+type DecimalOperand = string | number | bigint | Uint8Array
+
+function isDecimalOperand(value: unknown): value is DecimalOperand {
+    return typeof value === 'string' || typeof value === 'number' || typeof value === 'bigint' || value instanceof Uint8Array
 }
 
 function formatExactDecimal(value: ExactDecimal): string {
@@ -185,24 +193,19 @@ export function decimalMod(a: unknown, b: unknown): string | null {
  * where that state would grow with every row of the group.
  */
 interface DecimalChoice {
-    value: string | number | bigint
-}
-
-/** Whether a value SQLite gives can be a decimal: a text, a number or an integer */
-function isDecimalOperand(value: unknown): value is string | number | bigint {
-    return typeof value === 'string' || typeof value === 'number' || typeof value === 'bigint'
+    value: DecimalOperand
 }
 
 export function decimalMinStep(chosen: DecimalChoice | null, value: unknown): DecimalChoice | null {
-    if (!isDecimalOperand(value) || !parseExactDecimal(value)) return chosen
+    if (!isDecimalOperand(value)) return chosen
     return !chosen || decimalCmp(value, chosen.value)! < 0 ? { value } : chosen
 }
 
 export function decimalMaxStep(chosen: DecimalChoice | null, value: unknown): DecimalChoice | null {
-    if (!isDecimalOperand(value) || !parseExactDecimal(value)) return chosen
+    if (!isDecimalOperand(value)) return chosen
     return !chosen || decimalCmp(value, chosen.value)! > 0 ? { value } : chosen
 }
 
-export function decimalChoiceResult(chosen: DecimalChoice | null): string | number | bigint | null {
+export function decimalChoiceResult(chosen: DecimalChoice | null): DecimalOperand | null {
     return chosen ? chosen.value : null
 }

@@ -223,6 +223,17 @@ describe('LoggingQueryRunner', () => {
         expect(spans).toEqual(['selectManyRows select 1 true', 'update failed: database failure'])
     })
 
+    test('an-undefined-logger-after-the-query-runner-wraps-the-query-runner', async () => {
+        // What a subclass written in JavaScript that forwards its arguments gives: super(queryRunner, logger), without a logger
+        const inner = mock()
+        const forwardedArguments: unknown[] = [inner, undefined]
+        const runner: unknown = Reflect.construct(LoggingQueryRunner, forwardedArguments)
+        expect(runner instanceof LoggingQueryRunner && runner.queryRunner === inner && runner.logger).toEqual({})
+        expect(runner instanceof LoggingQueryRunner && (await runner.executeQuery('selectManyRows', 'select 1', [], createQueryContext()))).toEqual(
+            sampleResult('rows'),
+        )
+    })
+
     test('a-failing-logger-does-not-change-how-the-transaction-ends', async () => {
         const throwing: QueryLogger = {
             onQuery: (type) => {

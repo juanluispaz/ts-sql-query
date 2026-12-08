@@ -1,6 +1,7 @@
 import type { QueryRunner, QueryType } from './QueryRunner.js'
 import type { QueryContext } from './QueryContext.js'
 import { InterceptorQueryRunner } from './InterceptorQueryRunner.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 
 /**
  * The functions of a QueryLogger, as methods: a property of QueryLogger takes its type from here, so a function that
@@ -66,12 +67,21 @@ export class LoggingQueryRunner<T extends QueryRunner> extends InterceptorQueryR
     /** A query runner whose logQuery, logQueryResult and logQueryError a subclass overrides */
     constructor(queryRunner: T)
     constructor(...args: [logger: QueryLogger, queryRunner: T] | [queryRunner: T]) {
-        if (args.length === 2) {
-            super(args[1])
-            this.logger = args[0]
-        } else {
-            super(args[0])
+        // Decided by the value: a subclass that forwards its arguments can give an undefined logger after the query runner
+        const first = args[0]
+        if (isQueryRunnerArgument(first)) {
+            super(first)
             this.logger = noLogger
+        } else {
+            const queryRunner = args[1]
+            if (queryRunner === undefined) {
+                throw new TsSqlProcessingError(
+                    { reason: 'INVALID_CONFIGURATION', name: 'queryRunner', value: queryRunner },
+                    'LoggingQueryRunner requires the query runner it wraps, after the logger',
+                )
+            }
+            super(queryRunner)
+            this.logger = first
         }
     }
 
@@ -114,6 +124,11 @@ export class LoggingQueryRunner<T extends QueryRunner> extends InterceptorQueryR
         // Called as a method of the logger: a logger that is an instance of a class keeps its this
         this.logger.onQueryError?.(queryType, query, params, error, timestamps, context)
     }
+}
+
+/** Whether the first argument of the constructor is the query runner, and not a logger, which has no executeQuery */
+function isQueryRunnerArgument<T extends QueryRunner>(value: QueryLogger | T): value is T {
+    return 'executeQuery' in value && typeof value.executeQuery === 'function'
 }
 
 /** The logger of a LoggingQueryRunner created without one: it calls nothing */

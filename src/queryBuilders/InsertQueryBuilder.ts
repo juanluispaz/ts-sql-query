@@ -194,7 +194,7 @@ export class InsertData extends MutationData {
             return this.sqlBuilder.buildInsert(this, context)
         }
     }
-    columnsInfoOfSets(): ColumnsInfo {
+    private columnsInfoOfSets(): ColumnsInfo {
         return columnsInfoOfSets(this.table, this.onConflictUpdateSets ? this.onConflictUpdateShape : this.shape)
     }
     flattenColumns(columns: unknown): unknown {
@@ -216,6 +216,18 @@ export class InsertData extends MutationData {
             result.push(copySets(multiple[i]!))
         }
         this.multiple = result
+        return result
+    }
+    setRows(rows: readonly unknown[]): this {
+        const result = this.derive()
+        result.isMultiple = true
+        const length = rows.length
+        const multiple = new Array(length)
+        const columnsInfo = result.columnsInfoOfSets()
+        for (let i = 0; i < length; i++) {
+            multiple[i] = flattenSets<unknown>(columnsInfo, rows[i])
+        }
+        result.multiple = multiple
         return result
     }
     setColumns(values: unknown, mode: number): this {
@@ -929,16 +941,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> {
             result.isMultiple = true
             return new InsertQueryBuilderOf(result)
         }
-        const result = this[impl].derive()
-        result.isMultiple = true
-        const length = columns.length
-        const multiple = new Array(length)
-        const columnsInfo = result.columnsInfoOfSets()
-        for (let i = 0; i < length; i++) {
-            multiple[i] = flattenSets<unknown>(columnsInfo, columns[i])
-        }
-        result.multiple = multiple
-        return new InsertQueryBuilderOf(result)
+        return new InsertQueryBuilderOf(this[impl].setRows(columns))
     }
     dynamicValues(columns: object): InsertQueryBuilder {
         return this.values(columns)

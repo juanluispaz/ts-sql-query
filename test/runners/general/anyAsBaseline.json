@@ -57,6 +57,7 @@
     "sqlBuilders/queryData.ts": { "any": 0, "as": 1 },
     "sqlBuilders/temporalSql.ts": { "any": 0, "as": 2 },
     "sqlDataTypes/sqlDataTypeNames.ts": { "any": 0, "as": 1 },
+    "tables/Column.ts": { "any": 0, "as": 2 },
     "tables/Table.ts": { "any": 5, "as": 0 },
     "tables/TableOrViewImpl.ts": { "any": 1, "as": 1 },
     "tables/TableOrViewLike.ts": { "any": 1, "as": 0 },

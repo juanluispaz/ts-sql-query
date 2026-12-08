@@ -34,7 +34,7 @@ import {
 } from './sets.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { AnyValueSource, ExecutableSelectQueryLike } from '../typeSystem/valueSource.js'
-import type { LogicalValueSourceLike } from '../typeSystem/base.js'
+import type { LogicalOperand } from '../typeSystem/base.js'
 import { andConditionNode } from '../typeSystem/logical.js'
 import { isColumn } from '../nodes/nodeQuestions.js'
 import { asDBColumnValueSource } from '../nodes/column.js'
@@ -205,7 +205,7 @@ export class InsertData extends MutationData {
         this.multiple = result
         return result
     }
-    setColumns(columns: any, mode: number): any {
+    setColumns(columns: any, mode: number): this {
         const result = this.derive()
         columns = result.flattenColumns(columns)
         if (!columns) {
@@ -223,7 +223,7 @@ export class InsertData extends MutationData {
         }
         return result
     }
-    ignoreColumns(columns: any[], mode: number): any {
+    ignoreColumns(columns: any[], mode: number): this {
         const result = this.derive()
         columns = result.expandColumns(columns)
         const sqlBuilder = result.sqlBuilder
@@ -240,7 +240,7 @@ export class InsertData extends MutationData {
         }
         return result
     }
-    keepOnlyColumns(columns: any[] | undefined, mode: number): any {
+    keepOnlyColumns(columns: any[] | undefined, mode: number): this {
         const result = this.derive()
         const kept = columns ? listedColumns(result.expandColumns(columns)) : undefined
         const sqlBuilder = result.sqlBuilder
@@ -257,7 +257,7 @@ export class InsertData extends MutationData {
         }
         return result
     }
-    setColumnsForAll(columns: any, mode: number): any {
+    setColumnsForAll(columns: any, mode: number): this {
         const result = this.derive()
         columns = result.flattenColumns(columns)
         if (!columns) {
@@ -266,7 +266,7 @@ export class InsertData extends MutationData {
         applySetsForAll(result.sqlBuilder.discovery, result.getSetsForMultipleInsert(), result.shape, columns, mode)
         return result
     }
-    disallowColumns(error: string | Error, columns: any[], mode: number): any {
+    disallowColumns(error: string | Error, columns: any[], mode: number): this {
         columns = this.expandColumns(columns)
         const sqlBuilder = this.sqlBuilder
         const multiple = this.multiple
@@ -281,7 +281,7 @@ export class InsertData extends MutationData {
         }
         return this
     }
-    doUpdateDynamicSet(columns: any): any {
+    doUpdateDynamicSet(columns: any): this {
         const result = this.derive()
         columns = result.flattenColumns(columns)
         if (columns) {
@@ -296,7 +296,7 @@ export class InsertData extends MutationData {
         }
         return result
     }
-    doUpdateSet(columns: any, mode: number): any {
+    doUpdateSet(columns: any, mode: number): this {
         const result = this.derive()
         columns = result.flattenColumns(columns)
         if (!columns) {
@@ -1036,7 +1036,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> {
         return new InsertQueryBuilderOf(this[impl].doUpdateSet(columns, IF_VALUE))
     }
 
-    where(condition: LogicalValueSourceLike<any, any>): InsertQueryBuilder {
+    where(condition: LogicalOperand): InsertQueryBuilder {
         const result = this[impl].derive()
         if (result.onConflictUpdateSets) {
             const where = andConditionNode(undefined, condition)!

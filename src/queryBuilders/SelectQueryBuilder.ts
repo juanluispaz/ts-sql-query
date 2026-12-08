@@ -11,7 +11,7 @@ import {
     registerTableOrViewWithOfColumns,
 } from '../tables/queryColumns.js'
 import type { SelectColumns, OrderByMode, CompoundableSelectLike, SelectCustomization } from '../expressions/select.js'
-import type { AnyTableOrView, ForUseInLeftJoin } from '../tables/TableOrViewLike.js'
+import type { AnyTableOrView, AnyForUseInLeftJoin } from '../tables/TableOrViewLike.js'
 import { tableOrViewOfLeftJoin } from '../tables/tableOrViewMembers.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { newAggregateFunctions0ValueSource } from '../nodes/aggregateFunctions.js'
@@ -39,7 +39,7 @@ import {
 import { SelectQueryData, noParamsWritten } from '../nodes/QueryData.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
-import type { LogicalValueSourceLike, ValueSourceLike } from '../typeSystem/base.js'
+import type { LogicalOperand, ValueSourceLike } from '../typeSystem/base.js'
 import { type BooleanType, andConditionNode } from '../typeSystem/logical.js'
 import { IntType } from '../typeSystem/number.js'
 import { adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
@@ -1288,10 +1288,10 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> {
     innerJoin(table: AnyTableOrView): SelectQueryBuilder {
         return new SelectQueryBuilderOf(this[impl].join('innerJoin', table, false))
     }
-    leftJoin(source: ForUseInLeftJoin<any>): SelectQueryBuilder {
+    leftJoin(source: AnyForUseInLeftJoin): SelectQueryBuilder {
         return new SelectQueryBuilderOf(this[impl].join('leftJoin', tableOrViewOfLeftJoin(source), false))
     }
-    leftOuterJoin(source: ForUseInLeftJoin<any>): SelectQueryBuilder {
+    leftOuterJoin(source: AnyForUseInLeftJoin): SelectQueryBuilder {
         return new SelectQueryBuilderOf(this[impl].join('leftOuterJoin', tableOrViewOfLeftJoin(source), false))
     }
     optionalJoin(table: AnyTableOrView): SelectQueryBuilder {
@@ -1300,21 +1300,21 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> {
     optionalInnerJoin(table: AnyTableOrView): SelectQueryBuilder {
         return new SelectQueryBuilderOf(this[impl].join('innerJoin', table, true))
     }
-    optionalLeftJoin(source: ForUseInLeftJoin<any>): SelectQueryBuilder {
+    optionalLeftJoin(source: AnyForUseInLeftJoin): SelectQueryBuilder {
         return new SelectQueryBuilderOf(this[impl].join('leftJoin', tableOrViewOfLeftJoin(source), true))
     }
-    optionalLeftOuterJoin(source: ForUseInLeftJoin<any>): SelectQueryBuilder {
+    optionalLeftOuterJoin(source: AnyForUseInLeftJoin): SelectQueryBuilder {
         return new SelectQueryBuilderOf(this[impl].join('leftOuterJoin', tableOrViewOfLeftJoin(source), true))
     }
-    on(condition: LogicalValueSourceLike<any, any>): SelectQueryBuilder {
+    on(condition: LogicalOperand): SelectQueryBuilder {
         return new SelectQueryBuilderOf(addOnToLastJoin(this[impl], condition))
     }
-    where(condition: LogicalValueSourceLike<any, any>): SelectQueryBuilder {
+    where(condition: LogicalOperand): SelectQueryBuilder {
         const result = this[impl].derive()
         result.where = andConditionNode(this[impl].where, condition)
         return new SelectQueryBuilderOf(result)
     }
-    having(condition: LogicalValueSourceLike<any, any> | ((columns: any) => LogicalValueSourceLike<any, any>)): SelectQueryBuilder {
+    having(condition: LogicalOperand | ((columns: any) => LogicalOperand)): SelectQueryBuilder {
         const result = this[impl].derive()
         if (typeof condition === 'function') {
             if (this[impl].havingColumnNames) {
@@ -1404,7 +1404,7 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> {
         result.groupByColumnNames = groupByColumnNames
         return new SelectQueryBuilderOf(result)
     }
-    startWith(condition: LogicalValueSourceLike<any, any>): SelectQueryBuilder {
+    startWith(condition: LogicalOperand): SelectQueryBuilder {
         const result = this[impl].derive()
         result.startWith = andConditionNode(undefined, condition)
         return new SelectQueryBuilderOf(result)

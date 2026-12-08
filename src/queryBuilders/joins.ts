@@ -1,6 +1,6 @@
 import type { JoinData } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
-import type { LogicalValueSourceLike } from '../typeSystem/base.js'
+import type { LogicalOperand } from '../typeSystem/base.js'
 import { andConditionNode } from '../typeSystem/logical.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
@@ -26,7 +26,7 @@ export function addJoin<T extends QueryWithJoins>(query: T, joinType: JoinData['
     return result
 }
 
-export function addOnToLastJoin<T extends QueryWithJoins>(query: T, condition: LogicalValueSourceLike<any, any>): T {
+export function addOnToLastJoin<T extends QueryWithJoins>(query: T, condition: LogicalOperand): T {
     const joins = query.joins
     const last = joins ? joins.length - 1 : -1
     const join = joins ? joins[last] : undefined

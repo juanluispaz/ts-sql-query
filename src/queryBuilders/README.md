@@ -73,7 +73,7 @@ is the query or its data.
 A method of the query derives the data, changes the copy and returns a new query over it:
 
 ```ts
-where(condition: LogicalValueSourceLike<any, any>): SelectQueryBuilder {
+where(condition: LogicalOperand): SelectQueryBuilder {
     const result = this[impl].derive()
     result.where = ...
     return new SelectQueryBuilderOf(result)

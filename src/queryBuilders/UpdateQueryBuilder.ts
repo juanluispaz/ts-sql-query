@@ -2,7 +2,7 @@ import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import { getColumnOfObject, type DBColumn } from '../tables/Column.js'
 import type { JoinData, QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns, getOldValueOfColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
-import type { AnyTableOrView, ForUseInLeftJoin, TableLike } from '../tables/TableOrViewLike.js'
+import type { AnyTableOrView, AnyForUseInLeftJoin, TableLike } from '../tables/TableOrViewLike.js'
 import { tableOrViewOfLeftJoin } from '../tables/tableOrViewMembers.js'
 import type { UpdateCustomization, UpdateReturningColumns } from '../expressions/update.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../errors/TsSqlError.js'
@@ -33,7 +33,7 @@ import {
 } from './sets.js'
 import { expandColumnNames, flattenSets, flattenShape, tableWithColumnPaths } from '../tables/columnPaths.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
-import type { LogicalValueSourceLike } from '../typeSystem/base.js'
+import type { LogicalOperand } from '../typeSystem/base.js'
 import { andConditionNode } from '../typeSystem/logical.js'
 import { isColumn } from '../nodes/nodeQuestions.js'
 import { asNodeValueSource, type ValueSourceNode } from '../nodes/ValueSourceNode.js'
@@ -135,27 +135,27 @@ export class UpdateData extends MutationData {
     static {
         UpdateData.Copy.prototype = UpdateData.prototype
     }
-    setColumns(columns: any, mode: number): any {
+    setColumns(columns: any, mode: number): this {
         columns = this.flattenColumns(columns)
         if (!columns) {
             return this
         }
         return this.setFlattenedColumns(columns, mode)
     }
-    setFlattenedColumns(columns: any, mode: number): any {
+    setFlattenedColumns(columns: any, mode: number): this {
         const result = this.derive()
         const sets = (result.sets = copySets(this.sets))
         applySets(this.sqlBuilder.discovery, sets, this.shape, columns, mode)
         return result
     }
-    ignoreColumns(columns: any[], mode: number): any {
+    ignoreColumns(columns: any[], mode: number): this {
         columns = this.expandColumns(columns)
         const result = this.derive()
         const sets = (result.sets = copySets(this.sets))
         ignoreSets(this.sqlBuilder.discovery, sets, columns, mode)
         return result
     }
-    keepOnlyColumns(kept: { [column: string]: any } | undefined, mode: number): any {
+    keepOnlyColumns(kept: { [column: string]: any } | undefined, mode: number): this {
         const result = this.derive()
         const sets = (result.sets = copySets(this.sets))
         keepOnlySets(this.sqlBuilder.discovery, sets, kept, mode)
@@ -475,7 +475,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> {
         return this
     }
 
-    where(condition: LogicalValueSourceLike<any, any>): UpdateQueryBuilder {
+    where(condition: LogicalOperand): UpdateQueryBuilder {
         const result = this[impl].derive()
         result.where = andConditionNode(result.where, condition)
         return new UpdateQueryBuilderOf(result)
@@ -494,13 +494,13 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> {
     innerJoin(table: AnyTableOrView): UpdateQueryBuilder {
         return new UpdateQueryBuilderOf(addJoin(this[impl], 'innerJoin', table))
     }
-    leftJoin(source: ForUseInLeftJoin<any>): UpdateQueryBuilder {
+    leftJoin(source: AnyForUseInLeftJoin): UpdateQueryBuilder {
         return new UpdateQueryBuilderOf(addJoin(this[impl], 'leftJoin', tableOrViewOfLeftJoin(source)))
     }
-    leftOuterJoin(source: ForUseInLeftJoin<any>): UpdateQueryBuilder {
+    leftOuterJoin(source: AnyForUseInLeftJoin): UpdateQueryBuilder {
         return new UpdateQueryBuilderOf(addJoin(this[impl], 'leftOuterJoin', tableOrViewOfLeftJoin(source)))
     }
-    on(condition: LogicalValueSourceLike<any, any>): UpdateQueryBuilder {
+    on(condition: LogicalOperand): UpdateQueryBuilder {
         return new UpdateQueryBuilderOf(addOnToLastJoin(this[impl], condition))
     }
 

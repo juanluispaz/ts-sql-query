@@ -30,7 +30,11 @@ below the errors and the values, which both ask these questions: it imports noth
   it megamorphic, where a read with its constant key at its own site is not. Moved there, the reads of the type adapter
   of a class, of its families and of its computed class (each operation, each value of a result) made the bench
   slower: `read.*` and `run.*` +12 to +27 % on Bun, and still +2 to +7 % through a function per interface that only
-  returns its argument (bf8b1b169). Those reads keep their cast with the constant key, in the module of the symbol.
+  returns its argument. Those reads keep their cast with the constant key, in the module of the symbol
+  ([`src/CONVENTIONS.md` §4.3](../CONVENTIONS.md#4-marks-and-symbols)). The reads of the native name of a SQL data
+  type, of what a query runner derives from it (`sqlDataTypes/sqlDataTypeNames.ts`) and of the question of a type
+  adapter for `valueWhenNull` (`typeAdapters/adapterQuestions.ts`) stay with `hiddenOf`: written with the constant key
+  at their site, `build.*`, `convert.*`, `read.*` and `run.*` changed within the noise of the bench (±3 % on Bun).
 
 ## How it is tested
 

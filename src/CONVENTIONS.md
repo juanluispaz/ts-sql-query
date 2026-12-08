@@ -260,6 +260,11 @@ the library go to its `[impl]`.
    (`objects/hiddenProperties.ts`, the one cast of these reads), after `Object.hasOwn` where a prototype could mislead.
    The type given to `hiddenOf` is the one the module of the symbol keeps there: only that module, or the one that
    receives the key from it, reads it. Its description says its owner, so a debugger shows whose it is.
+   The exception, measured: a read on the code that runs for each operation or each value of a query is written with
+   its constant key at its own site, with the cast in the module of the symbol (`(holder as { [key]?: T })[key]`):
+   the one read of `hiddenOf` serves every key and every holder, so the engine sees it megamorphic, and moved there
+   such reads made the bench slower ([`objects/README.md`](objects/README.md#invariants-and-traps)). A read that the
+   bench doesn't see change stays with `hiddenOf`.
 
    ```ts
    const nativeCacheKey: unique symbol = Symbol('ts-sql-query.nativeCacheKey')  // a cache on the object of a SQL data type

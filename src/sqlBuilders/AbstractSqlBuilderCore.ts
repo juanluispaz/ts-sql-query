@@ -17,7 +17,6 @@ import type { RawFragment } from '../nodes/RawFragment.js'
 import { TsSqlError } from '../errors/TsSqlError.js'
 import { isJsonDocumentSql, isBooleanValueSource } from '../typeSystem/sqlFamilyQuestions.js'
 import type { AnyValueSource, AggregatedArrayColumnsObject } from '../typeSystem/valueSource.js'
-import type { LogicalOperand } from '../typeSystem/base.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import { classOf, unadaptedClassOf, sqlDataTypeOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { type TableOrViewImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
@@ -328,7 +327,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         return escaped
     }
-    protected _needParenthesis(value: SqlPart): boolean {
+    protected _needsParenthesis(value: SqlPart): boolean {
         const operation = value.operationName()
         if (!operation) {
             return false
@@ -338,7 +337,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         return false
     }
-    protected _needParenthesisExcluding(value: SqlPart, excluding: keyof SqlOperation): boolean {
+    protected _needsParenthesisExcluding(value: SqlPart, excluding: keyof SqlOperation): boolean {
         const operation = value.operationName()
         if (!operation) {
             return false
@@ -487,18 +486,14 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     protected abstract _appendRawFragment(rawFragment: RawFragment<NSource>, context: SqlBuildContext): string
     abstract _appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
     protected abstract _appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
-    /** The condition the user gave (a where, an on, a having), written as a condition */
-    protected _appendCondition(condition: LogicalOperand, context: SqlBuildContext): string {
-        return this._appendConditionSql(nodeOf(condition), context, false)
-    }
     protected _appendSqlParenthesis(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
-        if (this._needParenthesis(value)) {
+        if (this._needsParenthesis(value)) {
             return '(' + this._appendSql(value, context, forceTypeCast) + ')'
         }
         return this._appendSql(value, context, forceTypeCast)
     }
     protected _appendSqlParenthesisExcluding(value: SqlPart, context: SqlBuildContext, excluding: keyof SqlOperation, forceTypeCast: boolean): string {
-        if (this._needParenthesisExcluding(value, excluding)) {
+        if (this._needsParenthesisExcluding(value, excluding)) {
             return '(' + this._appendSql(value, context, forceTypeCast) + ')'
         }
         return this._appendSql(value, context, forceTypeCast)
@@ -550,7 +545,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         return this._appendParam(adaptedValue, context, typeClass, forceTypeCast)
     }
     protected _appendConditionSqlParenthesis(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
-        if (this._needParenthesis(value)) {
+        if (this._needsParenthesis(value)) {
             return '(' + this._appendConditionSql(value, context, forceTypeCast) + ')'
         }
         return this._appendConditionSql(value, context, forceTypeCast)

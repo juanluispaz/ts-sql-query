@@ -1,7 +1,7 @@
 import { durationFieldsOf } from '../../nodes/durationOfFields.js'
 import { isPlainTemporalClass } from '../../queryRunners/plainTemporalValues.js'
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
-import type { SelectData, WithValuesData } from '../SqlBuilder.js'
+import type { SelectData, SqlOperation, WithValuesData } from '../SqlBuilder.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { AbstractSqlBuilder } from '../AbstractSqlBuilder.js'
 import { endOfQuotedNamePart } from '../AbstractSqlBuilderCore.js'
@@ -79,7 +79,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     override _cbrt(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'cbrt(' + this._appendSql(valueSource, context, false) + ')'
     }
-    protected override _useUpdateOldValueInFrom(): boolean {
+    protected override _usesUpdateOldValueInFrom(): boolean {
         // From PostgreSQL 18 the returning reads the values before the update with `old.`
         return this.connectionConfiguration.compatibilityVersion < 18_000_000
     }
@@ -135,7 +135,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return super._appendColumnValue(value, context, isOutermostQuery)
     }
-    override _typedOperand(operand: SqlPart, operation: string | undefined, otherOperand?: unknown, otherOperand2?: unknown): SqlPart {
+    override _typedOperand(operand: SqlPart, operation: keyof SqlOperation | undefined, otherOperand?: unknown, otherOperand2?: unknown): SqlPart {
         // A const is a parameter, `unknown` to PostgreSQL until something next to it gives it a type: a column, an
         // expression. When every other operand is a parameter too, some operations fail or compute on text
         // (`$1 + $2`, `$1 < $2`, `coalesce($1, $2)`, `greatest($1, $2)`, `sum($1)`, a uuid or a date compared with
@@ -170,7 +170,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     protected override _integerOfBigint(sql: string): string {
         return 'cast(' + sql + ' as integer)'
     }
-    private _operationNeedsTypedConst(operation: string, operand: unknown, typeClass: DataTypeClass, otherOperand: unknown): boolean {
+    private _operationNeedsTypedConst(operation: keyof SqlOperation, operand: unknown, typeClass: DataTypeClass, otherOperand: unknown): boolean {
         switch (operation) {
             case '_add':
             case '_subtract':
@@ -222,8 +222,9 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             case '_notIn':
                 // Compared as text, a uuid ignores the case and a date the time of day it was sent with
                 return sqlFamilyOf(typeClass) === 'uuid' || temporalFieldsOf(typeClass) !== undefined
+            default:
+                return false
         }
-        return false
     }
     private _isTypedOperand(operand: unknown): boolean {
         if (Array.isArray(operand)) {

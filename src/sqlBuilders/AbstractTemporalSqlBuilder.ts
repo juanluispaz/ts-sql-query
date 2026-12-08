@@ -1336,7 +1336,10 @@ export abstract class AbstractTemporalSqlBuilder<
     protected _truncatedDivision(dividend: string, divisor: string): string {
         return '(' + dividend + ' / ' + divisor + ')'
     }
-    /** Whether the operand is a const, a parameter */
+    /**
+     * Whether the operand is written as a const, a parameter: a const, or the reference to a const column of the select,
+     * which constOperandOf doesn't take because it isn't the const itself
+     */
     protected _isConstOperand(operand: SqlPart): boolean {
         return operand instanceof ValueSourceNode && operand.isConstValue()
     }

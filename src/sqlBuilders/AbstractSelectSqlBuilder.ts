@@ -555,7 +555,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         context.namesResultColumns = isOutermostQuery
 
         const customization = query.customization
-        const needAggregateArrayWrapper = this._needAggregateArrayWrapper(query, context)
+        const needAggregateArrayWrapper = this._needsAggregateArrayWrapper(query, context)
         const aggregateId = needAggregateArrayWrapper ? context.generateUnique() : 0
 
         if (query.type === 'compound') {
@@ -753,7 +753,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 : undefined
         if (distinctAggregatedArray) {
             selectQuery += this._appendDistinctAggregatedArrayValues(distinctAggregatedArray.aggregatedArrayColumns, context)
-        } else if (needAggregateArrayWrapper || !this._needAggregateArrayColumnsTransformation(query, context)) {
+        } else if (needAggregateArrayWrapper || !this._needsAggregateArrayColumnsTransformation(query, context)) {
             let requireComma = false
             let position = 0
             for (const property in columns) {
@@ -1569,7 +1569,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         return false
     }
     /** Whether the `with` of an insert is written before `insert into`; with `false` (MariaDB, MySQL, Oracle) the select of the insert writes it ([README](./README.md#with)) */
-    protected _useInsertSupportWith(): boolean {
+    protected _usesInsertSupportWith(): boolean {
         return true
     }
     private _appendCustomBooleanRemapForColumnIfRequired(column: DBColumn, value: unknown, context: SqlBuildContext, forceTypeCast: boolean): string | null {
@@ -1779,7 +1779,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
     protected _isSelectOfAggregatedArrayValues(_query: SelectData): boolean {
         return false
     }
-    protected _needAggregateArrayColumnsTransformation(query: SelectData, _context: SqlBuildContext): boolean {
+    protected _needsAggregateArrayColumnsTransformation(query: SelectData, _context: SqlBuildContext): boolean {
         return !!query.asInlineAggregatedArrayValue
     }
     protected _supportOrderByWhenAggregateArray(): boolean {
@@ -1817,7 +1817,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
     private _aggregateArrayFunction(query: SelectData | undefined, context: SqlBuildContext): string {
         return query && this._isAggregateArrayOfOneRow(query, context) ? this._jsonArrayFunction() : this._jsonArrayAggregateFunction()
     }
-    protected _needAggregateArrayWrapper(query: SelectData, _context: SqlBuildContext): boolean {
+    protected _needsAggregateArrayWrapper(query: SelectData, _context: SqlBuildContext): boolean {
         if (!query.asInlineAggregatedArrayValue) {
             return false
         }

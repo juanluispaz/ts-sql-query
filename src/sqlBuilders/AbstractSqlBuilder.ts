@@ -229,7 +229,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         if (customization && customization.beforeQuery) {
             insertQuery += this._appendRawFragment(customization.beforeQuery, context) + ' '
         }
-        if (this._useInsertSupportWith()) {
+        if (this._usesInsertSupportWith()) {
             insertQuery += this._buildWith(query, context)
         }
         return insertQuery + this._buildInsertInto(query, context)
@@ -643,7 +643,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
 
         const oldForceAliasFor = context.forceAliasFor
         const oldForceAliasAs = context.forceAliasAs
-        if (this._useUpdateOldValueInFrom() && query.oldValues) {
+        if (this._usesUpdateOldValueInFrom() && query.oldValues) {
             context.forceAliasFor = query.table
             context.forceAliasAs = this._updateNewAlias()
         }
@@ -700,7 +700,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         updateQuery += this._buildUpdateOutput(query, context)
         updateQuery += this._buildUpdateFrom(query, updatePrimaryKey, requiredTables, requiredColumns, context)
 
-        if (oldValues && this._useUpdateOldValueInFrom()) {
+        if (oldValues && this._usesUpdateOldValueInFrom()) {
             let where: NodeValueSource | undefined
             const properties = columnPathsOf(table)
             for (let i = 0, length = properties.length; i < length; i++) {
@@ -772,7 +772,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         return undefined
     }
     private _extractAdditionalRequiredTablesForUpdate(query: UpdateData, _context: SqlBuildContext): Set<AnyTableOrView> | undefined {
-        if (!this._useUpdateOldValueInFrom() || !query.oldValues) {
+        if (!this._usesUpdateOldValueInFrom() || !query.oldValues) {
             return undefined
         }
         const froms = query.froms
@@ -839,7 +839,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
     protected _updateNewAlias(): string {
         return '_new_'
     }
-    protected _useUpdateOldValueInFrom(): boolean {
+    protected _usesUpdateOldValueInFrom(): boolean {
         return true
     }
     protected _appendColumnNameForUpdate(column: DBColumn, _context: SqlBuildContext) {
@@ -881,7 +881,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         requiredColumns: Set<DBColumn> | undefined,
         context: SqlBuildContext,
     ): string {
-        if (!this._useUpdateOldValueInFrom()) {
+        if (!this._usesUpdateOldValueInFrom()) {
             const from = this._buildFromJoins(query.froms, query.joins, undefined, context)
             if (from) {
                 return ' from ' + from

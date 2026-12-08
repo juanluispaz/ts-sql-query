@@ -4,6 +4,7 @@ import { QueryContextImpl } from '../queryRunners/QueryContextImpl.js'
 import type { QueryResultColumn } from '../queryRunners/QueryRunner.js'
 import type { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
+import type { SqlBoolean1 } from './SqlBuilder.js'
 
 /** A column of the select list as it was written, for the group by that refers to it */
 // `name`: the alias of the column; `paramsStart` / `paramsEnd`: the range of the params the column's SQL consumed
@@ -36,7 +37,7 @@ export class SqlBuildContext {
     withGenerated: boolean
     withGeneratedFinished: boolean
     aggregateArrayWrapped: boolean
-    resultingOperation: '_and' | '_or' | undefined
+    resultingOperation: keyof Pick<SqlBoolean1, '_and' | '_or'> | undefined
     rootQuery: object | undefined
     assigningValueToColumn: boolean
     updateOldRowColumns: Set<DBColumn> | undefined

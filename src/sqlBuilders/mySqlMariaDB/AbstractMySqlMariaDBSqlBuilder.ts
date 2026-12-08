@@ -66,7 +66,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
     protected override _operationsThatNeedParenthesis() {
         return mySqlMariaDBOperationsThatNeedParenthesis
     }
-    protected override _useInsertSupportWith(): boolean {
+    protected override _usesInsertSupportWith(): boolean {
         // A leading `with ... insert into` is a parse error (ER_PARSE_ERROR); the with goes inside the select of the insert
         return false
     }
@@ -124,7 +124,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
     override _appendSelectColumnReference(column: AnyValueSource, context: SqlBuildContext): string {
         const selectColumn = context.selectColumnsSql?.get(column)
         if (!selectColumn) {
-            // Written as the expression: the parenthesis _needParenthesis leaves out for the alias
+            // Written as the expression: the parenthesis _needsParenthesis leaves out for the alias
             return this._appendSqlParenthesis(nodeOf(column), context, false)
         }
         if (selectColumn.shadowedByGroupByColumn) {
@@ -134,19 +134,19 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
         }
         return this._appendSelectColumnReferenceSql(selectColumn, context)
     }
-    protected override _needParenthesis(value: SqlPart): boolean {
+    protected override _needsParenthesis(value: SqlPart): boolean {
         if (value instanceof SelectColumnReferenceNode) {
             // A column of the select referred to in a having is written as its alias
             return false
         }
-        return super._needParenthesis(value)
+        return super._needsParenthesis(value)
     }
-    protected override _needParenthesisExcluding(value: SqlPart, excluding: keyof SqlOperation): boolean {
+    protected override _needsParenthesisExcluding(value: SqlPart, excluding: keyof SqlOperation): boolean {
         if (value instanceof SelectColumnReferenceNode) {
             // A column of the select referred to in a having is written as its alias
             return false
         }
-        return super._needParenthesisExcluding(value, excluding)
+        return super._needsParenthesisExcluding(value, excluding)
     }
     protected override _appendSelectColumnReferenceSql(selectColumn: SelectColumnSql, context: SqlBuildContext): string {
         // In a having, a column outside an aggregate can only be referred to by its alias (written again, the
@@ -681,7 +681,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
     }
     // No subquery of the old values in a from: the other tables go after the target, and the old values are
     // `old_value(<col>)` of MariaDB (see README.md, "Update")
-    protected override _useUpdateOldValueInFrom(): boolean {
+    protected override _usesUpdateOldValueInFrom(): boolean {
         return false
     }
     protected override _buildUpdateFrom(

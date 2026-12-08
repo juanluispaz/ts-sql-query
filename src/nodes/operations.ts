@@ -39,7 +39,7 @@ import {
  * the receiver (a value computed from it, or one of its values: the result says whether it keeps the type adapter and
  * its SQL data type), and the one of the receiver otherwise (a value compared with a column takes the column's)
  */
-function argumentClassOf(node: ValueSourceNode, receiver: NodeValueSource, operation: string): DataTypeClass {
+function argumentClassOf(node: ValueSourceNode, receiver: NodeValueSource, operation: keyof SqlOperation): DataTypeClass {
     if (scalarOperations.has(operation)) {
         // A number without a unit (a factor, a divisor, a number of decimals, an exponent, a base): the data type of
         // the receiver (the SQL builder decides by it), without its type adapter
@@ -55,7 +55,7 @@ function argumentClassOf(node: ValueSourceNode, receiver: NodeValueSource, opera
 }
 
 /** The operations whose value is a number without a unit, not a value of the data type of the receiver */
-const scalarOperations = new Set(['_multiply', '_divide', '_roundn', '_power', '_logn', '_atan2'])
+const scalarOperations = new Set<keyof SqlOperation>(['_multiply', '_divide', '_roundn', '_power', '_logn', '_atan2'])
 
 /** The column of the previous row in a hierarchical query (`connect by prior` of Oracle) */
 export function priorOf(valueSource: AnyValueSource | AnyType | NodeValueSource): NodeValueSource {

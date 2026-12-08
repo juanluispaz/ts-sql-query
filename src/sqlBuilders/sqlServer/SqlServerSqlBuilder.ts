@@ -470,7 +470,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     protected override _buildInsertReturning(_query: InsertData, _context: SqlBuildContext): string {
         return ''
     }
-    protected override _useUpdateOldValueInFrom(): boolean {
+    protected override _usesUpdateOldValueInFrom(): boolean {
         return false
     }
     protected override _buildUpdateOutput(query: UpdateData, context: SqlBuildContext): string {
@@ -2137,7 +2137,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return ''
     }
-    protected override _needAggregateArrayColumnsTransformation(query: SelectData, _context: SqlBuildContext): boolean {
+    protected override _needsAggregateArrayColumnsTransformation(query: SelectData, _context: SqlBuildContext): boolean {
         if (!query.asInlineAggregatedArrayValue) {
             return false
         }
@@ -2147,11 +2147,11 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     protected override _supportAggregateArrayOfOneRow(): boolean {
         return false
     }
-    protected override _needAggregateArrayWrapper(query: SelectData, context: SqlBuildContext): boolean {
+    protected override _needsAggregateArrayWrapper(query: SelectData, context: SqlBuildContext): boolean {
         if (this._isForJsonPathAggregatedArray(query)) {
             return false
         }
-        return super._needAggregateArrayWrapper(query, context)
+        return super._needsAggregateArrayWrapper(query, context)
     }
     protected override _appendAggregateArrayWrapperBegin(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
         if (query.type === 'compound' && !query.oneColumn) {
@@ -2200,7 +2200,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return super._appendAggregateArrayWrapperEnd(query, context, aggregateId)
     }
-    private _useJsonAggregatesWhenPossible(): boolean {
+    private _usesJsonAggregatesWhenPossible(): boolean {
         return this.connectionConfiguration.compatibilityVersion >= 17_000_000
     }
     protected override _appendAggregateArrayColumns(
@@ -2209,7 +2209,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         context: SqlBuildContext,
         _query: SelectData | undefined,
     ): string {
-        if (this._useJsonAggregatesWhenPossible() && !aggregatedArrayDistinct) {
+        if (this._usesJsonAggregatesWhenPossible() && !aggregatedArrayDistinct) {
             if (isValueSource(aggregatedArrayColumns)) {
                 return (
                     'json_arrayagg(' +
@@ -2340,7 +2340,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         context: SqlBuildContext,
         aggregateId: number,
     ): string {
-        if (this._useJsonAggregatesWhenPossible()) {
+        if (this._usesJsonAggregatesWhenPossible()) {
             if (isValueSource(aggregatedArrayColumns)) {
                 return (
                     'json_arrayagg(' +

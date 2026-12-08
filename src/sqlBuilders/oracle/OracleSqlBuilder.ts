@@ -89,7 +89,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         // name, every occurrence takes the same value), is the same expression for Oracle
         return selectColumn.sql
     }
-    protected override _useInsertSupportWith(): boolean {
+    protected override _usesInsertSupportWith(): boolean {
         return false
     }
     // In an `update … from` (Oracle 23ai), a column of the set whose name is also a column of another table of the from
@@ -129,17 +129,17 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         return strategy === 'custom-functions' || strategy === 'built-in'
     }
     // `concat` and null: README.md, "Oracle: `concat` and null"
-    protected override _needParenthesis(value: SqlPart): boolean {
+    protected override _needsParenthesis(value: SqlPart): boolean {
         if (this._oracleConcatFunction() && value.operationName() === '_concat') {
             return false
         }
-        return super._needParenthesis(value)
+        return super._needsParenthesis(value)
     }
-    protected override _needParenthesisExcluding(value: SqlPart, excluding: keyof SqlOperation): boolean {
+    protected override _needsParenthesisExcluding(value: SqlPart, excluding: keyof SqlOperation): boolean {
         if (this._oracleConcatFunction() && value.operationName() === '_concat') {
             return false
         }
-        return super._needParenthesisExcluding(value, excluding)
+        return super._needsParenthesisExcluding(value, excluding)
     }
     protected override _concatSql(left: string, right: string): string {
         const concatFunction = this._oracleConcatFunction()
@@ -230,6 +230,8 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         if (this._isConcatOfOneOperand(value)) {
             right = this._concatChainSql(context, value.receiver, value.value, this._concatChainDropsValue(value), typeClass)
         } else {
+            // The receiver of a concatenation is always a node, which has a class: typeClass, the class of the whole
+            // concatenation, is there only for the type of classOfPart and is never used
             right = this._appendValueParenthesisExcluding(value, context, classOfPart(valueSource) ?? typeClass, '_concat', false)
         }
         if (!left) {
@@ -788,7 +790,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleConnectionConfigu
         this._setSafeTableOrView(context, query.table)
 
         let insertQuery = ''
-        if (this._useInsertSupportWith()) {
+        if (this._usesInsertSupportWith()) {
             insertQuery += this._buildWith(query, context)
         }
         insertQuery += 'begin '

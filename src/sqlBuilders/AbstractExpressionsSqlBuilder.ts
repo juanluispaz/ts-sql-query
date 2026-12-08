@@ -1,4 +1,5 @@
 import type { SqlBuildContext } from './SqlBuildContext.js'
+import type { SqlOperation } from './SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { CustomBooleanTypeAdapter } from '../typeAdapters/TypeAdapter.js'
@@ -135,7 +136,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         return this._isNullSent(this._emptyTextSent(value, typeClass))
     }
     /** What the conversion of the position of an empty text known when the query is built sends (_isNullWhenSent) */
-    protected _emptyTextSent(value: unknown, typeClass: DataTypeClass | undefined): unknown {
+    private _emptyTextSent(value: unknown, typeClass: DataTypeClass | undefined): unknown {
         const valueClass = value instanceof ValueSourceNode ? classOf(value.valueSource) : typeClass
         return this._transformParamToDB('', valueClass ?? registeredDataType('string'))
     }
@@ -859,7 +860,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
             return this._trueValueForCondition()
         }
 
-        if (this._needParenthesis(valueSource)) {
+        if (this._needsParenthesis(valueSource)) {
             return 'not (' + sql + ')'
         }
         return 'not ' + sql
@@ -1245,7 +1246,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         const operandClass = valueOperandClassOf(typeClass, value)
         return this._appendValueParenthesis(value, context, operandClass, this._operandClassNeedsTypeCast(typeClass, operandClass))
     }
-    protected _appendSpreadValueOperand(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass): string {
+    private _appendSpreadValueOperand(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass): string {
         const operandClass = valueOperandClassOf(typeClass, value)
         return this._appendSpreadValue(value, context, operandClass, this._operandClassNeedsTypeCast(typeClass, operandClass))
     }
@@ -1807,7 +1808,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     _typedConstForCondition(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string {
         return this._constForCondition(context, value, typeClass, true)
     }
-    _typedOperand(operand: SqlPart, _operation: string | undefined, _otherOperand?: unknown, _otherOperand2?: unknown): SqlPart {
+    _typedOperand(operand: SqlPart, _operation: keyof SqlOperation | undefined, _otherOperand?: unknown, _otherOperand2?: unknown): SqlPart {
         // The operand of an operation, written with its type when the database can't learn it from the other
         // operands (see PostgreSqlSqlBuilder); no other database needs it
         return operand

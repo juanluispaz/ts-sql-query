@@ -232,7 +232,7 @@ don't duplicate"). The naming says what a hook is:
   a fixed answer into one that reads the connection without changing the base nor the other dialects.
 - `_needs…` — a decision for one query: whether it needs a wrapper or an extra clause (`_needsSelectOrderByWrap`,
   `_needsCompoundOrderByWrap` and its four parts, `_needsResultConversionWrap`, `_needsDistinctConversionWrap`,
-  `_needsOffsetToOrderSubquery`, `_needAggregateArrayWrapper`).
+  `_needsOffsetToOrderSubquery`, `_needsAggregateArrayWrapper`).
 - `_build…` — a whole clause or query (`_buildSelect`, `_buildWith`, `_buildFromJoins`, `_buildSelectOrderBy`,
   `_buildSelectLimitOffset`, `_buildInsert…`, `_buildUpdateFrom`, `_buildDeleteUsing`, `_build…Returning`,
   `_build…Output`).
@@ -254,14 +254,14 @@ The hooks that shape a query, by topic:
 | Columns | `_appendColumnName`, `_appendColumnNameForCondition`, `_appendRawColumnName` (aliases, `forceAliasFor`, `fakeNamesOf`, `safeTableOrView`, old values), `_appendRawColumnNameForValuesForInsert` (`excluded.`, `values()`, `value()`, `_new_.`), `_appendColumnNameForUpdate` |
 | Values and params | `_appendValue`, `_appendSql`, `_appendCondition…`, `_appendParam`, `_appendConditionParam`, `_addOutParam`, `_transformParamToDB`, `_typedOperand` (PostgreSQL types a constant only where every other operand is a parameter too and the operation needs it), `_appendLiteralValue` / `_appendUnsafeLiteralValue` |
 | The result columns | `_appendColumnValue`, `_appendResultColumnProjection`, `_finalizeAggregatedArrayResult`, `_appendSelectColumn` |
-| `with` | `_buildWith`, `_buildWithValues`, `_withValuesRowConstructorKeyword` (MySQL: `row(...)`), `_appendWithColumns`, `_appendWithKeyword`, `_useInsertSupportWith` |
+| `with` | `_buildWith`, `_buildWithValues`, `_withValuesRowConstructorKeyword` (MySQL: `row(...)`), `_appendWithColumns`, `_appendWithKeyword`, `_usesInsertSupportWith` |
 | Compound selects | `_appendCompoundOperator`, `_exceptKeyword`, `_compoundIntersectHasPrecedence`, `_compoundOperandNeedsGrouping`, `_buildSelectWithColumnsInfoForCompound`, `_wrapCompoundArm`, `_hasOrderBy`, `_buildCompoundCore`, `_uuidTextKeepsTheUuidType` / `_appendUuidTextAsText` |
 | Group by and having | `_buildSelectGroupBy`, `_appendGroupBySelectColumn`, `_appendGroupByPosition`, `_appendHavingCondition`, `_appendSelectColumnReference…` |
 | Order by | `_buildSelectOrderBy`, `_appendOrderByEntry`, `_appendOrderByEntryTerms`, `_supportOrderByNullsFirstLast` / `_appendOrderByEntryEmulatingNulls` / `_appendOrderByNullsTerm`, `_appendOrderByColumnAlias`, `_appendOrderByColumnAliasInsensitive`, `_appendInsensitiveOrderByCollateReceiver`, `_appendOrderByColumnForExpression`, `_supportOrderByColumnAliasInExpression`, `_needsSelectOrderByWrap`, `_distinctOrdersOnlyBySelectedExpressions` / `_isOrderByTermInExpression`, `_needsCompound…OrderByWrap`, `_isUuidTextOrderByEntry` |
 | Limit and offset | `_buildSelectLimitOffset`, `_supportFetchWithoutOffset`, `_needsOffsetToOrderSubquery` |
 | Insert | `_buildInsertStart` / `_buildInsertInto` / `_buildInsertEnd`, `_buildInsertColumnsAndValues`, `_appendInsertSequenceColumns`, `_buildInsertSelectSource`, `_buildInsertOnConflictBeforeInto` / `…BeforeReturning`, `_buildInsertOnConflictUpdateSetColumns`, `_buildInsertOutput` / `_buildInsertReturning`, `_nextSequenceValue` |
-| Update and delete | `_buildAfterUpdateTable`, `_updateSetPropertiesInOrder`, `_useUpdateOldValueInFrom`, `_buildUpdateFrom`, `_appendUpdateOldValueForUpdate`, `_buildDeleteUsing`, `_build…Output` / `_build…Returning`, `_buildQueryReturning` |
-| Aggregated arrays | `_needAggregateArrayWrapper`, `_isAggregateArrayOfOneRow`, `_jsonArrayAggregateFunction`, `_jsonArrayFunction`, `_jsonObjectFunction`, `_jsonObjectKeyValueSeparator`, `_appendAggregateArrayValue`, `_appendAggregateArrayClauses`, `_isSelectOfAggregatedArrayValues`, `_buildSelectAsAggregatedArray` |
+| Update and delete | `_buildAfterUpdateTable`, `_updateSetPropertiesInOrder`, `_usesUpdateOldValueInFrom`, `_buildUpdateFrom`, `_appendUpdateOldValueForUpdate`, `_buildDeleteUsing`, `_build…Output` / `_build…Returning`, `_buildQueryReturning` |
+| Aggregated arrays | `_needsAggregateArrayWrapper`, `_isAggregateArrayOfOneRow`, `_jsonArrayAggregateFunction`, `_jsonArrayFunction`, `_jsonObjectFunction`, `_jsonObjectKeyValueSeparator`, `_appendAggregateArrayValue`, `_appendAggregateArrayClauses`, `_isSelectOfAggregatedArrayValues`, `_buildSelectAsAggregatedArray` |
 
 ### Constants of a dialect, marks and state
 
@@ -289,7 +289,7 @@ SQLite 3.35.
 A dialect branches on it **inside a hook**, with one comparison against `this.connectionConfiguration.compatibilityVersion`:
 
 ```ts
-override _useUpdateOldValueInFrom(): boolean {
+override _usesUpdateOldValueInFrom(): boolean {
     // From PostgreSQL 18 the returning reads the values before the update with `old.`
     return this.connectionConfiguration.compatibilityVersion < 18_000_000
 }
@@ -497,7 +497,7 @@ ones with external dependencies (`generateExternalWith`). A `with` is written `n
 8.0 has no `with`: each one is written inline as a derived table where it is used, and a recursive one or `values` is
 `UNSUPPORTED_QUERY`.
 
-MariaDB, MySQL and Oracle answer `_useInsertSupportWith()` with `false` (on MariaDB and MySQL a leading
+MariaDB, MySQL and Oracle answer `_usesInsertSupportWith()` with `false` (on MariaDB and MySQL a leading
 `with … insert into` is a syntax error): the `with` is written by the select of the insert.
 
 ### Aggregated arrays
@@ -510,7 +510,7 @@ equality), `json_arrayagg` and `json_object` (MariaDB, MySQL, Oracle with ` valu
 text built with `string_agg`.
 
 When the aggregate can't go around the select's own clauses, the select is wrapped
-(`select <aggregate of a_N_.col> from (<select>) a_N_`, `_needAggregateArrayWrapper`): a compound, a distinct, a group
+(`select <aggregate of a_N_.col> from (<select>) a_N_`, `_needsAggregateArrayWrapper`): a compound, a distinct, a group
 by, a having, a select of aggregates (unless it gives one row as it is: then the array of one value,
 `_isAggregateArrayOfOneRow`), and an order by or a limit where the aggregate can't take them (only MariaDB writes them
 inside the aggregate: `_supportOrderByWhenAggregateArray`, `_supportLimitWhenAggregateArray`). A value inside the JSON
@@ -585,7 +585,7 @@ When it can't be done (no primary key; an update with returning, which MariaDB a
 | Database | How the returning reads the value before the update |
 |---|---|
 | PostgreSQL 18+ | `old.<col>` |
-| PostgreSQL before 18 (the base, `_useUpdateOldValueInFrom()`) | The target is aliased `_new_`, and the from is a subquery `(select _old_.*, <other columns as <alias or name of their table>__<col>> from <table> as _old_, <other tables> where … for no key update of _old_) as _old_`, joined to the target by its primary key (`NO_PRIMARY_KEY_FOUND` without one; `for update of _old_` when the set writes the key); the columns of the other tables are read from it (`fakeNamesOf`) |
+| PostgreSQL before 18 (the base, `_usesUpdateOldValueInFrom()`) | The target is aliased `_new_`, and the from is a subquery `(select _old_.*, <other columns as <alias or name of their table>__<col>> from <table> as _old_, <other tables> where … for no key update of _old_) as _old_`, joined to the target by its primary key (`NO_PRIMARY_KEY_FOUND` without one; `for update of _old_` when the set writes the key); the columns of the other tables are read from it (`fakeNamesOf`) |
 | SQL Server | `deleted.<col>` in the `output` |
 | MariaDB 13.0.1+ | `old_value(<col>)` |
 
@@ -731,7 +731,7 @@ after its constructor):
 
 - with `libraryFunctions`, the function of the library that gives null for a null operand
   (`_oracleConcatFunction`, written by `_concatSql`; the affix patterns nest it): it writes each operand once, and
-  needs no parenthesis around it (`_needParenthesis`);
+  needs no parenthesis around it (`_needsParenthesis`);
 - with `ignoreNullInConcat`, the native `||`, Oracle's own meaning;
 - otherwise, null is given as on the other databases: `case when <a> is null or <b> is null … then null else a || b
   || … end`, one flat `case` over the whole chain. `_appendConcatNullCheck` writes the check over the operands that

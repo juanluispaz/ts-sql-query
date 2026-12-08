@@ -55,24 +55,6 @@ export interface ColumnsInfo {
     groups: Map<string, string[]>
 }
 
-/**
- * Where a shape, an object of the user, keeps its columns info once computed: in the object itself, hidden (not
- * enumerable, under a symbol). A table, a view or values keeps it in its `[impl]`
- */
-const columnsInfoOfShapeKey: unique symbol = Symbol('ts-sql-query.columnsInfoOfShapeKey')
-
-/** The columns info kept in the object under that key, not inherited */
-function keptColumnsInfo(object: object, key: symbol): ColumnsInfo | undefined {
-    return Object.hasOwn(object, key) ? (object as { [key: symbol]: ColumnsInfo })[key] : undefined
-}
-
-/** Keeps the columns info in the object under that key; an object that can't be extended (frozen) keeps nothing */
-function keepColumnsInfo(object: object, key: symbol, info: ColumnsInfo): void {
-    if (Object.isExtensible(object)) {
-        Object.defineProperty(object, key, { value: info })
-    }
-}
-
 function collectColumnPaths(container: object, prefix: string, depth: number, target: string[]): void {
     for (const property in container) {
         const value = propertyOf(container, property)
@@ -122,13 +104,9 @@ function computedColumnsInfoOf(table: object): ColumnsInfo {
     return infoFromPaths(paths)
 }
 
+/** The columns info of a shape the query builder already flattened: the groups of the paths of its properties */
 function shapeInfoOf(shape: object): ColumnsInfo {
-    let result = keptColumnsInfo(shape, columnsInfoOfShapeKey)
-    if (!result) {
-        result = infoFromPaths(Object.getOwnPropertyNames(shape))
-        keepColumnsInfo(shape, columnsInfoOfShapeKey, result)
-    }
-    return result
+    return infoFromPaths(Object.getOwnPropertyNames(shape))
 }
 
 /** The names of the columns of a table, view or values; the ones in a group by its path. */

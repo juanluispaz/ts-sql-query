@@ -84,6 +84,9 @@
         {
             "files": ["src/**/*.ts"],
             "rules": {
+                // The library silences the compiler nowhere: not even a @ts-expect-error with its description, which
+                // the cells of the tests use for the rejected forms
+                "typescript/ban-ts-comment": ["error", { "ts-expect-error": true }],
                 "oxc/no-async-await": "error",
                 "unicorn/no-array-for-each": "error",
                 "no-restricted-globals": ["error",
@@ -590,9 +593,13 @@
             "rules": { "ts-sql-query/any-only-as-wildcard": "off" }
         },
         {
-            // Never run, only checked by the compiler: its tables are declared as a user declares them
+            // Never run, only checked by the compiler: its tables are declared as a user declares them, and each
+            // @ts-expect-error, with its description, is a check that a class that doesn't serve its state fails
             "files": ["src/undistributed/statementConformance.ts"],
-            "rules": { "ts-sql-query/no-field-initializer": "off" }
+            "rules": {
+                "ts-sql-query/no-field-initializer": "off",
+                "typescript/ban-ts-comment": ["error", { "ts-expect-error": "allow-with-description" }]
+            }
         },
         {
             // The tooling, the query-runner tests and the environment tests: async/await, callbacks and for…of are

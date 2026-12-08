@@ -131,9 +131,11 @@ export {
     type PickValuesPathWithAllPropertiesProjectedAsNullable,
 } from '../../dynamic/pick.js'
 
-export { type DynamicCondition, type FilterOf, type DynamicConditionForModel, type DynamicDefinitionForModel } from '../../dynamic/condition.js'
+export { type FilterOf, type DynamicConditionForModel, type DynamicDefinitionForModel } from '../../dynamic/condition.js'
+export { type DynamicCondition } from '../../expressions/dynamicConditionUsingFilters.js'
 
-export { type OrderByForModel, type OrderByMode } from '../../dynamic/orderBy.js'
+export { type OrderByForModel } from '../../dynamic/orderBy.js'
+export { type OrderByMode } from '../../expressions/select.js'
 
 export {
     fromRef,

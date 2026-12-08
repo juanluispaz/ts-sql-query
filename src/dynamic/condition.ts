@@ -18,8 +18,6 @@ import type { ExecutableSelectQueryLike } from '../typeSystem/valueSource.js'
 import type { typeName } from '../vocabulary/marks.js'
 import type { FilterOperationNamesOf } from '../typeSystem/filterOperations.js'
 
-export type { DynamicCondition }
-
 type ParameterOfOverloads<METHOD> = METHOD extends { (value: infer A1): any; (value: infer A2): any; (value: infer A3): any; (value: infer A4): any }
     ? A1 | A2 | A3 | A4
     : never

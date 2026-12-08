@@ -2,8 +2,6 @@ import type { PrimitiveValue, TerminalValue, TerminalValueObject, NonValueObject
 import type { Dnum } from '../typeSystem/decimals.js'
 import type { OrderByMode } from '../expressions/select.js'
 
-export type { OrderByMode }
-
 type PropertyOf<MODEL, K extends keyof NonNullable<MODEL>> = NonNullable<NonNullable<MODEL>[K]>
 type OrderableLeafPaths<MODEL> = OrderableLeafPaths1<MODEL>
 type OrderableLeafPaths1<MODEL> = [NonNullable<MODEL>] extends [TerminalValue]

@@ -869,6 +869,15 @@ run('casts-only-in-bridges', {
         // A parameter declared unknown and then cast
         { code: `function f(u: unknown) { return u as Row }` },
         { code: `const f = (u: unknown) => u as Row` },
+        // as never passes any check: reported also in a bridge
+        { code: `const x = value as never` },
+        { code: `const x = <never>value` },
+        {
+            code: `export function nodeOf(v: object) { return v as never }`,
+            filename: 'src/nodes/Never.ts',
+            options: [{ bridges: [{ file: 'src/nodes/Never.ts', function: 'nodeOf', reason: 'r' }] }],
+            errors: 2,
+        },
         // Containers of any and unions with any
         { code: `const x = value as Set<any>` },
         { code: `const x = value as Promise<any>` },
@@ -1014,6 +1023,31 @@ run('overload-implementation-unknown', {
         { code: `class A { m(v: string): string\n m(v: any): unknown { return v } }` },
         { code: `class A { static m(v: string): string\n static m(...v: any[]): unknown { return v } }` },
         { code: `function f(v: string): string\nfunction f(v: Record<string, any>): unknown { return v }` },
+    ],
+})
+
+run('never-only-as-empty', {
+    valid: [
+        // The top type of a function or a constructor in a constraint, a conditional or an alias
+        `function f<F extends (rule: never) => unknown>(f: F) {}`,
+        `type IsFunction<T> = T extends (...args: never) => unknown ? true : false`,
+        `type AnyClass = abstract new (...args: never) => object`,
+        // A signature that gives never can't be called
+        `interface Of { (typeName: never, ...options: never[]): never }`,
+        `function fail(_v: never): never { throw new Error() }`,
+        // A rest of never[] and a return of never
+        `function of(name: string, ...options: never[]): void {}`,
+        `function f(v: unknown): never { throw v }`,
+    ],
+    invalid: [
+        { code: `function f(v: never) {}` },
+        { code: `const f = (v: never) => v` },
+        { code: `class A { m(v: string): string\n m(v: never): unknown { return v } }`, errors: 1 },
+        { code: `function f(fn: (fragment: never) => number) {}` },
+        { code: `class A { m(fn: (fragment: never) => unknown): unknown { return fn } }` },
+        { code: `declare function f(...v: never): void` },
+        { code: `let f: (v: never) => void` },
+        { code: `interface I { m(v: never): void }` },
     ],
 })
 

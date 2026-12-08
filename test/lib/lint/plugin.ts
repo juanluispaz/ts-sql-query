@@ -1802,6 +1802,17 @@ const castsOnlyInBridges: Rule = {
             ) {
                 return
             }
+            // `as never` passes any check, as `as any` does: never empty-handed, it is no bridge
+            if (unwrapTypeParentheses(target).type === 'TSNeverKeyword') {
+                context.report({
+                    node,
+                    message:
+                        '`as never`, in `' +
+                        enclosingFunctionName(node) +
+                        "`: never is assignable to every type, so the value passes wherever it goes, the cast of `as any` under another name. never is the empty type: a function that doesn't return, a branch that can't happen, the parameter of the top type of a function in a constraint or a conditional; give the value the type it has, or cross in a named bridge with `as unknown as <the type it has>` and its reason (src/CONVENTIONS.md §6).",
+                })
+                return
+            }
             if (!bridges.listed(node)) {
                 reportOutside(node, castDescription(node, anyAliases, context))
             }
@@ -2085,6 +2096,88 @@ const overloadImplementationUnknown: Rule = {
             },
             'Program:exit': (program) => allowed.reportUnused(program),
         }
+    },
+}
+
+// never only as the empty type: no parameter declared never where it is called
+
+/** The kinds of a signature that has parameters */
+const SIGNATURES = new Set([
+    'FunctionDeclaration',
+    'FunctionExpression',
+    'ArrowFunctionExpression',
+    'TSDeclareFunction',
+    'TSEmptyBodyFunctionExpression',
+    'TSFunctionType',
+    'TSConstructorType',
+    'TSCallSignatureDeclaration',
+    'TSConstructSignatureDeclaration',
+    'TSMethodSignature',
+])
+
+/** The type a parameter is declared with: `x: T`, `...x: T`, `x = v` (or undefined) */
+function parameterType(parameter: Node): Node | undefined {
+    let current = parameter
+    if (current.type === 'TSParameterProperty') {
+        current = (current as { parameter?: Node }).parameter ?? current
+    }
+    if (current.type === 'AssignmentPattern' && current.left) {
+        current = current.left
+    }
+    const annotation = current.typeAnnotation?.typeAnnotation
+    return annotation ? unwrapTypeParentheses(annotation) : undefined
+}
+
+/**
+ * Whether a parameter never is the empty type where it is written: the parameter of the top type of a function or a
+ * constructor (`(...args: never) => unknown`), in a constraint, in a conditional or in an alias, which matches any
+ * function; or of a signature that gives never, which can't be called
+ */
+function neverHasItsMeaning(signature: Node): boolean {
+    const returned = ((signature as { returnType?: Node | null }).returnType ?? undefined)?.typeAnnotation
+    if (returned && unwrapTypeParentheses(returned).type === 'TSNeverKeyword') {
+        return true
+    }
+    if (!signature.type.startsWith('TS') || signature.type === 'TSDeclareFunction' || signature.type === 'TSEmptyBodyFunctionExpression') {
+        return false
+    }
+    let previous = signature
+    for (let current = signature.parent; current; previous = current, current = current.parent) {
+        if (current.type === 'TSTypeParameter' && (current as { constraint?: Node }).constraint === previous) {
+            return true
+        }
+        if (current.type === 'TSConditionalType' || current.type === 'TSTypeAliasDeclaration') {
+            return true
+        }
+        if (!current.type.startsWith('TS')) {
+            return false
+        }
+    }
+    return false
+}
+
+const neverOnlyAsEmpty: Rule = {
+    meta: { type: 'problem', docs: { description: 'A parameter declared never only where never is the empty type' } },
+    create(context) {
+        const check = (signature: Node): void => {
+            const params = (signature as { params?: readonly Node[] }).params ?? []
+            for (let i = 0, length = params.length; i < length; i++) {
+                if (parameterType(params[i]!)?.type === 'TSNeverKeyword' && !neverHasItsMeaning(signature)) {
+                    context.report({
+                        node: params[i]!,
+                        message:
+                            'A parameter declared never in `' +
+                            enclosingFunctionName(params[i]!) +
+                            "`, a signature that is called: nothing can be passed to it, so what is passed only compiles through a cast, and a function type with it accepts any function unchecked. Declare the type it receives, or unknown (an implementation of overloads takes unknown); never is the empty type: the parameter of the top type of a function in a constraint, a conditional or an alias (`(...args: never) => unknown`), or of a signature that gives never and can't be called (src/CONVENTIONS.md §6).",
+                    })
+                }
+            }
+        }
+        const visitor: Visitor = {}
+        for (const kind of SIGNATURES) {
+            visitor[kind] = check
+        }
+        return visitor
     },
 }
 
@@ -3019,6 +3112,7 @@ const plugin = {
         'any-only-as-wildcard': anyOnlyAsWildcard,
         'overload-implementation-unknown': overloadImplementationUnknown,
         'wildcard-alias': wildcardAlias,
+        'never-only-as-empty': neverOnlyAsEmpty,
     },
 }
 

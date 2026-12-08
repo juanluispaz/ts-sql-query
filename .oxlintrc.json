@@ -302,6 +302,8 @@
                     { "file": "src/typeSystem/uuids.ts", "function": "UuidsType.startsWith", "reason": "Its body passes its value on to startsWith of the text of the uuid (asString()), whose overloads a union of their types matches none of (src/COMPILER.md, \"Less branching\")" },
                     { "file": "src/typeSystem/uuids.ts", "function": "UuidsType.startsWithInsensitive", "reason": "Its body passes its value on to startsWithInsensitive of the text of the uuid (asString()), whose overloads a union of their types matches none of (src/COMPILER.md, \"Less branching\")" }
                 ] }],
+                // never only as the empty type: no parameter declared never in a signature that is called
+                "ts-sql-query/never-only-as-empty": "error",
                 // A wildcard that has an alias (type X = Y<any…>) is written with its alias; the list is the one of the
                 // aliases of src/, which test/runners/general/WildcardAliases.test.ts checks complete
                 "ts-sql-query/wildcard-alias": ["error", { "aliases": [

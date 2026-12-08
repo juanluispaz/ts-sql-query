@@ -127,8 +127,9 @@ blocks them across the matrix at round close):
 - Mirror-image smell + one-sided guards — `mirror-image` /
   `one-sided-guard` rules.
 - `as any` outside the sanctioned runtime-guard form — `as-any` rule
-  (with `any-type`, `ts-ignore`, `ts-expect-error` for the sibling
-  bypasses).
+  (with `any-type` and `ts-expect-error` for the sibling bypasses;
+  `@ts-ignore` / `@ts-nocheck` are rejected by the lint,
+  `typescript/ban-ts-comment`).
 - Commented tests with no reason header — `commented-test-reason` rule.
 - Mock-only tests + real-DB skips — `mock-only` / `skip-real-db` rules.
 
@@ -168,8 +169,9 @@ in [`tests:audit`](./TESTS_AUDIT.md):
   `one-sided-guard` for the asymmetric variant).
 - **`as any` outside the runtime-guard** — landed as the `as-any` rule,
   with the suppression syntax (eslint/oxlint style, reason mandatory)
-  for the rare irreducible case. Siblings `any-type`, `ts-ignore`,
-  `ts-expect-error` cover the other typer bypasses.
+  for the rare irreducible case. Siblings `any-type` and
+  `ts-expect-error` cover the other typer bypasses; `@ts-ignore` /
+  `@ts-nocheck` are the lint's (`typescript/ban-ts-comment`).
 - **Commented test without one of the four first-class reason
   markers** (`// NOT-APPLICABLE`, `// NOT-SUPPORTED`, `// TODO[LIMITATION]`,
   `// TODO[BUG]`)

@@ -367,7 +367,8 @@ test('postgres-negative-types', () => {
   is the real assertion. If a directive becomes "unused", the build fails —
   exactly the regression signal we want.
 - The `types.negative/` folder is **not** part of the cell matrix. `tests:audit`
-  skips it, except for the `ts-ignore` rule (`@ts-ignore` is forbidden everywhere).
+  skips it; `@ts-ignore` and `@ts-nocheck` are rejected by the lint
+  (`typescript/ban-ts-comment`) in every file of the repository, these cells included.
 
 When adding a new `@ts-expect-error` rule, look up the existing locks on
 the symbol so the new one is **consistent with what's already there**

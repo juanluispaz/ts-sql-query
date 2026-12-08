@@ -185,8 +185,9 @@ naming the runtime guard being reached.
 
 **Gate today**: mechanical via the `as-any` rule of
 [`tests:audit`](./TESTS_AUDIT.md) (complemented by `any-type` for `any`
-type annotations, and `ts-ignore` / `ts-expect-error` outside
-`types.negative/` for the other typer bypasses). The runtime-guard pattern
+type annotations, and `ts-expect-error` outside `types.negative/` for
+the other typer bypasses; `@ts-ignore` / `@ts-nocheck` are rejected by the
+lint, `typescript/ban-ts-comment`, in every file). The runtime-guard pattern
 in exception tests is tolerated by the rule's semantic carve-out; truly
 irreducible cases use `// tests-audit-disable-next-line as-any -- <reason>`
 with a mandatory justification visible in the diff. The validation

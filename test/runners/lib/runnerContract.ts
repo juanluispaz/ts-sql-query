@@ -15,13 +15,9 @@ import type { RunnerConnectionFailure } from '../../lib/containerLifecycle.js'
 import { addOutParam, addParam, contextOf } from './params.js'
 import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
-type RunnerClass = { getErrorReason(error: unknown, database?: any): { reason: string }; isSqlError(error: unknown): boolean }
-
 export interface RunnerUnderTest {
     readonly runner: QueryRunner
     close(): Promise<void>
-    /** The runner class, when the test file can only load it inside create() (the Bun runners: Node can't import them). */
-    readonly runnerClass?: RunnerClass
 }
 
 export interface RunnerContractOptions {
@@ -41,8 +37,6 @@ export interface RunnerContractOptions {
     readonly pool?: boolean
     /** commit/rollback without a transaction are accepted (Oracle's single-connection runner: Oracle is always in one). */
     readonly endWithoutTransaction?: boolean
-    /** The runner class, whose static getErrorReason / isSqlError the runner's own methods mirror. */
-    readonly runnerClass?: RunnerClass
     readonly timeoutMs?: number
     /**
      * Run the database's error scenarios (errorScenarios.ts) on this runner;
@@ -1590,16 +1584,16 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             expect(typeof runner.getErrorReason(error).reason).toBe('string')
         })
 
-        test('static-error-classification', async () => {
-            const runnerClass = under?.runnerClass ?? opts.runnerClass
-            if (!runnerClass) throw new Error(opts.label + ': no runnerClass')
-            const sqlError = await rejectionOf(r().executeQuery('selectManyRows', `select missing_column from rt_probe`, [], queryContextWithoutConnection()))
-            expect(runnerClass.isSqlError(sqlError)).toBe(true)
-            expect(runnerClass.getErrorReason(sqlError, dialect.database)).toEqual(r().getErrorReason(sqlError))
+        test('error-classification', async () => {
+            const runner = r()
+            const sqlError = await rejectionOf(
+                runner.executeQuery('selectManyRows', `select missing_column from rt_probe`, [], queryContextWithoutConnection()),
+            )
+            expect(runner.isSqlError(sqlError)).toBe(true)
             const library = new TsSqlProcessingError({ reason: 'NOT_IN_TRANSACTION' }, 'probe')
-            expect(runnerClass.getErrorReason(library, dialect.database)).toEqual({ reason: 'NOT_IN_TRANSACTION' })
-            expect(runnerClass.isSqlError(library)).toBe(true)
-            expect(runnerClass.isSqlError(new Error('application'))).toBe(false)
+            expect(runner.getErrorReason(library)).toEqual({ reason: 'NOT_IN_TRANSACTION' })
+            expect(runner.isSqlError(library)).toBe(true)
+            expect(runner.isSqlError(new Error('application'))).toBe(false)
         })
 
         test('library-error-keeps-its-reason', () => {
@@ -1729,10 +1723,10 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                         await Promise.race([failing?.close().catch(() => undefined), new Promise((resolve) => setTimeout(resolve, 2000))])
                     }
                     expect(error).toBeDefined()
-                    const runnerClass = failing?.runnerClass ?? under?.runnerClass ?? opts.runnerClass
-                    if (!runnerClass) throw new Error(opts.label + ': no runnerClass')
-                    expect(runnerClass.isSqlError(error)).toBe(true)
-                    expect(runnerClass.getErrorReason(error, dialect.database)).toMatchObject(expected)
+                    // The runner whose connection failed, or a runner of the same class when the driver failed inside create
+                    const classifier = failing?.runner ?? r()
+                    expect(classifier.isSqlError(error)).toBe(true)
+                    expect(classifier.getErrorReason(error)).toMatchObject(expected)
                 },
                 timeout,
             )

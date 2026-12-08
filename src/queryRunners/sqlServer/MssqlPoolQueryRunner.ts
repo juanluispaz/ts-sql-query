@@ -2,7 +2,7 @@ import type { BeginTransactionOpts, CommitOpts, DatabaseType, RollbackOpts } fro
 import type { QueryContext } from '../QueryContext.js'
 import mssql, { type ConnectionPool, type IResult, type ISqlType, type ISqlTypeFactory, type Request, type Transaction } from 'mssql'
 import { ManagedTransactionQueryRunner, nothing, severalStatementsReadError } from '../ManagedTransactionQueryRunner.js'
-import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
+import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getMssqlErrorReason, isMssqlError } from './errorMappers/MssqlErrorMapper.js'
@@ -307,22 +307,11 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
     addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
         return queryRunnerParamBindings.MssqlPoolQueryRunner(params, value, type, context)
     }
-    override getErrorReason(error: unknown): TsSqlErrorReason {
-        return MssqlPoolQueryRunner.getErrorReason(error)
-    }
-    override isSqlError(error: unknown): boolean {
-        return MssqlPoolQueryRunner.isSqlError(error)
-    }
-
-    static getErrorReason(error: unknown): TsSqlErrorReason {
-        if (error instanceof TsSqlError) {
-            return error.errorReason
-        }
+    protected override errorReasonOfDriver(error: unknown): TsSqlErrorReason {
         return getMssqlErrorReason(error)
     }
-
-    static isSqlError(error: unknown): boolean {
-        return error instanceof TsSqlError || isMssqlError(error)
+    protected override isErrorOfDriver(error: unknown): boolean {
+        return isMssqlError(error)
     }
 
     /** A request of mssql for a statement: on the transaction when there is one, on the pool otherwise */

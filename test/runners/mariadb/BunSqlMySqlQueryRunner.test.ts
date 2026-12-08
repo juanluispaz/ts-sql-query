@@ -30,7 +30,6 @@ describeRunnerContract({
             max: 2,
         })
         return {
-            runnerClass: BunSqlMySqlQueryRunner,
             runner: ofDatabase(new BunSqlMySqlQueryRunner(sql), 'mariaDB'),
             close: async () => {
                 await sql.close()

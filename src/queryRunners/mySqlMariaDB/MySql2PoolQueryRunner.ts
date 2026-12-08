@@ -8,6 +8,7 @@ import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
+import { getMySql2ErrorReason, isMySql2Error } from './errorMappers/MySql2ErrorMapper.js'
 
 /**
  * The query runner of MySQL and MariaDB through `mysql2`, over a `Pool`: each query takes a connection of the pool,
@@ -74,17 +75,10 @@ export class MySql2PoolQueryRunner extends AbstractPoolQueryRunner<PoolConnectio
         connection.release()
     }
 
-    override getErrorReason(error: unknown): TsSqlErrorReason {
-        return MySql2QueryRunner.getErrorReason(error, this.database)
+    protected override errorReasonOfDriver(error: unknown): TsSqlErrorReason {
+        return getMySql2ErrorReason(error, this.database)
     }
-    override isSqlError(error: unknown): boolean {
-        return MySql2QueryRunner.isSqlError(error)
-    }
-
-    static getErrorReason(error: unknown, database?: DatabaseType): TsSqlErrorReason {
-        return MySql2QueryRunner.getErrorReason(error, database)
-    }
-    static isSqlError(error: unknown): boolean {
-        return MySql2QueryRunner.isSqlError(error)
+    protected override isErrorOfDriver(error: unknown): boolean {
+        return isMySql2Error(error)
     }
 }

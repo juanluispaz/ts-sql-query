@@ -1,5 +1,5 @@
 /// <reference types="bun-types" preserve="true" />
-import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
+import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { QueryContext } from '../QueryContext.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { AbstractBunSqlQueryRunner } from '../AbstractBunSqlQueryRunner.js'
@@ -37,21 +37,10 @@ export class BunSqlPostgresQueryRunner extends AbstractBunSqlQueryRunner {
     protected override checkCommit(command: unknown): void {
         checkPostgresCommit(this.transactionOutcome, command)
     }
-    override getErrorReason(error: unknown): TsSqlErrorReason {
-        return BunSqlPostgresQueryRunner.getErrorReason(error)
-    }
-    override isSqlError(error: unknown): boolean {
-        return BunSqlPostgresQueryRunner.isSqlError(error)
-    }
-
-    static getErrorReason(error: unknown): TsSqlErrorReason {
-        if (error instanceof TsSqlError) {
-            return error.errorReason
-        }
+    protected override errorReasonOfDriver(error: unknown): TsSqlErrorReason {
         return getBunSqlPostgresErrorReason(error)
     }
-
-    static isSqlError(error: unknown): boolean {
-        return error instanceof TsSqlError || isBunSqlPostgresError(error)
+    protected override isErrorOfDriver(error: unknown): boolean {
+        return isBunSqlPostgresError(error)
     }
 }

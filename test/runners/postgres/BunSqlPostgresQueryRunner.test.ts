@@ -22,7 +22,6 @@ describeRunnerContract({
         const { SQL } = await import('bun')
         const sql = new SQL(db.uri, { max: 2 })
         return {
-            runnerClass: BunSqlPostgresQueryRunner,
             runner: new BunSqlPostgresQueryRunner(sql),
             close: async () => {
                 await sql.close()
@@ -48,7 +47,6 @@ describeRunnerContract({
         const sql = new SQL(db.uri, { max: 2 })
         const reserved = await sql.reserve()
         return {
-            runnerClass: BunSqlPostgresQueryRunner,
             runner: new BunSqlPostgresQueryRunner(reserved),
             close: async () => {
                 await reserved.release()

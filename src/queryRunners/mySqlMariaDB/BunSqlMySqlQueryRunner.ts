@@ -1,5 +1,5 @@
 /// <reference types="bun-types" preserve="true" />
-import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
+import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { QueryContext } from '../QueryContext.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
@@ -112,22 +112,11 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
         }
         return sql
     }
-    override getErrorReason(error: unknown): TsSqlErrorReason {
-        return BunSqlMySqlQueryRunner.getErrorReason(error, this.database)
+    protected override errorReasonOfDriver(error: unknown): TsSqlErrorReason {
+        return getBunSqlMySqlErrorReason(error, this.database)
     }
-    override isSqlError(error: unknown): boolean {
-        return BunSqlMySqlQueryRunner.isSqlError(error)
-    }
-
-    static getErrorReason(error: unknown, database?: DatabaseType): TsSqlErrorReason {
-        if (error instanceof TsSqlError) {
-            return error.errorReason
-        }
-        return getBunSqlMySqlErrorReason(error, database)
-    }
-
-    static isSqlError(error: unknown): boolean {
-        return error instanceof TsSqlError || isBunSqlMySqlAnyError(error)
+    protected override isErrorOfDriver(error: unknown): boolean {
+        return isBunSqlMySqlAnyError(error)
     }
 }
 

@@ -2,7 +2,7 @@ import type { BeginTransactionOpts, CommitOpts, DatabaseType, QueryResultColumn,
 import oracleDb, { type Connection, type DbType, type ExecuteOptions, type FetchTypeResponse, type Metadata, type Result, type BindParameters } from 'oracledb'
 import { DelegatedSetTransactionQueryRunner } from '../DelegatedSetTransactionQueryRunner.js'
 import { nothing } from '../ManagedTransactionQueryRunner.js'
-import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
+import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getOracleDBErrorReason, isOracleDBError } from './errorMappers/OracleDBErrorMapper.js'
@@ -479,22 +479,11 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         return result
     }
 
-    override getErrorReason(error: unknown): TsSqlErrorReason {
-        return OracleDBQueryRunner.getErrorReason(error)
-    }
-    override isSqlError(error: unknown): boolean {
-        return OracleDBQueryRunner.isSqlError(error)
-    }
-
-    static getErrorReason(error: unknown): TsSqlErrorReason {
-        if (error instanceof TsSqlError) {
-            return error.errorReason
-        }
+    protected override errorReasonOfDriver(error: unknown): TsSqlErrorReason {
         return getOracleDBErrorReason(error)
     }
-
-    static isSqlError(error: unknown): boolean {
-        return error instanceof TsSqlError || isOracleDBError(error)
+    protected override isErrorOfDriver(error: unknown): boolean {
+        return isOracleDBError(error)
     }
 }
 

@@ -2,7 +2,7 @@ import type { DatabaseType } from '../QueryRunner.js'
 import type { QueryContext } from '../QueryContext.js'
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
 import { AbstractSqliteStatementQueryRunner, type SqliteQueryRunnerOptions, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
-import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
+import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getNodeSqliteErrorReason, isNodeSqliteError } from './errorMappers/NodeSqliteErrorMapper.js'
@@ -46,22 +46,11 @@ export class NodeSqliteQueryRunner extends AbstractSqliteStatementQueryRunner<Da
     addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
         return queryRunnerParamBindings.NodeSqliteQueryRunner(params, value, type, context)
     }
-    override getErrorReason(error: unknown): TsSqlErrorReason {
-        return NodeSqliteQueryRunner.getErrorReason(error)
-    }
-    override isSqlError(error: unknown): boolean {
-        return NodeSqliteQueryRunner.isSqlError(error)
-    }
-
-    static getErrorReason(error: unknown): TsSqlErrorReason {
-        if (error instanceof TsSqlError) {
-            return error.errorReason
-        }
+    protected override errorReasonOfDriver(error: unknown): TsSqlErrorReason {
         return getNodeSqliteErrorReason(error)
     }
-
-    static isSqlError(error: unknown): boolean {
-        return error instanceof TsSqlError || isNodeSqliteError(error)
+    protected override isErrorOfDriver(error: unknown): boolean {
+        return isNodeSqliteError(error)
     }
 }
 

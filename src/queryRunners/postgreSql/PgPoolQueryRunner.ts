@@ -9,6 +9,7 @@ import { assertDatabase } from '../AbstractQueryRunner.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
+import { getPgErrorReason, isPgError } from './errorMappers/PgErrorMapper.js'
 
 /** The options of PgPoolQueryRunner */
 export interface PgPoolQueryRunnerConfig {
@@ -70,17 +71,10 @@ export class PgPoolQueryRunner extends AbstractPoolQueryRunner<PoolClient, PgQue
         return !!this.config?.allowNestedTransactions
     }
 
-    override getErrorReason(error: unknown): TsSqlErrorReason {
-        return PgQueryRunner.getErrorReason(error)
+    protected override errorReasonOfDriver(error: unknown): TsSqlErrorReason {
+        return getPgErrorReason(error)
     }
-    override isSqlError(error: unknown): boolean {
-        return PgQueryRunner.isSqlError(error)
-    }
-
-    static getErrorReason(error: unknown): TsSqlErrorReason {
-        return PgQueryRunner.getErrorReason(error)
-    }
-    static isSqlError(error: unknown): boolean {
-        return PgQueryRunner.isSqlError(error)
+    protected override isErrorOfDriver(error: unknown): boolean {
+        return isPgError(error)
     }
 }

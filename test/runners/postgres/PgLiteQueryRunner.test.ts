@@ -15,7 +15,6 @@ for (const nested of [false, true]) {
         dialect: postgresDialect,
         selectAsAMutation: 'its rows',
         nativeExecute: (connection, sql) => connection.query(sql),
-        runnerClass: PgLiteQueryRunner,
         realEnabled: isRealDbEnabled('postgres', 'wasm', 'newest', 'pglite'),
         nestedTransactions: nested,
         errorFields: ['message'],

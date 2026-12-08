@@ -7,6 +7,7 @@ import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { oracleOutParam } from '../queryRunnerParams.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
+import { getOracleDBErrorReason, isOracleDBError } from './errorMappers/OracleDBErrorMapper.js'
 
 /**
  * The base of the query runners of Oracle through `oracledb` over a pool: each query takes a connection of the pool
@@ -35,10 +36,10 @@ export abstract class AbstractOracleDBPoolQueryRunner extends AbstractPoolQueryR
         connection.close().catch(ignoreReleaseFailure)
     }
 
-    override getErrorReason(error: unknown): TsSqlErrorReason {
-        return OracleDBQueryRunner.getErrorReason(error)
+    protected override errorReasonOfDriver(error: unknown): TsSqlErrorReason {
+        return getOracleDBErrorReason(error)
     }
-    override isSqlError(error: unknown): boolean {
-        return OracleDBQueryRunner.isSqlError(error)
+    protected override isErrorOfDriver(error: unknown): boolean {
+        return isOracleDBError(error)
     }
 }

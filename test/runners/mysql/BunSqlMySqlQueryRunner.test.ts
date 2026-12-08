@@ -30,7 +30,6 @@ describeRunnerContract({
             max: 2,
         })
         return {
-            runnerClass: BunSqlMySqlQueryRunner,
             runner: new BunSqlMySqlQueryRunner(sql),
             close: async () => {
                 await sql.close()

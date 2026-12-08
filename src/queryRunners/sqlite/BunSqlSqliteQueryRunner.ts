@@ -1,5 +1,5 @@
 /// <reference types="bun-types" preserve="true" />
-import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
+import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { QueryContext } from '../QueryContext.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { AbstractBunSqlQueryRunner } from '../AbstractBunSqlQueryRunner.js'
@@ -82,22 +82,11 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
     override addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
         return queryRunnerParamBindings.BunSqlSqliteQueryRunner(params, value, type, context)
     }
-    override getErrorReason(error: unknown): TsSqlErrorReason {
-        return BunSqlSqliteQueryRunner.getErrorReason(error)
-    }
-    override isSqlError(error: unknown): boolean {
-        return BunSqlSqliteQueryRunner.isSqlError(error)
-    }
-
-    static getErrorReason(error: unknown): TsSqlErrorReason {
-        if (error instanceof TsSqlError) {
-            return error.errorReason
-        }
+    protected override errorReasonOfDriver(error: unknown): TsSqlErrorReason {
         return getBunSqlSqliteErrorReason(error)
     }
-
-    static isSqlError(error: unknown): boolean {
-        return error instanceof TsSqlError || isBunSqlSqliteError(error)
+    protected override isErrorOfDriver(error: unknown): boolean {
+        return isBunSqlSqliteError(error)
     }
 }
 

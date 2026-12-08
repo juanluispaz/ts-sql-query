@@ -721,8 +721,7 @@ testing modules, `src/undistributed/testing/`, which are not distributed:
 Each name of a testing module says, in a comment next to it, what it is for and
 why the public surface doesn't show it. A test imports from a testing module by
 name, and only names no path of the package exports. Before adding a name,
-look for the public way: the static `getErrorReason` / `isSqlError` of a query
-runner instead of its error mapper, `registerSqliteFunctions` and a query
+look for the public way: `registerSqliteFunctions` and a query
 instead of a function of SQLite, an `InterceptorQueryRunner` instead of the base
 of the runners that wrap another, the rows or the types a user reads
 (`DataTypeOf`, `OptionalityOf`, `FilterOf`, a rejected assignment) instead of an

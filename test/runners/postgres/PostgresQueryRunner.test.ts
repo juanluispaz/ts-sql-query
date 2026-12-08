@@ -14,7 +14,6 @@ describeRunnerContract({
     dialect: postgresDialect,
     selectAsAMutation: 'its rows',
     nativeExecute: (connection, sql) => connection.unsafe(sql),
-    runnerClass: PostgresQueryRunner,
     realEnabled: isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'),
     errorFields: ['code', 'severity'],
     clientTimeout: true,
@@ -40,7 +39,6 @@ describeRunnerContract({
     dialect: postgresDialect,
     selectAsAMutation: 'its rows',
     nativeExecute: (connection, sql) => connection.unsafe(sql),
-    runnerClass: PostgresQueryRunner,
     realEnabled: isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'),
     async create(failure) {
         const db = await acquireRunnerTestDatabase(failure)

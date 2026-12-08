@@ -22,7 +22,6 @@ for (const sync of [false, true]) {
         ...(sync ? {} : { errorFields: ['code'] }),
         dialect: sqliteDialect,
         nativeExecute: async (connection, sql) => connection.exec(sql),
-        runnerClass: BetterSqlite3QueryRunner,
         realEnabled: isRealDbEnabled('sqlite', 'native', 'newest', sync ? 'better-sqlite3-sync' : 'better-sqlite3'),
         async create() {
             const db = new Database(':memory:')

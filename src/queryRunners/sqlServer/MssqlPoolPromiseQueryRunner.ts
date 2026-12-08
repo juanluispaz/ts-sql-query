@@ -8,6 +8,7 @@ import { assertDatabase } from '../AbstractQueryRunner.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
+import { getMssqlErrorReason, isMssqlError } from './errorMappers/MssqlErrorMapper.js'
 
 /** The options of MssqlPoolPromiseQueryRunner */
 export interface MssqlPoolPromiseQueryRunnerConfig {
@@ -65,17 +66,10 @@ export class MssqlPoolPromiseQueryRunner extends AbstractPoolQueryRunner<Connect
     }
     protected releaseConnection(_pool: ConnectionPool): void {}
 
-    override getErrorReason(error: unknown): TsSqlErrorReason {
-        return MssqlPoolQueryRunner.getErrorReason(error)
+    protected override errorReasonOfDriver(error: unknown): TsSqlErrorReason {
+        return getMssqlErrorReason(error)
     }
-    override isSqlError(error: unknown): boolean {
-        return MssqlPoolQueryRunner.isSqlError(error)
-    }
-
-    static getErrorReason(error: unknown): TsSqlErrorReason {
-        return MssqlPoolQueryRunner.getErrorReason(error)
-    }
-    static isSqlError(error: unknown): boolean {
-        return MssqlPoolQueryRunner.isSqlError(error)
+    protected override isErrorOfDriver(error: unknown): boolean {
+        return isMssqlError(error)
     }
 }

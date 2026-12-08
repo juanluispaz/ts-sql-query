@@ -3,7 +3,6 @@ import type { QueryContext } from '../QueryContext.js'
 import type { Connection, QueryError, QueryResult, RowDataPacket } from 'mysql2'
 import { DelegatedSetTransactionQueryRunner } from '../DelegatedSetTransactionQueryRunner.js'
 import { nothing } from '../ManagedTransactionQueryRunner.js'
-import { TsSqlError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
 import { getMySql2ErrorReason, isMySql2Error } from './errorMappers/MySql2ErrorMapper.js'
@@ -124,22 +123,11 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
     addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
         return queryRunnerParamBindings.MySql2QueryRunner(params, value, type, context)
     }
-    override getErrorReason(error: unknown): TsSqlErrorReason {
-        return MySql2QueryRunner.getErrorReason(error, this.database)
+    protected override errorReasonOfDriver(error: unknown): TsSqlErrorReason {
+        return getMySql2ErrorReason(error, this.database)
     }
-    override isSqlError(error: unknown): boolean {
-        return MySql2QueryRunner.isSqlError(error)
-    }
-
-    static getErrorReason(error: unknown, database?: DatabaseType): TsSqlErrorReason {
-        if (error instanceof TsSqlError) {
-            return error.errorReason
-        }
-        return getMySql2ErrorReason(error, database)
-    }
-
-    static isSqlError(error: unknown): boolean {
-        return error instanceof TsSqlError || isMySql2Error(error)
+    protected override isErrorOfDriver(error: unknown): boolean {
+        return isMySql2Error(error)
     }
 }
 

@@ -2,7 +2,6 @@ import type { DatabaseType } from '../QueryRunner.js'
 import type { QueryContext } from '../QueryContext.js'
 import type { Database } from 'better-sqlite3'
 import { AbstractSqliteStatementQueryRunner, type SqliteQueryRunnerOptions, type SqliteRunResult } from './AbstractSqliteQueryRunner.js'
-import { TsSqlError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getBetterSqlite3ErrorReason, isBetterSqlite3Error } from './errorMappers/BetterSqlite3ErrorMapper.js'
@@ -49,22 +48,11 @@ export class BetterSqlite3QueryRunner extends AbstractSqliteStatementQueryRunner
     protected bindParams(params: readonly unknown[]): Record<number, unknown> {
         return sqliteDriverParamsByNumber(params)
     }
-    override getErrorReason(error: unknown): TsSqlErrorReason {
-        return BetterSqlite3QueryRunner.getErrorReason(error)
-    }
-    override isSqlError(error: unknown): boolean {
-        return BetterSqlite3QueryRunner.isSqlError(error)
-    }
-
-    static getErrorReason(error: unknown): TsSqlErrorReason {
-        if (error instanceof TsSqlError) {
-            return error.errorReason
-        }
+    protected override errorReasonOfDriver(error: unknown): TsSqlErrorReason {
         return getBetterSqlite3ErrorReason(error)
     }
-
-    static isSqlError(error: unknown): boolean {
-        return error instanceof TsSqlError || isBetterSqlite3Error(error)
+    protected override isErrorOfDriver(error: unknown): boolean {
+        return isBetterSqlite3Error(error)
     }
 }
 

@@ -31,7 +31,6 @@ for (const sync of [false, true]) {
         ...(sync ? {} : { errorFields: ['code', 'errcode', 'errstr'] }),
         dialect: sqliteDialect,
         nativeExecute: async (connection, sql) => connection.exec(sql),
-        runnerClass: NodeSqliteQueryRunner,
         realEnabled: nodeSqliteAvailable() && isRealDbEnabled('sqlite', 'native', 'newest', sync ? 'node_sqlite-sync' : 'node_sqlite'),
         async create() {
             const { DatabaseSync } = await import('node:sqlite')

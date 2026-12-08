@@ -1,4 +1,4 @@
-import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
+import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { QueryContext, QueryParam } from '../QueryContext.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
@@ -184,22 +184,11 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql | T
             return pool.begin(callback) as Promise<T>
         }
     }
-    override getErrorReason(error: unknown): TsSqlErrorReason {
-        return PostgresQueryRunner.getErrorReason(error)
-    }
-    override isSqlError(error: unknown): boolean {
-        return PostgresQueryRunner.isSqlError(error)
-    }
-
-    static getErrorReason(error: unknown): TsSqlErrorReason {
-        if (error instanceof TsSqlError) {
-            return error.errorReason
-        }
+    protected override errorReasonOfDriver(error: unknown): TsSqlErrorReason {
         return getPostgresJsErrorReason(error)
     }
-
-    static isSqlError(error: unknown): boolean {
-        return error instanceof TsSqlError || isPostgresJsError(error)
+    protected override isErrorOfDriver(error: unknown): boolean {
+        return isPostgresJsError(error)
     }
 }
 

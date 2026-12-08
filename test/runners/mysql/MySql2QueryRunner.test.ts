@@ -15,7 +15,6 @@ describeRunnerContract({
     dialect: mysqlDialect,
     nativeExecute: (connection, sql) =>
         new Promise((resolve, reject) => connection.query(sql, (error: unknown, result: unknown) => (error ? reject(error) : resolve(result)))),
-    runnerClass: MySql2QueryRunner,
     realEnabled: isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'),
     errorFields: ['code', 'errno', 'sqlState', 'sqlMessage'],
     async create(failure) {

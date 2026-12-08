@@ -4,7 +4,6 @@ import type { PGlite, QueryOptions, Results, Transaction } from '@electric-sql/p
 import { SqlTransactionQueryRunner } from '../SqlTransactionQueryRunner.js'
 import { nothing } from '../ManagedTransactionQueryRunner.js'
 import { PostgresTransactionOutcome, checkPostgresCommit } from './postgresTransactionOutcome.js'
-import { TsSqlError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getPgLiteErrorReason, isPgLiteError } from './errorMappers/PgLiteErrorMapper.js'
@@ -136,22 +135,11 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
     override get nestedTransactionsSupported(): boolean {
         return !!this.config?.allowNestedTransactions
     }
-    override getErrorReason(error: unknown): TsSqlErrorReason {
-        return PgLiteQueryRunner.getErrorReason(error)
-    }
-    override isSqlError(error: unknown): boolean {
-        return PgLiteQueryRunner.isSqlError(error)
-    }
-
-    static getErrorReason(error: unknown): TsSqlErrorReason {
-        if (error instanceof TsSqlError) {
-            return error.errorReason
-        }
+    protected override errorReasonOfDriver(error: unknown): TsSqlErrorReason {
         return getPgLiteErrorReason(error)
     }
-
-    static isSqlError(error: unknown): boolean {
-        return error instanceof TsSqlError || isPgLiteError(error)
+    protected override isErrorOfDriver(error: unknown): boolean {
+        return isPgLiteError(error)
     }
 }
 

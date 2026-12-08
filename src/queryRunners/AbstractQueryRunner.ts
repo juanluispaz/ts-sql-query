@@ -111,14 +111,23 @@ export abstract class AbstractQueryRunner implements QueryRunner {
         })
     }
 
-    /** The reason of a `TsSqlError`; a query runner of a driver reads the reason of the errors of its driver */
+    /** The reason of a `TsSqlError`, or of an error of the driver (errorReasonOfDriver) */
     getErrorReason(error: unknown): TsSqlErrorReason {
         if (error instanceof TsSqlError) {
             return error.errorReason
         }
+        return this.errorReasonOfDriver(error)
+    }
+    /** A `TsSqlError`, or an error of the driver (isErrorOfDriver) */
+    isSqlError(error: unknown): boolean {
+        return error instanceof TsSqlError || this.isErrorOfDriver(error)
+    }
+    /** The reason of an error that isn't a `TsSqlError`: the query runner of a driver asks the mapper of its driver */
+    protected errorReasonOfDriver(_error: unknown): TsSqlErrorReason {
         return { reason: 'UNKNOWN' }
     }
-    isSqlError(_error: unknown): boolean {
+    /** Whether an error that isn't a `TsSqlError` is an error of the database: any, but for the query runner of a driver */
+    protected isErrorOfDriver(_error: unknown): boolean {
         return true
     }
 

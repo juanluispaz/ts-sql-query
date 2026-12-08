@@ -39,8 +39,8 @@ to it, and doesn't repeat it. The rule of who owns what between the connection a
 
 No path of version 2 exports the bases (`AbstractQueryRunner`, `ManagedTransactionQueryRunner`, ...),
 `ChainedQueryRunner` or the error mappers: they are reachable only through `__UNSUPPORTED__/*`. A test reaches an error
-mapper through the `getErrorReason` and `isSqlError` of the runner of its driver, and wraps a runner with an
-`InterceptorQueryRunner`.
+mapper through `src/undistributed/testing/` (the synthetic errors of `test/runners/general/mappers/`) or through a
+runner of its driver against its engine, and wraps a runner with an `InterceptorQueryRunner`.
 
 A user creates a query runner with its constructor and its config, and extends only what the JSDoc of a general-purpose
 runner offers to override (above). The rest of a runner (its other members, public or protected, its bases and helpers)
@@ -572,11 +572,10 @@ this way: [`test/lib/mockRunners/README.md`](../../test/lib/mockRunners/README.m
 
 ## The errors
 
-Each runner of a driver has two pairs of methods: the static `getErrorReason(error)` and `isSqlError(error)`, and the
-instance methods, which call the static ones (with `this.database` on MySQL and MariaDB). The static `getErrorReason` gives the
-reason of a `TsSqlError` as it is and asks the mapper of its driver for any other error; the static `isSqlError` is true
-for a `TsSqlError` or an error of its driver. A pool runner calls the static methods of the runner of its child. The
-connection reads both (see [Executing a query](#executing-a-query)).
+`getErrorReason(error)` of `AbstractQueryRunner` gives the reason of a `TsSqlError` as it is and asks the hook
+`errorReasonOfDriver` for any other error; `isSqlError(error)` is true for a `TsSqlError` or when the hook
+`isErrorOfDriver` says so. The base answers `UNKNOWN` and true; the runner of a driver, and its pool runner, override
+the two hooks with the mapper of the driver (with `this.database` on MySQL and MariaDB). The connection reads both (see [Executing a query](#executing-a-query)).
 
 The `errorMappers/` folder of each database has three kinds of file:
 
@@ -682,8 +681,8 @@ themselves, and the tables per database that the documentation shows, are in `do
    it `undefined`.
 3. Add its binding to `queryRunnerParamBindings` and `queryRunnerDatabases`, its name to `QueryRunnerName`, and make
    its `addParam` call the binding.
-4. Write its error mapper in `<db>/errorMappers/`, over the engine mapper, and the static and instance
-   `getErrorReason` and `isSqlError`.
+4. Write its error mapper in `<db>/errorMappers/`, over the engine mapper, and override `errorReasonOfDriver` and
+   `isErrorOfDriver` with it.
 5. Follow the checklist of [§6 of the contract](./CONTRACT.md#6-adding-or-changing-a-query-runner--checklist) for the
    values, add its path to `src/exports/v2/` and `package.json` (see [CLAUDE.md](../../CLAUDE.md#when-adding-or-changing-public-behavior)),
    and its tests in `test/runners/<db>/` (the "Adding a runner" steps of

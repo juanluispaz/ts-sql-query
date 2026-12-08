@@ -20,7 +20,6 @@ for (const promisePool of [false, true]) {
         selectAsAMutation: 'its rows',
         dialect: sqlServerDialect,
         nativeExecute: (connection, sql) => connection.request().query(sql),
-        runnerClass: promisePool ? MssqlPoolPromiseQueryRunner : MssqlPoolQueryRunner,
         realEnabled: isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'),
         timeoutMs: 300_000,
         clientTimeout: true,

@@ -4,7 +4,6 @@ import type { ClientBase, CustomTypesConfig, QueryResult } from 'pg'
 import { SqlTransactionQueryRunner } from '../SqlTransactionQueryRunner.js'
 import { severalStatementsReadError } from '../ManagedTransactionQueryRunner.js'
 import { PostgresTransactionOutcome, checkPostgresCommit } from './postgresTransactionOutcome.js'
-import { TsSqlError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getPgErrorReason, isPgError } from './errorMappers/PgErrorMapper.js'
@@ -106,22 +105,11 @@ export class PgQueryRunner extends SqlTransactionQueryRunner {
     override get nestedTransactionsSupported(): boolean {
         return !!this.config?.allowNestedTransactions
     }
-    override getErrorReason(error: unknown): TsSqlErrorReason {
-        return PgQueryRunner.getErrorReason(error)
-    }
-    override isSqlError(error: unknown): boolean {
-        return PgQueryRunner.isSqlError(error)
-    }
-
-    static getErrorReason(error: unknown): TsSqlErrorReason {
-        if (error instanceof TsSqlError) {
-            return error.errorReason
-        }
+    protected override errorReasonOfDriver(error: unknown): TsSqlErrorReason {
         return getPgErrorReason(error)
     }
-
-    static isSqlError(error: unknown): boolean {
-        return error instanceof TsSqlError || isPgError(error)
+    protected override isErrorOfDriver(error: unknown): boolean {
+        return isPgError(error)
     }
 }
 

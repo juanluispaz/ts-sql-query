@@ -2,7 +2,6 @@ import type { DatabaseType } from '../QueryRunner.js'
 import type { QueryContext } from '../QueryContext.js'
 import type { BindingSpec, Database, Sqlite3Static, SqlValue } from '@sqlite.org/sqlite-wasm'
 import { AbstractSqliteQueryRunner, type SqliteQueryRunnerOptions } from './AbstractSqliteQueryRunner.js'
-import { TsSqlError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getSqlite3WasmOO1ErrorReason, isSqlite3WasmOO1Error } from './errorMappers/Sqlite3WasmOO1ErrorMapper.js'
@@ -88,22 +87,11 @@ export class Sqlite3WasmOO1QueryRunner extends AbstractSqliteQueryRunner<Databas
     addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
         return queryRunnerParamBindings.Sqlite3WasmOO1QueryRunner(params, value, type, context)
     }
-    override getErrorReason(error: unknown): TsSqlErrorReason {
-        return Sqlite3WasmOO1QueryRunner.getErrorReason(error)
-    }
-    override isSqlError(error: unknown): boolean {
-        return Sqlite3WasmOO1QueryRunner.isSqlError(error)
-    }
-
-    static getErrorReason(error: unknown): TsSqlErrorReason {
-        if (error instanceof TsSqlError) {
-            return error.errorReason
-        }
+    protected override errorReasonOfDriver(error: unknown): TsSqlErrorReason {
         return getSqlite3WasmOO1ErrorReason(error)
     }
-
-    static isSqlError(error: unknown): boolean {
-        return error instanceof TsSqlError || isSqlite3WasmOO1Error(error)
+    protected override isErrorOfDriver(error: unknown): boolean {
+        return isSqlite3WasmOO1Error(error)
     }
 }
 

@@ -8,6 +8,7 @@ import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
+import { getMariaDBErrorReason, isMariaDBError } from './errorMappers/MariaDBErrorMapper.js'
 
 /**
  * The query runner of MariaDB and MySQL through the driver `mariadb`, over a `Pool`: each query takes a connection of
@@ -57,17 +58,10 @@ export class MariaDBPoolQueryRunner extends AbstractPoolQueryRunner<PoolConnecti
         connection.release().catch(ignoreReleaseFailure)
     }
 
-    override getErrorReason(error: unknown): TsSqlErrorReason {
-        return MariaDBQueryRunner.getErrorReason(error, this.database)
+    protected override errorReasonOfDriver(error: unknown): TsSqlErrorReason {
+        return getMariaDBErrorReason(error, this.database)
     }
-    override isSqlError(error: unknown): boolean {
-        return MariaDBQueryRunner.isSqlError(error)
-    }
-
-    static getErrorReason(error: unknown, database?: DatabaseType): TsSqlErrorReason {
-        return MariaDBQueryRunner.getErrorReason(error, database)
-    }
-    static isSqlError(error: unknown): boolean {
-        return MariaDBQueryRunner.isSqlError(error)
+    protected override isErrorOfDriver(error: unknown): boolean {
+        return isMariaDBError(error)
     }
 }

@@ -1,9 +1,8 @@
 import type { DatabaseType } from '../QueryRunner.js'
 import type { QueryContext } from '../QueryContext.js'
 import type { Pool, Connection } from 'oracledb'
-import { OracleDBQueryRunner, type OracleDBQueryRunnerConfig } from './OracleDBQueryRunner.js'
+import type { OracleDBQueryRunnerConfig } from './OracleDBQueryRunner.js'
 import { AbstractOracleDBPoolQueryRunner } from './AbstractOracleDBPoolQueryRunner.js'
-import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
@@ -41,12 +40,5 @@ export class OracleDBPoolPromiseQueryRunner extends AbstractOracleDBPoolQueryRun
     }
     protected getConnection(): Promise<Connection> {
         return this.promisePool.then((pool) => pool.getConnection())
-    }
-
-    static getErrorReason(error: unknown): TsSqlErrorReason {
-        return OracleDBQueryRunner.getErrorReason(error)
-    }
-    static isSqlError(error: unknown): boolean {
-        return OracleDBQueryRunner.isSqlError(error)
     }
 }

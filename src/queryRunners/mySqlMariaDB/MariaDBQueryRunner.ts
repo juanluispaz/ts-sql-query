@@ -3,7 +3,6 @@ import type { QueryContext } from '../QueryContext.js'
 import type { Connection, QueryOptions } from 'mariadb'
 import { DelegatedSetTransactionQueryRunner } from '../DelegatedSetTransactionQueryRunner.js'
 import { nothing } from '../ManagedTransactionQueryRunner.js'
-import { TsSqlError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
 import { getMariaDBErrorReason, isMariaDBError } from './errorMappers/MariaDBErrorMapper.js'
@@ -148,21 +147,10 @@ export class MariaDBQueryRunner extends DelegatedSetTransactionQueryRunner {
     addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
         return queryRunnerParamBindings.MariaDBQueryRunner(params, value, type, context)
     }
-    override getErrorReason(error: unknown): TsSqlErrorReason {
-        return MariaDBQueryRunner.getErrorReason(error, this.database)
+    protected override errorReasonOfDriver(error: unknown): TsSqlErrorReason {
+        return getMariaDBErrorReason(error, this.database)
     }
-    override isSqlError(error: unknown): boolean {
-        return MariaDBQueryRunner.isSqlError(error)
-    }
-
-    static getErrorReason(error: unknown, database?: DatabaseType): TsSqlErrorReason {
-        if (error instanceof TsSqlError) {
-            return error.errorReason
-        }
-        return getMariaDBErrorReason(error, database)
-    }
-
-    static isSqlError(error: unknown): boolean {
-        return error instanceof TsSqlError || isMariaDBError(error)
+    protected override isErrorOfDriver(error: unknown): boolean {
+        return isMariaDBError(error)
     }
 }

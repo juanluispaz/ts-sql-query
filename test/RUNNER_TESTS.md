@@ -152,10 +152,11 @@ checked with error objects built in the shape the driver gives them
 (`runners/general/mappers/`, helper `syntheticErrors.ts`). Each case names
 where its shape comes from (the driver's source file, the engine's
 documentation) and the reason its error means; the driver's own error class
-is used when it exports one. A case goes through the static `getErrorReason`
-and `isSqlError` of the public runner of its driver, as a user calls them;
-only the mapping of the SQLite engine, which every SQLite driver shares, is
-called through the testing module of the tests.
+is used when it exports one. A case goes through the mapper of the driver
+(`get<Driver>ErrorReason` and `is<Driver>Error`), from the testing module of
+the tests, as the runner of the driver asks it for an error that isn't a
+`TsSqlError`; the mapping of the SQLite engine, which every SQLite driver
+shares, comes from there too.
 
 The shape they copy is guarded: each runner lists in `errorFields` the
 properties its synthetic cases fill, and `error.driver-error-shape` checks a
@@ -208,7 +209,7 @@ for SQLite, or the page of the extensions, change (see [`runners/sqlite/extensio
 1. If its database is new, add a dialect to `lib/dialects.ts`.
 2. Add `runners/<db>/<Runner>.test.ts`: build the runner in `create()` (from
    `acquireRunnerTestDatabase()` for a docker engine) and call
-   `describeRunnerContract` with its dialect, its gate, `runnerClass` and the
+   `describeRunnerContract` with its dialect, its gate and the
    options that describe it (`pool`, `nestedTransactions`,
    `endWithoutTransaction`).
 3. Add a test for anything particular to it, then check `coverage:runners`.

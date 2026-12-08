@@ -14,7 +14,6 @@ describeRunnerContract({
     schemaScriptRejected: true,
     dialect: mariadbDialect,
     nativeExecute: (connection, sql) => connection.query(sql),
-    runnerClass: MariaDBQueryRunner,
     realEnabled: isRealDbEnabled('mariadb', 'docker', 'newest', 'mariadb'),
     errorFields: ['code', 'errno', 'sqlState', 'sqlMessage', 'fatal'],
     async create(failure) {

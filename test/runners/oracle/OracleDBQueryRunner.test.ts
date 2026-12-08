@@ -13,7 +13,6 @@ describeRunnerContract({
     dialect: oracleDialect,
     selectAsAMutation: 'zero',
     nativeExecute: (connection, sql) => connection.execute(sql),
-    runnerClass: OracleDBQueryRunner,
     realEnabled: isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'),
     timeoutMs: 300_000,
     endWithoutTransaction: true,

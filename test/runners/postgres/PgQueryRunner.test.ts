@@ -14,7 +14,6 @@ for (const nested of [false, true]) {
         dialect: postgresDialect,
         selectAsAMutation: 'its rows',
         nativeExecute: (connection, sql) => connection.query(sql),
-        runnerClass: PgQueryRunner,
         realEnabled: isRealDbEnabled('postgres', 'docker', 'newest', 'pg'),
         nestedTransactions: nested,
         clientTimeout: true,

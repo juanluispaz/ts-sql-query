@@ -16,7 +16,6 @@ for (const promisePool of [false, true]) {
         dialect: oracleDialect,
         selectAsAMutation: 'zero',
         nativeExecute: (connection, sql) => connection.execute(sql),
-        runnerClass: promisePool ? OracleDBPoolPromiseQueryRunner : OracleDBPoolQueryRunner,
         realEnabled: isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'),
         timeoutMs: 300_000,
         errorFields: ['code', 'errorNum', 'offset', 'isRecoverable'],

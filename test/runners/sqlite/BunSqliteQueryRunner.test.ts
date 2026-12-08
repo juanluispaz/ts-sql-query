@@ -25,7 +25,6 @@ for (const sync of [false, true]) {
             const db = new Database(':memory:')
             const runner = sync ? new BunSqliteQueryRunner(db, { promise: SynchronousPromise }) : new BunSqliteQueryRunner(db)
             return {
-                runnerClass: BunSqliteQueryRunner,
                 runner,
                 close: async () => {
                     db.close()

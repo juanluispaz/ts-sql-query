@@ -22,8 +22,8 @@ import {
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
 import { resultOfOwnProcess } from '../../lib/ownProcess.js'
 import { DecimalsType } from '#ts-sql-query'
-import { QueryContextImpl } from '#testing'
 import { addParam, contextOf } from '../lib/params.js'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 /** A column of the result, by its name (also its path) and its type */
 type ExpectedColumn = [name: string, type: DataTypeClass]
@@ -91,13 +91,13 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
     })
 
     test('without-expectations-the-driver-gives-numbers', async () => {
-        const row = await runner!.executeQuery('selectOneRow', sql, [], new QueryContextImpl())
+        const row = await runner!.executeQuery('selectOneRow', sql, [], queryContextWithoutConnection())
         expect(row).toEqual({ amount: 12345678901234567000, price: -0.25, plain: 1.5 })
     })
 
     test('a-decimal-of-sql-written-by-hand-declared-with-add-result-column-is-fetched-as-text', async () => {
         // The alias addResultColumn gives is quoted, so the key is the name given, not upper-cased as a plain alias
-        const context = new QueryContextImpl()
+        const context = queryContextWithoutConnection()
         const amount = runner!.addResultColumn('amount', 'stringDecimal', context)
         const row = await runner!.executeQuery(
             'selectOneRow',
@@ -154,7 +154,7 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
     }, 60_000)
 
     test('a-clob-is-fetched-as-text', async () => {
-        const row = await runner!.executeQuery('selectOneRow', `select to_clob('some text') as "c" from dual`, [], new QueryContextImpl())
+        const row = await runner!.executeQuery('selectOneRow', `select to_clob('some text') as "c" from dual`, [], queryContextWithoutConnection())
         expect(row).toEqual({ c: 'some text' })
     })
 })

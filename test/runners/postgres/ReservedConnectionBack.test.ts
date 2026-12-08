@@ -5,19 +5,19 @@
 import postgres from 'postgres'
 import { PostgresQueryRunner } from '#ts-sql-query/postgresql/postgres'
 import { TsSqlError, type QueryRunner } from '#ts-sql-query'
-import { QueryContextImpl } from '#testing'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { expect } from '../../lib/testRunner.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
 import { describeReservedConnectionBack } from '../lib/reservedConnectionBack.js'
 import { rejectionOf } from '../lib/runnerContract.js'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 const isBun = typeof globalThis.Bun !== 'undefined'
 
 async function rollBackInTheDatabase(runner: QueryRunner): Promise<void> {
-    const failed = await rejectionOf(runner.executeQuery('selectOneColumnOneRow', 'select 1 / 0', [], new QueryContextImpl()))
+    const failed = await rejectionOf(runner.executeQuery('selectOneColumnOneRow', 'select 1 / 0', [], queryContextWithoutConnection()))
     expect(failed).toBeInstanceOf(Error)
-    const commitError = await rejectionOf(runner.executeCommit([], new QueryContextImpl()))
+    const commitError = await rejectionOf(runner.executeCommit([], queryContextWithoutConnection()))
     expect(commitError instanceof TsSqlError && commitError.errorReason).toEqual({
         reason: 'TRANSACTION_ERROR',
         transactionErrorType: 'transaction rolled back',

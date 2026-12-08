@@ -13,7 +13,7 @@ import type { BeginTransactionOpts, QueryContext } from '#ts-sql-query'
 import { PgPoolQueryRunner, PgQueryRunner } from '#ts-sql-query/postgresql/pg'
 import { PostgresQueryRunner } from '#ts-sql-query/postgresql/postgres'
 import { MySql2PoolQueryRunner, type MySql2QueryRunner } from '#ts-sql-query/mysql/mysql2'
-import { QueryContextImpl } from '#testing'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 const failure = new Error('failed at once')
 
@@ -92,7 +92,7 @@ describe('ThrowsBecomeRejections', () => {
         const runner = new PgPoolQueryRunner(pgPool(undefined))
         let execution: Promise<unknown> | undefined
         expect(() => {
-            execution = runner.executeQuery('selectManyRows', 'select 1', [], new QueryContextImpl())
+            execution = runner.executeQuery('selectManyRows', 'select 1', [], queryContextWithoutConnection())
         }).not.toThrow()
         expect(await outcomeOf(() => execution!)).toBe(failure)
     })
@@ -100,10 +100,10 @@ describe('ThrowsBecomeRejections', () => {
     test('a-commit-that-throws-at-once-rejects-and-keeps-the-transaction-for-the-rollback', async () => {
         const { client, state } = pgClient(['commit'])
         const runner = new PgQueryRunner(client)
-        await runner.executeBeginTransaction([], new QueryContextImpl())
-        expect(await outcomeOf(() => runner.executeCommit([], new QueryContextImpl()))).toBe(failure)
+        await runner.executeBeginTransaction([], queryContextWithoutConnection())
+        expect(await outcomeOf(() => runner.executeCommit([], queryContextWithoutConnection()))).toBe(failure)
         expect(runner.isTransactionActive()).toBe(true)
-        await runner.executeRollback([], new QueryContextImpl())
+        await runner.executeRollback([], queryContextWithoutConnection())
         expect(runner.isTransactionActive()).toBe(false)
         expect(state.queries).toEqual(['begin transaction', 'rollback'])
     })
@@ -111,19 +111,19 @@ describe('ThrowsBecomeRejections', () => {
     test('a-rollback-that-throws-at-once-rejects-and-ends-the-transaction', async () => {
         const { client } = pgClient(['rollback'])
         const runner = new PgQueryRunner(client)
-        await runner.executeBeginTransaction([], new QueryContextImpl())
-        expect(await outcomeOf(() => runner.executeRollback([], new QueryContextImpl()))).toBe(failure)
+        await runner.executeBeginTransaction([], queryContextWithoutConnection())
+        expect(await outcomeOf(() => runner.executeRollback([], queryContextWithoutConnection()))).toBe(failure)
         expect(runner.isTransactionActive()).toBe(false)
     })
 
     test('a-pool-rejects-and-gives-the-connection-back-when-the-begin-on-it-throws', async () => {
         const { client, state } = pgClient()
         const runner = new PoolOfThrowingRunners(pgPool(client))
-        await runner.executeBeginTransaction([], new QueryContextImpl())
+        await runner.executeBeginTransaction([], queryContextWithoutConnection())
         // The begin of the transaction runs with its first statement, on the connection it takes
-        expect(await outcomeOf(() => runner.executeQuery('selectManyRows', 'select 1', [], new QueryContextImpl()))).toBe(failure)
+        expect(await outcomeOf(() => runner.executeQuery('selectManyRows', 'select 1', [], queryContextWithoutConnection()))).toBe(failure)
         expect(state.released).toBe(1)
-        await runner.executeRollback([], new QueryContextImpl())
+        await runner.executeRollback([], queryContextWithoutConnection())
         expect(runner.isTransactionActive()).toBe(false)
     })
 
@@ -131,12 +131,12 @@ describe('ThrowsBecomeRejections', () => {
         const { client, state } = pgClient()
         const runner = new PoolOfThrowingRunners(pgPool(client))
         runner.beginThrows = false
-        await runner.executeBeginTransaction([], new QueryContextImpl())
-        await runner.executeQuery('selectManyRows', 'select 1', [], new QueryContextImpl())
-        expect(await outcomeOf(() => runner.executeCommit([], new QueryContextImpl()))).toBe(failure)
+        await runner.executeBeginTransaction([], queryContextWithoutConnection())
+        await runner.executeQuery('selectManyRows', 'select 1', [], queryContextWithoutConnection())
+        expect(await outcomeOf(() => runner.executeCommit([], queryContextWithoutConnection()))).toBe(failure)
         expect(runner.isTransactionActive()).toBe(true)
         expect(state.released).toBe(0)
-        expect(await outcomeOf(() => runner.executeRollback([], new QueryContextImpl()))).toBe(failure)
+        expect(await outcomeOf(() => runner.executeRollback([], queryContextWithoutConnection()))).toBe(failure)
         expect(runner.isTransactionActive()).toBe(false)
         expect(state.released).toBe(1)
     })
@@ -151,7 +151,7 @@ describe('ThrowsBecomeRejections', () => {
             }
         }
         const runner = new Unbuildable(pool as unknown as MySql2Pool)
-        expect(await outcomeOf(() => runner.executeQuery('selectManyRows', 'select 1', [], new QueryContextImpl()))).toBe(failure)
+        expect(await outcomeOf(() => runner.executeQuery('selectManyRows', 'select 1', [], queryContextWithoutConnection()))).toBe(failure)
         expect(released).toBe(1)
     })
 
@@ -167,7 +167,7 @@ describe('ThrowsBecomeRejections', () => {
             const runner = new ThrowingBegin(sql)
             let execution: Promise<unknown> | undefined
             expect(() => {
-                execution = runner.executeInTransaction(() => Promise.resolve(1), runner, [], new QueryContextImpl())
+                execution = runner.executeInTransaction(() => Promise.resolve(1), runner, [], queryContextWithoutConnection())
             }).not.toThrow()
             expect(await outcomeOf(() => execution!)).toBe(failure)
             expect(runner.isTransactionActive()).toBe(false)

@@ -7,9 +7,9 @@
 import oracledb from 'oracledb'
 import { OracleDBQueryRunner } from '#ts-sql-query/oracle/oracledb'
 import { type DataTypeClass, DecimalsType, DoubleType } from '#ts-sql-query'
-import { QueryContextImpl } from '#testing'
 import { printResult } from '../../../lib/ownProcess.js'
 import { contextOf } from '../../lib/params.js'
+import { queryContextWithoutConnection } from '../../../lib/queryContextWithoutConnection.js'
 
 /** A column of the result, by its name (also its path) and its type */
 type ExpectedColumn = [name: string, type: DataTypeClass]
@@ -52,9 +52,9 @@ try {
         'selectOneRow',
         `select date '2024-01-14' as "d", timestamp '2024-01-14 09:15:30.123' as "ts" from dual`,
         [],
-        new QueryContextImpl(),
+        queryContextWithoutConnection(),
     )) as Record<string, unknown>
-    const rows = await runner.executeQuery('selectManyRows', 'select level as "n" from dual connect by level <= 3', [], new QueryContextImpl())
+    const rows = await runner.executeQuery('selectManyRows', 'select level as "n" from dual connect by level <= 3', [], queryContextWithoutConnection())
     // Every column of the row, so that one more fails the comparison
     const datesRow: Record<string, { isDate: boolean; iso: string }> = {}
     for (const [name, value] of Object.entries(dates)) datesRow[name] = dateOf(value)

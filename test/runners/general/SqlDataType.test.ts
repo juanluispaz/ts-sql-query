@@ -22,7 +22,7 @@ import {
     type TypeAdapterValueToDBContext,
     type QueryContext,
 } from '#ts-sql-query'
-import { QueryContextImpl } from '#testing'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class PriceType extends DecimalsType<string, 'Price'> {
@@ -274,7 +274,7 @@ describe('the conversion of the types in the configuration of the connection', (
         let natives: (string | undefined)[] = []
         const conn = new DBConnection(
             new MockQueryRunner((_type, _query, params, _index, context) => {
-                const configuration = context.connectionConfiguration!
+                const configuration = context.connectionConfiguration
                 natives = params.map((_, index) => {
                     const sqlDataType = context.getParam(index)?.requestedSqlDataType
                     return sqlDataType === undefined ? undefined : configuration.nativeSqlDataTypeOf(sqlDataType)
@@ -306,7 +306,7 @@ describe('a custom boolean column projected by a with', () => {
         }
         const tFlag = new TFlag()
         let lastQuery = ''
-        let lastContext: QueryContext = new QueryContextImpl()
+        let lastContext: QueryContext = queryContextWithoutConnection()
         const conn = new DBConnection(
             new MockQueryRunner((_type, query, _params, _index, context) => {
                 lastQuery = query

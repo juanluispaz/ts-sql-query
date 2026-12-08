@@ -7,11 +7,11 @@ import oracledb from 'oracledb'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import type { QueryRunner } from '#ts-sql-query'
 import { OracleDBQueryRunner, OracleDBPoolQueryRunner } from '#ts-sql-query/oracle/oracledb'
-import { QueryContextImpl } from '#testing'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
 import { reasonOf, rejectionOf } from '../lib/runnerContract.js'
 import { addOutParam, contextOf } from '../lib/params.js'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Oracle runners: commit', () => {
     let db: Awaited<ReturnType<typeof acquireRunnerTestDatabase>> | undefined
@@ -34,9 +34,9 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
             'executeDatabaseSchemaModification',
             "begin execute immediate 'drop table rt_commit'; exception when others then if sqlcode != -942 then raise; end if; end;",
             [],
-            new QueryContextImpl(),
+            queryContextWithoutConnection(),
         )
-        await single.executeQuery('executeDatabaseSchemaModification', 'create table rt_commit (id number(10) primary key)', [], new QueryContextImpl())
+        await single.executeQuery('executeDatabaseSchemaModification', 'create table rt_commit (id number(10) primary key)', [], queryContextWithoutConnection())
     }, 300_000)
     afterAll(async () => {
         await connection?.close()
@@ -50,24 +50,24 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
         const base = which === 'single' ? 100 : 200
 
         test(`${which}-runner-commits-a-statement-outside-a-transaction`, async () => {
-            await runnerOf().executeQuery('insert', `insert into rt_commit (id) values (${base + 1})`, [], new QueryContextImpl())
+            await runnerOf().executeQuery('insert', `insert into rt_commit (id) values (${base + 1})`, [], queryContextWithoutConnection())
             expect(await visibleElsewhere(base + 1)).toBe(1)
         })
 
         test(`${which}-runner-commits-a-transaction-only-at-commit`, async () => {
             const r = runnerOf()
-            await r.executeBeginTransaction([], new QueryContextImpl())
-            await r.executeQuery('insert', `insert into rt_commit (id) values (${base + 2})`, [], new QueryContextImpl())
+            await r.executeBeginTransaction([], queryContextWithoutConnection())
+            await r.executeQuery('insert', `insert into rt_commit (id) values (${base + 2})`, [], queryContextWithoutConnection())
             expect(await visibleElsewhere(base + 2)).toBe(0)
-            await r.executeCommit([], new QueryContextImpl())
+            await r.executeCommit([], queryContextWithoutConnection())
             expect(await visibleElsewhere(base + 2)).toBe(1)
         })
 
         test(`${which}-runner-rolls-a-transaction-back`, async () => {
             const r = runnerOf()
-            await r.executeBeginTransaction(['read committed'], new QueryContextImpl())
-            await r.executeQuery('insert', `insert into rt_commit (id) values (${base + 3})`, [], new QueryContextImpl())
-            await r.executeRollback([], new QueryContextImpl())
+            await r.executeBeginTransaction(['read committed'], queryContextWithoutConnection())
+            await r.executeQuery('insert', `insert into rt_commit (id) values (${base + 3})`, [], queryContextWithoutConnection())
+            await r.executeRollback([], queryContextWithoutConnection())
             expect(await visibleElsewhere(base + 3)).toBe(0)
         })
     }
@@ -76,11 +76,11 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
         // Oracle takes an isolation level OR an access mode; the pool runner begins
         // the transaction on the first query, where the engine refuses both together.
         const r = pooled!
-        await r.executeBeginTransaction(['snapshot', 'read only'], new QueryContextImpl())
-        expect(r.isSqlError(await rejectionOf(r.executeQuery('selectOneColumnOneRow', 'select 1 from dual', [], new QueryContextImpl())))).toBe(true)
-        await r.executeRollback([], new QueryContextImpl())
+        await r.executeBeginTransaction(['snapshot', 'read only'], queryContextWithoutConnection())
+        expect(r.isSqlError(await rejectionOf(r.executeQuery('selectOneColumnOneRow', 'select 1 from dual', [], queryContextWithoutConnection())))).toBe(true)
+        await r.executeRollback([], queryContextWithoutConnection())
         expect(r.isTransactionActive()).toBe(false)
-        expect(Number(await r.executeQuery('selectOneColumnOneRow', 'select 1 from dual', [], new QueryContextImpl()))).toBe(1)
+        expect(Number(await r.executeQuery('selectOneColumnOneRow', 'select 1 from dual', [], queryContextWithoutConnection()))).toBe(1)
     })
 
     describe('over a connection in a transaction something else manages', () => {
@@ -90,7 +90,7 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
 
         test('without-the-option-a-statement-commits-the-transaction', async () => {
             await inserted(301)
-            await new OracleDBQueryRunner(connection!).executeQuery('selectOneColumnOneRow', 'select 1 from dual', [], new QueryContextImpl())
+            await new OracleDBQueryRunner(connection!).executeQuery('selectOneColumnOneRow', 'select 1 from dual', [], queryContextWithoutConnection())
             await connection!.rollback()
             expect(await visibleElsewhere(301)).toBe(1)
         })
@@ -98,8 +98,8 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
         test('no-statement-commits-the-transaction', async () => {
             const r = given()
             await inserted(311)
-            expect(Number(await r.executeQuery('selectOneColumnOneRow', 'select 1 from dual', [], new QueryContextImpl()))).toBe(1)
-            await r.executeQuery('insert', 'insert into rt_commit (id) values (312)', [], new QueryContextImpl())
+            expect(Number(await r.executeQuery('selectOneColumnOneRow', 'select 1 from dual', [], queryContextWithoutConnection()))).toBe(1)
+            await r.executeQuery('insert', 'insert into rt_commit (id) values (312)', [], queryContextWithoutConnection())
             const params: any[] = []
             const out = addOutParam(r, params, 'id', 'int', false)
             expect(
@@ -112,21 +112,21 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
                     ),
                 ),
             ).toBe(313)
-            expect(await r.executeQuery('update', 'update rt_commit set id = 314 where id = 313', [], new QueryContextImpl())).toBe(1)
-            expect(await r.executeQuery('delete', 'delete from rt_commit where id = 312', [], new QueryContextImpl())).toBe(1)
+            expect(await r.executeQuery('update', 'update rt_commit set id = 314 where id = 313', [], queryContextWithoutConnection())).toBe(1)
+            expect(await r.executeQuery('delete', 'delete from rt_commit where id = 312', [], queryContextWithoutConnection())).toBe(1)
             for (const id of [311, 312, 313, 314]) {
                 expect(await visibleElsewhere(id)).toBe(0)
             }
             await connection!.rollback()
             expect(
                 Number(
-                    await r.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_commit where id between 311 and 314', [], new QueryContextImpl()),
+                    await r.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_commit where id between 311 and 314', [], queryContextWithoutConnection()),
                 ),
             ).toBe(0)
         })
 
         test('what-manages-the-transaction-commits-it', async () => {
-            await given().executeQuery('insert', 'insert into rt_commit (id) values (321)', [], new QueryContextImpl())
+            await given().executeQuery('insert', 'insert into rt_commit (id) values (321)', [], queryContextWithoutConnection())
             await connection!.commit()
             expect(await visibleElsewhere(321)).toBe(1)
         })
@@ -142,12 +142,12 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
         test('no-transaction-begins-commits-or-rolls-back', async () => {
             const r = given()
             await inserted(331)
-            expect(reasonOf(await rejectionOf(r.executeBeginTransaction([], new QueryContextImpl())))).toBe('NESTED_TRANSACTION_NOT_SUPPORTED')
-            expect(reasonOf(await rejectionOf(r.executeInTransaction(async () => undefined, r, [], new QueryContextImpl())))).toBe(
+            expect(reasonOf(await rejectionOf(r.executeBeginTransaction([], queryContextWithoutConnection())))).toBe('NESTED_TRANSACTION_NOT_SUPPORTED')
+            expect(reasonOf(await rejectionOf(r.executeInTransaction(async () => undefined, r, [], queryContextWithoutConnection())))).toBe(
                 'NESTED_TRANSACTION_NOT_SUPPORTED',
             )
-            expect(reasonOf(await rejectionOf(r.executeCommit([], new QueryContextImpl())))).toBe('NOT_IN_TRANSACTION')
-            expect(reasonOf(await rejectionOf(r.executeRollback([], new QueryContextImpl())))).toBe('NOT_IN_TRANSACTION')
+            expect(reasonOf(await rejectionOf(r.executeCommit([], queryContextWithoutConnection())))).toBe('NOT_IN_TRANSACTION')
+            expect(reasonOf(await rejectionOf(r.executeRollback([], queryContextWithoutConnection())))).toBe('NOT_IN_TRANSACTION')
             expect(r.isTransactionActive()).toBe(false)
             expect(await visibleElsewhere(331)).toBe(0)
             expect(Number((await connection!.execute<[number]>('select count(*) from rt_commit where id = 331')).rows![0]![0])).toBe(1)

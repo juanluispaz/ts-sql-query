@@ -13,7 +13,8 @@ import { describe, expect, test } from '../../lib/testRunner.js'
 import { resultOfOwnProcess } from '../../lib/ownProcess.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { Table, TsSqlError, MockQueryRunner, type QueryContext } from '#ts-sql-query'
-import { postgreSqlDriverParams, QueryContextImpl } from '#testing'
+import { postgreSqlDriverParams } from '#testing'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 class DBConnectionInMadrid extends PostgreSqlConnection<'DBConnectionInMadrid'> {
@@ -39,7 +40,7 @@ const tEventInMadrid = new (class TEventInMadrid extends Table<DBConnectionInMad
 
 let rowsToReturn: any[] = []
 let lastParams: readonly unknown[] = []
-let lastContext: QueryContext = new QueryContextImpl()
+let lastContext: QueryContext = queryContextWithoutConnection()
 // One row for a query of one row, the rows for any other
 const conn = new DBConnection(
     new MockQueryRunner((type, _query, params, _index, context) => {

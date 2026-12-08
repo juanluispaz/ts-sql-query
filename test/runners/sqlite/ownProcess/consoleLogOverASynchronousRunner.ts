@@ -7,8 +7,8 @@ import Database from 'better-sqlite3'
 import { SynchronousPromise } from 'synchronous-promise'
 import { BetterSqlite3QueryRunner } from '#ts-sql-query/sqlite/better-sqlite3'
 import { ConsoleLogQueryRunner } from '#ts-sql-query'
-import { QueryContextImpl } from '#testing'
 import { printResult } from '../../../lib/ownProcess.js'
+import { queryContextWithoutConnection } from '../../../lib/queryContextWithoutConnection.js'
 
 type Settled = { done: false } | { done: true; value?: unknown; error?: string }
 
@@ -44,25 +44,25 @@ function withRunner<T>(fn: (runner: ConsoleLogQueryRunner<BetterSqlite3QueryRunn
 
 const result: Record<string, unknown> = {}
 result['select'] = withRunner((runner) => ({
-    settled: settledNow(runner.executeQuery('selectOneColumnOneRow', 'select 41 + 1', [], new QueryContextImpl())),
+    settled: settledNow(runner.executeQuery('selectOneColumnOneRow', 'select 41 + 1', [], queryContextWithoutConnection())),
     logged: loggedQueries,
 }))
 result['insert'] = withRunner((runner, db) => ({
-    settled: settledNow(runner.executeQuery('insert', "insert into rt_log (id, name) values (1, 'one')", [], new QueryContextImpl())),
+    settled: settledNow(runner.executeQuery('insert', "insert into rt_log (id, name) values (1, 'one')", [], queryContextWithoutConnection())),
     stored: db.prepare('select name from rt_log where id = 1').pluck().get(),
     logged: loggedQueries,
 }))
 result['error'] = withRunner((runner) => ({
-    settled: settledNow(runner.executeQuery('selectOneColumnOneRow', 'select * from rt_missing', [], new QueryContextImpl())),
+    settled: settledNow(runner.executeQuery('selectOneColumnOneRow', 'select * from rt_missing', [], queryContextWithoutConnection())),
     logged: loggedQueries,
 }))
 result['transaction'] = withRunner((runner, db) => ({
     settled: settledNow(
         runner.executeInTransaction(
-            () => runner.executeQuery('insert', "insert into rt_log (id, name) values (2, 'two')", [], new QueryContextImpl()),
+            () => runner.executeQuery('insert', "insert into rt_log (id, name) values (2, 'two')", [], queryContextWithoutConnection()),
             runner,
             undefined,
-            new QueryContextImpl(),
+            queryContextWithoutConnection(),
         ),
     ),
     active: runner.isTransactionActive(),

@@ -6,11 +6,11 @@ import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunne
 import { PgLiteQueryRunner } from '#ts-sql-query/postgresql/pglite'
 import { PgQueryRunner } from '#ts-sql-query/postgresql/pg'
 import { PostgresQueryRunner } from '#ts-sql-query/postgresql/postgres'
-import { QueryContextImpl } from '#testing'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
 import { describeOverADriverTransaction, inManualTransaction } from '../lib/overADriverTransaction.js'
 import { reasonOf, rejectionOf } from '../lib/runnerContract.js'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 const isBun = typeof globalThis.Bun !== 'undefined'
 
@@ -147,10 +147,10 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('P
 
     test('rollback-after-the-commit-sends-nothing', async () => {
         const r = runner()
-        await r.executeBeginTransaction([], new QueryContextImpl())
-        await r.executeQuery('insert', 'insert into rt_rolled_back (id) values (1)', [], new QueryContextImpl()).catch(() => undefined)
-        expect(reasonOf(await rejectionOf(r.executeCommit([], new QueryContextImpl())))).toBe('TRANSACTION_ERROR')
-        await r.executeRollback([], new QueryContextImpl())
+        await r.executeBeginTransaction([], queryContextWithoutConnection())
+        await r.executeQuery('insert', 'insert into rt_rolled_back (id) values (1)', [], queryContextWithoutConnection()).catch(() => undefined)
+        expect(reasonOf(await rejectionOf(r.executeCommit([], queryContextWithoutConnection())))).toBe('TRANSACTION_ERROR')
+        await r.executeRollback([], queryContextWithoutConnection())
         expect(r.isTransactionActive()).toBe(false)
         expect(notices).toEqual([])
     })
@@ -162,11 +162,11 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('P
         const error = await rejectionOf(
             r.executeInTransaction(
                 async () => {
-                    await r.executeQuery('insert', 'insert into rt_rolled_back (id) values (1)', [], new QueryContextImpl()).catch(() => undefined)
+                    await r.executeQuery('insert', 'insert into rt_rolled_back (id) values (1)', [], queryContextWithoutConnection()).catch(() => undefined)
                 },
                 r,
                 [],
-                new QueryContextImpl(),
+                queryContextWithoutConnection(),
             ),
         )
         expect(r.getErrorReason(error)).toEqual({ reason: 'TRANSACTION_ERROR', transactionErrorType: 'transaction rolled back' })
@@ -174,6 +174,6 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('P
         expect(r.isTransactionActive()).toBe(false)
         expect(notices).toEqual([])
         // The connection went back to the pool: the query runner works on
-        expect(Number(await r.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_rolled_back', [], new QueryContextImpl()))).toBe(1)
+        expect(Number(await r.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_rolled_back', [], queryContextWithoutConnection()))).toBe(1)
     })
 })

@@ -10,7 +10,8 @@ import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { MySqlConnection } from '#ts-sql-query/mysql'
 import { SqliteConnection, type SqliteDateTimeFormat, type SqliteDateTimeFormatType } from '#ts-sql-query/sqlite'
 import { Table, TsSqlError, MockQueryRunner, type QueryContext } from '#ts-sql-query'
-import { postgreSqlDriverParams, mySqlMariaDBDriverParams, sqlServerTemporalDate, oraclePlainTemporalForm, QueryContextImpl } from '#testing'
+import { postgreSqlDriverParams, mySqlMariaDBDriverParams, sqlServerTemporalDate, oraclePlainTemporalForm } from '#testing'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 class DBConnectionInMadrid extends PostgreSqlConnection<'DBConnectionInMadrid'> {
@@ -42,7 +43,7 @@ const tMySqlEvent = new (class TMySqlEvent extends Table<MySqlDBConnection, 'TMy
 
 let rowsToReturn: any[] = []
 let lastParams: readonly unknown[] = []
-let lastContext: QueryContext = new QueryContextImpl()
+let lastContext: QueryContext = queryContextWithoutConnection()
 const mock = () =>
     new MockQueryRunner((type, _query, params, _index, context) => {
         lastParams = params

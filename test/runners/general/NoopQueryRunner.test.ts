@@ -7,7 +7,7 @@ import { QUERY_CALLS } from '../lib/queryRunnerCalls.js'
 import { reasonOf, rejectionOf } from '../lib/runnerContract.js'
 import { addParam, typeNameOf, contextOf } from '../lib/params.js'
 import { ComparableType, EnumType, EqualableType, type DataTypeClass, NoopQueryRunner, Table, type DatabaseType, TsSqlProcessingError } from '#ts-sql-query'
-import { QueryContextImpl } from '#testing'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
 abstract class BigType extends EqualableType<unknown, 'Big'> {
@@ -34,24 +34,24 @@ describe('NoopQueryRunner', () => {
         for (const { call } of QUERY_CALLS) {
             await call(runner, 'q', undefined as any)
         }
-        await runner.executeBeginTransaction(undefined, new QueryContextImpl())
-        await runner.executeCommit(undefined, new QueryContextImpl())
-        await runner.executeBeginTransaction([], new QueryContextImpl())
-        await runner.executeRollback(undefined, new QueryContextImpl())
-        expect(await runner.executeInTransaction(async () => 'r', runner, undefined, new QueryContextImpl())).toBe('r')
+        await runner.executeBeginTransaction(undefined, queryContextWithoutConnection())
+        await runner.executeCommit(undefined, queryContextWithoutConnection())
+        await runner.executeBeginTransaction([], queryContextWithoutConnection())
+        await runner.executeRollback(undefined, queryContextWithoutConnection())
+        expect(await runner.executeInTransaction(async () => 'r', runner, undefined, queryContextWithoutConnection())).toBe('r')
     })
 
     test('transactions-are-counted', async () => {
         const runner = new NoopQueryRunner()
-        await runner.executeCommit([], new QueryContextImpl())
-        await runner.executeRollback([], new QueryContextImpl())
+        await runner.executeCommit([], queryContextWithoutConnection())
+        await runner.executeRollback([], queryContextWithoutConnection())
         expect(runner.isTransactionActive()).toBe(false)
-        await runner.executeBeginTransaction([], new QueryContextImpl())
+        await runner.executeBeginTransaction([], queryContextWithoutConnection())
         expect(runner.isTransactionActive()).toBe(true)
-        await runner.executeBeginTransaction([], new QueryContextImpl())
-        await runner.executeCommit([], new QueryContextImpl())
+        await runner.executeBeginTransaction([], queryContextWithoutConnection())
+        await runner.executeCommit([], queryContextWithoutConnection())
         expect(runner.isTransactionActive()).toBe(true)
-        await runner.executeRollback([], new QueryContextImpl())
+        await runner.executeRollback([], queryContextWithoutConnection())
         expect(runner.isTransactionActive()).toBe(false)
     })
 
@@ -65,7 +65,7 @@ describe('NoopQueryRunner', () => {
                 },
                 runner,
                 [],
-                new QueryContextImpl(),
+                queryContextWithoutConnection(),
             ),
         ).toBe('r')
         const failure = new Error('body')
@@ -77,7 +77,7 @@ describe('NoopQueryRunner', () => {
                     },
                     runner,
                     [],
-                    new QueryContextImpl(),
+                    queryContextWithoutConnection(),
                 ),
             ),
         ).toBe(failure)
@@ -96,7 +96,7 @@ describe('NoopQueryRunner', () => {
                     },
                     runner,
                     [],
-                    new QueryContextImpl(),
+                    queryContextWithoutConnection(),
                 ),
             ),
         ).toBe(failure)
@@ -173,7 +173,7 @@ describe('NoopQueryRunner', () => {
         expect(params).toEqual([{ dir: 3003, as: 'id' }])
         let error: unknown
         try {
-            new NoopQueryRunner().addOutParam([], 'id', 'int', new QueryContextImpl())
+            new NoopQueryRunner().addOutParam([], 'id', 'int', queryContextWithoutConnection())
         } catch (e) {
             error = e
         }
@@ -183,7 +183,7 @@ describe('NoopQueryRunner', () => {
     test('the-rest-of-the-interface', async () => {
         const runner = new NoopQueryRunner({ database: 'postgreSql', promise: SynchronousPromise })
         expect(runner.database).toBe('postgreSql')
-        expect(runner.executeQuery('selectOneRow', 'q', [], new QueryContextImpl())).toBeInstanceOf(SynchronousPromise)
+        expect(runner.executeQuery('selectOneRow', 'q', [], queryContextWithoutConnection())).toBeInstanceOf(SynchronousPromise)
         expect(runner.getNativeRunner()).toBeNull()
         expect(runner.getCurrentNativeConnection()).toBeUndefined()
         expect(await runner.execute(async (connection) => connection)).toBeNull()

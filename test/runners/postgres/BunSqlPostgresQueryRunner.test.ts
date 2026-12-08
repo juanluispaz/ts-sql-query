@@ -5,7 +5,7 @@ import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
 import { postgresDialect } from '../lib/dialects.js'
 import { describeRunnerContract } from '../lib/runnerContract.js'
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { QueryContextImpl } from '#testing'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 const isBun = typeof globalThis.Bun !== 'undefined'
 
@@ -72,7 +72,7 @@ describe.skipIf(!(isBun && isRealDbEnabled('postgres', 'docker', 'newest', 'bun_
             const sql = new SQL(db.uri, { max: 1 })
             try {
                 const runner = new BunSqlPostgresQueryRunner(sql)
-                const context = new QueryContextImpl()
+                const context = queryContextWithoutConnection()
                 const day = runner.addResultColumn('Day', 'plainDate', context)
                 expect(await runner.executeQuery('selectOneRow', `select '2024-01-14'::date as ${day}`, [], context)).toEqual({
                     Day: new Date(Date.UTC(2024, 0, 14)),
@@ -94,13 +94,13 @@ describe.skipIf(!(isBun && isRealDbEnabled('postgres', 'docker', 'newest', 'bun_
         const sql = new SQL(db.uri, { max: 1 })
         try {
             const runner = new BunSqlPostgresQueryRunner(sql)
-            await runner.executeQuery('executeDatabaseSchemaModification', 'create temporary table runner_count_several (a int)', [], new QueryContextImpl())
-            await runner.executeQuery('insert', 'insert into runner_count_several values (1), (2), (3)', [], new QueryContextImpl())
+            await runner.executeQuery('executeDatabaseSchemaModification', 'create temporary table runner_count_several (a int)', [], queryContextWithoutConnection())
+            await runner.executeQuery('insert', 'insert into runner_count_several values (1), (2), (3)', [], queryContextWithoutConnection())
             const changed = await runner.executeQuery(
                 'update',
                 'update runner_count_several set a = a + 10 where a < 3; update runner_count_several set a = a where a > 10 or a = 3',
                 [],
-                new QueryContextImpl(),
+                queryContextWithoutConnection(),
             )
             expect(changed).toBe(3)
         } finally {

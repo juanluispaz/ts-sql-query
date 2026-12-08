@@ -15,9 +15,9 @@ import {
     durationPartsFor,
     plainTemporalFieldsOf,
     plainTemporalRoundingOf,
-    QueryContextImpl,
 } from '#testing'
 import { sqlFn } from '../../lib/sqliteFunctions.js'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 class PgConnection extends PostgreSqlConnection<'PgConnection'> {}
 class OraConnection extends OracleConnection<'OraConnection'> {}
@@ -61,7 +61,7 @@ abstract class CalendarDuration extends DurationsType<Temporal.Duration, 'Calend
 let rowsToReturn: any[] = []
 let lastSql = ''
 let lastParams: readonly unknown[] = []
-let lastContext: QueryContext = new QueryContextImpl()
+let lastContext: QueryContext = queryContextWithoutConnection()
 function executor(type: string, query: string, params: readonly unknown[], _index: number, context: QueryContext): unknown {
     lastSql = query
     lastParams = params

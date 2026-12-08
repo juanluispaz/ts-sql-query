@@ -4,24 +4,24 @@
 
 import mysql2Promise from 'mysql2/promise'
 import type { QueryRunner } from '#ts-sql-query'
-import { QueryContextImpl } from '#testing'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { expect } from '../../lib/testRunner.js'
 import { acquireRunnerTestDatabase } from '../../db/mysql/runners.js'
 import { describeReservedConnectionBack } from '../lib/reservedConnectionBack.js'
 import { waitForTheEngine } from '../lib/errorScenarios.js'
 import { rejectionOf } from '../lib/runnerContract.js'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 /** Makes the transaction of runner the victim of a deadlock with other, which changed more rows */
 async function deadlockTheRunner(runner: QueryRunner, other: (sql: string) => Promise<any>): Promise<void> {
     await other('delete from rt_reserved_back')
     await other('insert into rt_reserved_back values (1, 0), (2, 0)')
-    await runner.executeQuery('update', 'update rt_reserved_back set v = 1 where id = 1', [], new QueryContextImpl())
-    const runnerConnection = Number(await runner.executeQuery('selectOneColumnOneRow', 'select connection_id()', [], new QueryContextImpl()))
+    await runner.executeQuery('update', 'update rt_reserved_back set v = 1 where id = 1', [], queryContextWithoutConnection())
+    const runnerConnection = Number(await runner.executeQuery('selectOneColumnOneRow', 'select connection_id()', [], queryContextWithoutConnection()))
     await other('start transaction')
     await other('insert into rt_reserved_back values (100, 0), (101, 0), (102, 0)')
     await other('update rt_reserved_back set v = 1 where id = 2')
-    const waiting = rejectionOf(runner.executeQuery('update', 'update rt_reserved_back set v = 2 where id = 2', [], new QueryContextImpl()))
+    const waiting = rejectionOf(runner.executeQuery('update', 'update rt_reserved_back set v = 2 where id = 2', [], queryContextWithoutConnection()))
     // InnoDB refreshes what innodb_trx shows only when nobody has read it for 100 ms
     await waitForTheEngine(
         'the update of the runner waiting for a lock',

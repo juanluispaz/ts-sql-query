@@ -10,7 +10,7 @@ import { describe, expect, test } from '../../lib/testRunner.js'
 import { MariaDBConnection } from '#ts-sql-query/mariadb'
 import { MariaDBQueryRunner } from '#ts-sql-query/mariadb/mariadb'
 import { EqualableType, InterceptorQueryRunner, Table, type QueryRunner, type QueryType } from '#ts-sql-query'
-import { QueryContextImpl } from '#testing'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 const Token = EqualableType.of<unknown, 'Token'>('Token')
 
@@ -76,7 +76,7 @@ describe('MariaDBQueryRunner: an array or an object of a type of the user', () =
     test('a-list-in-sql-written-by-hand-is-sent-as-it-is', async () => {
         const received: unknown[][] = []
         const runner = new MariaDBQueryRunner(mariaDBConnection(received))
-        await runner.executeQuery('selectManyRows', 'select * from users where id in (?)', [[1, 2, 3]], new QueryContextImpl())
+        await runner.executeQuery('selectManyRows', 'select * from users where id in (?)', [[1, 2, 3]], queryContextWithoutConnection())
         expect(received).toEqual([[[1, 2, 3]]])
     })
 

@@ -2,12 +2,12 @@
 
 import postgres from 'postgres'
 import { PostgresQueryRunner } from '#ts-sql-query/postgresql/postgres'
-import { QueryContextImpl } from '#testing'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
 import { postgresDialect } from '../lib/dialects.js'
 import { describeRunnerContract } from '../lib/runnerContract.js'
 import { describe, expect, test } from '../../lib/testRunner.js'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 describeRunnerContract({
     label: 'PostgresQueryRunner',
@@ -75,7 +75,7 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('P
         const reserved = await sql.reserve()
         try {
             const runner = new PostgresQueryRunner(sql)
-            const error = await errorOf(runner.executeQuery('selectManyRows', 'select 1', [], new QueryContextImpl()))
+            const error = await errorOf(runner.executeQuery('selectManyRows', 'select 1', [], queryContextWithoutConnection()))
             expect(runner.isSqlError(error)).toBe(true)
             expect(runner.getErrorReason(error)).toMatchObject({ reason: 'SQL_TIMEOUT', timeoutType: 'connection', databaseErrorCode: 'QUEUE_TIMEOUT' })
         } finally {
@@ -90,7 +90,7 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('P
         const sql = postgres(db.uri, { max: 1, connection: { application_name: 'rt\0err' }, onnotice: () => {} })
         try {
             const runner = new PostgresQueryRunner(sql)
-            const error = await errorOf(runner.executeQuery('selectManyRows', 'select 1', [], new QueryContextImpl()))
+            const error = await errorOf(runner.executeQuery('selectManyRows', 'select 1', [], queryContextWithoutConnection()))
             expect(runner.isSqlError(error)).toBe(true)
             expect(runner.getErrorReason(error)).toMatchObject({
                 reason: 'SQL_CONNECTION_ERROR',
@@ -108,7 +108,7 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('P
         const sql = postgres(db.uri, { max: 1, query_timeout: 0.3, onnotice: () => {} })
         try {
             const runner = new PostgresQueryRunner(sql)
-            const error = await errorOf(runner.executeQuery('selectManyRows', 'select pg_sleep(2)', [], new QueryContextImpl()))
+            const error = await errorOf(runner.executeQuery('selectManyRows', 'select pg_sleep(2)', [], queryContextWithoutConnection()))
             expect(runner.getErrorReason(error)).toMatchObject({ reason: 'SQL_TIMEOUT', timeoutType: 'statement', databaseErrorCode: 'QUERY_TIMEOUT' })
             // The cancel of the query, answered by the server
             expect((error as { cause?: { code?: unknown } }).cause?.code).toBe('57014')
@@ -127,10 +127,10 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('P
         const sql = postgres(db.uri, { max: 1 })
         try {
             const runner = new PostgresQueryRunner(sql)
-            expect(await runner.executeQuery('selectOneRow', `select '2024-01-14'::date as "Day"`, [], new QueryContextImpl())).toEqual({
+            expect(await runner.executeQuery('selectOneRow', `select '2024-01-14'::date as "Day"`, [], queryContextWithoutConnection())).toEqual({
                 Day: new Date(Date.UTC(2024, 0, 14)),
             })
-            const context = new QueryContextImpl()
+            const context = queryContextWithoutConnection()
             const day = runner.addResultColumn('Day', 'plainDate', context)
             expect(await runner.executeQuery('selectOneRow', `select '2024-01-14'::date as ${day}`, [], context)).toEqual({ Day: '2024-01-14' })
         } finally {
@@ -148,7 +148,7 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('P
         const sql = postgres(db.uri, { max: 1, onnotice: () => {} })
         try {
             const runner = new PostgresQueryRunner(sql)
-            expect(await runner.executeQuery('update', 'create temporary table runner_count_probe (a int)', [], new QueryContextImpl())).toBe(0)
+            expect(await runner.executeQuery('update', 'create temporary table runner_count_probe (a int)', [], queryContextWithoutConnection())).toBe(0)
         } finally {
             await sql.end()
             await db.release()
@@ -161,13 +161,13 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('P
         const sql = postgres(db.uri, { max: 1, onnotice: () => {} })
         try {
             const runner = new PostgresQueryRunner(sql)
-            await runner.executeQuery('executeDatabaseSchemaModification', 'create temporary table runner_count_several (a int)', [], new QueryContextImpl())
-            await runner.executeQuery('insert', 'insert into runner_count_several values (1), (2), (3)', [], new QueryContextImpl())
+            await runner.executeQuery('executeDatabaseSchemaModification', 'create temporary table runner_count_several (a int)', [], queryContextWithoutConnection())
+            await runner.executeQuery('insert', 'insert into runner_count_several values (1), (2), (3)', [], queryContextWithoutConnection())
             const changed = await runner.executeQuery(
                 'update',
                 'update runner_count_several set a = a + 10 where a < 3; update runner_count_several set a = a where a > 10 or a = 3',
                 [],
-                new QueryContextImpl(),
+                queryContextWithoutConnection(),
             )
             expect(changed).toBe(3)
         } finally {

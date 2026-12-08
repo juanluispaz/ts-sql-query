@@ -6,11 +6,11 @@ import type { QueryRunner } from '#ts-sql-query'
 import { Table, TsSqlProcessingError, TsSqlQueryExecutionError } from '#ts-sql-query'
 import { SqlServerConnection } from '#ts-sql-query/sqlserver'
 import { MssqlPoolQueryRunner, MssqlPoolPromiseQueryRunner } from '#ts-sql-query/sqlserver/mssql'
-import { QueryContextImpl } from '#testing'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/sqlserver/runners.js'
 import { sqlServerDialect } from '../lib/dialects.js'
 import { describeRunnerContract, rejectionOf } from '../lib/runnerContract.js'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 for (const promisePool of [false, true]) {
     describeRunnerContract({
@@ -68,31 +68,31 @@ for (const promisePool of [false, true]) {
 
             test('does-not-outlive-a-committed-transaction', async () => {
                 const r = runner!
-                expect(await r.executeQuery('selectOneColumnOneRow', sessionLevel, [], new QueryContextImpl())).toBe(2)
-                await r.executeBeginTransaction(['serializable'], new QueryContextImpl())
-                expect(await r.executeQuery('selectOneColumnOneRow', sessionLevel, [], new QueryContextImpl())).toBe(4)
-                await r.executeCommit([], new QueryContextImpl())
-                expect(await r.executeQuery('selectOneColumnOneRow', sessionLevel, [], new QueryContextImpl())).toBe(2)
+                expect(await r.executeQuery('selectOneColumnOneRow', sessionLevel, [], queryContextWithoutConnection())).toBe(2)
+                await r.executeBeginTransaction(['serializable'], queryContextWithoutConnection())
+                expect(await r.executeQuery('selectOneColumnOneRow', sessionLevel, [], queryContextWithoutConnection())).toBe(4)
+                await r.executeCommit([], queryContextWithoutConnection())
+                expect(await r.executeQuery('selectOneColumnOneRow', sessionLevel, [], queryContextWithoutConnection())).toBe(2)
             })
 
             test('does-not-outlive-a-rolled-back-transaction', async () => {
                 const r = runner!
-                await r.executeBeginTransaction(['repeatable read'], new QueryContextImpl())
-                expect(await r.executeQuery('selectOneColumnOneRow', sessionLevel, [], new QueryContextImpl())).toBe(3)
-                await r.executeRollback([], new QueryContextImpl())
-                expect(await r.executeQuery('selectOneColumnOneRow', sessionLevel, [], new QueryContextImpl())).toBe(2)
+                await r.executeBeginTransaction(['repeatable read'], queryContextWithoutConnection())
+                expect(await r.executeQuery('selectOneColumnOneRow', sessionLevel, [], queryContextWithoutConnection())).toBe(3)
+                await r.executeRollback([], queryContextWithoutConnection())
+                expect(await r.executeQuery('selectOneColumnOneRow', sessionLevel, [], queryContextWithoutConnection())).toBe(2)
             })
 
             test('does-not-outlive-a-doomed-transaction', async () => {
                 // XACT_ABORT plus a caught error leaves the transaction uncommittable:
                 // the server rolls it back at the end of the batch (error 3998).
                 const r = runner!
-                await r.executeBeginTransaction(['serializable'], new QueryContextImpl())
+                await r.executeBeginTransaction(['serializable'], queryContextWithoutConnection())
                 const doom = 'set xact_abort on; begin try select 1/0 end try begin catch end catch'
-                expect(r.isSqlError(await rejectionOf(r.executeQuery('selectManyRows', doom, [], new QueryContextImpl())))).toBe(true)
-                await r.executeRollback([], new QueryContextImpl()).catch(() => undefined)
+                expect(r.isSqlError(await rejectionOf(r.executeQuery('selectManyRows', doom, [], queryContextWithoutConnection())))).toBe(true)
+                await r.executeRollback([], queryContextWithoutConnection()).catch(() => undefined)
                 expect(r.isTransactionActive()).toBe(false)
-                expect(await r.executeQuery('selectOneColumnOneRow', sessionLevel, [], new QueryContextImpl())).toBe(2)
+                expect(await r.executeQuery('selectOneColumnOneRow', sessionLevel, [], queryContextWithoutConnection())).toBe(2)
             })
 
             test('a-level-that-cannot-be-put-back-discards-the-connection', async () => {
@@ -102,15 +102,15 @@ for (const promisePool of [false, true]) {
                 // connection is discarded — and the transaction still commits.
                 const r = runner!
                 const connectionId = 'select cast(connection_id as nvarchar(36)) as id from sys.dm_exec_connections where session_id = @@spid'
-                await r.executeBeginTransaction(['serializable'], new QueryContextImpl())
-                const id = await r.executeQuery('selectOneColumnOneRow', connectionId, [], new QueryContextImpl())
+                await r.executeBeginTransaction(['serializable'], queryContextWithoutConnection())
+                const id = await r.executeQuery('selectOneColumnOneRow', connectionId, [], queryContextWithoutConnection())
                 const transaction = r.getCurrentNativeConnection() as any
                 expect(transaction).toBeDefined()
                 transaction.request = () => ({ batch: () => Promise.reject(new Error('injected SET failure')) })
-                await r.executeCommit([], new QueryContextImpl())
+                await r.executeCommit([], queryContextWithoutConnection())
                 expect(r.isTransactionActive()).toBe(false)
-                expect(await r.executeQuery('selectOneColumnOneRow', connectionId, [], new QueryContextImpl())).not.toBe(id)
-                expect(await r.executeQuery('selectOneColumnOneRow', sessionLevel, [], new QueryContextImpl())).toBe(2)
+                expect(await r.executeQuery('selectOneColumnOneRow', connectionId, [], queryContextWithoutConnection())).not.toBe(id)
+                expect(await r.executeQuery('selectOneColumnOneRow', sessionLevel, [], queryContextWithoutConnection())).toBe(2)
             })
 
             test('the-mssql-internals-the-aborted-transaction-fix-relies-on', async () => {
@@ -137,13 +137,13 @@ for (const promisePool of [false, true]) {
                 // The test database has no ALLOW_SNAPSHOT_ISOLATION: reading a table
                 // dooms a snapshot transaction, and the server rolls it back itself.
                 const r = runner!
-                await r.executeBeginTransaction(['snapshot'], new QueryContextImpl())
+                await r.executeBeginTransaction(['snapshot'], queryContextWithoutConnection())
                 expect(
-                    r.isSqlError(await rejectionOf(r.executeQuery('selectOneColumnOneRow', 'select count(*) from organization', [], new QueryContextImpl()))),
+                    r.isSqlError(await rejectionOf(r.executeQuery('selectOneColumnOneRow', 'select count(*) from organization', [], queryContextWithoutConnection()))),
                 ).toBe(true)
-                await r.executeRollback([], new QueryContextImpl()).catch(() => undefined)
+                await r.executeRollback([], queryContextWithoutConnection()).catch(() => undefined)
                 expect(r.isTransactionActive()).toBe(false)
-                expect(await r.executeQuery('selectOneColumnOneRow', sessionLevel, [], new QueryContextImpl())).toBe(2)
+                expect(await r.executeQuery('selectOneColumnOneRow', sessionLevel, [], queryContextWithoutConnection())).toBe(2)
             })
         },
     )
@@ -207,26 +207,26 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
 
     test('an-update-gives-the-rows-it-changed-not-the-ones-its-trigger-changed', async () => {
         const runner = new MssqlPoolQueryRunner(pool!)
-        expect(await runner.executeQuery('update', 'update rt_rows_changed set v = 1 where id <= 2', [], new QueryContextImpl())).toBe(2)
-        expect(await runner.executeQuery('update', 'update rt_rows_changed set v = 1 where id = -1', [], new QueryContextImpl())).toBe(0)
+        expect(await runner.executeQuery('update', 'update rt_rows_changed set v = 1 where id <= 2', [], queryContextWithoutConnection())).toBe(2)
+        expect(await runner.executeQuery('update', 'update rt_rows_changed set v = 1 where id = -1', [], queryContextWithoutConnection())).toBe(0)
     })
 
     test('a-statement-over-a-view-with-an-instead-of-trigger-gives-the-rows-of-the-statement', async () => {
         const runner = new MssqlPoolQueryRunner(pool!)
         // The trigger reports first its own counts, then the one of the statement it replaced
-        expect(await runner.executeQuery('update', 'update rt_rows_view set v = 2 where id <= 2', [], new QueryContextImpl())).toBe(2)
-        expect(await runner.executeQuery('delete', 'delete from rt_rows_view where id = 1', [], new QueryContextImpl())).toBe(1)
-        expect(await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_rows_changed', [], new QueryContextImpl())).toBe(3)
+        expect(await runner.executeQuery('update', 'update rt_rows_view set v = 2 where id <= 2', [], queryContextWithoutConnection())).toBe(2)
+        expect(await runner.executeQuery('delete', 'delete from rt_rows_view where id = 1', [], queryContextWithoutConnection())).toBe(1)
+        expect(await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_rows_changed', [], queryContextWithoutConnection())).toBe(3)
     })
 
     test('a-statement-under-nocount-in-its-batch-is-rejected-after-it-ran', async () => {
         const runner = new MssqlPoolQueryRunner(pool!)
         const error = await rejectionOf(
-            runner.executeQuery('update', 'set nocount on; update rt_rows_changed set v = 3 where id = 3', [], new QueryContextImpl()),
+            runner.executeQuery('update', 'set nocount on; update rt_rows_changed set v = 3 where id = 3', [], queryContextWithoutConnection()),
         )
         expect(error).toBeInstanceOf(TsSqlProcessingError)
         expect(error instanceof TsSqlProcessingError && error.errorReason).toEqual({ reason: 'INVALID_CONFIGURATION', name: 'NOCOUNT', value: 'on' })
-        expect(await runner.executeQuery('selectOneColumnOneRow', 'select v from rt_rows_changed where id = 3', [], new QueryContextImpl())).toBe(3)
+        expect(await runner.executeQuery('selectOneColumnOneRow', 'select v from rt_rows_changed where id = 3', [], queryContextWithoutConnection())).toBe(3)
     })
 
     test('a-statement-under-nocount-in-the-session-is-rejected-after-it-ran', async () => {
@@ -235,9 +235,9 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
         // mssql runs a query with sp_executesql, whose SET doesn't outlive it
         await pool!.request().batch('set nocount on')
         try {
-            const error = await rejectionOf(runner.executeQuery('insert', 'insert into rt_rows_logged (n) values (4)', [], new QueryContextImpl()))
+            const error = await rejectionOf(runner.executeQuery('insert', 'insert into rt_rows_logged (n) values (4)', [], queryContextWithoutConnection()))
             expect(error instanceof TsSqlProcessingError && error.errorReason).toEqual({ reason: 'INVALID_CONFIGURATION', name: 'NOCOUNT', value: 'on' })
-            expect(await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_rows_logged where n = 4', [], new QueryContextImpl())).toBe(1)
+            expect(await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_rows_logged where n = 4', [], queryContextWithoutConnection())).toBe(1)
         } finally {
             await pool!.request().batch('set nocount off')
         }
@@ -245,12 +245,12 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
 
     test('a-trigger-that-sets-nocount-on-gives-the-count-of-the-statement', async () => {
         const runner = new MssqlPoolQueryRunner(pool!)
-        expect(await runner.executeQuery('insert', 'insert into rt_rows_quiet values (1, 0), (2, 0), (3, 0)', [], new QueryContextImpl())).toBe(3)
-        expect(await runner.executeQuery('update', 'update rt_rows_quiet set v = 1 where id <= 2', [], new QueryContextImpl())).toBe(2)
-        expect(await runner.executeQuery('delete', 'delete from rt_rows_quiet where id = 3', [], new QueryContextImpl())).toBe(1)
-        expect(await runner.executeQuery('update', 'update rt_rows_quiet set v = 1 where id = -1', [], new QueryContextImpl())).toBe(0)
+        expect(await runner.executeQuery('insert', 'insert into rt_rows_quiet values (1, 0), (2, 0), (3, 0)', [], queryContextWithoutConnection())).toBe(3)
+        expect(await runner.executeQuery('update', 'update rt_rows_quiet set v = 1 where id <= 2', [], queryContextWithoutConnection())).toBe(2)
+        expect(await runner.executeQuery('delete', 'delete from rt_rows_quiet where id = 3', [], queryContextWithoutConnection())).toBe(1)
+        expect(await runner.executeQuery('update', 'update rt_rows_quiet set v = 1 where id = -1', [], queryContextWithoutConnection())).toBe(0)
         // The trigger ran each time: 3 rows for each row it saw (an updated row is in inserted and in deleted)
-        expect(await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_rows_logged where n > 100', [], new QueryContextImpl())).toBe(
+        expect(await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_rows_logged where n > 100', [], queryContextWithoutConnection())).toBe(
             (3 + 2 * 2 + 1) * 3,
         )
     })
@@ -273,6 +273,6 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
 
     test('a-procedure-under-nocount-runs-without-a-count', async () => {
         const runner = new MssqlPoolQueryRunner(pool!)
-        expect(await runner.executeQuery('executeProcedure', 'exec rt_rows_without_count', [], new QueryContextImpl())).toBeUndefined()
+        expect(await runner.executeQuery('executeProcedure', 'exec rt_rows_without_count', [], queryContextWithoutConnection())).toBeUndefined()
     })
 })

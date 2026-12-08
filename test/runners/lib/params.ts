@@ -6,7 +6,8 @@
 // its name.
 
 import type { QueryRunner, DataTypeClass } from '#ts-sql-query'
-import { QueryContextImpl, registeredDataType } from '#testing/infra'
+import { type QueryContextImpl, registeredDataType } from '#testing/infra'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 // The class of the type, as the library gives it
 function classOf(type: string | DataTypeClass): DataTypeClass {
@@ -27,11 +28,11 @@ const contexts = new WeakMap<readonly unknown[], QueryContextImpl>()
 export function contextOf(params: readonly unknown[]): QueryContextImpl {
     if (!Array.isArray(params)) {
         // A test that calls the query runner without params
-        return new QueryContextImpl()
+        return queryContextWithoutConnection()
     }
     let context = contexts.get(params)
     if (!context) {
-        context = new QueryContextImpl()
+        context = queryContextWithoutConnection()
         contexts.set(params, context)
     }
     return context

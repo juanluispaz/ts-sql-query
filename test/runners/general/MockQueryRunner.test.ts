@@ -18,7 +18,7 @@ import {
     type QueryType,
     TsSqlProcessingError,
 } from '#ts-sql-query'
-import { QueryContextImpl } from '#testing'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
 abstract class BigType extends EqualableType<unknown, 'Big'> {
@@ -103,14 +103,14 @@ describe('MockQueryRunner', () => {
             seen.push([t, q, p])
             return undefined
         })
-        await runner.executeBeginTransaction(['serializable'], new QueryContextImpl())
+        await runner.executeBeginTransaction(['serializable'], queryContextWithoutConnection())
         expect(runner.isTransactionActive()).toBe(true)
-        await runner.executeBeginTransaction([], new QueryContextImpl())
-        await runner.executeCommit([], new QueryContextImpl())
+        await runner.executeBeginTransaction([], queryContextWithoutConnection())
+        await runner.executeCommit([], queryContextWithoutConnection())
         expect(runner.isTransactionActive()).toBe(true)
-        await runner.executeRollback([], new QueryContextImpl())
+        await runner.executeRollback([], queryContextWithoutConnection())
         expect(runner.isTransactionActive()).toBe(false)
-        await runner.executeRollback([], new QueryContextImpl())
+        await runner.executeRollback([], queryContextWithoutConnection())
         expect(runner.isTransactionActive()).toBe(false)
         expect(seen).toEqual([
             ['beginTransaction', 'begin transaction', ['serializable']],
@@ -126,10 +126,10 @@ describe('MockQueryRunner', () => {
             const runner = new MockQueryRunner(() => 1)
             const run =
                 step === 'begin'
-                    ? runner.executeBeginTransaction([], new QueryContextImpl())
+                    ? runner.executeBeginTransaction([], queryContextWithoutConnection())
                     : step === 'commit'
-                      ? runner.executeCommit([], new QueryContextImpl())
-                      : runner.executeRollback([], new QueryContextImpl())
+                      ? runner.executeCommit([], queryContextWithoutConnection())
+                      : runner.executeRollback([], queryContextWithoutConnection())
             expect(reasonOf(await rejectionOf(run))).toBe('INVALID_MOCKED_VALUE')
         })
 
@@ -140,10 +140,10 @@ describe('MockQueryRunner', () => {
             })
             const run =
                 step === 'begin'
-                    ? runner.executeBeginTransaction([], new QueryContextImpl())
+                    ? runner.executeBeginTransaction([], queryContextWithoutConnection())
                     : step === 'commit'
-                      ? runner.executeCommit([], new QueryContextImpl())
-                      : runner.executeRollback([], new QueryContextImpl())
+                      ? runner.executeCommit([], queryContextWithoutConnection())
+                      : runner.executeRollback([], queryContextWithoutConnection())
             expect(await rejectionOf(run)).toBe(failure)
         })
     }
@@ -153,11 +153,11 @@ describe('MockQueryRunner', () => {
         for (const { call } of QUERY_CALLS) {
             await call(runner, 'q', undefined as any)
         }
-        await runner.executeBeginTransaction(undefined, new QueryContextImpl())
-        await runner.executeCommit(undefined, new QueryContextImpl())
-        await runner.executeBeginTransaction([], new QueryContextImpl())
-        await runner.executeRollback(undefined, new QueryContextImpl())
-        expect(await runner.executeInTransaction(async () => 'r', runner, undefined, new QueryContextImpl())).toBe('r')
+        await runner.executeBeginTransaction(undefined, queryContextWithoutConnection())
+        await runner.executeCommit(undefined, queryContextWithoutConnection())
+        await runner.executeBeginTransaction([], queryContextWithoutConnection())
+        await runner.executeRollback(undefined, queryContextWithoutConnection())
+        expect(await runner.executeInTransaction(async () => 'r', runner, undefined, queryContextWithoutConnection())).toBe('r')
     })
 
     test('reset', async () => {
@@ -166,11 +166,11 @@ describe('MockQueryRunner', () => {
             indexes.push(i)
             return undefined
         })
-        await runner.executeQuery('selectOneRow', 'q', [], new QueryContextImpl())
-        await runner.executeBeginTransaction([], new QueryContextImpl())
+        await runner.executeQuery('selectOneRow', 'q', [], queryContextWithoutConnection())
+        await runner.executeBeginTransaction([], queryContextWithoutConnection())
         runner.reset()
         expect(runner.isTransactionActive()).toBe(false)
-        await runner.executeQuery('selectOneRow', 'q', [], new QueryContextImpl())
+        await runner.executeQuery('selectOneRow', 'q', [], queryContextWithoutConnection())
         expect(indexes).toEqual([0, 1, 0])
     })
 
@@ -180,7 +180,7 @@ describe('MockQueryRunner', () => {
             seen.push(t)
             return undefined
         })
-        expect(await runner.executeInTransaction(async () => 'r', runner, [], new QueryContextImpl())).toBe('r')
+        expect(await runner.executeInTransaction(async () => 'r', runner, [], queryContextWithoutConnection())).toBe('r')
         const failure = new Error('body')
         expect(
             await rejectionOf(
@@ -190,7 +190,7 @@ describe('MockQueryRunner', () => {
                     },
                     runner,
                     [],
-                    new QueryContextImpl(),
+                    queryContextWithoutConnection(),
                 ),
             ),
         ).toBe(failure)
@@ -211,7 +211,7 @@ describe('MockQueryRunner', () => {
                     },
                     runner,
                     [],
-                    new QueryContextImpl(),
+                    queryContextWithoutConnection(),
                 ),
             ),
         ).toBe(failure)
@@ -298,7 +298,7 @@ describe('MockQueryRunner', () => {
         expect(params).toEqual([{ dir: 3003, as: 'id' }, { dir: 3003 }])
         let error: unknown
         try {
-            new MockQueryRunner(() => undefined).addOutParam([], 'id', 'int', new QueryContextImpl())
+            new MockQueryRunner(() => undefined).addOutParam([], 'id', 'int', queryContextWithoutConnection())
         } catch (e) {
             error = e
         }
@@ -318,7 +318,7 @@ describe('MockQueryRunner', () => {
         }
         for (const database of Object.keys(expected) as DatabaseType[]) {
             const runner = new MockQueryRunner(() => undefined, { database })
-            const context = new QueryContextImpl()
+            const context = queryContextWithoutConnection()
             expect({ database, alias: runner.addResultColumn('My `Col`]"', 'localDate', context) }).toEqual({ database, alias: expected[database] })
             expect(runner.addResultColumn('n', undefined, context)).toBe(
                 database === 'sqlServer' ? '[n]' : database === 'mySql' || database === 'mariaDB' ? '`n`' : '"n"',
@@ -330,7 +330,7 @@ describe('MockQueryRunner', () => {
         }
         let error: unknown
         try {
-            new MockQueryRunner(() => undefined).addResultColumn('n', 'int', new QueryContextImpl())
+            new MockQueryRunner(() => undefined).addResultColumn('n', 'int', queryContextWithoutConnection())
         } catch (e) {
             error = e
         }
@@ -341,10 +341,10 @@ describe('MockQueryRunner', () => {
         const runner = new MockQueryRunner({ database: 'postgreSql' })
         expect(runner.database).toBe('postgreSql')
         expect(runner.queryExecutor).toBe(noopQueryExecutor)
-        expect(await runner.executeQuery('selectManyRows', 'select 1', [], new QueryContextImpl())).toEqual([])
-        expect(await runner.executeQuery('selectOneRow', 'select 1', [], new QueryContextImpl())).toBeUndefined()
-        expect(await runner.executeQuery('insert', 'insert', [], new QueryContextImpl())).toBe(0)
-        expect(await runner.executeQuery('update', 'update', [], new QueryContextImpl())).toBe(0)
+        expect(await runner.executeQuery('selectManyRows', 'select 1', [], queryContextWithoutConnection())).toEqual([])
+        expect(await runner.executeQuery('selectOneRow', 'select 1', [], queryContextWithoutConnection())).toBeUndefined()
+        expect(await runner.executeQuery('insert', 'insert', [], queryContextWithoutConnection())).toBe(0)
+        expect(await runner.executeQuery('update', 'update', [], queryContextWithoutConnection())).toBe(0)
     })
 
     test('a-subclass-answers-overriding-execute-mocked-query', async () => {
@@ -359,9 +359,9 @@ describe('MockQueryRunner', () => {
             }
         }
         const runner = new OrdersMock()
-        expect(await runner.executeQuery('selectManyRows', 'select id from orders', [], new QueryContextImpl())).toEqual([{ id: 1 }])
-        await runner.executeBeginTransaction([], new QueryContextImpl())
-        await runner.executeCommit([], new QueryContextImpl())
+        expect(await runner.executeQuery('selectManyRows', 'select id from orders', [], queryContextWithoutConnection())).toEqual([{ id: 1 }])
+        await runner.executeBeginTransaction([], queryContextWithoutConnection())
+        await runner.executeCommit([], queryContextWithoutConnection())
         expect(seen).toEqual(['0 selectManyRows select id from orders', '1 beginTransaction begin transaction', '2 commit commit'])
         // What it returns is checked as the result of a function
         class WrongMock extends MockQueryRunner {
@@ -369,7 +369,7 @@ describe('MockQueryRunner', () => {
                 return 'not rows'
             }
         }
-        expect(reasonOf(await rejectionOf(new WrongMock().executeQuery('selectManyRows', 'q', [], new QueryContextImpl())))).toBe('INVALID_MOCKED_VALUE')
+        expect(reasonOf(await rejectionOf(new WrongMock().executeQuery('selectManyRows', 'q', [], queryContextWithoutConnection())))).toBe('INVALID_MOCKED_VALUE')
     })
 
     test('sql-errors', () => {
@@ -393,7 +393,7 @@ describe('MockQueryRunner', () => {
     test('a-null-in-the-rows-is-an-invalid-mocked-value', async () => {
         const runner = new MockQueryRunner(() => [null])
 
-        expect(reasonOf(await rejectionOf(runner.executeQuery('selectManyRows', 'q', [], new QueryContextImpl())))).toBe('INVALID_MOCKED_VALUE')
+        expect(reasonOf(await rejectionOf(runner.executeQuery('selectManyRows', 'q', [], queryContextWithoutConnection())))).toBe('INVALID_MOCKED_VALUE')
     })
 
     test('the-rest-of-the-interface', async () => {
@@ -416,8 +416,8 @@ describe('MockQueryRunner', () => {
     test('promise-provider', async () => {
         const executor: MockQueryExecutor = () => ({ id: 1 })
         const runner = new MockQueryRunner(executor, { database: 'sqlite', promise: SynchronousPromise })
-        expect(runner.executeQuery('selectOneRow', 'q', [], new QueryContextImpl())).toBeInstanceOf(SynchronousPromise)
+        expect(runner.executeQuery('selectOneRow', 'q', [], queryContextWithoutConnection())).toBeInstanceOf(SynchronousPromise)
         expect(runner.createResolvedPromise(1)).toBeInstanceOf(SynchronousPromise)
-        expect(await runner.executeQuery('selectOneRow', 'q', [], new QueryContextImpl())).toEqual({ id: 1 })
+        expect(await runner.executeQuery('selectOneRow', 'q', [], queryContextWithoutConnection())).toEqual({ id: 1 })
     })
 })

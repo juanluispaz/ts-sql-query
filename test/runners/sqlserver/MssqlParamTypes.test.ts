@@ -26,8 +26,8 @@ import {
     TsSqlError,
     type SqlDataType,
 } from '#ts-sql-query'
-import { QueryContextImpl } from '#testing'
 import { textOf } from '../lib/results.js'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
 abstract class BareType extends RealsType<number, 'Bare'> {
@@ -303,6 +303,6 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
     })
 
     test('a-statement-without-a-result-set', async () => {
-        expect(await runner!.executeQuery('selectManyRows', 'declare @x int', [], new QueryContextImpl())).toEqual([])
+        expect(await runner!.executeQuery('selectManyRows', 'declare @x int', [], queryContextWithoutConnection())).toEqual([])
     })
 })

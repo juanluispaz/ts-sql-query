@@ -5,8 +5,8 @@
 import pg from 'pg'
 import { PgQueryRunner } from '#ts-sql-query/postgresql/pg'
 import { TsSqlError } from '#ts-sql-query'
-import { QueryContextImpl } from '#testing'
 import { printResult } from '../../../lib/ownProcess.js'
+import { queryContextWithoutConnection } from '../../../lib/queryContextWithoutConnection.js'
 
 let reason = 'no error'
 try {
@@ -14,7 +14,7 @@ try {
         'selectManyRows',
         'select 1',
         [],
-        new QueryContextImpl(),
+        queryContextWithoutConnection(),
     )
 } catch (error) {
     reason = error instanceof TsSqlError ? error.errorReason.reason : String(error)

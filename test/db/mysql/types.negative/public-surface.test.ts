@@ -204,7 +204,7 @@ function _contextsTheUserReceives(connection: DBConnection, runner: root.QueryRu
     void runner.executeQuery('selectManyRows', 'select ' + placeholder + ' as ' + alias, [], context)
     const param: root.QueryParam | undefined = context.getParam(0)
     const column: root.QueryResultColumn | undefined = context.getResultColumn('id')
-    void [param?.requestedType, column?.requestedType, context.resultColumns?.length, context.connectionConfiguration?.compatibilityVersion]
+    void [param?.requestedType, column?.requestedType, context.resultColumns?.length, context.connectionConfiguration.compatibilityVersion]
     new root.MockQueryRunner((_queryType, _query, _params, _index, received) => {
         const kept: root.QueryContext = received
         return kept.executionName

@@ -3,9 +3,9 @@
 // case, what was written (an error as `{ isError: true, name, message }`).
 
 import { NoopQueryRunner, ConsoleLogQueryRunner, type ConsoleLogQueryRunnerOpts, MockQueryRunner, type QueryRunner, TsSqlError } from '#ts-sql-query'
-import { QueryContextImpl } from '#testing'
 import { QUERY_CALLS, sampleResult } from '../../lib/queryRunnerCalls.js'
 import { printResult } from '../../../lib/ownProcess.js'
+import { queryContextWithoutConnection } from '../../../lib/queryContextWithoutConnection.js'
 
 const failure = new Error('database failure')
 
@@ -37,7 +37,7 @@ async function run(opts: ConsoleLogQueryRunnerOpts | undefined, fail = false): P
     logged = []
     const runner: QueryRunner = new ConsoleLogQueryRunner(mock(fail), opts)
     try {
-        await runner.executeQuery('selectOneRow', 'select 1', [7], new QueryContextImpl())
+        await runner.executeQuery('selectOneRow', 'select 1', [7], queryContextWithoutConnection())
     } catch (error) {
         if (error !== failure) throw error
     }
@@ -61,7 +61,7 @@ try {
 } catch (error) {
     reason = error instanceof TsSqlError ? error.errorReason.reason : String(error)
 }
-const rows = await overNoop.executeQuery('selectManyRows', 'select 1', [], new QueryContextImpl())
+const rows = await overNoop.executeQuery('selectManyRows', 'select 1', [], queryContextWithoutConnection())
 result['console-log-over-a-noop-query-runner'] = {
     reason,
     rows,

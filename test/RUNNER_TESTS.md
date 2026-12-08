@@ -176,7 +176,9 @@ name and metadata. All of it is the context of the query
 runner receives as the last argument of each method; the runner tests build the params the
 library would with `addParam` and `addOutParam` (`addTypedParam` in the contract), keep the
 context of those params with `contextOf(params)` of `test/runners/lib/params.ts`, give it to
-`executeQuery`, and set the rest on it (as `forcedAffectedRowCount`).
+`executeQuery`, and set the rest on it (as `forcedAffectedRowCount`). Every context has the configuration of its
+connection; a runner used alone gets the configuration of no connection, which answers as a connection without any
+setting (`queryContextWithoutConnection()` of `test/lib/queryContextWithoutConnection.ts`).
 
 ## Running them
 

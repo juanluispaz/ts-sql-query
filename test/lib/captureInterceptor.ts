@@ -16,7 +16,7 @@
 // no-ops here — they are the parts this interceptor does not care about.
 
 import { InterceptorQueryRunner, type BeginTransactionOpts, type QueryContext, type QueryRunner, type QueryType } from '#ts-sql-query'
-import { QueryContextImpl } from '#testing/infra'
+import { queryContextWithoutConnection } from './queryContextWithoutConnection.js'
 
 // A type is the class of a data type, with its type name and its `is`: a built-in one, one of the user, or one only
 // the library uses (the boolean of a condition, an aggregated array)
@@ -149,7 +149,7 @@ export class CaptureInterceptor extends InterceptorQueryRunner<undefined, QueryR
     public lastSql: string = ''
     public lastParams: readonly unknown[] = []
     /** The context of the query of lastSql, as the query runner receives it */
-    public lastContext: QueryContext = new QueryContextImpl()
+    public lastContext: QueryContext = queryContextWithoutConnection()
     public lastType: CapturedType = ''
     /**
      * Latest SQL ignoring transaction-control ops (begin / commit /
@@ -161,7 +161,7 @@ export class CaptureInterceptor extends InterceptorQueryRunner<undefined, QueryR
      */
     public lastNoTransactionSql: string = ''
     public lastNoTransactionParams: readonly unknown[] = []
-    public lastNoTransactionContext: QueryContext = new QueryContextImpl()
+    public lastNoTransactionContext: QueryContext = queryContextWithoutConnection()
     public lastNoTransactionType: CapturedType = ''
     public history: Array<{ type: CapturedType; sql: string; params: readonly unknown[] }> = []
     /** The context of each query of history, at the same index */
@@ -254,11 +254,11 @@ export class CaptureInterceptor extends InterceptorQueryRunner<undefined, QueryR
     reset(): void {
         this.lastSql = ''
         this.lastParams = []
-        this.lastContext = new QueryContextImpl()
+        this.lastContext = queryContextWithoutConnection()
         this.lastType = ''
         this.lastNoTransactionSql = ''
         this.lastNoTransactionParams = []
-        this.lastNoTransactionContext = new QueryContextImpl()
+        this.lastNoTransactionContext = queryContextWithoutConnection()
         this.lastNoTransactionType = ''
         this.history.length = 0
         this.contextHistory.length = 0

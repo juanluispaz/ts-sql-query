@@ -17,7 +17,7 @@ import {
     type QueryContext,
 } from '#ts-sql-query'
 import { IntegersType } from '#ts-sql-query'
-import { QueryContextImpl } from '#testing'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 // Writes what each step does, in the order it happens
 const steps: string[] = []
@@ -81,7 +81,7 @@ const tThing = new (class TThing extends Table<DBConnection, 'TThing'> {
 
 let lastQuery = ''
 let lastParams: readonly unknown[] = []
-let lastContext: QueryContext = new QueryContextImpl()
+let lastContext: QueryContext = queryContextWithoutConnection()
 const conn = new DBConnection(
     new MockQueryRunner((_type, query, params, _index, context) => {
         lastQuery = query

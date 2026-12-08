@@ -5,8 +5,8 @@
 import type { SQL } from 'bun'
 import { BunSqlMySqlQueryRunner } from '#ts-sql-query/mysql/bun-sql'
 import { BunSqlPostgresQueryRunner } from '#ts-sql-query/postgresql/bun-sql'
-import { QueryContextImpl } from '#testing'
 import { printResult } from '../../../lib/ownProcess.js'
+import { queryContextWithoutConnection } from '../../../lib/queryContextWithoutConnection.js'
 
 const releaseFailure = new Error('the connection could not be given back')
 
@@ -50,15 +50,15 @@ result['execute'] = { value: rows, unhandled }
 
 unhandled = []
 const committed = new BunSqlPostgresQueryRunner(pool())
-await committed.executeBeginTransaction([], new QueryContextImpl())
-await committed.executeCommit([], new QueryContextImpl())
+await committed.executeBeginTransaction([], queryContextWithoutConnection())
+await committed.executeCommit([], queryContextWithoutConnection())
 await settled()
 result['commit'] = { value: committed.isTransactionActive(), unhandled }
 
 // A transaction with an isolation level on MySQL sets the level and begins on a connection it reserves itself
 unhandled = []
 const isolated = new BunSqlMySqlQueryRunner(pool('mysql'))
-const inTransaction = await isolated.executeInTransaction(() => Promise.resolve('done'), isolated, ['serializable'], new QueryContextImpl())
+const inTransaction = await isolated.executeInTransaction(() => Promise.resolve('done'), isolated, ['serializable'], queryContextWithoutConnection())
 await settled()
 result['isolation-level'] = { value: inTransaction, unhandled }
 

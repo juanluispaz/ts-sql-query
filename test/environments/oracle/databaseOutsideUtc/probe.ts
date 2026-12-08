@@ -5,9 +5,9 @@
 
 import { OracleConnection, OracleDateAsTimestampTypeAdapter } from '#ts-sql-query/oracle'
 import { Table, withSqlDataType, type QueryRunner } from '#ts-sql-query'
-import { QueryContextImpl } from '#testing'
 import { printResult, probeConfig } from '../../lib/localTemporalValuesProbe.js'
 import { reasonOf } from '../../../runners/lib/runnerContract.js'
+import { queryContextWithoutConnection } from '../../../lib/queryContextWithoutConnection.js'
 
 interface Config {
     mode: 'scenario' | 'firstQuery' | 'byHand'
@@ -473,7 +473,7 @@ async function byHand(): Promise<{ connectionContext: unknown; emptyContext: str
         const zone = runner.addResultColumn('zone', 'string', context)
         const connectionContext = await runner.executeQuery('selectOneRow', `select sessiontimezone as ${zone} from dual`, [], context)
         const emptyContext = await outcomeOf(() =>
-            runner.executeQuery('selectOneRow', 'select sessiontimezone as "zone" from dual', [], new QueryContextImpl()),
+            runner.executeQuery('selectOneRow', 'select sessiontimezone as "zone" from dual', [], queryContextWithoutConnection()),
         )
         // A localDateTime of SQL written by hand with the context of the connection is sent as in a query of the library:
         // stored as the wall clock of Madrid of its instant, and found by the library and by SQL written by hand

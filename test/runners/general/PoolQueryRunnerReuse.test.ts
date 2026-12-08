@@ -9,7 +9,7 @@ import type { ConnectionPool } from 'mssql'
 import { MySql2PoolQueryRunner } from '#ts-sql-query/mysql/mysql2'
 import { MssqlPoolPromiseQueryRunner } from '#ts-sql-query/sqlserver/mssql'
 import type { TsSqlError } from '#ts-sql-query'
-import { QueryContextImpl } from '#testing'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 interface FakeState {
     /** Times the configuration was read: each query runner created over the connection or the pool reads it */
@@ -167,10 +167,10 @@ describe('PoolQueryRunnerReuse', () => {
     test('MySql2PoolQueryRunner/a-connection-given-again-by-the-pool-is-prepared-once', async () => {
         const { pool, state } = fakeMySql2Pool()
         const runner = new MySql2PoolQueryRunner(pool)
-        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())).toEqual([{ value: 1 }])
+        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())).toEqual([{ value: 1 }])
         const readsOfTheFirstQuery = state.configReads
         expect(readsOfTheFirstQuery).toBeGreaterThan(0)
-        expect(await runner.executeQuery('selectManyRows', 'select 2 as value', [], new QueryContextImpl())).toEqual([{ value: 1 }])
+        expect(await runner.executeQuery('selectManyRows', 'select 2 as value', [], queryContextWithoutConnection())).toEqual([{ value: 1 }])
         expect(state.configReads).toBe(readsOfTheFirstQuery)
         expect(state.released).toBe(2)
     })
@@ -178,17 +178,17 @@ describe('PoolQueryRunnerReuse', () => {
     test('MySql2PoolQueryRunner/a-transaction-keeps-its-connection-and-it-is-used-again-after-it', async () => {
         const { pool, state } = fakeMySql2Pool()
         const runner = new MySql2PoolQueryRunner(pool)
-        await runner.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())
+        await runner.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())
         const readsOfTheFirstQuery = state.configReads
-        await runner.executeBeginTransaction([], new QueryContextImpl())
-        await runner.executeQuery('selectManyRows', 'select 2 as value', [], new QueryContextImpl())
+        await runner.executeBeginTransaction([], queryContextWithoutConnection())
+        await runner.executeQuery('selectManyRows', 'select 2 as value', [], queryContextWithoutConnection())
         expect(state.released).toBe(1)
-        await runner.executeQuery('selectManyRows', 'select 3 as value', [], new QueryContextImpl())
+        await runner.executeQuery('selectManyRows', 'select 3 as value', [], queryContextWithoutConnection())
         expect(state.released).toBe(1)
-        await runner.executeCommit([], new QueryContextImpl())
+        await runner.executeCommit([], queryContextWithoutConnection())
         expect(state.released).toBe(2)
         expect(runner.isTransactionActive()).toBe(false)
-        await runner.executeQuery('selectManyRows', 'select 4 as value', [], new QueryContextImpl())
+        await runner.executeQuery('selectManyRows', 'select 4 as value', [], queryContextWithoutConnection())
         expect(state.statements).toEqual(['select 1 as value', 'begin', 'select 2 as value', 'select 3 as value', 'commit', 'select 4 as value'])
         expect(state.configReads).toBe(readsOfTheFirstQuery)
         expect(state.released).toBe(3)
@@ -198,27 +198,27 @@ describe('PoolQueryRunnerReuse', () => {
         const { pool, state } = fakeMySql2Pool()
         const mySql = new MySql2PoolQueryRunner(pool)
         const mariaDB = new MySql2PoolQueryRunner(pool, { database: 'mariaDB' })
-        await mySql.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())
+        await mySql.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())
         const readsOfOneQueryRunner = state.configReads
-        await mariaDB.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())
+        await mariaDB.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())
         expect(state.configReads).toBe(2 * readsOfOneQueryRunner)
-        await mariaDB.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())
+        await mariaDB.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())
         expect(state.configReads).toBe(2 * readsOfOneQueryRunner)
     })
 
     test('MySql2PoolQueryRunner/a-connection-that-is-not-extensible-still-works-and-goes-back-to-the-pool', async () => {
         const { pool, state } = fakeMySql2Pool({ frozen: true })
         const runner = new MySql2PoolQueryRunner(pool)
-        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())).toEqual([{ value: 1 }])
-        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())).toEqual([{ value: 1 }])
+        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())).toEqual([{ value: 1 }])
+        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())).toEqual([{ value: 1 }])
         expect(state.released).toBe(2)
     })
 
     test('MySql2PoolQueryRunner/a-query-rejected-for-a-concurrent-use-does-not-give-back-the-connection-of-the-other-query', async () => {
         const { pool, connections } = fakeMySql2PoolOfPendingQueries()
         const runner = new MySql2PoolQueryRunner(pool)
-        const first = runner.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())
-        const second = runner.executeQuery('selectManyRows', 'select 2 as value', [], new QueryContextImpl())
+        const first = runner.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())
+        const second = runner.executeQuery('selectManyRows', 'select 2 as value', [], queryContextWithoutConnection())
         expect(await reasonOfTheRejection(second)).toBe('FORBIDDEN_CONCURRENT_USAGE')
         expect(connections.map((connection) => connection.released)).toEqual([0, 1])
         answerNextQuery(connections[0])
@@ -229,11 +229,11 @@ describe('PoolQueryRunnerReuse', () => {
     test('MySql2PoolQueryRunner/two-queries-on-the-same-connection-give-it-back-when-the-last-one-ends', async () => {
         const { pool, connections } = fakeMySql2PoolOfPendingQueries()
         const runner = new MySql2PoolQueryRunner(pool)
-        const first = runner.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())
+        const first = runner.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())
         await Promise.resolve()
         await Promise.resolve()
         expect(connections[0]!.pending.length).toBe(1)
-        const second = runner.executeQuery('selectManyRows', 'select 2 as value', [], new QueryContextImpl())
+        const second = runner.executeQuery('selectManyRows', 'select 2 as value', [], queryContextWithoutConnection())
         expect(connections.length).toBe(1)
         expect(connections[0]!.pending.length).toBe(2)
         // The first query answers last: the connection goes back to the pool only then
@@ -248,7 +248,7 @@ describe('PoolQueryRunnerReuse', () => {
     test('MySql2PoolQueryRunner/a-function-run-on-the-connection-rejected-for-a-concurrent-use-does-not-give-back-the-connection-of-the-other-query', async () => {
         const { pool, connections } = fakeMySql2PoolOfPendingQueries()
         const runner = new MySql2PoolQueryRunner(pool)
-        const first = runner.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())
+        const first = runner.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())
         const second = runner.execute(() => Promise.resolve('done'))
         expect(await reasonOfTheRejection(second)).toBe('FORBIDDEN_CONCURRENT_USAGE')
         expect(connections.map((connection) => connection.released)).toEqual([0, 1])
@@ -260,22 +260,22 @@ describe('PoolQueryRunnerReuse', () => {
     test('MySql2PoolQueryRunner/a-transaction-begun-while-a-query-still-runs-on-the-connection-of-the-last-one-begins-on-a-connection-of-its-own', async () => {
         const { pool, connections } = fakeMySql2PoolOfPendingQueries()
         const runner = new MySql2PoolQueryRunner(pool)
-        await runner.executeBeginTransaction([], new QueryContextImpl())
-        const first = runner.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())
+        await runner.executeBeginTransaction([], queryContextWithoutConnection())
+        const first = runner.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())
         await settle()
         answerNextQuery(connections[0])
         await settle()
         answerNextQuery(connections[0])
         expect(await first).toEqual([{ value: 'connection1' }])
-        const commit = runner.executeCommit([], new QueryContextImpl())
+        const commit = runner.executeCommit([], queryContextWithoutConnection())
         // A query that escaped the transaction, sent while its commit runs
-        const escaped = runner.executeQuery('selectManyRows', 'select 2 as value', [], new QueryContextImpl())
+        const escaped = runner.executeQuery('selectManyRows', 'select 2 as value', [], queryContextWithoutConnection())
         await settle()
         answerNextQuery(connections[0])
         await commit
         expect(connections[0]!.released).toBe(0)
-        await runner.executeBeginTransaction([], new QueryContextImpl())
-        const inTheSecond = runner.executeQuery('selectManyRows', 'select 3 as value', [], new QueryContextImpl())
+        await runner.executeBeginTransaction([], queryContextWithoutConnection())
+        const inTheSecond = runner.executeQuery('selectManyRows', 'select 3 as value', [], queryContextWithoutConnection())
         await settle()
         expect(connections.length).toBe(2)
         expect(connections[1]!.statements).toEqual(['begin'])
@@ -288,7 +288,7 @@ describe('PoolQueryRunnerReuse', () => {
         answerNextQuery(connections[0])
         expect(await escaped).toEqual([{ value: 'connection1' }])
         expect(connections[0]!.released).toBe(1)
-        const commitOfTheSecond = runner.executeCommit([], new QueryContextImpl())
+        const commitOfTheSecond = runner.executeCommit([], queryContextWithoutConnection())
         await settle()
         answerNextQuery(connections[1])
         await commitOfTheSecond
@@ -298,11 +298,11 @@ describe('PoolQueryRunnerReuse', () => {
     test('MySql2PoolQueryRunner/a-begin-that-fails-gives-back-the-connection-when-the-query-already-on-it-ends', async () => {
         const { pool, connections } = fakeMySql2PoolOfPendingQueries()
         const runner = new MySql2PoolQueryRunner(pool)
-        await runner.executeBeginTransaction([], new QueryContextImpl())
-        const first = runner.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())
+        await runner.executeBeginTransaction([], queryContextWithoutConnection())
+        const first = runner.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())
         await settle()
         expect(connections[0]!.statements).toEqual(['begin'])
-        const second = runner.executeQuery('selectManyRows', 'select 2 as value', [], new QueryContextImpl())
+        const second = runner.executeQuery('selectManyRows', 'select 2 as value', [], queryContextWithoutConnection())
         await settle()
         expect(connections[0]!.statements).toEqual(['begin', 'select 2 as value'])
         failNextStatement(connections[0], new Error('begin failed'))
@@ -316,7 +316,7 @@ describe('PoolQueryRunnerReuse', () => {
         answerNextQuery(connections[0])
         expect(await second).toEqual([{ value: 'connection1' }])
         expect(connections[0]!.released).toBe(1)
-        await runner.executeRollback([], new QueryContextImpl())
+        await runner.executeRollback([], queryContextWithoutConnection())
         expect(connections.length).toBe(1)
         expect(connections[0]!.released).toBe(1)
     })
@@ -324,24 +324,24 @@ describe('PoolQueryRunnerReuse', () => {
     test('MssqlPoolPromiseQueryRunner/the-pool-is-prepared-once', async () => {
         const { pool, state } = fakeMssqlPool()
         const runner = new MssqlPoolPromiseQueryRunner(Promise.resolve(pool))
-        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())).toEqual([{ value: 1 }])
+        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())).toEqual([{ value: 1 }])
         const readsOfTheFirstQuery = state.configReads
         expect(readsOfTheFirstQuery).toBeGreaterThan(0)
-        expect(await runner.executeQuery('selectManyRows', 'select 2 as value', [], new QueryContextImpl())).toEqual([{ value: 1 }])
+        expect(await runner.executeQuery('selectManyRows', 'select 2 as value', [], queryContextWithoutConnection())).toEqual([{ value: 1 }])
         expect(state.configReads).toBe(readsOfTheFirstQuery)
     })
 
     test('MssqlPoolPromiseQueryRunner/a-transaction-runs-its-statements-in-it-and-the-query-runner-is-used-again-after-it', async () => {
         const { pool, state } = fakeMssqlPool()
         const runner = new MssqlPoolPromiseQueryRunner(Promise.resolve(pool))
-        await runner.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())
+        await runner.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())
         const readsOfTheFirstQuery = state.configReads
-        await runner.executeBeginTransaction([], new QueryContextImpl())
-        await runner.executeQuery('selectManyRows', 'select 2 as value', [], new QueryContextImpl())
-        await runner.executeQuery('selectManyRows', 'select 3 as value', [], new QueryContextImpl())
-        await runner.executeRollback([], new QueryContextImpl())
+        await runner.executeBeginTransaction([], queryContextWithoutConnection())
+        await runner.executeQuery('selectManyRows', 'select 2 as value', [], queryContextWithoutConnection())
+        await runner.executeQuery('selectManyRows', 'select 3 as value', [], queryContextWithoutConnection())
+        await runner.executeRollback([], queryContextWithoutConnection())
         expect(runner.isTransactionActive()).toBe(false)
-        await runner.executeQuery('selectManyRows', 'select 4 as value', [], new QueryContextImpl())
+        await runner.executeQuery('selectManyRows', 'select 4 as value', [], queryContextWithoutConnection())
         expect(state.statements).toEqual([
             'pool: select 1 as value',
             'begin',
@@ -358,11 +358,11 @@ describe('PoolQueryRunnerReuse', () => {
         const promisePool = Promise.resolve(pool)
         const inTransaction = new MssqlPoolPromiseQueryRunner(promisePool)
         const outside = new MssqlPoolPromiseQueryRunner(promisePool)
-        await outside.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())
-        await inTransaction.executeBeginTransaction([], new QueryContextImpl())
-        await inTransaction.executeQuery('selectManyRows', 'select 2 as value', [], new QueryContextImpl())
-        await outside.executeQuery('selectManyRows', 'select 3 as value', [], new QueryContextImpl())
-        await inTransaction.executeCommit([], new QueryContextImpl())
+        await outside.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())
+        await inTransaction.executeBeginTransaction([], queryContextWithoutConnection())
+        await inTransaction.executeQuery('selectManyRows', 'select 2 as value', [], queryContextWithoutConnection())
+        await outside.executeQuery('selectManyRows', 'select 3 as value', [], queryContextWithoutConnection())
+        await inTransaction.executeCommit([], queryContextWithoutConnection())
         expect(state.statements).toEqual(['pool: select 1 as value', 'begin', 'transaction: select 2 as value', 'pool: select 3 as value', 'commit'])
     })
 })

@@ -13,7 +13,7 @@
 //     UTC parts of the Date the library must read, and its getTime(); of a const, the UTC parts of the Date sent.
 
 import type { QueryRunner } from '#ts-sql-query'
-import { QueryContextImpl } from '#testing/infra'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 export const TEMPORAL_TABLE = 'rt_tz_values'
 export const PROBE_ENV = 'RT_TZ_PROBE'
@@ -488,19 +488,19 @@ export async function runTemporalProbe(
     runner: QueryRunner,
     ops: Partial<Record<TemporalColumnName, TemporalColumnOps>>,
 ): Promise<TemporalCaseResult[]> {
-    await runner.executeQuery('executeDatabaseSchemaModification', dialect.dropTable, [], new QueryContextImpl())
-    await runner.executeQuery('executeDatabaseSchemaModification', dialect.createTable, [], new QueryContextImpl())
+    await runner.executeQuery('executeDatabaseSchemaModification', dialect.dropTable, [], queryContextWithoutConnection())
+    await runner.executeQuery('executeDatabaseSchemaModification', dialect.createTable, [], queryContextWithoutConnection())
 
     let nextId = 1
     const rawInsert = async (id: number, column: TemporalColumn, utc?: number) => {
         if (utc === undefined) {
-            await runner.executeQuery('insert', `insert into ${TEMPORAL_TABLE} (id) values (${id})`, [], new QueryContextImpl())
+            await runner.executeQuery('insert', `insert into ${TEMPORAL_TABLE} (id) values (${id})`, [], queryContextWithoutConnection())
         } else {
             await runner.executeQuery(
                 'insert',
                 `insert into ${TEMPORAL_TABLE} (id, ${column.name}) values (${id}, ${literalOf(dialect, column, utc)})`,
                 [],
-                new QueryContextImpl(),
+                queryContextWithoutConnection(),
             )
         }
     }
@@ -509,7 +509,7 @@ export async function runTemporalProbe(
             'selectOneColumnOneRow',
             `select ${dialect.text(column)} from ${TEMPORAL_TABLE} where id = ${id}`,
             [],
-            new QueryContextImpl(),
+            queryContextWithoutConnection(),
         )
         return typeof text === 'string' ? text : 'not a text: ' + JSON.stringify(text)
     }
@@ -629,7 +629,7 @@ export async function creationOutcome(create: () => Promise<QueryRunner>, select
         return 'rejected when created: ' + describeRejection(error)
     }
     try {
-        await runner.executeQuery('selectOneColumnOneRow', selectOne, [], new QueryContextImpl())
+        await runner.executeQuery('selectOneColumnOneRow', selectOne, [], queryContextWithoutConnection())
     } catch (error) {
         return 'rejected at its first query: ' + describeRejection(error)
     }

@@ -3,9 +3,10 @@
 // symbol of its own. A query runner used alone, without a connection, receives an empty one.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { QueryContextImpl } from '#testing'
+import type { QueryContextImpl } from '#testing'
 import { IntType, StringType, type DataTypeClass } from '#ts-sql-query'
 import { RealsType } from '#ts-sql-query'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class MoneyType extends RealsType<number, 'Money'> {
@@ -15,14 +16,14 @@ abstract class MoneyType extends RealsType<number, 'Money'> {
 function contextBuiltAt(stack: string): QueryContextImpl {
     const source = new Error('source')
     source.stack = stack
-    const context = new QueryContextImpl()
+    const context = queryContextWithoutConnection()
     context.executionSource = source
     return context
 }
 
 describe('QueryRunner functions', () => {
     test('nothing-recorded', () => {
-        const context = new QueryContextImpl()
+        const context = queryContextWithoutConnection()
         expect(context.executionName).toBeUndefined()
         expect(context.executionMetadata).toBeUndefined()
         expect(context.executionSource).toBeUndefined()
@@ -31,15 +32,16 @@ describe('QueryRunner functions', () => {
         expect(context.isSelectPageCount).toBe(false)
         expect(context.resultColumns).toBeUndefined()
         expect(context.getResultColumn('id')).toBeUndefined()
-        expect(context.connectionConfiguration).toBeUndefined()
+        // The configuration it was made with: every context has the one of its connection
+        expect(context.connectionConfiguration).toBe(queryContextWithoutConnection().connectionConfiguration)
         expect(context.getParam(0)).toBeUndefined()
         expect(context.getMetadata(Symbol('mark'))).toBeUndefined()
         // Each one is a context of its own
-        expect(new QueryContextImpl()).not.toBe(context)
+        expect(queryContextWithoutConnection()).not.toBe(context)
     })
 
     test('execution-name-and-metadata', () => {
-        const context = new QueryContextImpl()
+        const context = queryContextWithoutConnection()
         context.executionName = 'load users'
         context.executionMetadata = { tag: 1 }
         expect(context.executionName).toBe('load users')
@@ -47,7 +49,7 @@ describe('QueryRunner functions', () => {
     })
 
     test('param-types', () => {
-        const context = new QueryContextImpl()
+        const context = queryContextWithoutConnection()
         const setType = (index: number, type: DataTypeClass, forceTypeCast: boolean) => {
             const param = context.paramAt(index)
             param.setOriginalType(type)
@@ -70,7 +72,7 @@ describe('QueryRunner functions', () => {
     })
 
     test('param-metadata-of-its-own-symbol', () => {
-        const context = new QueryContextImpl()
+        const context = queryContextWithoutConnection()
         const mark = Symbol('mark')
         context.paramAt(1).setMetadata(mark, 'kept')
         expect([context.getParam(0)?.getMetadata(mark), context.getParam(1)?.getMetadata(mark)]).toEqual([undefined, 'kept'])
@@ -78,22 +80,22 @@ describe('QueryRunner functions', () => {
     })
 
     test('query-metadata-of-its-own-symbol', () => {
-        const context = new QueryContextImpl()
+        const context = queryContextWithoutConnection()
         const mark = Symbol('mark')
         context.setMetadata(mark, 'kept')
         expect(context.getMetadata(mark)).toBe('kept')
         expect(context.getMetadata(Symbol('other'))).toBeUndefined()
-        expect(new QueryContextImpl().getMetadata(mark)).toBeUndefined()
+        expect(queryContextWithoutConnection().getMetadata(mark)).toBeUndefined()
     })
 
     test('page-count-query', () => {
-        const context = new QueryContextImpl()
+        const context = queryContextWithoutConnection()
         context.isSelectPageCount = true
         expect(context.isSelectPageCount).toBe(true)
     })
 
     test('result-columns', () => {
-        const context = new QueryContextImpl()
+        const context = queryContextWithoutConnection()
         context.resultColumnAt(0, 'id', IntType).name = 'id'
         expect(context.getResultColumn('id')).toEqual({ name: 'id', path: 'id', originalType: IntType, requestedType: IntType })
         expect(context.getResultColumn('name')).toBeUndefined()

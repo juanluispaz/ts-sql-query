@@ -6,9 +6,9 @@ import mysql2 from 'mysql2'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import type { QueryRunner } from '#ts-sql-query'
 import { MySql2QueryRunner } from '#ts-sql-query/mysql/mysql2'
-import { QueryContextImpl } from '#testing'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mysql/runners.js'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 const isBun = typeof globalThis.Bun !== 'undefined'
 type Db = Awaited<ReturnType<typeof acquireRunnerTestDatabase>>
@@ -38,19 +38,19 @@ function describeBoolean(
                 'executeDatabaseSchemaModification',
                 `create table ${table} (id int primary key, b tinyint(1))`,
                 [],
-                new QueryContextImpl(),
+                queryContextWithoutConnection(),
             )
             try {
-                await runner.executeQuery('insert', `insert into ${table} values (1, ?), (2, ?)`, [true, false], new QueryContextImpl())
+                await runner.executeQuery('insert', `insert into ${table} values (1, ?), (2, ?)`, [true, false], queryContextWithoutConnection())
                 expect(
-                    await runner.executeQuery('selectManyRows', `select id, b, cast(b as char) as txt from ${table} order by id`, [], new QueryContextImpl()),
+                    await runner.executeQuery('selectManyRows', `select id, b, cast(b as char) as txt from ${table} order by id`, [], queryContextWithoutConnection()),
                 ).toEqual([
                     { id: 1, b: 1, txt: '1' },
                     { id: 2, b: 0, txt: '0' },
                 ])
-                expect(await runner.executeQuery('selectOneRow', 'select true as t, false as f, ? as p', [true], new QueryContextImpl())).toEqual(expression)
+                expect(await runner.executeQuery('selectOneRow', 'select true as t, false as f, ? as p', [true], queryContextWithoutConnection())).toEqual(expression)
             } finally {
-                await runner.executeQuery('executeDatabaseSchemaModification', `drop table ${table}`, [], new QueryContextImpl())
+                await runner.executeQuery('executeDatabaseSchemaModification', `drop table ${table}`, [], queryContextWithoutConnection())
             }
         })
     })

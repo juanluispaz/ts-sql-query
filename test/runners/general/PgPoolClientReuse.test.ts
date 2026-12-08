@@ -5,7 +5,7 @@
 import { describe, expect, test } from '../../lib/testRunner.js'
 import type { Pool } from 'pg'
 import { PgPoolQueryRunner } from '#ts-sql-query/postgresql/pg'
-import { QueryContextImpl } from '#testing'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 interface FakeClient {
     timesPrepared: number
@@ -44,9 +44,9 @@ describe('PgPoolClientReuse', () => {
     test('a-client-given-again-by-the-pool-is-prepared-once', async () => {
         const { pool, client } = fakePool()
         const runner = new PgPoolQueryRunner(pool)
-        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())).toEqual([{ value: 1 }])
+        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())).toEqual([{ value: 1 }])
         expect(client.timesPrepared).toBe(1)
-        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())).toEqual([{ value: 1 }])
+        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())).toEqual([{ value: 1 }])
         expect(client.timesPrepared).toBe(1)
         expect(client.released).toBe(2)
     })
@@ -54,11 +54,11 @@ describe('PgPoolClientReuse', () => {
     test('a-client-used-in-a-transaction-is-used-again-after-it', async () => {
         const { pool, client } = fakePool()
         const runner = new PgPoolQueryRunner(pool)
-        await runner.executeBeginTransaction([], new QueryContextImpl())
-        await runner.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())
-        await runner.executeRollback([], new QueryContextImpl())
+        await runner.executeBeginTransaction([], queryContextWithoutConnection())
+        await runner.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())
+        await runner.executeRollback([], queryContextWithoutConnection())
         expect(runner.isTransactionActive()).toBe(false)
-        expect(await runner.executeQuery('selectManyRows', 'select 2 as value', [], new QueryContextImpl())).toEqual([{ value: 1 }])
+        expect(await runner.executeQuery('selectManyRows', 'select 2 as value', [], queryContextWithoutConnection())).toEqual([{ value: 1 }])
         expect(client.queries).toEqual(['begin transaction', 'select 1 as value', 'rollback', 'select 2 as value'])
     })
 
@@ -66,8 +66,8 @@ describe('PgPoolClientReuse', () => {
         const { pool } = fakePool()
         const nesting = new PgPoolQueryRunner(pool, { allowNestedTransactions: true })
         const plain = new PgPoolQueryRunner(pool)
-        await nesting.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())
-        await plain.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())
+        await nesting.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())
+        await plain.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())
         expect(nesting.nestedTransactionsSupported).toBe(true)
         expect(plain.nestedTransactionsSupported).toBe(false)
     })
@@ -75,8 +75,8 @@ describe('PgPoolClientReuse', () => {
     test('a-client-that-is-not-extensible-still-works-and-goes-back-to-the-pool', async () => {
         const { pool, client } = fakePool({ frozen: true })
         const runner = new PgPoolQueryRunner(pool)
-        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())).toEqual([{ value: 1 }])
-        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())).toEqual([{ value: 1 }])
+        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())).toEqual([{ value: 1 }])
+        expect(await runner.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection())).toEqual([{ value: 1 }])
         expect(client.released).toBe(2)
     })
 })

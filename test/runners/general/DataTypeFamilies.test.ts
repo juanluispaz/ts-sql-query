@@ -24,7 +24,7 @@ import {
     ComparableType,
     type QueryContext,
 } from '#ts-sql-query'
-import { QueryContextImpl } from '#testing'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 abstract class QuantityType extends IntegersType<number, 'Quantity'> {
     static override readonly type = 'Quantity'
@@ -56,7 +56,7 @@ class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 
 let lastQuery = ''
 let lastParams: readonly unknown[] = []
-let lastContext: QueryContext = new QueryContextImpl()
+let lastContext: QueryContext = queryContextWithoutConnection()
 let rowsToReturn: any[] = []
 const conn = new DBConnection(
     new MockQueryRunner((type, query, params, _index, context) => {

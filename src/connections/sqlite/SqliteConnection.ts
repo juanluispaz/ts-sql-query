@@ -425,52 +425,34 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
         if (isLocalDateClass(context.requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
                 const dateTimeFormat = this.getDateTimeFormat('date')
-                switch (dateTimeFormat) {
-                    case 'Julian day as real number':
-                        return millisecondsToJulian(utcDayOf(value.getFullYear(), value.getMonth(), value.getDate()))
-                    case 'Unix time seconds as integer':
-                        return Math.trunc(utcDayOf(value.getFullYear(), value.getMonth(), value.getDate()) / 1000)
-                    case 'Unix time milliseconds as integer':
-                        return utcDayOf(value.getFullYear(), value.getMonth(), value.getDate())
-                    default:
-                        return sqliteDateTimeText(value, 'date', sqliteFormatFlagsOf(dateTimeFormat))
+                const flags = sqliteFormatFlagsOf(dateTimeFormat)
+                if ((flags & numberFormat) !== 0) {
+                    return sqliteNumberOfMilliseconds(utcDayOf(value.getFullYear(), value.getMonth(), value.getDate()), dateTimeFormat, false)
                 }
+                return sqliteDateTimeText(value, 'date', flags)
             }
             throw invalidValueToSend(value, context.requestedType.type, 'localDate', ' (type ' + typeof value + ')')
         }
         if (isLocalTimeClass(context.requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
                 const dateTimeFormat = this.getDateTimeFormat('time')
-                switch (dateTimeFormat) {
-                    case 'Julian day as real number': {
-                        const milliseconds = Date.UTC(1970, 0, 1, value.getUTCHours(), value.getUTCMinutes(), value.getUTCSeconds(), value.getUTCMilliseconds())
-                        return millisecondsToJulian(milliseconds) - 2440587.5 /* 1970-01-01 */
-                    }
-                    case 'Unix time seconds as integer':
-                        return Math.trunc(
-                            Date.UTC(1970, 0, 1, value.getUTCHours(), value.getUTCMinutes(), value.getUTCSeconds(), value.getUTCMilliseconds()) / 1000,
-                        )
-                    case 'Unix time milliseconds as integer':
-                        return Date.UTC(1970, 0, 1, value.getUTCHours(), value.getUTCMinutes(), value.getUTCSeconds(), value.getUTCMilliseconds())
-                    default:
-                        return sqliteDateTimeText(value, 'time', sqliteFormatFlagsOf(dateTimeFormat))
+                const flags = sqliteFormatFlagsOf(dateTimeFormat)
+                if ((flags & numberFormat) !== 0) {
+                    const milliseconds = Date.UTC(1970, 0, 1, value.getUTCHours(), value.getUTCMinutes(), value.getUTCSeconds(), value.getUTCMilliseconds())
+                    return sqliteNumberOfMilliseconds(milliseconds, dateTimeFormat, true)
                 }
+                return sqliteDateTimeText(value, 'time', flags)
             }
             throw invalidValueToSend(value, context.requestedType.type, 'localTime', ' (type ' + typeof value + ')')
         }
         if (isLocalDateTimeClass(context.requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
                 const dateTimeFormat = this.getDateTimeFormat('dateTime')
-                switch (dateTimeFormat) {
-                    case 'Julian day as real number':
-                        return millisecondsToJulian(value.getTime())
-                    case 'Unix time seconds as integer':
-                        return Math.trunc(value.getTime() / 1000)
-                    case 'Unix time milliseconds as integer':
-                        return value.getTime()
-                    default:
-                        return sqliteDateTimeText(value, 'dateTime', sqliteFormatFlagsOf(dateTimeFormat))
+                const flags = sqliteFormatFlagsOf(dateTimeFormat)
+                if ((flags & numberFormat) !== 0) {
+                    return sqliteNumberOfMilliseconds(value.getTime(), dateTimeFormat, false)
                 }
+                return sqliteDateTimeText(value, 'dateTime', flags)
             }
             throw invalidValueToSend(value, context.requestedType.type, 'localDateTime', ' (type ' + typeof value + ')')
         }
@@ -824,6 +806,17 @@ function sqliteFamilyOf(nativeName: string): SqlDataType {
  * midnight), or a Unix time in seconds or milliseconds. A value whose digits in UTC are no instant (the ends of the
  * range of a Temporal value without zone) can't be a number.
  */
+/**
+ * The number a format of numbers keeps for the milliseconds since 1970-01-01 UTC: a Julian day (from 1970-01-01 for a
+ * time alone, which has no day), or a Unix time in seconds or milliseconds
+ */
+function sqliteNumberOfMilliseconds(milliseconds: number, dateTimeFormat: SqliteDateTimeFormat, timeAlone: boolean): number {
+    if (dateTimeFormat === 'Julian day as real number') {
+        return timeAlone ? millisecondsToJulian(milliseconds) - 2440587.5 /* 1970-01-01 */ : millisecondsToJulian(milliseconds)
+    }
+    return dateTimeFormat === 'Unix time seconds as integer' ? Math.trunc(milliseconds / 1000) : milliseconds
+}
+
 function sqlitePlainTemporalValue(
     date: TemporalPlainDate | TemporalPlainDateTime | undefined,
     time: TemporalPlainTime | TemporalPlainDateTime | undefined,
@@ -839,10 +832,7 @@ function sqlitePlainTemporalValue(
         if (!(milliseconds >= -8.64e15 && milliseconds <= 8.64e15)) {
             throw invalidValueToSend(date ?? time, typeName, typeName, ' (no instant in UTC to keep as ' + dateTimeFormat + ')')
         }
-        if (dateTimeFormat === 'Julian day as real number') {
-            return date ? millisecondsToJulian(milliseconds) : millisecondsToJulian(milliseconds) - 2440587.5 /* 1970-01-01 */
-        }
-        return dateTimeFormat === 'Unix time seconds as integer' ? Math.trunc(milliseconds / 1000) : milliseconds
+        return sqliteNumberOfMilliseconds(milliseconds, dateTimeFormat, !date)
     }
     if (!time) {
         return plainDateText(date!)

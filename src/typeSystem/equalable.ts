@@ -4,15 +4,14 @@ import type { BooleanType, IfValueSource } from './logical.js'
 import type { ExecutableSelectQueryLike, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import type { optionalType, source, operandTypeName, typeName } from '../vocabulary/marks.js'
-import { ofStatics } from './dataTypeOfName.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { dataTypeOfName, type OfStatics } from './dataTypeOfName.js'
+import { dataTypeOfName, ofFamily, ofStatics } from './dataTypeOfName.js'
 import { exposeFilterOperations, filterOperation } from './filterOperations.js'
 import { newSqlOperation1ValueSourceIfValueOrNoop, newSqlOperationInValueSourceIfValueOrNoop } from '../nodes/ifValue.js'
 import { getOptionalType2, getOptionalTypeN, getOptionalTypeOfIn } from '../nodes/operands.js'
 import { newSqlOperation1ValueSource, newSqlOperationInValueSource } from '../nodes/operations.js'
 import { conditionDataType } from './dataTypeRegistry.js'
-import type { WithoutOf } from './dataTypeOfName.js'
+import type { OfStatics, WithoutOf } from './dataTypeOfName.js'
 
 /**
  * A data type whose values can be compared for equality. A data type of the user extends it with its type name, as a
@@ -38,6 +37,7 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
     ])
     declare [filterOperation]: (typeof EqualableType)[typeof filterOperation]
 
+    static readonly [ofFamily] = true
     /**
      * The data type of a value of a type of yours that is only compared for equality, of that type name, for a
      * specific use, like a column: `this.column('color', EqualableType.of<Color, 'Color'>('Color'))`. Each family has

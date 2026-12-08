@@ -10,6 +10,7 @@ import { typeClassOf, computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { operation0, operation1 } from '../nodes/operations.js'
 import { keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { doubleSqlDataType, intSqlDataType } from './numericSqlDataTypes.js'
+import { ofFamily } from './dataTypeOfName.js'
 import type { WithoutOf } from './dataTypeOfName.js'
 
 /** What a position that takes a value source of any number that works only with itself accepts (sum, average) */
@@ -35,6 +36,7 @@ export interface ConstIntegerValueSourceLike<SOURCE extends NSource> extends Int
 
 /** A number: the root of the numbers */
 export abstract class ArithmeticType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
+    static override readonly [ofFamily] = true
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<ArithmeticType<VALUE_TYPE, TYPE_NAME>>
 }
@@ -48,6 +50,7 @@ export const ArithmeticTypeWithoutOf: WithoutOf<typeof ArithmeticType> &
  * `class MoneyType extends AdditiveType<Money, 'Money'> { static override readonly type = 'Money' }`
  */
 export abstract class AdditiveType<VALUE_TYPE, TYPE_NAME extends string> extends ArithmeticTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
+    static override readonly [ofFamily] = true
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<AdditiveType<VALUE_TYPE, TYPE_NAME>>
     declare [additiveValueSource]: 'AdditiveValueSource'
@@ -132,6 +135,7 @@ export const AdditiveTypeWithoutOf: WithoutOf<typeof AdditiveType> &
 
 /** A number that is also multiplied by itself; a data type of the user extends it as AdditiveType */
 export abstract class MultipliableType<VALUE_TYPE, TYPE_NAME extends string> extends AdditiveTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
+    static override readonly [ofFamily] = true
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<MultipliableType<VALUE_TYPE, TYPE_NAME>>
     /** The product of the number and the one given, `x * value`, of the same data type; null when either is null */
@@ -154,6 +158,7 @@ export const MultipliableTypeWithoutOf: WithoutOf<typeof MultipliableType> &
  * another conversion: `class QuantityType extends IntegersType<number, 'Quantity'> { static override readonly type = 'Quantity' }`
  */
 export abstract class IntegersType<VALUE_TYPE, TYPE_NAME extends string> extends MultipliableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
+    static override readonly [ofFamily] = true
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<IntegersType<VALUE_TYPE, TYPE_NAME>>
     declare [integerValueSource]: 'IntegerValueSource'
@@ -165,6 +170,7 @@ export const IntegersTypeWithoutOf: WithoutOf<typeof IntegersType> &
 
 /** A number that is also divided by itself; a data type of the user extends it as AdditiveType */
 export abstract class DivisibleType<VALUE_TYPE, TYPE_NAME extends string> extends MultipliableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
+    static override readonly [ofFamily] = true
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<DivisibleType<VALUE_TYPE, TYPE_NAME>>
     /** The number divided by the one given, `x / value`, of the same data type; null when either is null */
@@ -187,6 +193,7 @@ export const DivisibleTypeWithoutOf: WithoutOf<typeof DivisibleType> &
  * `class RatioType extends RealsType<number, 'Ratio'> { static override readonly type = 'Ratio' }`
  */
 export abstract class RealsType<VALUE_TYPE, TYPE_NAME extends string> extends DivisibleTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
+    static override readonly [ofFamily] = true
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<RealsType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = doubleSqlDataType

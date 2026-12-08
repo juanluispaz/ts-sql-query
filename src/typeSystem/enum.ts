@@ -1,7 +1,7 @@
 import type { DataTypeOfClass } from './base.js'
 import { EqualableTypeWithoutOf } from './equalable.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { ofStatics } from './dataTypeOfName.js'
+import { ofFamily, ofStatics } from './dataTypeOfName.js'
 import type { OfStatics } from './dataTypeOfName.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
 
@@ -24,6 +24,7 @@ export abstract class EnumType<VALUE_TYPE, TYPE_NAME extends string> extends Equ
      */
     declare static readonly values: readonly unknown[] | null
 
+    static override readonly [ofFamily] = true
     /**
      * The data type of an enumeration of yours, of that type name and those values, for a specific use, like a column:
      * `this.column('status', EnumType.of('Status', ['open', 'closed']))`, whose values are `'open' | 'closed'`. `null`

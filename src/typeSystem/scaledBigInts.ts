@@ -8,7 +8,7 @@ import { operation0, operation1 } from '../nodes/operations.js'
 import type { NumberOperand, OptionalityOf, SourceOf, DataTypeOf, ValueSource, DataTypeOfClass } from './base.js'
 import type { CombinedOptionality } from './valueSource.js'
 import { arithmeticOperandClass } from './dataTypeClasses.js'
-import { ofStatics } from './dataTypeOfName.js'
+import { ofFamily, ofStatics } from './dataTypeOfName.js'
 import type { OfStatics, WithoutOf } from './dataTypeOfName.js'
 import { DoubleType, IntType } from './number.js'
 import type { scale } from '../vocabulary/marks.js'
@@ -54,6 +54,7 @@ export abstract class ScaledBigIntsType<VALUE_TYPE extends ScaledBigInt<number>,
      */
     static override readonly sqlDataType: SqlDataType | undefined = decimalSqlDataType
 
+    static override readonly [ofFamily] = true
     /**
      * The data type of a scaled bigint of yours, of that type name and scale, for a specific use, like a column:
      * `this.column('price', ScaledBigIntsType.of<Price, 'Price'>('Price', 2))` (see EqualableType.of); the scale is an

@@ -193,23 +193,20 @@ export class UpdateData extends MutationData {
         }
     }
     override isAllowed(discovery: Discovery): boolean {
-        let result = tableOrViewImplOf(this.table).isAllowed(discovery)
-        if (!result) {
+        if (!tableOrViewImplOf(this.table).isAllowed(discovery)) {
             return false
         }
         const sets = this.sets
         for (const prop in sets) {
             const set = sets[prop]
-            const result = isAllowedIn(set, discovery)
-            if (!result) {
+            if (!isAllowedIn(set, discovery)) {
                 return false
             }
         }
         const from = this.froms
         if (from) {
             for (let i = 0, length = from.length; i < length; i++) {
-                result = tableOrViewImplOf(from[i]!).isAllowed(discovery)
-                if (!result) {
+                if (!tableOrViewImplOf(from[i]!).isAllowed(discovery)) {
                     return false
                 }
             }
@@ -218,28 +215,23 @@ export class UpdateData extends MutationData {
             return false
         }
         if (this.where) {
-            result = this.where.isAllowed(discovery)
-            if (!result) {
+            if (!this.where.isAllowed(discovery)) {
                 return false
             }
         }
         if (this.columns) {
-            result = isAllowedQueryColumns(this.columns, discovery)
-            if (!result) {
+            if (!isAllowedQueryColumns(this.columns, discovery)) {
                 return false
             }
         }
         if (this.customization) {
-            result = isAllowedIn(this.customization.beforeQuery, discovery)
-            if (!result) {
+            if (!isAllowedIn(this.customization.beforeQuery, discovery)) {
                 return false
             }
-            result = isAllowedIn(this.customization.afterUpdateKeyword, discovery)
-            if (!result) {
+            if (!isAllowedIn(this.customization.afterUpdateKeyword, discovery)) {
                 return false
             }
-            result = isAllowedIn(this.customization.afterQuery, discovery)
-            if (!result) {
+            if (!isAllowedIn(this.customization.afterQuery, discovery)) {
                 return false
             }
         }

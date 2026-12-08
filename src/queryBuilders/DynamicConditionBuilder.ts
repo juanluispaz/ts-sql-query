@@ -84,7 +84,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<Filte
                         'The and conjunction expect an array as value',
                     )
                 }
-                condition = this.processAndFilter(value, definitionColumns, extension, prefix)
+                condition = this.processFilters(value, definitionColumns, extension, prefix, 'and')
             } else if (key === 'or') {
                 if (value === null || value === undefined) {
                     continue
@@ -95,7 +95,7 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<Filte
                         'The or conjunction expect an array as value',
                     )
                 }
-                condition = this.processOrFilter(value, definitionColumns, extension, prefix)
+                condition = this.processFilters(value, definitionColumns, extension, prefix, 'or')
             } else if (key === 'not') {
                 if (value === null || value === undefined) {
                     continue
@@ -146,20 +146,8 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<Filte
             const value = filter[key]
 
             const rules = rulesOf(extension, key)
-            if (isRule(rules)) {
-                if (value === null || value === undefined) {
-                    continue
-                }
-                result = result.and(extensionConditionOf(rules.call(extension, value), value, column, key, true))
-                continue
-            }
             if (rules) {
-                if (value === null || value === undefined) {
-                    continue
-                }
-
-                const condition = this.processAdditionalColumnFilter(value, rules, column + '.' + key)
-                result = result.and(condition)
+                result = this.processRules(result, rules, key, value, extension, column)
                 continue
             }
 
@@ -196,20 +184,12 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<Filte
         return result
     }
 
-    processAndFilter(filter: readonly unknown[], definition: QueryColumns, extension: unknown, prefix: string): Condition {
+    /** The filters of an `and` or an `or`, joined with it */
+    processFilters(filter: readonly unknown[], definition: QueryColumns, extension: unknown, prefix: string, conjunction: 'and' | 'or'): Condition {
         let result = noCondition()
         for (let i = 0, length = filter.length; i < length; i++) {
             const condition = this.processFilter(filter[i], definition, extension, prefix)
-            result = result.and(condition)
-        }
-        return result
-    }
-
-    processOrFilter(filter: readonly unknown[], definition: QueryColumns, extension: unknown, prefix: string): Condition {
-        let result = noCondition()
-        for (let i = 0, length = filter.length; i < length; i++) {
-            const condition = this.processFilter(filter[i], definition, extension, prefix)
-            result = result.or(condition)
+            result = conjunction === 'and' ? result.and(condition) : result.or(condition)
         }
         return result
     }
@@ -235,23 +215,23 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<Filte
 
     private processAdditionalRule(result: Condition, key: string, value: unknown, extension: unknown, path: string): Condition {
         const rules = rulesOf(extension, key)
-        if (isRule(rules)) {
-            if (value === null || value === undefined) {
-                return result
-            }
-            return result.and(extensionConditionOf(rules.call(extension, value), value, path, key, true))
-        }
         if (rules) {
-            if (value === null || value === undefined) {
-                return result
-            }
-            return result.and(this.processAdditionalColumnFilter(value, rules, path + '.' + key))
+            return this.processRules(result, rules, key, value, extension, path)
         }
-
         throw new TsSqlProcessingError(
             { reason: 'DYNAMIC_CONDITION_UNKNOWN_OPERATION', path, name: key },
             'Unknown operation with name "' + valueForMessage(key) + '" for "' + valueForMessage(path) + '" provided as dynamic filter condition',
         )
+    }
+    /** The rule (a function) or the object of rules of the extension with the name key, given the value of the filter */
+    private processRules(result: Condition, rules: unknown, key: string, value: unknown, extension: unknown, path: string): Condition {
+        if (value === null || value === undefined) {
+            return result
+        }
+        if (isRule(rules)) {
+            return result.and(extensionConditionOf(rules.call(extension, value), value, path, key, true))
+        }
+        return result.and(this.processAdditionalColumnFilter(value, rules, path + '.' + key))
     }
 }
 

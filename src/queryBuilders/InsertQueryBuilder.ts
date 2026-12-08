@@ -367,19 +367,16 @@ export class InsertData extends MutationData {
         }
     }
     override isAllowed(discovery: Discovery): boolean {
-        let result = tableOrViewImplOf(this.table).isAllowed(discovery)
-        if (!result) {
+        if (!tableOrViewImplOf(this.table).isAllowed(discovery)) {
             return false
         }
-        result = isAllowedIn(this.from, discovery)
-        if (!result) {
+        if (!isAllowedIn(this.from, discovery)) {
             return false
         }
         const sets = this.sets
         for (const prop in sets) {
             const set = sets[prop]
-            const result = isAllowedIn(set, discovery)
-            if (!result) {
+            if (!isAllowedIn(set, discovery)) {
                 return false
             }
         }
@@ -389,21 +386,18 @@ export class InsertData extends MutationData {
                 const sets = multiple[i]!
                 for (const prop in sets) {
                     const set = sets[prop]
-                    const result = isAllowedIn(set, discovery)
-                    if (!result) {
+                    if (!isAllowedIn(set, discovery)) {
                         return false
                     }
                 }
             }
         }
         if (this.columns) {
-            result = isAllowedQueryColumns(this.columns, discovery)
-            if (!result) {
+            if (!isAllowedQueryColumns(this.columns, discovery)) {
                 return false
             }
         }
-        result = isAllowedIn(this.onConflictOnConstraint, discovery)
-        if (!result) {
+        if (!isAllowedIn(this.onConflictOnConstraint, discovery)) {
             return false
         }
         const onConflictOnColumns = this.onConflictOnColumns
@@ -411,41 +405,34 @@ export class InsertData extends MutationData {
             // A list, not a single value source: `isAllowedIn` asks the part of one object, and an
             // array has none, so it would always answer `true`. Mirrors `addWithsOf`.
             for (let i = 0, length = onConflictOnColumns.length; i < length; i++) {
-                result = isAllowedIn(onConflictOnColumns[i], discovery)
-                if (!result) {
+                if (!isAllowedIn(onConflictOnColumns[i], discovery)) {
                     return false
                 }
             }
         }
-        result = isAllowedIn(this.onConflictOnColumnsWhere, discovery)
-        if (!result) {
+        if (!isAllowedIn(this.onConflictOnColumnsWhere, discovery)) {
             return false
         }
         const updateSets = this.onConflictUpdateSets
         if (updateSets) {
             for (const prop in updateSets) {
                 const set = updateSets[prop]
-                const result = isAllowedIn(set, discovery)
-                if (!result) {
+                if (!isAllowedIn(set, discovery)) {
                     return false
                 }
             }
         }
-        result = isAllowedIn(this.onConflictUpdateWhere, discovery)
-        if (!result) {
+        if (!isAllowedIn(this.onConflictUpdateWhere, discovery)) {
             return false
         }
         if (this.customization) {
-            result = isAllowedIn(this.customization.beforeQuery, discovery)
-            if (!result) {
+            if (!isAllowedIn(this.customization.beforeQuery, discovery)) {
                 return false
             }
-            result = isAllowedIn(this.customization.afterInsertKeyword, discovery)
-            if (!result) {
+            if (!isAllowedIn(this.customization.afterInsertKeyword, discovery)) {
                 return false
             }
-            result = isAllowedIn(this.customization.afterQuery, discovery)
-            if (!result) {
+            if (!isAllowedIn(this.customization.afterQuery, discovery)) {
                 return false
             }
         }

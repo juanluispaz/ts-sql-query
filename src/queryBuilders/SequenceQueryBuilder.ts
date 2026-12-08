@@ -7,18 +7,17 @@ import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 
 export class SequenceQueryBuilder implements Sequence<NodeValueSource> {
     private readonly sequenceName: string
+    /** The class of its values, with its type adapter */
     private readonly typeClass: DataTypeClass
-    private readonly typeAdapter: TypeAdapter | undefined
 
     constructor(sequenceName: string, typeClass: DataTypeClass, typeAdapter: TypeAdapter | undefined) {
         this.sequenceName = sequenceName
-        this.typeClass = typeClass
-        this.typeAdapter = typeAdapter
+        this.typeClass = adaptedTypeClassOf(typeClass, typeAdapter)
     }
     nextValue(): NodeValueSource {
-        return newSequenceValueSource('nextSequenceValue', this.sequenceName, adaptedTypeClassOf(this.typeClass, this.typeAdapter), 'required')
+        return newSequenceValueSource('nextSequenceValue', this.sequenceName, this.typeClass, 'required')
     }
     currentValue(): NodeValueSource {
-        return newSequenceValueSource('currentSequenceValue', this.sequenceName, adaptedTypeClassOf(this.typeClass, this.typeAdapter), 'required')
+        return newSequenceValueSource('currentSequenceValue', this.sequenceName, this.typeClass, 'required')
     }
 }

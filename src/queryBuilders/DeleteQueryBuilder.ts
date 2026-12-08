@@ -116,15 +116,13 @@ export class DeleteData extends MutationData {
         }
     }
     override isAllowed(discovery: Discovery): boolean {
-        let result = tableOrViewImplOf(this.table).isAllowed(discovery)
-        if (!result) {
+        if (!tableOrViewImplOf(this.table).isAllowed(discovery)) {
             return false
         }
         const using = this.using
         if (using) {
             for (let i = 0, length = using.length; i < length; i++) {
-                result = tableOrViewImplOf(using[i]!).isAllowed(discovery)
-                if (!result) {
+                if (!tableOrViewImplOf(using[i]!).isAllowed(discovery)) {
                     return false
                 }
             }
@@ -133,28 +131,23 @@ export class DeleteData extends MutationData {
             return false
         }
         if (this.where) {
-            result = this.where.isAllowed(discovery)
-            if (!result) {
+            if (!this.where.isAllowed(discovery)) {
                 return false
             }
         }
         if (this.columns) {
-            result = isAllowedQueryColumns(this.columns, discovery)
-            if (!result) {
+            if (!isAllowedQueryColumns(this.columns, discovery)) {
                 return false
             }
         }
         if (this.customization) {
-            result = isAllowedIn(this.customization.beforeQuery, discovery)
-            if (!result) {
+            if (!isAllowedIn(this.customization.beforeQuery, discovery)) {
                 return false
             }
-            result = isAllowedIn(this.customization.afterDeleteKeyword, discovery)
-            if (!result) {
+            if (!isAllowedIn(this.customization.afterDeleteKeyword, discovery)) {
                 return false
             }
-            result = isAllowedIn(this.customization.afterQuery, discovery)
-            if (!result) {
+            if (!isAllowedIn(this.customization.afterQuery, discovery)) {
                 return false
             }
         }

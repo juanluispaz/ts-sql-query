@@ -248,39 +248,31 @@ export abstract class AbstractSelectData extends SelectQueryData {
                 'The column "' + valueForMessage(column) + '" is not part of the select clause',
             )
         }
-        if (ordering === 'asc') {
-            this.addOrderBy(realColumnName, 'asc')
-        } else if (ordering === 'desc') {
-            this.addOrderBy(realColumnName, 'desc')
-        } else if (ordering === 'asc nulls first') {
-            this.addOrderBy(realColumnName, 'asc nulls first')
-        } else if (ordering === 'desc nulls first') {
-            this.addOrderBy(realColumnName, 'desc nulls first')
-        } else if (ordering === 'asc nulls last') {
-            this.addOrderBy(realColumnName, 'asc nulls last')
-        } else if (ordering === 'desc nulls last') {
-            this.addOrderBy(realColumnName, 'desc nulls last')
-        } else if (ordering === 'insensitive') {
-            this.addOrderBy(realColumnName, 'insensitive')
-        } else if (ordering === 'asc insensitive') {
-            this.addOrderBy(realColumnName, 'asc insensitive')
-        } else if (ordering === 'desc insensitive') {
-            this.addOrderBy(realColumnName, 'desc insensitive')
-        } else if (ordering === 'asc nulls first insensitive') {
-            this.addOrderBy(realColumnName, 'asc nulls first insensitive')
-        } else if (ordering === 'desc nulls first insensitive') {
-            this.addOrderBy(realColumnName, 'desc nulls first insensitive')
-        } else if (ordering === 'asc nulls last insensitive') {
-            this.addOrderBy(realColumnName, 'asc nulls last insensitive')
-        } else if (ordering === 'desc nulls last insensitive') {
-            this.addOrderBy(realColumnName, 'desc nulls last insensitive')
-        } else if (!ordering) {
-            this.addOrderBy(realColumnName)
-        } else {
-            throw new TsSqlProcessingError(
-                { reason: 'INVALID_ORDER_BY_ORDERING', column, ordering },
-                'Unknown ordering clause "' + valueForMessage(ordering) + '" in the order by related to the column "' + valueForMessage(column) + '"',
-            )
+        switch (ordering) {
+            case 'asc':
+            case 'desc':
+            case 'asc nulls first':
+            case 'desc nulls first':
+            case 'asc nulls last':
+            case 'desc nulls last':
+            case 'insensitive':
+            case 'asc insensitive':
+            case 'desc insensitive':
+            case 'asc nulls first insensitive':
+            case 'desc nulls first insensitive':
+            case 'asc nulls last insensitive':
+            case 'desc nulls last insensitive':
+                this.addOrderBy(realColumnName, ordering)
+                return
+            case null:
+            case '':
+                this.addOrderBy(realColumnName)
+                return
+            default:
+                throw new TsSqlProcessingError(
+                    { reason: 'INVALID_ORDER_BY_ORDERING', column, ordering },
+                    'Unknown ordering clause "' + valueForMessage(ordering) + '" in the order by related to the column "' + valueForMessage(column) + '"',
+                )
         }
     }
 
@@ -336,7 +328,6 @@ export abstract class AbstractSelectData extends SelectQueryData {
         registerRequiredColumnOf(this.orderBy, discovery, requiredColumns, newOnly)
         registerRequiredColumnOf(this.limit, discovery, requiredColumns, newOnly)
         registerRequiredColumnOf(this.offset, discovery, requiredColumns, newOnly)
-
         const customization = this.customization
         if (customization) {
             registerRequiredColumnOf(customization.beforeWithQuery, discovery, requiredColumns, newOnly)
@@ -383,6 +374,111 @@ export abstract class AbstractSelectData extends SelectQueryData {
     }
     abstract override isAllowed(discovery: Discovery): boolean
     abstract override hasAggregation(discovery: Discovery): boolean
+
+    // The walks of what both selects keep after their own clauses: the order by, the limit, the offset and the
+    // fragments of the customization (customizeQuery). A field added to the customization is added here
+
+    protected addWithsOfTheEnd(discovery: Discovery, withs: Array<AnyTableOrView>): void {
+        const orderBy = this.orderBy
+        if (orderBy) {
+            for (let i = 0, length = orderBy.length; i < length; i++) {
+                addWithsOf(orderBy[i]!.expression, discovery, withs)
+            }
+        }
+        addWithsOf(this.limit, discovery, withs)
+        addWithsOf(this.offset, discovery, withs)
+        const customization = this.customization
+        if (customization) {
+            addWithsOf(customization.beforeWithQuery, discovery, withs)
+            addWithsOf(customization.beforeQuery, discovery, withs)
+            addWithsOf(customization.afterSelectKeyword, discovery, withs)
+            addWithsOf(customization.beforeColumns, discovery, withs)
+            addWithsOf(customization.customWindow, discovery, withs)
+            addWithsOf(customization.beforeOrderByItems, discovery, withs)
+            addWithsOf(customization.afterOrderByItems, discovery, withs)
+            addWithsOf(customization.afterQuery, discovery, withs)
+            addWithsOf(customization.afterWithQuery, discovery, withs)
+        }
+    }
+    protected registerTableOrViewOfCustomization(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        const customization = this.customization
+        if (customization) {
+            registerTableOrViewOf(customization.beforeWithQuery, discovery, requiredTablesOrViews)
+            registerTableOrViewOf(customization.beforeQuery, discovery, requiredTablesOrViews)
+            registerTableOrViewOf(customization.afterSelectKeyword, discovery, requiredTablesOrViews)
+            registerTableOrViewOf(customization.beforeColumns, discovery, requiredTablesOrViews)
+            registerTableOrViewOf(customization.customWindow, discovery, requiredTablesOrViews)
+            registerTableOrViewOf(customization.beforeOrderByItems, discovery, requiredTablesOrViews)
+            registerTableOrViewOf(customization.afterOrderByItems, discovery, requiredTablesOrViews)
+            registerTableOrViewOf(customization.afterQuery, discovery, requiredTablesOrViews)
+            registerTableOrViewOf(customization.afterWithQuery, discovery, requiredTablesOrViews)
+        }
+    }
+    protected theEndIsAllowed(discovery: Discovery): boolean {
+        const orderBy = this.orderBy
+        if (orderBy) {
+            for (let i = 0, length = orderBy.length; i < length; i++) {
+                const expression = orderBy[i]!.expression
+                if (typeof expression !== 'string' && !isAllowedIn(expression, discovery)) {
+                    return false
+                }
+            }
+        }
+        if (!isAllowedIn(this.limit, discovery) || !isAllowedIn(this.offset, discovery)) {
+            return false
+        }
+        const customization = this.customization
+        return (
+            customization === undefined ||
+            (isAllowedIn(customization.beforeWithQuery, discovery) &&
+                isAllowedIn(customization.beforeQuery, discovery) &&
+                isAllowedIn(customization.afterSelectKeyword, discovery) &&
+                isAllowedIn(customization.beforeColumns, discovery) &&
+                isAllowedIn(customization.customWindow, discovery) &&
+                isAllowedIn(customization.beforeOrderByItems, discovery) &&
+                isAllowedIn(customization.afterOrderByItems, discovery) &&
+                isAllowedIn(customization.afterQuery, discovery) &&
+                isAllowedIn(customization.afterWithQuery, discovery))
+        )
+    }
+    protected theEndHasAggregation(discovery: Discovery): boolean {
+        const orderBy = this.orderBy
+        if (orderBy) {
+            for (let i = 0, length = orderBy.length; i < length; i++) {
+                const expression = orderBy[i]!.expression
+                if (typeof expression !== 'string' && hasAggregationIn(expression, discovery)) {
+                    return true
+                }
+            }
+        }
+        if (hasAggregationIn(this.limit, discovery) || hasAggregationIn(this.offset, discovery)) {
+            return true
+        }
+        const customization = this.customization
+        return (
+            customization !== undefined &&
+            (hasAggregationIn(customization.beforeWithQuery, discovery) ||
+                hasAggregationIn(customization.beforeQuery, discovery) ||
+                hasAggregationIn(customization.afterSelectKeyword, discovery) ||
+                hasAggregationIn(customization.beforeColumns, discovery) ||
+                hasAggregationIn(customization.customWindow, discovery) ||
+                hasAggregationIn(customization.beforeOrderByItems, discovery) ||
+                hasAggregationIn(customization.afterOrderByItems, discovery) ||
+                hasAggregationIn(customization.afterQuery, discovery) ||
+                hasAggregationIn(customization.afterWithQuery, discovery))
+        )
+    }
+    protected subSelectUsingIsAllowed(discovery: Discovery): boolean {
+        const subSelectUsing = this.subSelectUsing
+        if (subSelectUsing) {
+            for (let i = 0, length = subSelectUsing.length; i < length; i++) {
+                if (!tableOrViewImplOf(subSelectUsing[i]!).isAllowed(discovery)) {
+                    return false
+                }
+            }
+        }
+        return true
+    }
 
     abstract asSelectData(): SelectData & AbstractSelectData
     override toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
@@ -954,18 +1050,7 @@ export class PlainSelectData extends AbstractSelectData {
             }
         }
 
-        const customization = this.customization
-        if (customization) {
-            registerTableOrViewOf(customization.beforeWithQuery, this.sqlBuilder.discovery, requiredTableOrView)
-            registerTableOrViewOf(customization.beforeQuery, this.sqlBuilder.discovery, requiredTableOrView)
-            registerTableOrViewOf(customization.afterSelectKeyword, this.sqlBuilder.discovery, requiredTableOrView)
-            registerTableOrViewOf(customization.beforeColumns, this.sqlBuilder.discovery, requiredTableOrView)
-            registerTableOrViewOf(customization.customWindow, this.sqlBuilder.discovery, requiredTableOrView)
-            registerTableOrViewOf(customization.beforeOrderByItems, this.sqlBuilder.discovery, requiredTableOrView)
-            registerTableOrViewOf(customization.afterOrderByItems, this.sqlBuilder.discovery, requiredTableOrView)
-            registerTableOrViewOf(customization.afterQuery, this.sqlBuilder.discovery, requiredTableOrView)
-            registerTableOrViewOf(customization.afterWithQuery, this.sqlBuilder.discovery, requiredTableOrView)
-        }
+        this.registerTableOrViewOfCustomization(this.sqlBuilder.discovery, requiredTableOrView)
 
         let registeredCount: number
         let updatedCount = requiredTableOrView.size
@@ -1016,26 +1101,7 @@ export class PlainSelectData extends AbstractSelectData {
             addWithsOf(groupBy[i], discovery, withs)
         }
         addWithsOf(this.having, discovery, withs)
-        const orderBy = this.orderBy
-        if (orderBy) {
-            for (let i = 0, length = orderBy.length; i < length; i++) {
-                addWithsOf(orderBy[i]!.expression, discovery, withs)
-            }
-        }
-        addWithsOf(this.limit, discovery, withs)
-        addWithsOf(this.offset, discovery, withs)
-        const customization = this.customization
-        if (customization) {
-            addWithsOf(customization.beforeWithQuery, discovery, withs)
-            addWithsOf(customization.beforeQuery, discovery, withs)
-            addWithsOf(customization.afterSelectKeyword, discovery, withs)
-            addWithsOf(customization.beforeColumns, discovery, withs)
-            addWithsOf(customization.customWindow, discovery, withs)
-            addWithsOf(customization.beforeOrderByItems, discovery, withs)
-            addWithsOf(customization.afterOrderByItems, discovery, withs)
-            addWithsOf(customization.afterQuery, discovery, withs)
-            addWithsOf(customization.afterWithQuery, discovery, withs)
-        }
+        this.addWithsOfTheEnd(discovery, withs)
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
         let result = super.getOldValues(discovery)
@@ -1068,21 +1134,13 @@ export class PlainSelectData extends AbstractSelectData {
         return undefined
     }
     isAllowed(discovery: Discovery): boolean {
-        let result: boolean
-        const subSelectUsing = this.subSelectUsing
-        if (subSelectUsing) {
-            for (let i = 0, length = subSelectUsing.length; i < length; i++) {
-                result = tableOrViewImplOf(subSelectUsing[i]!).isAllowed(discovery)
-                if (!result) {
-                    return false
-                }
-            }
+        if (!this.subSelectUsingIsAllowed(discovery)) {
+            return false
         }
         const tablesOrViews = this.tablesOrViews
         if (tablesOrViews) {
             for (let i = 0, length = tablesOrViews.length; i < length; i++) {
-                result = tableOrViewImplOf(tablesOrViews[i]!).isAllowed(discovery)
-                if (!result) {
+                if (!tableOrViewImplOf(tablesOrViews[i]!).isAllowed(discovery)) {
                     return false
                 }
             }
@@ -1090,105 +1148,30 @@ export class PlainSelectData extends AbstractSelectData {
         if (!joinsAreAllowed(this.joins, discovery)) {
             return false
         }
-        if (this.where) {
-            result = this.where.isAllowed(discovery)
-            if (!result) {
-                return false
-            }
+        if (this.where && !this.where.isAllowed(discovery)) {
+            return false
         }
-        if (this.startWith) {
-            result = this.startWith.isAllowed(discovery)
-            if (!result) {
-                return false
-            }
+        if (this.startWith && !this.startWith.isAllowed(discovery)) {
+            return false
         }
-        if (this.connectBy) {
-            result = this.connectBy.isAllowed(discovery)
-            if (!result) {
-                return false
-            }
+        if (this.connectBy && !this.connectBy.isAllowed(discovery)) {
+            return false
         }
-        if (this.having) {
-            result = this.having.isAllowed(discovery)
-            if (!result) {
-                return false
-            }
+        if (this.having && !this.having.isAllowed(discovery)) {
+            return false
         }
         const groupBy = this.groupBy
         if (groupBy) {
             for (let i = 0, length = groupBy.length; i < length; i++) {
-                result = asNodeValueSource(groupBy[i]!)[impl].isAllowed(discovery)
-                if (!result) {
+                if (!asNodeValueSource(groupBy[i]!)[impl].isAllowed(discovery)) {
                     return false
                 }
             }
         }
-        const orderBy = this.orderBy
-        if (orderBy) {
-            for (let i = 0, length = orderBy.length; i < length; i++) {
-                const entry = orderBy[i]!
-                if (typeof entry.expression !== 'string') {
-                    result = isAllowedIn(entry.expression, discovery)
-                    if (!result) {
-                        return false
-                    }
-                }
-            }
-        }
-        if (this.columns) {
-            result = isAllowedQueryColumns(this.columns, discovery)
-            if (!result) {
-                return false
-            }
-        }
-        result = isAllowedIn(this.limit, discovery)
-        if (!result) {
+        if (this.columns && !isAllowedQueryColumns(this.columns, discovery)) {
             return false
         }
-        result = isAllowedIn(this.offset, discovery)
-        if (!result) {
-            return false
-        }
-        if (this.customization) {
-            result = isAllowedIn(this.customization.beforeWithQuery, discovery)
-            if (!result) {
-                return false
-            }
-            result = isAllowedIn(this.customization.beforeQuery, discovery)
-            if (!result) {
-                return false
-            }
-            result = isAllowedIn(this.customization.afterSelectKeyword, discovery)
-            if (!result) {
-                return false
-            }
-            result = isAllowedIn(this.customization.beforeColumns, discovery)
-            if (!result) {
-                return false
-            }
-            result = isAllowedIn(this.customization.customWindow, discovery)
-            if (!result) {
-                return false
-            }
-            result = isAllowedIn(this.customization.beforeOrderByItems, discovery)
-            if (!result) {
-                return false
-            }
-            result = isAllowedIn(this.customization.afterOrderByItems, discovery)
-            if (!result) {
-                return false
-            }
-            result = isAllowedIn(this.customization.afterQuery, discovery)
-            if (!result) {
-                return false
-            }
-            result = isAllowedIn(this.customization.afterWithQuery, discovery)
-            if (!result) {
-                return false
-            }
-        }
-
-        return true
+        return this.theEndIsAllowed(discovery)
     }
     hasAggregation(discovery: Discovery): boolean {
         if (discovery.thisQueryOnly) {
@@ -1217,52 +1200,10 @@ export class PlainSelectData extends AbstractSelectData {
                 }
             }
         }
-        const orderBy = this.orderBy
-        if (orderBy) {
-            for (let i = 0, length = orderBy.length; i < length; i++) {
-                const entry = orderBy[i]!
-                if (typeof entry.expression !== 'string' && hasAggregationIn(entry.expression, discovery)) {
-                    return true
-                }
-            }
-        }
         if (this.columns && hasAggregationQueryColumns(this.columns, discovery)) {
             return true
         }
-        if (hasAggregationIn(this.limit, discovery) || hasAggregationIn(this.offset, discovery)) {
-            return true
-        }
-        const c = this.customization
-        if (c) {
-            if (hasAggregationIn(c.beforeWithQuery, discovery)) {
-                return true
-            }
-            if (hasAggregationIn(c.beforeQuery, discovery)) {
-                return true
-            }
-            if (hasAggregationIn(c.afterSelectKeyword, discovery)) {
-                return true
-            }
-            if (hasAggregationIn(c.beforeColumns, discovery)) {
-                return true
-            }
-            if (hasAggregationIn(c.customWindow, discovery)) {
-                return true
-            }
-            if (hasAggregationIn(c.beforeOrderByItems, discovery)) {
-                return true
-            }
-            if (hasAggregationIn(c.afterOrderByItems, discovery)) {
-                return true
-            }
-            if (hasAggregationIn(c.afterQuery, discovery)) {
-                return true
-            }
-            if (hasAggregationIn(c.afterWithQuery, discovery)) {
-                return true
-            }
-        }
-        return false
+        return this.theEndHasAggregation(discovery)
     }
 }
 
@@ -1644,26 +1585,7 @@ export class CompoundSelectData extends AbstractSelectData {
         for (let i = 0, length = secondQueryWiths.length; i < length; i++) {
             addWithsOf(secondQueryWiths[i], discovery, withs)
         }
-        const orderBy = this.orderBy
-        if (orderBy) {
-            for (let i = 0, length = orderBy.length; i < length; i++) {
-                addWithsOf(orderBy[i]!.expression, discovery, withs)
-            }
-        }
-        addWithsOf(this.limit, discovery, withs)
-        addWithsOf(this.offset, discovery, withs)
-        const customization = this.customization
-        if (customization) {
-            addWithsOf(customization.beforeWithQuery, discovery, withs)
-            addWithsOf(customization.beforeQuery, discovery, withs)
-            addWithsOf(customization.afterSelectKeyword, discovery, withs)
-            addWithsOf(customization.beforeColumns, discovery, withs)
-            addWithsOf(customization.customWindow, discovery, withs)
-            addWithsOf(customization.beforeOrderByItems, discovery, withs)
-            addWithsOf(customization.afterOrderByItems, discovery, withs)
-            addWithsOf(customization.afterQuery, discovery, withs)
-            addWithsOf(customization.afterWithQuery, discovery, withs)
-        }
+        this.addWithsOfTheEnd(discovery, withs)
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
         return super.getOldValues(discovery) || oldValuesOf(this.firstQuery, discovery) || oldValuesOf(this.secondQuery, discovery)
@@ -1672,135 +1594,18 @@ export class CompoundSelectData extends AbstractSelectData {
         return super.getValuesForInsert(discovery) || valuesForInsertOf(this.firstQuery, discovery) || valuesForInsertOf(this.secondQuery, discovery)
     }
     isAllowed(discovery: Discovery): boolean {
-        let result: boolean
-        const subSelectUsing = this.subSelectUsing
-        if (subSelectUsing) {
-            for (let i = 0, length = subSelectUsing.length; i < length; i++) {
-                result = tableOrViewImplOf(subSelectUsing[i]!).isAllowed(discovery)
-                if (!result) {
-                    return false
-                }
-            }
-        }
-        result = isAllowedIn(this.firstQuery, discovery)
-        if (!result) {
-            return false
-        }
-        result = isAllowedIn(this.secondQuery, discovery)
-        if (!result) {
-            return false
-        }
-        const orderBy = this.orderBy
-        if (orderBy) {
-            for (let i = 0, length = orderBy.length; i < length; i++) {
-                const entry = orderBy[i]!
-                if (typeof entry.expression !== 'string') {
-                    result = isAllowedIn(entry.expression, discovery)
-                    if (!result) {
-                        return false
-                    }
-                }
-            }
-        }
-        result = isAllowedIn(this.limit, discovery)
-        if (!result) {
-            return false
-        }
-        result = isAllowedIn(this.offset, discovery)
-        if (!result) {
-            return false
-        }
-        if (this.customization) {
-            result = isAllowedIn(this.customization.beforeWithQuery, discovery)
-            if (!result) {
-                return false
-            }
-            result = isAllowedIn(this.customization.beforeQuery, discovery)
-            if (!result) {
-                return false
-            }
-            result = isAllowedIn(this.customization.afterSelectKeyword, discovery)
-            if (!result) {
-                return false
-            }
-            result = isAllowedIn(this.customization.beforeColumns, discovery)
-            if (!result) {
-                return false
-            }
-            result = isAllowedIn(this.customization.customWindow, discovery)
-            if (!result) {
-                return false
-            }
-            result = isAllowedIn(this.customization.beforeOrderByItems, discovery)
-            if (!result) {
-                return false
-            }
-            result = isAllowedIn(this.customization.afterOrderByItems, discovery)
-            if (!result) {
-                return false
-            }
-            result = isAllowedIn(this.customization.afterQuery, discovery)
-            if (!result) {
-                return false
-            }
-            result = isAllowedIn(this.customization.afterWithQuery, discovery)
-            if (!result) {
-                return false
-            }
-        }
-
-        return true
+        return (
+            this.subSelectUsingIsAllowed(discovery) &&
+            isAllowedIn(this.firstQuery, discovery) &&
+            isAllowedIn(this.secondQuery, discovery) &&
+            this.theEndIsAllowed(discovery)
+        )
     }
     hasAggregation(discovery: Discovery): boolean {
         if (discovery.thisQueryOnly) {
             return false // a select used inside another one aggregates its own rows
         }
-        if (hasAggregationIn(this.firstQuery, discovery) || hasAggregationIn(this.secondQuery, discovery)) {
-            return true
-        }
-        const orderBy = this.orderBy
-        if (orderBy) {
-            for (let i = 0, length = orderBy.length; i < length; i++) {
-                const entry = orderBy[i]!
-                if (typeof entry.expression !== 'string' && hasAggregationIn(entry.expression, discovery)) {
-                    return true
-                }
-            }
-        }
-        if (hasAggregationIn(this.limit, discovery) || hasAggregationIn(this.offset, discovery)) {
-            return true
-        }
-        const c = this.customization
-        if (c) {
-            if (hasAggregationIn(c.beforeWithQuery, discovery)) {
-                return true
-            }
-            if (hasAggregationIn(c.beforeQuery, discovery)) {
-                return true
-            }
-            if (hasAggregationIn(c.afterSelectKeyword, discovery)) {
-                return true
-            }
-            if (hasAggregationIn(c.beforeColumns, discovery)) {
-                return true
-            }
-            if (hasAggregationIn(c.customWindow, discovery)) {
-                return true
-            }
-            if (hasAggregationIn(c.beforeOrderByItems, discovery)) {
-                return true
-            }
-            if (hasAggregationIn(c.afterOrderByItems, discovery)) {
-                return true
-            }
-            if (hasAggregationIn(c.afterQuery, discovery)) {
-                return true
-            }
-            if (hasAggregationIn(c.afterWithQuery, discovery)) {
-                return true
-            }
-        }
-        return false
+        return hasAggregationIn(this.firstQuery, discovery) || hasAggregationIn(this.secondQuery, discovery) || this.theEndHasAggregation(discovery)
     }
 }
 

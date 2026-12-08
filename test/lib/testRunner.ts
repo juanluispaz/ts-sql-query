@@ -4,7 +4,8 @@
 // only surface this file uses across the suite.
 //
 // Why a shim and not `vitest` in both runtimes?
-//   - You asked explicitly for `bun:test` under Bun and `vitest` under Node.
+//   - `bun:test` is the runner by default (on Bun), and `vitest` the one of `--use-vitest` (on Bun or, with
+//     `--use-node`, on Node), for its coverage and its reports.
 //   - It keeps the suite neutral to ecosystem churn (DESIGN §1.9).
 //
 // Why the `#test-runtime` indirection instead of dynamic `import()`?

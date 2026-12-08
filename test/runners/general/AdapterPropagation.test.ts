@@ -4,7 +4,8 @@
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
-import { IntType, StringType, Table, withSqlDataType, MockQueryRunner, createQueryContext, type QueryContext } from '#ts-sql-query'
+import { IntType, StringType, Table, withSqlDataType, MockQueryRunner, type QueryContext } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 
@@ -21,7 +22,7 @@ const tThing = new (class TThing extends Table<DBConnection, 'TThing'> {
 
 let lastQuery = ''
 let lastParams: readonly unknown[] = []
-let lastContext: QueryContext = createQueryContext()
+let lastContext: QueryContext = new QueryContextImpl()
 const conn = new DBConnection(
     new MockQueryRunner((_type, query, params, _index, context) => {
         lastQuery = query

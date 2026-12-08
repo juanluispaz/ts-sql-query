@@ -7,8 +7,8 @@ import type { Connection as OracleConnection, Pool as OraclePool } from 'oracled
 import { MariaDBPoolQueryRunner } from '#ts-sql-query/mariadb/mariadb'
 import { OracleDBPoolQueryRunner, OracleDBPoolPromiseQueryRunner } from '#ts-sql-query/oracle/oracledb'
 import type { QueryRunner } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing'
 import { printResult } from '../../../lib/ownProcess.js'
-import { createQueryContext } from '#ts-sql-query'
 
 const releaseFailure = new Error('the connection could not be given back')
 
@@ -51,7 +51,7 @@ leftUnhandled.catch(() => undefined)
 result['control'] = { rows: undefined, unhandled }
 for (const [name, create] of runners) {
     unhandled = []
-    const rows = await create().executeQuery('selectManyRows', 'select 1 as value', [], createQueryContext())
+    const rows = await create().executeQuery('selectManyRows', 'select 1 as value', [], new QueryContextImpl())
     await new Promise((resolve) => setTimeout(resolve, 20))
     result[name] = { rows, unhandled }
 }

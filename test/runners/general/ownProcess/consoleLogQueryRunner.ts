@@ -2,15 +2,8 @@
 // process with one that keeps the arguments of each call, runs each case over a MockQueryRunner, and prints, for each
 // case, what was written (an error as `{ isError: true, name, message }`).
 
-import {
-    NoopQueryRunner,
-    ConsoleLogQueryRunner,
-    type ConsoleLogQueryRunnerOpts,
-    MockQueryRunner,
-    type QueryRunner,
-    TsSqlError,
-    createQueryContext,
-} from '#ts-sql-query'
+import { NoopQueryRunner, ConsoleLogQueryRunner, type ConsoleLogQueryRunnerOpts, MockQueryRunner, type QueryRunner, TsSqlError } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing'
 import { QUERY_CALLS, sampleResult } from '../../lib/queryRunnerCalls.js'
 import { printResult } from '../../../lib/ownProcess.js'
 
@@ -44,7 +37,7 @@ async function run(opts: ConsoleLogQueryRunnerOpts | undefined, fail = false): P
     logged = []
     const runner: QueryRunner = new ConsoleLogQueryRunner(mock(fail), opts)
     try {
-        await runner.executeQuery('selectOneRow', 'select 1', [7], createQueryContext())
+        await runner.executeQuery('selectOneRow', 'select 1', [7], new QueryContextImpl())
     } catch (error) {
         if (error !== failure) throw error
     }
@@ -68,7 +61,7 @@ try {
 } catch (error) {
     reason = error instanceof TsSqlError ? error.errorReason.reason : String(error)
 }
-const rows = await overNoop.executeQuery('selectManyRows', 'select 1', [], createQueryContext())
+const rows = await overNoop.executeQuery('selectManyRows', 'select 1', [], new QueryContextImpl())
 result['console-log-over-a-noop-query-runner'] = {
     reason,
     rows,

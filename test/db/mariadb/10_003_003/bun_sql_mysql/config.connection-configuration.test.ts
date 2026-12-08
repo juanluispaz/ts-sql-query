@@ -3,7 +3,7 @@
 // them in its field initialisers, which run after the constructor of the base connection, is seen with its values.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { type ConnectionConfiguration, createQueryContext, type QueryContext } from '#ts-sql-query'
+import { type ConnectionConfiguration, type QueryContext } from '#ts-sql-query'
 import { DBConnection, tOrganization } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
@@ -96,9 +96,5 @@ describe(ctx.label, () => {
         const open = await conn.callCountOpenIssues(1)
         expect(configurationOf(ctx.lastContext)?.compatibilityVersion).toBe(fieldVersion)
         expect(typeof open).toBe('number')
-    })
-
-    test('connection-configuration/none-for-a-query-the-library-did-not-build', () => {
-        expect(configurationOf(createQueryContext())).toBeUndefined()
     })
 })

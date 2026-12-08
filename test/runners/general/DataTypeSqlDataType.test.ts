@@ -5,7 +5,8 @@
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { SqlServerConnection } from '#ts-sql-query/sqlserver'
-import { IntegersType, IntType, Table, withSqlDataType, MockQueryRunner, type SqlDataType, createQueryContext, type QueryContext } from '#ts-sql-query'
+import { IntegersType, IntType, Table, withSqlDataType, MockQueryRunner, type SqlDataType, type QueryContext } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing'
 
 // An integer of 30 digits, read and sent as a bigint of JavaScript
 const thirtyDigits: SqlDataType = { family: 'exact numeric', precision: 30, scale: 0 }
@@ -33,7 +34,7 @@ const tSqlServerThing = new (class TSqlServerThing extends Table<SqlServerDB, 'T
 })()
 
 let lastQuery = ''
-let lastContext: QueryContext = createQueryContext()
+let lastContext: QueryContext = new QueryContextImpl()
 let rowsToReturn: any[] = []
 function mock() {
     return new MockQueryRunner((_type, query, _params, _index, context) => {

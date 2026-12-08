@@ -17,9 +17,9 @@ import {
     type TypeAdapterProjectionContext,
     type TypeAdapterValueFromDBContext,
     type TypeAdapterValueToDBContext,
-    createQueryContext,
     type QueryContext,
 } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing'
 
 // Writes what each step of the chain does, in the order it happens; a projection only when it receives SQL (the
 // library also calls it with an empty one, to know whether it converts the value)
@@ -128,7 +128,7 @@ const tThing = new (class TThing extends Table<DBConnection, 'TThing'> {
 
 let lastQuery = ''
 let lastParams: readonly unknown[] = []
-let lastContext: QueryContext = createQueryContext()
+let lastContext: QueryContext = new QueryContextImpl()
 let rowsToReturn: any[] = []
 const conn = new DBConnection(
     new MockQueryRunner((_type, query, params, _index, context) => {

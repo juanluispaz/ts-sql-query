@@ -4,9 +4,9 @@
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import { PgQueryRunner } from '#ts-sql-query/postgresql/pg'
+import { QueryContextImpl } from '#testing'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
-import { createQueryContext } from '#ts-sql-query'
 
 describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('PgQueryRunner: the values pg delivers', () => {
     let db: Awaited<ReturnType<typeof acquireRunnerTestDatabase>> | undefined
@@ -28,7 +28,7 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('PgQuery
             '19:30:15.123+09'::timetz as ttz, '2024-01-14 18:15:30.123+09'::timestamptz as tstz, 7::int4 as int4, 1.5::float8 as float8, true as b,
             (select count(*) from (values (1), (2)) as v (x)) as c`,
             [],
-            createQueryContext(),
+            new QueryContextImpl(),
         )
         // int8, numeric, time, timetz and a count as text; timestamptz as its instant; int4 and float8 as numbers
         expect(row).toEqual({
@@ -47,10 +47,10 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('PgQuery
         // A date of SQL written by hand comes as the Date the runner parses; declared with addResultColumn as a plainDate,
         // the runner reads it as the library reads that column in a query it builds, as its text
         const runner = new PgQueryRunner(client!)
-        expect(await runner.executeQuery('selectOneRow', `select '2024-01-14'::date as "Day"`, [], createQueryContext())).toEqual({
+        expect(await runner.executeQuery('selectOneRow', `select '2024-01-14'::date as "Day"`, [], new QueryContextImpl())).toEqual({
             Day: new Date(Date.UTC(2024, 0, 14)),
         })
-        const context = createQueryContext()
+        const context = new QueryContextImpl()
         const day = runner.addResultColumn('Day', 'plainDate', context)
         expect(day).toBe('"Day"')
         expect(await runner.executeQuery('selectOneRow', `select '2024-01-14'::date as ${day}`, [], context)).toEqual({ Day: '2024-01-14' })

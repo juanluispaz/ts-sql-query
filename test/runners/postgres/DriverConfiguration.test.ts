@@ -16,7 +16,8 @@ import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
 import { reasonOf } from '../lib/runnerContract.js'
 import { resultOfOwnProcess } from '../../lib/ownProcess.js'
-import { Table, TsSqlProcessingError, createQueryContext, type QueryRunner } from '#ts-sql-query'
+import { Table, TsSqlProcessingError, type QueryRunner } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing'
 
 const ownProcess = (script: string): string => fileURLToPath(new URL('./ownProcess/' + script, import.meta.url))
 
@@ -107,7 +108,7 @@ describe('PostgreSQL runners: the configuration of the driver', () => {
         // anything reaches pg
         for (const config of rejectedPg) {
             expect(
-                reasonOf(await rejectionOf(new PgQueryRunner(new pg.Client(config)).executeQuery('selectManyRows', 'select 1', [], createQueryContext()))),
+                reasonOf(await rejectionOf(new PgQueryRunner(new pg.Client(config)).executeQuery('selectManyRows', 'select 1', [], new QueryContextImpl()))),
             ).toBe('INVALID_CONFIGURATION')
         }
         for (const config of acceptedPg) {
@@ -129,7 +130,7 @@ describe('PostgreSQL runners: the configuration of the driver', () => {
             postgres(uri + '?TimeZone=UTC'),
         ]
         for (const sql of rejected) {
-            expect(reasonOf(await rejectionOf(new PostgresQueryRunner(sql).executeQuery('selectManyRows', 'select 1', [], createQueryContext())))).toBe(
+            expect(reasonOf(await rejectionOf(new PostgresQueryRunner(sql).executeQuery('selectManyRows', 'select 1', [], new QueryContextImpl())))).toBe(
                 'INVALID_CONFIGURATION',
             )
         }
@@ -208,7 +209,7 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('pg: the
             const runner = new PgPoolQueryRunner(pool)
             let error: unknown
             try {
-                await runner.executeQuery('selectOneRow', 'select localtimestamp as ts', [], createQueryContext())
+                await runner.executeQuery('selectOneRow', 'select localtimestamp as ts', [], new QueryContextImpl())
             } catch (e) {
                 error = e
             }
@@ -268,7 +269,7 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('pg: the
             ).toEqual({ one: 1 })
             const sql = "select current_setting('TimeZone') as tz"
             expect(await connection.queryRunner.executeQuery('selectOneRow', sql, [], connection.createQueryContext())).toEqual({ tz: 'Europe/Madrid' })
-            const error = await rejectionOf(connection.queryRunner.executeQuery('selectOneRow', sql, [], createQueryContext()))
+            const error = await rejectionOf(connection.queryRunner.executeQuery('selectOneRow', sql, [], new QueryContextImpl()))
             expect(error instanceof TsSqlProcessingError && error.errorReason).toEqual({
                 reason: 'INVALID_CONFIGURATION',
                 name: 'options',
@@ -318,7 +319,7 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('p
             const connection = new MadridConnection(new PostgresQueryRunner(sql))
             const query = "select current_setting('TimeZone') as tz"
             expect(await connection.queryRunner.executeQuery('selectOneRow', query, [], connection.createQueryContext())).toEqual({ tz: 'Europe/Madrid' })
-            expect(reasonOf(await rejectionOf(connection.queryRunner.executeQuery('selectOneRow', query, [], createQueryContext())))).toBe(
+            expect(reasonOf(await rejectionOf(connection.queryRunner.executeQuery('selectOneRow', query, [], new QueryContextImpl())))).toBe(
                 'INVALID_CONFIGURATION',
             )
         } finally {
@@ -354,7 +355,7 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('p
                     'selectOneRow',
                     "select current_setting('TimeZone') as tz",
                     [],
-                    createQueryContext(),
+                    new QueryContextImpl(),
                 )
                 expect({ connection, row }).toEqual({ connection, row: { tz: 'UTC' } })
             } finally {
@@ -398,7 +399,7 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('pg: the
             client.setTypeParser(1082, () => 'USER DATE')
             client.setTypeParser(1114, () => 'USER TIMESTAMP')
             client.setTypeParser(20, (value: string) => BigInt(value))
-            const row = await new PgQueryRunner(client).executeQuery('selectOneRow', SQL, [], createQueryContext())
+            const row = await new PgQueryRunner(client).executeQuery('selectOneRow', SQL, [], new QueryContextImpl())
             expect(row).toEqual({ ...EXPECTED_DATES, i8: 42n })
             // The client keeps its parsers for its own queries
             expect((await client.query(SQL)).rows[0].ts).toBe('USER TIMESTAMP')
@@ -414,7 +415,7 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'pg'))('pg: the
         }
         const pool = new pg.Pool({ connectionString: db!.uri, max: 1, types })
         try {
-            const row = await new PgPoolQueryRunner(pool).executeQuery('selectOneRow', SQL, [], createQueryContext())
+            const row = await new PgPoolQueryRunner(pool).executeQuery('selectOneRow', SQL, [], new QueryContextImpl())
             expect(row).toEqual({ ...EXPECTED_DATES, i8: 42n })
         } finally {
             await pool.end()
@@ -430,9 +431,9 @@ describe.skipIf(!isRealDbEnabled('postgres', 'wasm', 'newest', 'pglite'))('PGlit
         })
         try {
             const expected = { ...EXPECTED_DATES, i8: 'USER INT8 42' }
-            expect(await new PgLiteQueryRunner(db).executeQuery('selectOneRow', SQL, [], createQueryContext())).toEqual(expected)
+            expect(await new PgLiteQueryRunner(db).executeQuery('selectOneRow', SQL, [], new QueryContextImpl())).toEqual(expected)
             // Also on the transaction PGlite gives, which takes the same options
-            expect(await db.transaction((tx) => new PgLiteQueryRunner(tx).executeQuery('selectOneRow', SQL, [], createQueryContext()))).toEqual(expected)
+            expect(await db.transaction((tx) => new PgLiteQueryRunner(tx).executeQuery('selectOneRow', SQL, [], new QueryContextImpl()))).toEqual(expected)
             // The database keeps its parsers for its own queries
             expect((await db.query<{ ts: unknown }>(SQL)).rows[0]!.ts).toBe('USER TIMESTAMP')
         } finally {

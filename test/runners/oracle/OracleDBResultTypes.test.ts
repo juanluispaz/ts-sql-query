@@ -15,15 +15,18 @@ import {
     type ExecutableQueryType,
     InterceptorQueryRunner,
     type QueryContext,
-    type QueryResultColumn,
+    type DataTypeClass,
     type QueryResultOf,
     type QueryRunner,
-    createQueryContext,
 } from '#ts-sql-query'
 import { acquireRunnerTestDatabase } from '../../db/oracle/runners.js'
 import { resultOfOwnProcess } from '../../lib/ownProcess.js'
 import { DecimalsType } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing'
 import { addParam, contextOf } from '../lib/params.js'
+
+/** A column of the result, by its name (also its path) and its type */
+type ExpectedColumn = [name: string, type: DataTypeClass]
 
 abstract class AmountType extends DecimalsType<string, 'Amount'> {
     static override readonly type = 'Amount'
@@ -67,12 +70,17 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
     }, 300_000)
 
     const sql = 'select cast(12345678901234567890.1234567891 as number(38, 10)) as "amount", cast(-0.25 as number(10, 2)) as "price", 1.5 as "plain" from dual'
-    const decimal = (name: string): QueryResultColumn => ({ name, path: name, originalType: AmountType, requestedType: AmountType })
-    const double = (name: string): QueryResultColumn => ({ name, path: name, originalType: DoubleType, requestedType: DoubleType })
+    const decimal = (name: string): ExpectedColumn => [name, AmountType]
+    const double = (name: string): ExpectedColumn => [name, DoubleType]
 
-    function paramsExpecting(columns: QueryResultColumn[]): any[] {
+    function paramsExpecting(columns: ExpectedColumn[]): any[] {
+        // Each column as a query of the library declares it, with its path, its type and its name
         const params: any[] = []
-        contextOf(params).resultColumns = columns
+        const context = contextOf(params)
+        for (let i = 0; i < columns.length; i++) {
+            const [name, type] = columns[i]!
+            context.resultColumnAt(i, name, type).name = name
+        }
         return params
     }
 
@@ -83,13 +91,13 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
     })
 
     test('without-expectations-the-driver-gives-numbers', async () => {
-        const row = await runner!.executeQuery('selectOneRow', sql, [], createQueryContext())
+        const row = await runner!.executeQuery('selectOneRow', sql, [], new QueryContextImpl())
         expect(row).toEqual({ amount: 12345678901234567000, price: -0.25, plain: 1.5 })
     })
 
     test('a-decimal-of-sql-written-by-hand-declared-with-add-result-column-is-fetched-as-text', async () => {
         // The alias addResultColumn gives is quoted, so the key is the name given, not upper-cased as a plain alias
-        const context = createQueryContext()
+        const context = new QueryContextImpl()
         const amount = runner!.addResultColumn('amount', 'stringDecimal', context)
         const row = await runner!.executeQuery(
             'selectOneRow',
@@ -102,7 +110,7 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
     })
 
     test('the-only-column-without-a-name', async () => {
-        const params = paramsExpecting([{ name: '', path: '', originalType: AmountType, requestedType: AmountType }])
+        const params = paramsExpecting([['', AmountType]])
         expect(
             await runner!.executeQuery(
                 'selectOneColumnOneRow',
@@ -114,7 +122,7 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
     })
 
     test('a-bigint-column-is-fetched-as-text', async () => {
-        const params = paramsExpecting([{ name: 'big', path: 'big', originalType: BigintType, requestedType: BigintType }, double('plain')])
+        const params = paramsExpecting([['big', BigintType], double('plain')])
         const row = await runner!.executeQuery(
             'selectOneRow',
             'select cast(123456789012345678901 as number(21)) as "big", 1.5 as "plain" from dual',
@@ -146,7 +154,7 @@ describe.skipIf(!isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'))('Ora
     }, 60_000)
 
     test('a-clob-is-fetched-as-text', async () => {
-        const row = await runner!.executeQuery('selectOneRow', `select to_clob('some text') as "c" from dual`, [], createQueryContext())
+        const row = await runner!.executeQuery('selectOneRow', `select to_clob('some text') as "c" from dual`, [], new QueryContextImpl())
         expect(row).toEqual({ c: 'some text' })
     })
 })

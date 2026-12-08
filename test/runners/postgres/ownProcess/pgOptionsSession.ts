@@ -4,7 +4,8 @@
 
 import pg from 'pg'
 import { PgQueryRunner } from '#ts-sql-query/postgresql/pg'
-import { TsSqlError, createQueryContext } from '#ts-sql-query'
+import { TsSqlError } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing'
 import { printResult } from '../../../lib/ownProcess.js'
 
 let reason = 'no error'
@@ -13,7 +14,7 @@ try {
         'selectManyRows',
         'select 1',
         [],
-        createQueryContext(),
+        new QueryContextImpl(),
     )
 } catch (error) {
     reason = error instanceof TsSqlError ? error.errorReason.reason : String(error)

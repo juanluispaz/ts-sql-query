@@ -9,8 +9,8 @@ import { resultOfOwnProcess } from '../../lib/ownProcess.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { MySqlConnection } from '#ts-sql-query/mysql'
 import { SqliteConnection, type SqliteDateTimeFormat, type SqliteDateTimeFormatType } from '#ts-sql-query/sqlite'
-import { Table, TsSqlError, MockQueryRunner, createQueryContext, type QueryContext } from '#ts-sql-query'
-import { postgreSqlDriverParams, mySqlMariaDBDriverParams, sqlServerTemporalDate, oraclePlainTemporalForm } from '#testing'
+import { Table, TsSqlError, MockQueryRunner, type QueryContext } from '#ts-sql-query'
+import { postgreSqlDriverParams, mySqlMariaDBDriverParams, sqlServerTemporalDate, oraclePlainTemporalForm, QueryContextImpl } from '#testing'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 class DBConnectionInMadrid extends PostgreSqlConnection<'DBConnectionInMadrid'> {
@@ -42,7 +42,7 @@ const tMySqlEvent = new (class TMySqlEvent extends Table<MySqlDBConnection, 'TMy
 
 let rowsToReturn: any[] = []
 let lastParams: readonly unknown[] = []
-let lastContext: QueryContext = createQueryContext()
+let lastContext: QueryContext = new QueryContextImpl()
 const mock = () =>
     new MockQueryRunner((type, _query, params, _index, context) => {
         lastParams = params

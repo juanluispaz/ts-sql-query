@@ -11,7 +11,9 @@ import type * as Sqlite3WasmOO1QueryRunnerModule from '#ts-sql-query/sqlite/sqli
 import type { Database as Sqlite3WasmDatabase } from '@sqlite.org/sqlite-wasm'
 import type { DBConnection } from '../domain/connection.js'
 import { tCountry } from '../domain/connection.js'
-import { LocalDatesType, deepOmit, deepPick, type DeepPick, type DeepOmit, sync, extractColumnNamesFrom, extractColumnsFrom, CustomBooleanTypeAdapter, type DefaultTypeAdapter, type TypeAdapter, type ConnectionConfiguration, type QueryResultColumn, createQueryContext, MockQueryRunner } from '#ts-sql-query'
+import { LocalDatesType, deepOmit, deepPick, type DeepPick, type DeepOmit, sync, extractColumnNamesFrom, extractColumnsFrom, CustomBooleanTypeAdapter, type DefaultTypeAdapter, type TypeAdapter, type ConnectionConfiguration, type QueryResultColumn, MockQueryRunner } from '#ts-sql-query'
+
+declare const connection: DBConnection
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class ReleaseDayType extends LocalDatesType<Date, 'ReleaseDay'> { static override readonly type = 'ReleaseDay' }
@@ -19,7 +21,7 @@ abstract class ReleaseDayType extends LocalDatesType<Date, 'ReleaseDay'> { stati
 // Never called: it only has to compile, so the modules of the query runners come as parameters and nothing is loaded
 function _typeNegatives(betterSqlite3: typeof BetterSqlite3QueryRunnerModule, sqlite3WasmOO1: typeof Sqlite3WasmOO1QueryRunnerModule, wasmDb: Sqlite3WasmDatabase) {
     // Rule: the configuration of the connection a query runner reads has the settings of the connection, and only them.
-    const configuration: ConnectionConfiguration | undefined = createQueryContext().connectionConfiguration
+    const configuration: ConnectionConfiguration | undefined = connection.createQueryContext().connectionConfiguration
     void configuration?.compatibilityVersion
     void configuration?.getDateTimeFormat?.('dateTime')
     // @ts-expect-error not a setting of the connection
@@ -28,15 +30,16 @@ function _typeNegatives(betterSqlite3: typeof BetterSqlite3QueryRunnerModule, sq
         // @ts-expect-error the configuration of the connection is read-only
         configuration.compatibilityVersion = 1
     }
-    // The empty context of SQL written by hand is created with a function of the root entry; what is specific to a
-    // database is not
+    // Rule: the context of SQL written by hand is made by createQueryContext of the connection, with its configuration;
+    // no entry exports a function that makes one without it.
+    // @ts-expect-error the context of SQL written by hand is made by its connection
     void root.createQueryContext
     // @ts-expect-error the context isn't read from the params: it is the last argument of each method of a query runner
     void root.getQueryContext
     // @ts-expect-error the readers of version 1 are not exported by the paths of version 2
     void root.getQueryExecutionName
     // Rule: the context of a query and of its parameters is read-only.
-    const queryContext = createQueryContext()
+    const queryContext = connection.createQueryContext()
     // @ts-expect-error the context of a query is read-only
     queryContext.executionName = 'name'
     const paramContext = queryContext.getParam(0)
@@ -48,11 +51,13 @@ function _typeNegatives(betterSqlite3: typeof BetterSqlite3QueryRunnerModule, sq
     void root.SqliteConnection
 
     // Rule: what a query runner reads of the result columns is read-only.
-    const resultColumn: QueryResultColumn = { name: 'id', path: 'id', originalType: root.IntType, requestedType: root.IntType }
-    // @ts-expect-error a result column is read-only
-    resultColumn.requestedType = root.BigintType
-    // @ts-expect-error the type of a result column is its class, not its name
-    void ({ name: 'id', path: 'id', originalType: 'Money', requestedType: 'Money' } satisfies QueryResultColumn)
+    const resultColumn = queryContext.getResultColumn('id')
+    if (resultColumn) {
+        // @ts-expect-error a result column is read-only
+        resultColumn.requestedType = root.BigintType
+        // @ts-expect-error the type of a result column is its class, not its name
+        void (resultColumn.originalType === 'Money')
+    }
     // Rule: the mock imitates a query runner of the library by the name of its class.
     new MockQueryRunner(() => undefined, { queryRunner: 'PostgresQueryRunner' })
     new MockQueryRunner(() => undefined, { queryRunner: 'MySql2QueryRunner', database: 'mariaDB' })
@@ -249,7 +254,59 @@ function _contextsTheUserReceives(connection: DBConnection, runner: root.QueryRu
     } satisfies root.TypeAdapter)
 }
 
+// Never called: only the library makes a context, of a query, of its parameters and columns, or of a type adapter; an
+// object or a class of the user isn't one, so a type adapter is tested through a query
+function _contextsOnlyTheLibraryMakes(configuration: ConnectionConfiguration, runner: root.QueryRunner) {
+    const fields = {
+        executionName: undefined,
+        executionMetadata: undefined,
+        executionSource: undefined,
+        executionStack: undefined,
+        functionExecutingQuery: undefined,
+        isSelectPageCount: false,
+        resultColumns: undefined,
+        getResultColumn: () => undefined,
+        connectionConfiguration: configuration,
+        getParam: () => undefined,
+        getMetadata: () => undefined,
+    }
+    // @ts-expect-error a context of a query is made by the library
+    const queryContext: root.QueryContext = fields
+    // @ts-expect-error nor is a copy of one a context
+    const copy: root.QueryContext = { ...fields }
+    // @ts-expect-error a parameter of a context is made by the library
+    const param: root.QueryParam = { originalType: undefined, requestedType: undefined, forceTypeCast: undefined, isValueForColumn: false, originalSqlDataType: undefined, requestedSqlDataType: undefined, getMetadata: () => undefined }
+    // @ts-expect-error a column of the result is made by the library
+    const column: QueryResultColumn = { name: 'id', path: 'id', originalType: root.IntType, requestedType: root.IntType }
+    // @ts-expect-error a class of the user isn't a context of a query
+    class UserQueryContext implements root.QueryContext {
+        readonly executionName = undefined
+        readonly executionMetadata = undefined
+        readonly executionSource = undefined
+        readonly executionStack = undefined
+        readonly functionExecutingQuery = undefined
+        readonly isSelectPageCount = false
+        readonly resultColumns = undefined
+        readonly connectionConfiguration = configuration
+        getResultColumn(_name: string): undefined {
+            return undefined
+        }
+        getParam(_index: number): undefined {
+            return undefined
+        }
+        getMetadata(_key: symbol): unknown {
+            return undefined
+        }
+    }
+    // @ts-expect-error a query runner receives the context of the library
+    void runner.executeQuery('selectManyRows', 'select 1', [], new UserQueryContext())
+    // @ts-expect-error a context of a type adapter is made by the library: an adapter is tested through a query
+    const adapterContext: root.TypeAdapterContext = { connectionConfiguration: configuration, originalType: root.IntType, requestedType: root.IntType, originalSqlDataType: undefined, requestedSqlDataType: undefined }
+    void [queryContext, copy, param, column, adapterContext]
+}
+
 test('public-surface-negative-types', () => {
     expect(typeof _typeNegatives).toBe('function')
     expect(typeof _contextsTheUserReceives).toBe('function')
+    expect(typeof _contextsOnlyTheLibraryMakes).toBe('function')
 })

@@ -205,7 +205,6 @@ describe('PublicSurface', () => {
             'View',
             'ZonedDateTimeType',
             'ZonedDateTimesType',
-            'createQueryContext',
             'deepOmit',
             'deepPick',
             'dynamicPick',

@@ -8,15 +8,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import {
-    type FunctionExecutingQueryInformation,
-    type QueryContext,
-    InterceptorQueryRunner,
-    type QueryRunner,
-    type QueryType,
-    sync,
-    createQueryContext,
-} from '#ts-sql-query'
+import { type FunctionExecutingQueryInformation, type QueryContext, InterceptorQueryRunner, type QueryRunner, type QueryType, sync } from '#ts-sql-query'
 import { tIssue, tProject, DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
@@ -193,11 +185,9 @@ describe(ctx.label, () => {
             "2024-03-04",
           ]
         `)
-        // The column, with the type given to addResultColumn; the configuration of the connection, which an empty context
-        // doesn't have
+        // The column, with the type given to addResultColumn, and the configuration of the connection
         expect(context.getResultColumn('id')?.requestedType.type).toBe('int')
         expect(context.connectionConfiguration).toBe(connection)
-        expect(createQueryContext().connectionConfiguration).toBeUndefined()
         assertType<Exact<typeof context, QueryContext>>()
         assertType<Exact<typeof id, string>>()
     })

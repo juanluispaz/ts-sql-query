@@ -14,10 +14,10 @@ import {
     type TypeAdapterPlaceholderContext,
     type TypeAdapterValueFromDBContext,
     type TypeAdapterValueToDBContext,
-    createQueryContext,
     type QueryContext,
 } from '#ts-sql-query'
 import { IntegersType } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing'
 
 // Writes what each step does, in the order it happens
 const steps: string[] = []
@@ -81,7 +81,7 @@ const tThing = new (class TThing extends Table<DBConnection, 'TThing'> {
 
 let lastQuery = ''
 let lastParams: readonly unknown[] = []
-let lastContext: QueryContext = createQueryContext()
+let lastContext: QueryContext = new QueryContextImpl()
 const conn = new DBConnection(
     new MockQueryRunner((_type, query, params, _index, context) => {
         lastQuery = query

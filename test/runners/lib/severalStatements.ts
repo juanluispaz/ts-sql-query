@@ -1,7 +1,8 @@
 // SQL of several statements executed as an update on a driver of MySQL or MariaDB configured to accept it
 // (multipleStatements): the count is the one of the last statement, and a last statement without a count rejects.
 
-import { createQueryContext, type QueryRunner } from '#ts-sql-query'
+import { type QueryRunner } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing/infra'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../lib/testRunner.js'
 import { reasonOf, rejectionOf } from './runnerContract.js'
 
@@ -18,15 +19,15 @@ export function describeSeveralStatements(label: string, realEnabled: boolean, c
                 'executeDatabaseSchemaModification',
                 'create temporary table rt_several (id int, name varchar(20))',
                 [],
-                createQueryContext(),
+                new QueryContextImpl(),
             )
         }, 180_000)
         afterAll(async () => {
             await under?.close()
         }, 180_000)
         beforeEach(async () => {
-            await r().executeQuery('delete', 'delete from rt_several', [], createQueryContext())
-            await r().executeQuery('insert', "insert into rt_several values (1, 'one'), (2, 'two'), (3, 'three')", [], createQueryContext())
+            await r().executeQuery('delete', 'delete from rt_several', [], new QueryContextImpl())
+            await r().executeQuery('insert', "insert into rt_several values (1, 'one'), (2, 'two'), (3, 'three')", [], new QueryContextImpl())
         })
 
         test('several-statements-give-the-count-of-the-last', async () => {
@@ -35,29 +36,29 @@ export function describeSeveralStatements(label: string, realEnabled: boolean, c
                 'update',
                 "update rt_several set name = 'first' where id = 1; update rt_several set name = 'several' where id >= 2",
                 [],
-                createQueryContext(),
+                new QueryContextImpl(),
             )
             expect(changed).toBe(2)
         })
 
         test('several-statements-as-a-select-are-rejected-after-they-ran', async () => {
             const error = await rejectionOf(
-                r().executeQuery('selectManyRows', "update rt_several set name = 'first' where id = 1; select * from rt_several", [], createQueryContext()),
+                r().executeQuery('selectManyRows', "update rt_several set name = 'first' where id = 1; select * from rt_several", [], new QueryContextImpl()),
             )
             expect(reasonOf(error)).toBe('UNSUPPORTED_QUERY')
-            expect(await r().executeQuery('selectOneColumnOneRow', 'select name from rt_several where id = 1', [], createQueryContext())).toBe('first')
+            expect(await r().executeQuery('selectOneColumnOneRow', 'select name from rt_several where id = 1', [], new QueryContextImpl())).toBe('first')
         })
 
         test('a-select-with-a-column-named-affected-rows-is-not-a-count', async () => {
-            const error = await rejectionOf(r().executeQuery('update', 'select id as affectedRows from rt_several where id = 3', [], createQueryContext()))
+            const error = await rejectionOf(r().executeQuery('update', 'select id as affectedRows from rt_several where id = 3', [], new QueryContextImpl()))
             expect(reasonOf(error)).toBe('UNSUPPORTED_QUERY')
         })
 
         test('a-configuration-whose-last-statement-is-a-select-runs', async () => {
             expect(
-                await r().executeQuery('executeConnectionConfiguration', 'set @rt_several = 1; select @rt_several', [], createQueryContext()),
+                await r().executeQuery('executeConnectionConfiguration', 'set @rt_several = 1; select @rt_several', [], new QueryContextImpl()),
             ).toBeUndefined()
-            expect(Number(await r().executeQuery('selectOneColumnOneRow', 'select @rt_several', [], createQueryContext()))).toBe(1)
+            expect(Number(await r().executeQuery('selectOneColumnOneRow', 'select @rt_several', [], new QueryContextImpl()))).toBe(1)
         })
 
         test('an-insert-of-several-statements-gives-the-id-of-the-last', async () => {
@@ -65,14 +66,14 @@ export function describeSeveralStatements(label: string, realEnabled: boolean, c
                 'executeDatabaseSchemaModification',
                 'create temporary table rt_several_auto (id int auto_increment primary key, name varchar(20))',
                 [],
-                createQueryContext(),
+                new QueryContextImpl(),
             )
             try {
                 const id = await r().executeQuery(
                     'insertReturningLastInsertedId',
                     "insert into rt_several_auto (name) values ('one'); insert into rt_several_auto (name) values ('two')",
                     [],
-                    createQueryContext(),
+                    new QueryContextImpl(),
                 )
                 expect(Number(id)).toBe(2)
                 const error = await rejectionOf(
@@ -80,21 +81,21 @@ export function describeSeveralStatements(label: string, realEnabled: boolean, c
                         'insertReturningLastInsertedId',
                         "insert into rt_several_auto (name) values ('three'); select * from rt_several_auto",
                         [],
-                        createQueryContext(),
+                        new QueryContextImpl(),
                     ),
                 )
                 expect(reasonOf(error)).toBe('UNSUPPORTED_QUERY')
             } finally {
-                await r().executeQuery('executeDatabaseSchemaModification', 'drop temporary table if exists rt_several_auto', [], createQueryContext())
+                await r().executeQuery('executeDatabaseSchemaModification', 'drop temporary table if exists rt_several_auto', [], new QueryContextImpl())
             }
         })
 
         test('several-statements-whose-last-is-a-select-are-rejected-after-they-ran', async () => {
             const error = await rejectionOf(
-                r().executeQuery('update', "update rt_several set name = 'first' where id = 1; select * from rt_several", [], createQueryContext()),
+                r().executeQuery('update', "update rt_several set name = 'first' where id = 1; select * from rt_several", [], new QueryContextImpl()),
             )
             expect(reasonOf(error)).toBe('UNSUPPORTED_QUERY')
-            expect(await r().executeQuery('selectOneColumnOneRow', 'select name from rt_several where id = 1', [], createQueryContext())).toBe('first')
+            expect(await r().executeQuery('selectOneColumnOneRow', 'select name from rt_several where id = 1', [], new QueryContextImpl())).toBe('first')
         })
     })
 }

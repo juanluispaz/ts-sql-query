@@ -1,10 +1,10 @@
 // The context of a query (QueryContext of src/queryRunners/QueryContext.ts): what the query builders record of a query,
 // which a query runner receives next to its params, and what a type adapter kept of the query and of a parameter under a
-// symbol of its own. The context of SQL written by hand is the empty one of createQueryContext.
+// symbol of its own. A query runner used alone, without a connection, receives an empty one.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { QueryContextImpl } from '#testing'
-import { IntType, StringType, createQueryContext, type DataTypeClass } from '#ts-sql-query'
+import { IntType, StringType, type DataTypeClass } from '#ts-sql-query'
 import { RealsType } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
@@ -22,7 +22,7 @@ function contextBuiltAt(stack: string): QueryContextImpl {
 
 describe('QueryRunner functions', () => {
     test('nothing-recorded', () => {
-        const context = createQueryContext()
+        const context = new QueryContextImpl()
         expect(context.executionName).toBeUndefined()
         expect(context.executionMetadata).toBeUndefined()
         expect(context.executionSource).toBeUndefined()
@@ -35,7 +35,7 @@ describe('QueryRunner functions', () => {
         expect(context.getParam(0)).toBeUndefined()
         expect(context.getMetadata(Symbol('mark'))).toBeUndefined()
         // Each one is a context of its own
-        expect(createQueryContext()).not.toBe(context)
+        expect(new QueryContextImpl()).not.toBe(context)
     })
 
     test('execution-name-and-metadata', () => {
@@ -83,7 +83,7 @@ describe('QueryRunner functions', () => {
         context.setMetadata(mark, 'kept')
         expect(context.getMetadata(mark)).toBe('kept')
         expect(context.getMetadata(Symbol('other'))).toBeUndefined()
-        expect(createQueryContext().getMetadata(mark)).toBeUndefined()
+        expect(new QueryContextImpl().getMetadata(mark)).toBeUndefined()
     })
 
     test('page-count-query', () => {
@@ -94,7 +94,7 @@ describe('QueryRunner functions', () => {
 
     test('result-columns', () => {
         const context = new QueryContextImpl()
-        context.resultColumns = [{ name: 'id', path: 'id', originalType: IntType, requestedType: IntType }]
+        context.resultColumnAt(0, 'id', IntType).name = 'id'
         expect(context.getResultColumn('id')).toEqual({ name: 'id', path: 'id', originalType: IntType, requestedType: IntType })
         expect(context.getResultColumn('name')).toBeUndefined()
     })

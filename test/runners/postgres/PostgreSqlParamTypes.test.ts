@@ -18,17 +18,8 @@ import { PgLiteQueryRunner } from '#ts-sql-query/postgresql/pglite'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
 import { addParam, typeNameOf, contextOf } from '../lib/params.js'
-import {
-    ComparableType,
-    EnumType,
-    EqualableType,
-    IntegersType,
-    LocalDateType,
-    type QueryRunner,
-    type SqlDataType,
-    type DataTypeClass,
-    createQueryContext,
-} from '#ts-sql-query'
+import { ComparableType, EnumType, EqualableType, IntegersType, LocalDateType, type QueryRunner, type SqlDataType, type DataTypeClass } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing'
 import { textOf } from '../lib/results.js'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
@@ -119,16 +110,16 @@ function describeParamTypes(label: string, enabled: boolean, typesTheParam: bool
         })
 
         test('hand-written-sql/the-type-given-to-addParam-sends-a-date-as-a-date', async () => {
-            // SQL written by hand: its context, made by createQueryContext, has nothing of the parameter until addParam
+            // SQL written by hand: its context, an empty one, has nothing of the parameter until addParam
             // gives it one with its type
             const day = new Date(Date.UTC(2024, 0, 15))
             const typed: unknown[] = []
-            const typedContext = createQueryContext()
+            const typedContext = new QueryContextImpl()
             const placeholder = runners!.plain.addParam(typed, day, 'localDate', typedContext)
             expect(typedContext.getParam(0)?.requestedType).toBe(LocalDateType)
             expect(await runners!.plain.executeQuery('selectOneColumnOneRow', `select ${placeholder}::text`, typed, typedContext)).toBe('2024-01-15')
             const untyped: unknown[] = []
-            const untypedContext = createQueryContext()
+            const untypedContext = new QueryContextImpl()
             const untypedPlaceholder = runners!.plain.addParam(untyped, day, undefined, untypedContext)
             expect(untypedContext.getParam(0)).toBeUndefined()
             expect(await runners!.plain.executeQuery('selectOneColumnOneRow', `select ${untypedPlaceholder}::text`, untyped, untypedContext)).not.toBe(
@@ -156,8 +147,8 @@ function describeParamTypes(label: string, enabled: boolean, typesTheParam: bool
             // its class, here an enum of the database: a value the enum doesn't have is rejected. postgres.js and PGlite
             // send the oid of a type only when it is fixed, which the one of an enum isn't: it goes untyped, as a text
             const r = runners!.plain
-            await r.executeQuery('executeDatabaseSchemaModification', 'drop type if exists rt_feeling', [], createQueryContext())
-            await r.executeQuery('executeDatabaseSchemaModification', "create type rt_feeling as enum ('happy', 'sad')", [], createQueryContext())
+            await r.executeQuery('executeDatabaseSchemaModification', 'drop type if exists rt_feeling', [], new QueryContextImpl())
+            await r.executeQuery('executeDatabaseSchemaModification', "create type rt_feeling as enum ('happy', 'sad')", [], new QueryContextImpl())
             const conn = new FeelingConnection(r)
             const happy = conn.selectFromNoTable().selectOneColumn(conn.const('happy', FeelingType))
             expect(happy.query()).toBe(typesTheParam ? 'select $1 as result' : 'select $1::rt_feeling as result')
@@ -203,7 +194,7 @@ function describeParamTypes(label: string, enabled: boolean, typesTheParam: bool
                 },
                 r,
                 [],
-                createQueryContext(),
+                new QueryContextImpl(),
             )
             expect(type).toBe('integer')
         })
@@ -336,8 +327,8 @@ function describeDriverTypeOf(label: string, enabled: boolean, create: () => Pro
 
 /** The oid of the enum rt_mood, created in the database */
 async function moodOid(r: QueryRunner): Promise<number> {
-    await r.executeQuery('executeDatabaseSchemaModification', createMoodType, [], createQueryContext())
-    return Number(await r.executeQuery('selectOneColumnOneRow', "select oid from pg_type where typname = 'rt_mood'", [], createQueryContext()))
+    await r.executeQuery('executeDatabaseSchemaModification', createMoodType, [], new QueryContextImpl())
+    return Number(await r.executeQuery('selectOneColumnOneRow', "select oid from pg_type where typname = 'rt_mood'", [], new QueryContextImpl()))
 }
 
 describeDriverTypeOf('PostgresQueryRunner', isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'), async () => {

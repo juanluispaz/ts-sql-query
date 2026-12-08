@@ -6,13 +6,14 @@
 // loose context, the name always quoted.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
-import { MockQueryRunner, Table, createQueryContext, type DataTypeClass, type DataTypeName, type QueryContext } from '#ts-sql-query'
+import { MockQueryRunner, Table, type DataTypeClass, type DataTypeName, type QueryContext } from '#ts-sql-query'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { MySqlConnection } from '#ts-sql-query/mysql'
 import { OracleConnection } from '#ts-sql-query/oracle'
 import { SqlServerConnection } from '#ts-sql-query/sqlserver'
 import { SqliteConnection } from '#ts-sql-query/sqlite'
 import { MariaDBConnection } from '#ts-sql-query/mariadb'
+import { QueryContextImpl } from '#testing'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 class MySqlDBConnection extends MySqlConnection<'MySqlDBConnection'> {}
@@ -159,7 +160,7 @@ describe('ResultColumnAliases', () => {
         const aliases: { [database: string]: { connection: string[]; loose: string[] } } = {}
         for (const [database, connection] of Object.entries(connections)) {
             const context = connection.createQueryContext()
-            const loose = createQueryContext()
+            const loose = new QueryContextImpl()
             aliases[database] = {
                 connection: names.map((name) => connection.queryRunner.addResultColumn(name, 'string', context)),
                 loose: names.map((name) => connection.queryRunner.addResultColumn(name, 'string', loose)),

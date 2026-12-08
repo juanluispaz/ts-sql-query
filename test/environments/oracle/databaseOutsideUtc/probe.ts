@@ -4,7 +4,8 @@
 // is told and prints the outcome of its first query; mode `byHand` runs SQL written by hand through the runner it is told.
 
 import { OracleConnection, OracleDateAsTimestampTypeAdapter } from '#ts-sql-query/oracle'
-import { Table, createQueryContext, withSqlDataType, type QueryRunner } from '#ts-sql-query'
+import { Table, withSqlDataType, type QueryRunner } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing'
 import { printResult, probeConfig } from '../../lib/localTemporalValuesProbe.js'
 import { reasonOf } from '../../../runners/lib/runnerContract.js'
 
@@ -471,7 +472,9 @@ async function byHand(): Promise<{ connectionContext: unknown; emptyContext: str
         const context = conn.createQueryContext()
         const zone = runner.addResultColumn('zone', 'string', context)
         const connectionContext = await runner.executeQuery('selectOneRow', `select sessiontimezone as ${zone} from dual`, [], context)
-        const emptyContext = await outcomeOf(() => runner.executeQuery('selectOneRow', 'select sessiontimezone as "zone" from dual', [], createQueryContext()))
+        const emptyContext = await outcomeOf(() =>
+            runner.executeQuery('selectOneRow', 'select sessiontimezone as "zone" from dual', [], new QueryContextImpl()),
+        )
         // A localDateTime of SQL written by hand with the context of the connection is sent as in a query of the library:
         // stored as the wall clock of Madrid of its instant, and found by the library and by SQL written by hand
         try {

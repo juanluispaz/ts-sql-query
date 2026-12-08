@@ -24,7 +24,6 @@
 
 import {
     type BeginTransactionOpts,
-    createQueryContext,
     type DatabaseType,
     type PromiseProvider,
     type QueryContext,
@@ -32,9 +31,10 @@ import {
     MockQueryRunner,
     type QueryRunnerName,
 } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing/infra'
 
 /** The context the accessors of a test context give before its first query */
-const emptyContext: QueryContext = createQueryContext()
+const emptyContext: QueryContext = new QueryContextImpl()
 import { CaptureInterceptor } from './captureInterceptor.js'
 import { closestVersionEnabled } from './dockerImages.js'
 import { FaultInjectingQueryRunner, type FaultInjectingQueryRunnerOptions } from './FaultInjectingQueryRunner.js'

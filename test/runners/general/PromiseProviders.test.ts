@@ -6,14 +6,8 @@ import { SynchronousPromise } from 'synchronous-promise'
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { reasonOf, rejectionOf } from '../lib/runnerContract.js'
 import { SqliteConnection } from '#ts-sql-query/sqlite'
-import {
-    InterceptorQueryRunner,
-    MockQueryRunner,
-    type PromiseProvider,
-    TsSqlProcessingError,
-    TsSqlQueryExecutionError,
-    createQueryContext,
-} from '#ts-sql-query'
+import { InterceptorQueryRunner, MockQueryRunner, type PromiseProvider, TsSqlProcessingError, TsSqlQueryExecutionError } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing'
 
 class DBConnection extends SqliteConnection<'DBConnection'> {}
 
@@ -32,7 +26,7 @@ function connectionWith(promise: PromiseProvider): DBConnection {
 }
 
 function queryOf(conn: DBConnection, query: string): Promise<unknown> {
-    return conn.queryRunner.executeQuery('selectOneColumnOneRow', query, [], createQueryContext())
+    return conn.queryRunner.executeQuery('selectOneColumnOneRow', query, [], new QueryContextImpl())
 }
 
 const providers: Array<[string, PromiseProvider]> = [
@@ -122,7 +116,7 @@ for (const [name, promise] of providers) {
     describe(`interceptor with ${name}`, () => {
         test('an-on-query-result-that-throws-does-not-call-on-query-error', async () => {
             const runner = new FailingResultInterceptor(new MockQueryRunner(() => 1, { database: 'sqlite', promise }))
-            const caught = await rejectionOf(runner.executeQuery('selectOneColumnOneRow', 'q', [], createQueryContext()))
+            const caught = await rejectionOf(runner.executeQuery('selectOneColumnOneRow', 'q', [], new QueryContextImpl()))
             expect((caught as Error).message).toBe('interceptor')
             expect(runner.calls).toEqual(['result'])
         })

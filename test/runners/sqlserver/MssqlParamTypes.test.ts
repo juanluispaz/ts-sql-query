@@ -25,8 +25,8 @@ import {
     type DataTypeClass,
     TsSqlError,
     type SqlDataType,
-    createQueryContext,
 } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing'
 import { textOf } from '../lib/results.js'
 
 // The data types of the user the parameters are of, each one a class of the family of its values
@@ -303,6 +303,6 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
     })
 
     test('a-statement-without-a-result-set', async () => {
-        expect(await runner!.executeQuery('selectManyRows', 'declare @x int', [], createQueryContext())).toEqual([])
+        expect(await runner!.executeQuery('selectManyRows', 'declare @x int', [], new QueryContextImpl())).toEqual([])
     })
 })

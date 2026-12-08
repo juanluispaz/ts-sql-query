@@ -8,7 +8,8 @@ import Database from 'better-sqlite3'
 import { SynchronousPromise } from 'synchronous-promise'
 import { afterEach, beforeEach, describe, expect, test } from '../../lib/testRunner.js'
 import { BetterSqlite3QueryRunner } from '#ts-sql-query/sqlite/better-sqlite3'
-import { LoggingQueryRunner, type QueryRunner, createQueryContext } from '#ts-sql-query'
+import { LoggingQueryRunner, type QueryRunner } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { resultOfOwnProcess } from '../../lib/ownProcess.js'
 
@@ -66,13 +67,13 @@ describe.skipIf(!isRealDbEnabled('sqlite', 'native', 'newest', 'better-sqlite3-s
     for (const { label, wrap } of wrappers) {
         test(`${label}: a select gives its result before the call returns`, () => {
             const runner = wrap(new BetterSqlite3QueryRunner(db, { promise: SynchronousPromise }))
-            expect(settledNow(runner.executeQuery('selectOneColumnOneRow', 'select 41 + 1', [], createQueryContext()))).toEqual({ done: true, value: 42 })
+            expect(settledNow(runner.executeQuery('selectOneColumnOneRow', 'select 41 + 1', [], new QueryContextImpl()))).toEqual({ done: true, value: 42 })
             expect(loggedQueries).toEqual(['select 41 + 1'])
         })
 
         test(`${label}: an insert gives its count before the call returns`, () => {
             const runner = wrap(new BetterSqlite3QueryRunner(db, { promise: SynchronousPromise }))
-            expect(settledNow(runner.executeQuery('insert', "insert into rt_log (id, name) values (1, 'one')", [], createQueryContext()))).toEqual({
+            expect(settledNow(runner.executeQuery('insert', "insert into rt_log (id, name) values (1, 'one')", [], new QueryContextImpl()))).toEqual({
                 done: true,
                 value: 1,
             })
@@ -82,7 +83,7 @@ describe.skipIf(!isRealDbEnabled('sqlite', 'native', 'newest', 'better-sqlite3-s
 
         test(`${label}: an error is given before the call returns`, () => {
             const runner = wrap(new BetterSqlite3QueryRunner(db, { promise: SynchronousPromise }))
-            const settled = settledNow(runner.executeQuery('selectOneColumnOneRow', 'select * from rt_missing', [], createQueryContext()))
+            const settled = settledNow(runner.executeQuery('selectOneColumnOneRow', 'select * from rt_missing', [], new QueryContextImpl()))
             expect(settled.done).toBe(true)
             expect(settled.done && settled.error).toBeInstanceOf(Error)
             expect(loggedQueries).toEqual(['select * from rt_missing'])
@@ -92,10 +93,10 @@ describe.skipIf(!isRealDbEnabled('sqlite', 'native', 'newest', 'better-sqlite3-s
             const runner = wrap(new BetterSqlite3QueryRunner(db, { promise: SynchronousPromise }))
             const settled = settledNow(
                 runner.executeInTransaction(
-                    () => runner.executeQuery('insert', "insert into rt_log (id, name) values (2, 'two')", [], createQueryContext()),
+                    () => runner.executeQuery('insert', "insert into rt_log (id, name) values (2, 'two')", [], new QueryContextImpl()),
                     runner,
                     [],
-                    createQueryContext(),
+                    new QueryContextImpl(),
                 ),
             )
             expect(settled).toEqual({ done: true, value: 1 })

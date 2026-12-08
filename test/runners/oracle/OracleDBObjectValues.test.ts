@@ -11,16 +11,8 @@ import oracledb, { type Connection, type DbType } from 'oracledb'
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { OracleConnection } from '#ts-sql-query/oracle'
 import { OracleDBQueryRunner, type OracleDBQueryRunnerConfig } from '#ts-sql-query/oracle/oracledb'
-import {
-    EqualableType,
-    type ExecutableQueryType,
-    InterceptorQueryRunner,
-    type QueryContext,
-    type QueryResultOf,
-    Table,
-    type QueryType,
-    createQueryContext,
-} from '#ts-sql-query'
+import { EqualableType, type ExecutableQueryType, InterceptorQueryRunner, type QueryContext, type QueryResultOf, Table, type QueryType } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing'
 
 const Token = EqualableType.of<unknown, 'Token'>('Token')
 
@@ -206,7 +198,7 @@ describe('OracleDBQueryRunner: a parameter without the context of the library go
             'insertReturningLastInsertedId',
             'insert into users (token) values (:0) returning id into :1',
             ['x', { dir: oracledb.BIND_OUT, type: 2010, as: 'id' }],
-            createQueryContext(),
+            new QueryContextImpl(),
         )
         expect(id).toBe(7)
         expect(received).toEqual([

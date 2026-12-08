@@ -7,7 +7,7 @@ import { describe, expect, test } from '../../lib/testRunner.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
 import { OracleConnection } from '#ts-sql-query/oracle'
 import { MySqlConnection } from '#ts-sql-query/mysql'
-import { DurationsType, Table, TsSqlError, withSqlDataType, MockQueryRunner, createQueryContext, type QueryContext } from '#ts-sql-query'
+import { DurationsType, Table, TsSqlError, withSqlDataType, MockQueryRunner, type QueryContext } from '#ts-sql-query'
 import {
     postgreSqlDriverParams,
     durationIsoText,
@@ -15,6 +15,7 @@ import {
     durationPartsFor,
     plainTemporalFieldsOf,
     plainTemporalRoundingOf,
+    QueryContextImpl,
 } from '#testing'
 import { sqlFn } from '../../lib/sqliteFunctions.js'
 
@@ -60,7 +61,7 @@ abstract class CalendarDuration extends DurationsType<Temporal.Duration, 'Calend
 let rowsToReturn: any[] = []
 let lastSql = ''
 let lastParams: readonly unknown[] = []
-let lastContext: QueryContext = createQueryContext()
+let lastContext: QueryContext = new QueryContextImpl()
 function executor(type: string, query: string, params: readonly unknown[], _index: number, context: QueryContext): unknown {
     lastSql = query
     lastParams = params

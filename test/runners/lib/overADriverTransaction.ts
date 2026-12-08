@@ -4,8 +4,8 @@
 
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import type { QueryRunner } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing/infra'
 import { reasonOf, rejectionOf } from './runnerContract.js'
-import { createQueryContext } from '#ts-sql-query'
 
 export interface OverADriverTransactionDriver {
     /** Begins a transaction with the driver, commits it when fn ends and rolls it back when fn throws */
@@ -47,8 +47,8 @@ export function describeOverADriverTransaction(config: OverADriverTransactionCon
             const error = await rejectionOf(
                 d().begin(async (transaction) => {
                     const runner = await config.createRunner(transaction)
-                    await runner.executeQuery('insert', 'insert into rt_given (id) values (1)', [], createQueryContext())
-                    expect(Number(await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_given', [], createQueryContext()))).toBe(1)
+                    await runner.executeQuery('insert', 'insert into rt_given (id) values (1)', [], new QueryContextImpl())
+                    expect(Number(await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_given', [], new QueryContextImpl()))).toBe(1)
                     expect(runner.isTransactionActive()).toBe(false)
                     let given: unknown
                     await runner.execute(async (connection) => {
@@ -65,7 +65,7 @@ export function describeOverADriverTransaction(config: OverADriverTransactionCon
         test('the-driver-commits-the-transaction', async () => {
             await d().begin(async (transaction) => {
                 const runner = await config.createRunner(transaction)
-                await runner.executeQuery('insert', 'insert into rt_given (id) values (2)', [], createQueryContext())
+                await runner.executeQuery('insert', 'insert into rt_given (id) values (2)', [], new QueryContextImpl())
             })
             expect(await d().count()).toBe(1)
             await d().run('delete from rt_given')
@@ -76,13 +76,13 @@ export function describeOverADriverTransaction(config: OverADriverTransactionCon
             const error = await rejectionOf(
                 d().begin(async (transaction) => {
                     const runner = await config.createRunner(transaction)
-                    expect(reasonOf(await rejectionOf(runner.executeBeginTransaction([], createQueryContext())))).toBe('NESTED_TRANSACTION_NOT_SUPPORTED')
-                    expect(reasonOf(await rejectionOf(runner.executeInTransaction(async () => undefined, runner, [], createQueryContext())))).toBe(
+                    expect(reasonOf(await rejectionOf(runner.executeBeginTransaction([], new QueryContextImpl())))).toBe('NESTED_TRANSACTION_NOT_SUPPORTED')
+                    expect(reasonOf(await rejectionOf(runner.executeInTransaction(async () => undefined, runner, [], new QueryContextImpl())))).toBe(
                         'NESTED_TRANSACTION_NOT_SUPPORTED',
                     )
-                    await runner.executeQuery('insert', 'insert into rt_given (id) values (3)', [], createQueryContext())
-                    expect(reasonOf(await rejectionOf(runner.executeCommit([], createQueryContext())))).toBe('NOT_IN_TRANSACTION')
-                    expect(reasonOf(await rejectionOf(runner.executeRollback([], createQueryContext())))).toBe('NOT_IN_TRANSACTION')
+                    await runner.executeQuery('insert', 'insert into rt_given (id) values (3)', [], new QueryContextImpl())
+                    expect(reasonOf(await rejectionOf(runner.executeCommit([], new QueryContextImpl())))).toBe('NOT_IN_TRANSACTION')
+                    expect(reasonOf(await rejectionOf(runner.executeRollback([], new QueryContextImpl())))).toBe('NOT_IN_TRANSACTION')
                     expect(runner.isTransactionActive()).toBe(false)
                     throw undo
                 }),
@@ -98,9 +98,9 @@ export function describeOverADriverTransaction(config: OverADriverTransactionCon
                 await rejectionOf(
                     d().begin(async (transaction) => {
                         const runner = createRunnerWhoseBeginCommits(transaction)
-                        await runner.executeQuery('insert', 'insert into rt_given (id) values (4)', [], createQueryContext())
-                        await runner.executeBeginTransaction([], createQueryContext())
-                        await runner.executeRollback([], createQueryContext())
+                        await runner.executeQuery('insert', 'insert into rt_given (id) values (4)', [], new QueryContextImpl())
+                        await runner.executeBeginTransaction([], new QueryContextImpl())
+                        await runner.executeRollback([], new QueryContextImpl())
                         throw undo
                     }),
                 )

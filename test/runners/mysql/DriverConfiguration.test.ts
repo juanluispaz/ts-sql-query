@@ -6,9 +6,9 @@
 import mysql2 from 'mysql2'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import { MySql2QueryRunner, MySql2PoolQueryRunner } from '#ts-sql-query/mysql/mysql2'
+import { QueryContextImpl } from '#testing'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mysql/runners.js'
-import { createQueryContext } from '#ts-sql-query'
 
 const SQL =
     "select cast(1.50 as decimal(10, 2)) as amount, cast(12345678901234567 as signed) as big, cast('2024-01-14' as date) as d, cast('2024-01-14 09:15:30.123' as datetime(3)) as dt, 'text' as s"
@@ -36,7 +36,7 @@ describe.skipIf(!isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'))('mysql2
     test('the-options-of-the-connection-dont-apply-to-the-queries-of-the-runner', async () => {
         const connection = mysql2.createConnection({ ...connectionOptions(), ...USER_OPTIONS })
         try {
-            expect(await new MySql2QueryRunner(connection).executeQuery('selectOneRow', SQL, [], createQueryContext())).toEqual(EXPECTED)
+            expect(await new MySql2QueryRunner(connection).executeQuery('selectOneRow', SQL, [], new QueryContextImpl())).toEqual(EXPECTED)
             // The connection keeps them for its own queries
             const own = await new Promise<any>((resolve, reject) =>
                 connection.query(SQL, (error: unknown, rows: unknown) => (error ? reject(error) : resolve(rows))),
@@ -50,7 +50,7 @@ describe.skipIf(!isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'))('mysql2
     test('a-decimal-is-text-with-decimal-numbers-and-no-type-cast-on-the-connection', async () => {
         const connection = mysql2.createConnection({ ...connectionOptions(), decimalNumbers: true })
         try {
-            expect(await new MySql2QueryRunner(connection).executeQuery('selectOneRow', SQL, [], createQueryContext())).toEqual(EXPECTED)
+            expect(await new MySql2QueryRunner(connection).executeQuery('selectOneRow', SQL, [], new QueryContextImpl())).toEqual(EXPECTED)
         } finally {
             await new Promise<void>((resolve) => connection.end(() => resolve()))
         }
@@ -61,8 +61,8 @@ describe.skipIf(!isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'))('mysql2
         const connection = mysql2.createConnection({ ...connectionOptions(), typeCast: false })
         const pool = mysql2.createPool({ ...connectionOptions(), connectionLimit: 1, typeCast: false })
         try {
-            expect(await new MySql2QueryRunner(connection).executeQuery('selectOneRow', SQL, [], createQueryContext())).toEqual(EXPECTED)
-            expect(await new MySql2PoolQueryRunner(pool).executeQuery('selectOneRow', SQL, [], createQueryContext())).toEqual(EXPECTED)
+            expect(await new MySql2QueryRunner(connection).executeQuery('selectOneRow', SQL, [], new QueryContextImpl())).toEqual(EXPECTED)
+            expect(await new MySql2PoolQueryRunner(pool).executeQuery('selectOneRow', SQL, [], new QueryContextImpl())).toEqual(EXPECTED)
         } finally {
             await new Promise<void>((resolve) => connection.end(() => resolve()))
             await new Promise<void>((resolve) => pool.end(() => resolve()))
@@ -72,7 +72,7 @@ describe.skipIf(!isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'))('mysql2
     test('the-options-of-the-pool-dont-apply-to-the-queries-of-the-runner', async () => {
         const pool = mysql2.createPool({ ...connectionOptions(), connectionLimit: 1, ...USER_OPTIONS })
         try {
-            expect(await new MySql2PoolQueryRunner(pool).executeQuery('selectOneRow', SQL, [], createQueryContext())).toEqual(EXPECTED)
+            expect(await new MySql2PoolQueryRunner(pool).executeQuery('selectOneRow', SQL, [], new QueryContextImpl())).toEqual(EXPECTED)
         } finally {
             await new Promise<void>((resolve) => pool.end(() => resolve()))
         }

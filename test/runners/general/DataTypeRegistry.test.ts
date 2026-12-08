@@ -7,18 +7,9 @@
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
-import {
-    IntegersType,
-    RealsType,
-    registerDataType,
-    ScaledBigIntType,
-    MockQueryRunner,
-    TsSqlError,
-    Table,
-    createQueryContext,
-    type QueryContext,
-} from '#ts-sql-query'
+import { IntegersType, RealsType, registerDataType, ScaledBigIntType, MockQueryRunner, TsSqlError, Table, type QueryContext } from '#ts-sql-query'
 import type { DynamicCondition, TypeAdapter } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing'
 
 type Points = number & { readonly __brand: 'Points' }
 
@@ -54,7 +45,7 @@ class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 
 let lastQuery = ''
 let lastParams: readonly unknown[] = []
-let lastContext: QueryContext = createQueryContext()
+let lastContext: QueryContext = new QueryContextImpl()
 const conn = new DBConnection(
     new MockQueryRunner((type, query, params, _index, context) => {
         lastQuery = query

@@ -63,7 +63,7 @@
     "queryRunners/ManagedTransactionQueryRunner.ts": { "any": 0, "as": 0, "instanceof": 0, "predicate": 1, "bridgeCall": 12 },
     "queryRunners/MockQueryRunner.ts": { "any": 0, "as": 0, "instanceof": 1, "predicate": 0, "bridgeCall": 4 },
     "queryRunners/NoExecutionQueryRunner.ts": { "any": 0, "as": 0, "instanceof": 0, "predicate": 0, "bridgeCall": 1 },
-    "queryRunners/QueryContextImpl.ts": { "any": 0, "as": 0, "instanceof": 2, "predicate": 0, "bridgeCall": 0 },
+    "queryRunners/QueryContextImpl.ts": { "any": 0, "as": 0, "instanceof": 1, "predicate": 0, "bridgeCall": 0 },
     "queryRunners/bunSqlDriver.ts": { "any": 0, "as": 0, "instanceof": 1, "predicate": 0, "bridgeCall": 0 },
     "queryRunners/mySqlMariaDB/BunSqlMySqlQueryRunner.ts": { "any": 0, "as": 0, "instanceof": 2, "predicate": 0, "bridgeCall": 0 },
     "queryRunners/mySqlMariaDB/MariaDBQueryRunner.ts": { "any": 0, "as": 2, "instanceof": 2, "predicate": 0, "bridgeCall": 0 },

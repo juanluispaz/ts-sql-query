@@ -4,7 +4,8 @@
 
 import postgres from 'postgres'
 import { PostgresQueryRunner } from '#ts-sql-query/postgresql/postgres'
-import { TsSqlError, type QueryRunner, createQueryContext } from '#ts-sql-query'
+import { TsSqlError, type QueryRunner } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { expect } from '../../lib/testRunner.js'
 import { acquireRunnerTestDatabase } from '../../db/postgres/runners.js'
@@ -14,9 +15,9 @@ import { rejectionOf } from '../lib/runnerContract.js'
 const isBun = typeof globalThis.Bun !== 'undefined'
 
 async function rollBackInTheDatabase(runner: QueryRunner): Promise<void> {
-    const failed = await rejectionOf(runner.executeQuery('selectOneColumnOneRow', 'select 1 / 0', [], createQueryContext()))
+    const failed = await rejectionOf(runner.executeQuery('selectOneColumnOneRow', 'select 1 / 0', [], new QueryContextImpl()))
     expect(failed).toBeInstanceOf(Error)
-    const commitError = await rejectionOf(runner.executeCommit([], createQueryContext()))
+    const commitError = await rejectionOf(runner.executeCommit([], new QueryContextImpl()))
     expect(commitError instanceof TsSqlError && commitError.errorReason).toEqual({
         reason: 'TRANSACTION_ERROR',
         transactionErrorType: 'transaction rolled back',

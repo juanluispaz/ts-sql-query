@@ -4,9 +4,9 @@
 
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import { Sqlite3WasmOO1QueryRunner } from '#ts-sql-query/sqlite/sqlite-wasm'
+import { QueryContextImpl } from '#testing'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { addParam, contextOf } from '../lib/params.js'
-import { createQueryContext } from '#ts-sql-query'
 
 describe.skipIf(!isRealDbEnabled('sqlite', 'wasm', 'newest', 'sqlite-wasm-OO1'))('Sqlite3WasmOO1QueryRunner: numbers beyond a 64-bit integer', () => {
     let db: import('@sqlite.org/sqlite-wasm').Database | undefined
@@ -17,7 +17,7 @@ describe.skipIf(!isRealDbEnabled('sqlite', 'wasm', 'newest', 'sqlite-wasm-OO1'))
         const sqlite3 = await sqlite3InitModule()
         db = new sqlite3.oo1.DB(':memory:', 'c')
         runner = new Sqlite3WasmOO1QueryRunner(db)
-        await runner.executeQuery('executeDatabaseSchemaModification', 'create table numbers (v real not null)', [], createQueryContext())
+        await runner.executeQuery('executeDatabaseSchemaModification', 'create table numbers (v real not null)', [], new QueryContextImpl())
     })
     afterAll(() => {
         db?.close()
@@ -27,7 +27,7 @@ describe.skipIf(!isRealDbEnabled('sqlite', 'wasm', 'newest', 'sqlite-wasm-OO1'))
 
     test('stored-and-read-back', async () => {
         for (const value of values) {
-            await runner!.executeQuery('delete', 'delete from numbers', [], createQueryContext())
+            await runner!.executeQuery('delete', 'delete from numbers', [], new QueryContextImpl())
             const params: any[] = []
             await runner!.executeQuery(
                 'insert',
@@ -35,7 +35,7 @@ describe.skipIf(!isRealDbEnabled('sqlite', 'wasm', 'newest', 'sqlite-wasm-OO1'))
                 params,
                 contextOf(params),
             )
-            const read = await runner!.executeQuery('selectOneColumnOneRow', 'select v from numbers', [], createQueryContext())
+            const read = await runner!.executeQuery('selectOneColumnOneRow', 'select v from numbers', [], new QueryContextImpl())
             expect([value, read]).toEqual([value, value])
         }
     })
@@ -56,7 +56,7 @@ describe.skipIf(!isRealDbEnabled('sqlite', 'wasm', 'newest', 'sqlite-wasm-OO1'))
 
     test('an-integer-beyond-the-safe-range-is-read-as-a-bigint', async () => {
         // sqlite-wasm gives an integer beyond 2^53 as a bigint, and one within it as a number
-        expect(await runner!.executeQuery('selectOneRow', 'select 9007199254740993 as big, 12 as small', [], createQueryContext())).toEqual({
+        expect(await runner!.executeQuery('selectOneRow', 'select 9007199254740993 as big, 12 as small', [], new QueryContextImpl())).toEqual({
             big: 9007199254740993n,
             small: 12,
         })

@@ -6,24 +6,33 @@
 
 import oracledb from 'oracledb'
 import { OracleDBQueryRunner } from '#ts-sql-query/oracle/oracledb'
-import { DecimalsType, DoubleType, type QueryResultColumn, createQueryContext } from '#ts-sql-query'
+import { type DataTypeClass, DecimalsType, DoubleType } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing'
 import { printResult } from '../../../lib/ownProcess.js'
 import { contextOf } from '../../lib/params.js'
+
+/** A column of the result, by its name (also its path) and its type */
+type ExpectedColumn = [name: string, type: DataTypeClass]
 
 abstract class AmountType extends DecimalsType<string, 'Amount'> {
     static override readonly type = 'Amount'
 }
 
-const decimal = (name: string): QueryResultColumn => ({ name, path: name, originalType: AmountType, requestedType: AmountType })
-const double = (name: string): QueryResultColumn => ({ name, path: name, originalType: DoubleType, requestedType: DoubleType })
+const decimal = (name: string): ExpectedColumn => [name, AmountType]
+const double = (name: string): ExpectedColumn => [name, DoubleType]
 
 function dateOf(value: unknown): { isDate: boolean; iso: string } {
     return { isDate: value instanceof Date, iso: value instanceof Date ? value.toISOString() : String(value) }
 }
 
-function paramsExpecting(columns: QueryResultColumn[]): any[] {
+function paramsExpecting(columns: ExpectedColumn[]): any[] {
+    // Each column as a query of the library declares it, with its path, its type and its name
     const params: any[] = []
-    contextOf(params).resultColumns = columns
+    const context = contextOf(params)
+    for (let i = 0; i < columns.length; i++) {
+        const [name, type] = columns[i]!
+        context.resultColumnAt(i, name, type).name = name
+    }
     return params
 }
 
@@ -43,9 +52,9 @@ try {
         'selectOneRow',
         `select date '2024-01-14' as "d", timestamp '2024-01-14 09:15:30.123' as "ts" from dual`,
         [],
-        createQueryContext(),
+        new QueryContextImpl(),
     )) as Record<string, unknown>
-    const rows = await runner.executeQuery('selectManyRows', 'select level as "n" from dual connect by level <= 3', [], createQueryContext())
+    const rows = await runner.executeQuery('selectManyRows', 'select level as "n" from dual connect by level <= 3', [], new QueryContextImpl())
     // Every column of the row, so that one more fails the comparison
     const datesRow: Record<string, { isDate: boolean; iso: string }> = {}
     for (const [name, value] of Object.entries(dates)) datesRow[name] = dateOf(value)

@@ -20,9 +20,9 @@ import {
     type TypeAdapterProjectionContext,
     type TypeAdapterValueFromDBContext,
     type TypeAdapterValueToDBContext,
-    createQueryContext,
     type QueryContext,
 } from '#ts-sql-query'
+import { QueryContextImpl } from '#testing'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class PriceType extends DecimalsType<string, 'Price'> {
@@ -306,7 +306,7 @@ describe('a custom boolean column projected by a with', () => {
         }
         const tFlag = new TFlag()
         let lastQuery = ''
-        let lastContext: QueryContext = createQueryContext()
+        let lastContext: QueryContext = new QueryContextImpl()
         const conn = new DBConnection(
             new MockQueryRunner((_type, query, _params, _index, context) => {
                 lastQuery = query

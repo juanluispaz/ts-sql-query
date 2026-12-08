@@ -239,7 +239,7 @@ missing (a crash in the user's code), or a property the type says is required ar
 
 | Type | Run time | What it decides |
 |---|---|---|
-| The rules of [`projectionRules.ts`](./projectionRules.ts), applied by both projectors | `transformProjectedObject` and `projectedObjectInfoOf` of [`AbstractQueryBuilder.ts`](../queryBuilders/AbstractQueryBuilder.ts) | whether a nested object read from a row exists |
+| The rules of [`projectionRules.ts`](./projectionRules.ts), applied by both projectors | `transformProjectedObject` and `objectReadingOf` of [`AbstractQueryBuilder.ts`](../queryBuilders/AbstractQueryBuilder.ts) | whether a nested object read from a row exists |
 | Rule 2 (`AllFromSameLeftJoinWithOriginallyRequired`) | `allValuesFromSameLeftJoin` of [`tables/columnsFrom.ts`](../tables/columnsFrom.ts), shared by the reading and the compound select | every value from the same left join |
 | The rules, for the columns of a compound select | `getInnerObjectRuleToApply` and the switch over its rule in `createColumnsOfObject`, reached through `createColumnsFrom` of a compound select, in [`tables/columnsFrom.ts`](../tables/columnsFrom.ts) | the optionality of each column of the compound select |
 | `OptionalTypeForWith` of [`asWithView.ts`](./asWithView.ts) | `withColumnOptionalType` of [`tables/columnsFrom.ts`](../tables/columnsFrom.ts) | the optionality of each column of a with view |
@@ -253,8 +253,8 @@ refers back to it (`helper = new Helper(this)`) is not a group, and walking it n
 writable column, the run time for any value source (a group of virtual columns alone is a group only at run time). The paths of the columns (`collectColumnPaths`) stop at the same depth. An object literal of a
 projection, which can hold a table, is entered without the check; inside a table every object is checked.
 
-**Reading the result.** How a row becomes objects, how each rule is checked there, and how the analysis of a nested
-object is kept once per reading, is in the
+**Reading the result.** How a row becomes objects, how each rule is checked there, and how the reading of the
+projection is computed once per execution, is in the
 [README of the query builders](../queryBuilders/README.md#reading-the-result). For the aggregated arrays:
 `aggregateAsArray` reads each element with `transformProjectedObject` (mode `'InnerResultObject'`), so an element the
 rules make missing is left out of the array; the inline aggregated array reads each element as a first level

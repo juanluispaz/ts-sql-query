@@ -128,8 +128,8 @@ Building a query, converting a value and reading a row run on every query, so th
 need. What is kept in mind: a query is copied by a copy constructor that writes each field by name, so the object
 stays in fast mode ([queryBuilders, `derive`](./queryBuilders/README.md#derive-and-the-copy-constructors)); the
 family of a data type class is computed once and kept as bits on the class
-([typeSystem, "Adding a data type"](./typeSystem/README.md#adding-a-data-type)); the analysis of a nested object of the
-projection is kept once per reading ([queryBuilders, "Reading the result"](./queryBuilders/README.md#reading-the-result));
+([typeSystem, "Adding a data type"](./typeSystem/README.md#adding-a-data-type)); the reading of the projection is computed once per
+execution, never kept on the user's objects ([queryBuilders, "Reading the result"](./queryBuilders/README.md#reading-the-result));
 the native name of a SQL data type is kept on it under a symbol, indexed by a small id per class of connection
 ([sqlDataTypes, `nativeSqlDataTypeOf`](./sqlDataTypes/README.md#the-native-name-of-a-sql-data-type-kept)), an object the library doesn't own; what is
 computed once for an object of the library is a declared field of its `[impl]`, created with it, as the escaped name of a

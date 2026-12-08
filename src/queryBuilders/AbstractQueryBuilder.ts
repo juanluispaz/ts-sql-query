@@ -148,42 +148,28 @@ export function executeOneRow(
     required: boolean,
 ): Promise<unknown> {
     if (oneColumn) {
-        return data.sqlBuilder.queryRunner
-            .executeQuery(oneColumnQueryType, data.query, data.params, context)
-            .then((value) => {
-                const valueSource = data.columns!['result']!
-                if (!isValueSource(valueSource)) {
-                    throw new TsSqlProcessingError(
-                        { reason: 'INTERNAL', internalErrorType: 'invalid result column' },
-                        'The result column must be a ValueSource',
-                    )
+        const promise = data.sqlBuilder.queryRunner.executeQuery(oneColumnQueryType, data.query, data.params, context).then((value) => {
+            const valueSource = resultColumnOf(data)
+            if (value === undefined) {
+                if (required) {
+                    throw noResult()
                 }
-                if (value === undefined) {
-                    if (required) {
-                        throw new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
-                    }
-                    return null
-                }
-                return transformOneColumnValue(data, valueSource, value, ++readNumber)
-            })
-            .catch((e: unknown) => {
-                throw new TsSqlQueryExecutionError(source, data.sqlBuilder.queryRunner.getErrorReason(e), e)
-            })
+                return null
+            }
+            return transformOneColumnValue(data, valueSource, value, arrayReadingOf(valueSource, data.sqlBuilder))
+        })
+        return withExecutionError(promise, data, source)
     }
-    return data.sqlBuilder.queryRunner
-        .executeQuery(rowQueryType, data.query, data.params, context)
-        .then((row) => {
-            if (row) {
-                return transformRow(data, row, ++readNumber)
-            }
-            if (required) {
-                throw new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
-            }
-            return null
-        })
-        .catch((e: unknown) => {
-            throw new TsSqlQueryExecutionError(source, data.sqlBuilder.queryRunner.getErrorReason(e), e)
-        })
+    const promise = data.sqlBuilder.queryRunner.executeQuery(rowQueryType, data.query, data.params, context).then((row) => {
+        if (row) {
+            return transformRow(data, row, rootReadingOf(data.columns!, data.sqlBuilder))
+        }
+        if (required) {
+            throw noResult()
+        }
+        return null
+    })
+    return withExecutionError(promise, data, source)
 }
 
 /** Executes the query that gives many rows: the value of its only column of each one (`oneColumn`), or their objects */
@@ -196,47 +182,52 @@ export function executeManyRows(
     rowsQueryType: ManyRowsQueryType,
 ): Promise<unknown[]> {
     if (oneColumn) {
-        return data.sqlBuilder.queryRunner
-            .executeQuery(oneColumnQueryType, data.query, data.params, context)
-            .then((values) => {
-                const valueSource = data.columns!['result']!
-                if (!isValueSource(valueSource)) {
-                    throw new TsSqlProcessingError(
-                        { reason: 'INTERNAL', internalErrorType: 'invalid result column' },
-                        'The result column must be a ValueSource',
-                    )
-                }
-
-                const read = ++readNumber
-                const length = values.length
-                const output: unknown[] = new Array(length)
-                for (let i = 0; i < length; i++) {
-                    let value = values[i]
-                    if (value === undefined) {
-                        value = null
-                    }
-                    output[i] = transformOneColumnValue(data, valueSource, value, read, i)
-                }
-                return output
-            })
-            .catch((e: unknown) => {
-                throw new TsSqlQueryExecutionError(source, data.sqlBuilder.queryRunner.getErrorReason(e), e)
-            })
-    }
-    return data.sqlBuilder.queryRunner
-        .executeQuery(rowsQueryType, data.query, data.params, context)
-        .then((rows) => {
-            const read = ++readNumber
-            const length = rows.length
+        const promise = data.sqlBuilder.queryRunner.executeQuery(oneColumnQueryType, data.query, data.params, context).then((values) => {
+            const valueSource = resultColumnOf(data)
+            const reading = arrayReadingOf(valueSource, data.sqlBuilder)
+            const length = values.length
             const output: unknown[] = new Array(length)
-            for (let index = 0; index < length; index++) {
-                output[index] = transformRow(data, rows[index], read, index)
+            for (let i = 0; i < length; i++) {
+                let value = values[i]
+                if (value === undefined) {
+                    value = null
+                }
+                output[i] = transformOneColumnValue(data, valueSource, value, reading, i)
             }
             return output
         })
-        .catch((e: unknown) => {
-            throw new TsSqlQueryExecutionError(source, data.sqlBuilder.queryRunner.getErrorReason(e), e)
-        })
+        return withExecutionError(promise, data, source)
+    }
+    const promise = data.sqlBuilder.queryRunner.executeQuery(rowsQueryType, data.query, data.params, context).then((rows) => {
+        const reading = rootReadingOf(data.columns!, data.sqlBuilder)
+        const length = rows.length
+        const output: unknown[] = new Array(length)
+        for (let index = 0; index < length; index++) {
+            output[index] = transformRow(data, rows[index], reading, index)
+        }
+        return output
+    })
+    return withExecutionError(promise, data, source)
+}
+
+/** The only column of a query of one column */
+function resultColumnOf(data: QueryData): AnyValueSource {
+    const valueSource = data.columns!['result']!
+    if (!isValueSource(valueSource)) {
+        throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'invalid result column' }, 'The result column must be a ValueSource')
+    }
+    return valueSource
+}
+
+function noResult(): TsSqlProcessingError {
+    return new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
+}
+
+/** The promise of the reading of an execution, with its error as an error of the execution of the query */
+function withExecutionError<T>(promise: Promise<T>, data: QueryData, source: QueryExecutionSource): Promise<T> {
+    return promise.catch((e: unknown) => {
+        throw new TsSqlQueryExecutionError(source, data.sqlBuilder.queryRunner.getErrorReason(e), e)
+    })
 }
 
 /** `operation` and `done` are the verb and its participle in the messages: `'insert'`, `'inserted'` */
@@ -343,25 +334,22 @@ export function transformValueFromDB(
     return result
 }
 
-/** `read` is the number of the reading of the result of an execution, taken from `readNumber` when it starts */
-function transformRow(data: QueryData, row: unknown, read: number, index?: number): Record<string, unknown> {
+function transformRow(data: QueryData, row: unknown, reading: RootReading, index?: number): Record<string, unknown> {
     if (!isRow(row)) {
         throw invalidRow(row, index)
     }
-    const columns = data.columns!
     const queryContext = data.queryContext
     const resultColumns = queryContext ? libraryQueryContextOf(queryContext) : undefined
-    return transformRootObject(data, !!data.projectOptionalValuesAsNullable, '', columns, row, 'resultColumn', read, index, resultColumns)
+    return transformRootObject(data, !!data.projectOptionalValuesAsNullable, '', data.columns!, reading, row, 'resultColumn', index, resultColumns)
 }
 
 /**
  * The value of the only column of a query that selects or returns one column: an aggregated array goes through the
  * same handling it gets as a property of an object (its JSON parsed, and each element transformed)
  */
-function transformOneColumnValue(data: QueryData, valueSource: AnyValueSource, value: unknown, read: number, index?: number): unknown {
-    const nodeValueSource = asNodeValueSource(valueSource)
-    if (nodeValueSource[impl].aggregatedArray?.columns) {
-        return transformAggregatedArray(data, !!nodeValueSource[impl].aggregatedArray?.projectingOptionalValuesAsNullable, '', valueSource, value, read, index)
+function transformOneColumnValue(data: QueryData, valueSource: AnyValueSource, value: unknown, reading: ArrayReading | undefined, index?: number): unknown {
+    if (reading !== undefined) {
+        return transformAggregatedArray(data, '', valueSource, reading, value, index)
     }
     const queryContext = data.queryContext
     const column = queryContext ? libraryQueryContextOf(queryContext).declaredResultColumn(0) : undefined
@@ -374,50 +362,43 @@ function transformRootObject(
     projectOptionalValuesAsNullable: boolean,
     errorPrefix: string,
     columns: QueryColumns,
+    reading: RootReading,
     row: Row,
     output: ProjectionOutput,
-    read: number,
     index: number | undefined,
     resultColumns: QueryContextImpl | undefined,
 ): Record<string, unknown> {
     const result: Record<string, unknown> = {}
     let nextColumn = 0
+    let nestedIndex = 0
+    let valueIndex = 0
     for (const prop in columns) {
         const valueSource = columns[prop]!
         let transformed
         if (isUsableValueSource(valueSource)) {
             const value = prop in row ? row[prop] : row[data.sqlBuilder.resultColumnKey(prop)]
-            const nodeValueSource = asNodeValueSource(valueSource)
             const column = resultColumns?.declaredResultColumn(nextColumn++)
-            if (nodeValueSource[impl].aggregatedArray?.columns) {
-                transformed = transformAggregatedArray(
-                    data,
-                    !!nodeValueSource[impl].aggregatedArray?.projectingOptionalValuesAsNullable,
-                    errorPrefix + prop,
-                    valueSource,
-                    value,
-                    read,
-                    index,
-                )
+            const arrayReading = reading.arrays[valueIndex++]
+            if (arrayReading !== undefined) {
+                transformed = transformAggregatedArray(data, errorPrefix + prop, valueSource, arrayReading, value, index)
             } else {
                 transformed = transformValueFromDB(data, valueSource, value, output, errorPrefix, prop, index, undefined, column)
             }
         } else if (isUsableValue(valueSource, columns)) {
-            const info = projectedObjectInfoOf(valueSource, prop + '.', data.sqlBuilder, read)
+            const nested = reading.nested[nestedIndex++]!
             transformed = transformProjectedObject(
                 data,
                 projectOptionalValuesAsNullable,
                 errorPrefix,
-                info,
+                nested,
                 valueSource,
                 row,
                 output,
-                read,
                 index,
                 resultColumns,
                 nextColumn,
             )
-            nextColumn += info.columnCount
+            nextColumn += nested.columnCount
         } else {
             continue
         }
@@ -430,116 +411,61 @@ function transformRootObject(
     return result
 }
 
+/** An aggregated array without elements: `[]` when it is required, null otherwise */
+function emptyAggregatedArray(valueSource: NodeValueSource): unknown[] | null {
+    return valueSource[impl].optionalType === 'required' ? [] : null
+}
+
 function transformAggregatedArray(
     data: QueryData,
-    projectOptionalValuesAsNullable: boolean,
     errorPrefix: string,
     valueSource: AnyValueSource,
+    reading: ArrayReading,
     value: unknown,
-    read: number,
     index?: number,
 ): unknown[] | null {
     const nodeValueSource = asNodeValueSource(valueSource)
     if (value === null || value === undefined) {
-        if (nodeValueSource[impl].optionalType === 'required') {
-            return []
-        } else {
-            return null
-        }
+        return emptyAggregatedArray(nodeValueSource)
     }
+    const aggregatedArray = nodeValueSource[impl].aggregatedArray!
 
     let json: unknown = value
     if (typeof value === 'string') {
         try {
             json =
-                connectionConvertsFromDB(data.sqlBuilder) || needsTheTextOfItsNumbers(nodeValueSource[impl].aggregatedArray!)
-                    ? parseJsonPreservingNumbers(value)
-                    : JSON.parse(value)
+                connectionConvertsFromDB(data.sqlBuilder) || needsTheTextOfItsNumbers(aggregatedArray) ? parseJsonPreservingNumbers(value) : JSON.parse(value)
         } catch (e) {
-            let errorMessage = 'Invalid JSON string coming from the database for the column `' + errorPrefix + '`'
-            if (index !== undefined) {
-                errorMessage += ' at index `' + index + '`'
-            }
-            errorMessage += '. ' + valueForMessage(e) + '. JSON: ' + valueForMessage(value)
-            throw new TsSqlProcessingError(
-                {
-                    reason: 'INVALID_JSON_RECEIVED_FROM_DATABASE',
-                    value: value,
-                    typeName: valueSourceTypeNameOf(nodeValueSource),
-                    rowIndex: index,
-                    columnPath: errorPrefix,
-                },
-                errorMessage,
-            )
+            throw invalidJson(value, nodeValueSource, errorPrefix, index, valueForMessage(e) + '. JSON: ' + valueForMessage(value))
         }
     }
 
     if (json === null || json === undefined) {
-        if (nodeValueSource[impl].optionalType === 'required') {
-            return []
-        } else {
-            return null
-        }
+        return emptyAggregatedArray(nodeValueSource)
     }
     if (!Array.isArray(json)) {
         throw invalidJson(value, nodeValueSource, errorPrefix, index, 'An array were expected')
     }
 
     const elements: readonly unknown[] = json
-    const columns = nodeValueSource[impl].aggregatedArray!.columns
+    const columns = aggregatedArray.columns
+    const projectOptionalValuesAsNullable = !!aggregatedArray.projectingOptionalValuesAsNullable
     const result: unknown[] = []
 
     if (isValueSource(columns)) {
-        const nodeColumn = asNodeValueSource(columns)
-        if (nodeColumn[impl].aggregatedArray?.columns) {
-            for (let i = 0, length = elements.length; i < length; i++) {
-                const resultValue = transformAggregatedArray(
-                    data,
-                    !!nodeColumn[impl].aggregatedArray?.projectingOptionalValuesAsNullable,
-                    errorPrefix + '[' + i + ']',
-                    columns,
-                    elements[i],
-                    read,
-                    index,
-                )
-                if (resultValue === null || resultValue === undefined) {
-                    continue
-                }
-                result.push(resultValue)
-            }
-        } else {
-            for (let i = 0, length = elements.length; i < length; i++) {
-                const resultValue = transformValueFromDB(data, columns, elements[i], 'aggregatedArrayValue', '', errorPrefix + '[' + i + ']', index)
-                if (resultValue === null || resultValue === undefined) {
-                    continue
-                }
-                result.push(resultValue)
-            }
-        }
-    } else if (nodeValueSource[impl].aggregatedArray?.mode === 'ResultObject') {
+        const elementReading = reading.element
         for (let i = 0, length = elements.length; i < length; i++) {
-            const row = elements[i]
-            if (!isRow(row)) {
-                throw invalidJson(value, nodeValueSource, errorPrefix, index, 'An object were expected as the element ' + i + ' of the array')
-            }
-            const resultObject = transformRootObject(
-                data,
-                !!nodeValueSource[impl].aggregatedArray?.projectingOptionalValuesAsNullable,
-                errorPrefix + '[' + i + '].',
-                columns,
-                row,
-                'aggregatedArrayValue',
-                read,
-                index,
-                undefined,
-            )
-            if (resultObject === null || resultObject === undefined) {
+            const resultValue =
+                elementReading !== undefined
+                    ? transformAggregatedArray(data, errorPrefix + '[' + i + ']', columns, elementReading, elements[i], index)
+                    : transformValueFromDB(data, columns, elements[i], 'aggregatedArrayValue', '', errorPrefix + '[' + i + ']', index)
+            if (resultValue === null || resultValue === undefined) {
                 continue
             }
-            result.push(resultObject)
+            result.push(resultValue)
         }
-    } else {
-        const info = projectedObjectInfoOf(columns, '', data.sqlBuilder, read)
+    } else if (reading.object !== undefined) {
+        const objectReading = reading.object
         for (let i = 0, length = elements.length; i < length; i++) {
             const row = elements[i]
             if (!isRow(row)) {
@@ -549,30 +475,46 @@ function transformAggregatedArray(
                 data,
                 projectOptionalValuesAsNullable,
                 errorPrefix + '[' + i + '].',
-                info,
+                objectReading,
                 columns,
                 row,
                 'aggregatedArrayValue',
-                read,
                 index,
                 undefined,
                 0,
             )
-            if (resultObject === null || resultObject === undefined) {
+            if (resultObject === undefined) {
                 continue
             }
             result.push(resultObject)
         }
-    }
-
-    if (result.length <= 0) {
-        if (nodeValueSource[impl].optionalType === 'required') {
-            return []
-        } else {
-            return null
+    } else if (reading.root !== undefined) {
+        // mode ResultObject
+        const rootReading = reading.root
+        for (let i = 0, length = elements.length; i < length; i++) {
+            const row = elements[i]
+            if (!isRow(row)) {
+                throw invalidJson(value, nodeValueSource, errorPrefix, index, 'An object were expected as the element ' + i + ' of the array')
+            }
+            result.push(
+                transformRootObject(
+                    data,
+                    projectOptionalValuesAsNullable,
+                    errorPrefix + '[' + i + '].',
+                    columns,
+                    rootReading,
+                    row,
+                    'aggregatedArrayValue',
+                    index,
+                    undefined,
+                ),
+            )
         }
     }
 
+    if (result.length <= 0) {
+        return emptyAggregatedArray(nodeValueSource)
+    }
     return result
 }
 
@@ -615,11 +557,10 @@ function transformProjectedObject(
     data: QueryData,
     projectOptionalValuesAsNullable: boolean,
     errorPrefix: string,
-    info: ProjectedObjectInfo,
+    reading: ObjectReading,
     columns: QueryColumns,
     row: Row,
     output: ProjectionOutput,
-    read: number,
     index: number | undefined,
     resultColumns: QueryContextImpl | undefined,
     firstColumn: number,
@@ -631,9 +572,9 @@ function transformProjectedObject(
     let requiredInOptionalObjectHaveValue = true
     let originallyRequiredHaveValue = true
 
-    const props = info.props
-    const paths = info.paths
-    const firstColumns = info.firstColumns
+    const props = reading.props
+    const paths = reading.paths
+    const firstColumns = reading.firstColumns
     let nestedIndex = 0
     for (let p = 0, propsLength = props.length; p < propsLength; p++) {
         const prop = props[p]!
@@ -646,12 +587,12 @@ function transformProjectedObject(
             if (propName in row) {
                 value = row[propName]
             } else {
-                const propKey = info.keys[p]!
+                const propKey = reading.keys[p]!
                 if (propKey in row) {
                     value = row[propKey]
                 } else {
                     value = row
-                    const parts = info.parts[p]!
+                    const parts = reading.parts[p]!
                     for (let i = 0, length = parts.length; i < length; i++) {
                         if (isRow(value)) {
                             value = value[parts[i]!]
@@ -664,19 +605,21 @@ function transformProjectedObject(
                 }
             }
             const nodeValueSource = asNodeValueSource(valueSource)
-            const column = resultColumns?.declaredResultColumn(propFirstColumn)
-            if (nodeValueSource[impl].aggregatedArray?.columns) {
-                transformed = transformAggregatedArray(
+            const arrayReading = reading.arrays[p]
+            if (arrayReading !== undefined) {
+                transformed = transformAggregatedArray(data, propName, valueSource, arrayReading, value, index)
+            } else {
+                transformed = transformValueFromDB(
                     data,
-                    !!nodeValueSource[impl].aggregatedArray?.projectingOptionalValuesAsNullable,
-                    propName,
                     valueSource,
                     value,
-                    read,
+                    output,
+                    errorPrefix,
+                    propName,
                     index,
+                    undefined,
+                    resultColumns?.declaredResultColumn(propFirstColumn),
                 )
-            } else {
-                transformed = transformValueFromDB(data, valueSource, value, output, errorPrefix, propName, index, undefined, column)
             }
 
             if (nodeValueSource[impl].optionalType === 'requiredInOptionalObject') {
@@ -694,11 +637,10 @@ function transformProjectedObject(
                 data,
                 projectOptionalValuesAsNullable,
                 errorPrefix,
-                info.nested[nestedIndex++]!,
+                reading.nested[nestedIndex++]!,
                 valueSource,
                 row,
                 output,
-                read,
                 index,
                 resultColumns,
                 propFirstColumn,
@@ -720,50 +662,109 @@ function transformProjectedObject(
         if (!requiredInOptionalObjectHaveValue) {
             return undefined
         }
-    } else if (info.allFromSameLeftJoin && !originallyRequiredHaveValue) {
+    } else if (reading.allFromSameLeftJoin && !originallyRequiredHaveValue) {
         return undefined
     }
 
     return result
 }
 
-// See README.md, "Reading the result" (the analysis of a nested object, once per reading)
-interface ProjectedObjectInfo {
-    read: number
-    pathPrefix: string
-    props: string[]
-    paths: string[]
-    keys: string[]
-    parts: string[][]
-    /** The index of the first column of the result of each property, from the first one of the object */
-    firstColumns: number[]
-    /** The analysis of each property that is a nested object, in the order of props */
-    nested: ProjectedObjectInfo[]
-    /** The number of columns of the result of the object, its nested objects included */
-    columnCount: number
-    allFromSameLeftJoin: boolean
+// How the rows of an execution are read: computed once, when its reading starts, from the projection as it is then
+// (see README.md, "Reading the result")
+
+/** The reading of the root object of a row, or of an element of an aggregated array of mode ResultObject */
+interface RootReading {
+    /** The reading of each property that is a nested object, in the order of the properties */
+    readonly nested: ObjectReading[]
+    /**
+     * The reading of each property that is a value source, in the order of the properties: undefined (or past its end)
+     * but for an aggregated array
+     */
+    readonly arrays: (ArrayReading | undefined)[]
 }
 
-const projectedObjectInfoKey: unique symbol = Symbol('ts-sql-query.projectedObjectInfoKey')
+/** The reading of a nested object of the projection, or of an element of an aggregated array of objects */
+interface ObjectReading {
+    readonly props: string[]
+    readonly paths: string[]
+    readonly keys: string[]
+    readonly parts: string[][]
+    /** The index of the first column of the result of each property, from the first one of the object */
+    readonly firstColumns: number[]
+    /** The reading of each property that is a nested object, in the order of props */
+    readonly nested: ObjectReading[]
+    /** The reading of each property that is an aggregated array, by the index of the property; undefined for the others */
+    readonly arrays: (ArrayReading | undefined)[]
+    /** The number of columns of the result of the object, its nested objects included */
+    readonly columnCount: number
+    readonly allFromSameLeftJoin: boolean
+}
 
-let readNumber = 0
+/** The reading of the elements of an aggregated array: only one of the three is given, or none for values */
+interface ArrayReading {
+    /** Each element is an aggregated array */
+    readonly element: ArrayReading | undefined
+    /** Each element is an object read as a root (mode ResultObject) */
+    readonly root: RootReading | undefined
+    /** Each element is an object of the projection */
+    readonly object: ObjectReading | undefined
+}
 
-function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBuilder: SqlBuilder, read: number): ProjectedObjectInfo {
-    const holder = columns as unknown as { [projectedObjectInfoKey]?: ProjectedObjectInfo }
-    const hasKept = Object.hasOwn(columns, projectedObjectInfoKey)
-    if (hasKept) {
-        const kept = holder[projectedObjectInfoKey]!
-        if (kept.read === read && kept.pathPrefix === pathPrefix) {
-            return kept
+/** The reading of a root without nested objects nor aggregated arrays, the most frequent: one for all */
+const flatRootReading: RootReading = { nested: [], arrays: [] }
+
+function rootReadingOf(columns: QueryColumns, sqlBuilder: SqlBuilder): RootReading {
+    let nested: ObjectReading[] | undefined
+    let arrays: (ArrayReading | undefined)[] | undefined
+    let valueIndex = 0
+    for (const prop in columns) {
+        const valueSource = columns[prop]!
+        if (isUsableValueSource(valueSource)) {
+            const arrayReading = arrayReadingOf(valueSource, sqlBuilder)
+            if (arrayReading !== undefined) {
+                if (arrays === undefined) {
+                    arrays = new Array<ArrayReading | undefined>(valueIndex)
+                }
+                arrays[valueIndex] = arrayReading
+            }
+            valueIndex++
+        } else if (isUsableValue(valueSource, columns)) {
+            if (nested === undefined) {
+                nested = []
+            }
+            nested.push(objectReadingOf(valueSource, prop + '.', sqlBuilder))
         }
     }
+    if (nested === undefined && arrays === undefined) {
+        return flatRootReading
+    }
+    return { nested: nested ?? flatRootReading.nested, arrays: arrays ?? flatRootReading.arrays }
+}
 
+/** The reading of the elements of a value source that is an aggregated array; undefined for any other value */
+function arrayReadingOf(valueSource: AnyValueSource, sqlBuilder: SqlBuilder): ArrayReading | undefined {
+    const aggregatedArray = asNodeValueSource(valueSource)[impl].aggregatedArray
+    const columns = aggregatedArray?.columns
+    if (!columns) {
+        return undefined
+    }
+    if (isValueSource(columns)) {
+        return { element: arrayReadingOf(columns, sqlBuilder), root: undefined, object: undefined }
+    }
+    if (aggregatedArray.mode === 'ResultObject') {
+        return { element: undefined, root: rootReadingOf(columns, sqlBuilder), object: undefined }
+    }
+    return { element: undefined, root: undefined, object: objectReadingOf(columns, '', sqlBuilder) }
+}
+
+function objectReadingOf(columns: QueryColumns, pathPrefix: string, sqlBuilder: SqlBuilder): ObjectReading {
     const props: string[] = []
     const paths: string[] = []
     const keys: string[] = []
     const parts: string[][] = []
     const firstColumns: number[] = []
-    const nested: ProjectedObjectInfo[] = []
+    const nested: ObjectReading[] = []
+    const arrays: (ArrayReading | undefined)[] = []
     let columnCount = 0
 
     for (const prop in columns) {
@@ -779,35 +780,30 @@ function projectedObjectInfoOf(columns: QueryColumns, pathPrefix: string, sqlBui
             paths.push(nestedPrefix)
             keys.push('')
             parts.push([])
-            const nestedInfo = projectedObjectInfoOf(valueSource, nestedPrefix, sqlBuilder, read)
-            nested.push(nestedInfo)
-            columnCount += nestedInfo.columnCount
+            arrays.push(undefined)
+            const nestedReading = objectReadingOf(valueSource, nestedPrefix, sqlBuilder)
+            nested.push(nestedReading)
+            columnCount += nestedReading.columnCount
             continue
         }
         columnCount++
         paths.push(propName)
         keys.push(sqlBuilder.resultColumnKey(propName))
         parts.push(propName.split('.'))
+        arrays.push(arrayReadingOf(valueSource, sqlBuilder))
     }
 
-    const result: ProjectedObjectInfo = {
-        read,
-        pathPrefix,
+    return {
         props,
         paths,
         keys,
         parts,
         firstColumns,
         nested,
+        arrays,
         columnCount,
         allFromSameLeftJoin: allValuesFromSameLeftJoin(sqlBuilder.discovery, columns),
     }
-    if (hasKept) {
-        holder[projectedObjectInfoKey] = result
-    } else if (Object.isExtensible(columns)) {
-        Object.defineProperty(columns, projectedObjectInfoKey, { value: result, writable: true })
-    }
-    return result
 }
 
 // See README.md, "Reading the result"

@@ -291,7 +291,7 @@ The insert counts what it got: the length of the rows or ids, 1 or 0 for one id,
 
 ### Reading the result
 
-- `transformRow(row, read, index)` reads a row of the projection: `transformRootObject` walks the properties of
+- `transformRow(row, reading, index)` reads a row of the projection: `transformRootObject` walks the properties of
   `columns` (only the usable ones: `isUsableValue` skips what isn't an object, and an
   object that is neither a group nor a nested object of the projection), reads each value by its name or by its `resultColumnKey`, and converts it.
 - `transformValueFromDB` converts one value: the text of a uuid in lower case when the SQL builder asks for it
@@ -330,20 +330,15 @@ The insert counts what it got: the length of the rows or ids, 1 or 0 for one id,
 - `projectOptionalValuesAsNullable` (`projectingOptionalValuesAsNullable()`) writes `null` for a property without a
   value instead of leaving it out. A compound select keeps the one of its first select.
 
-**The analysis of a nested object, once per reading.** What `transformProjectedObject` needs that depends only on
-the object, the SQL builder and its place in the row (its properties, their paths and keys, the index of the first
-column of each one and its number of columns, rule 2, and the analysis of each nested object inside it) is computed by
-`projectedObjectInfoOf` on the first row and kept on the object itself, under a symbol, not enumerable. The reading
-asks for it once for each nested object of the root and row (once for each aggregated array of objects), and passes
-it down to `transformProjectedObject`, which takes the analysis of a nested object from its parent's. It is valid
-only for one reading and one path: each execution takes a new number (`++readNumber`, a counter of the module), passed
-down as `read`, and the kept info is used only when its `read` and `pathPrefix` match. The user can change a nested
-object of the projection between two executions, use the same object at two places, or execute it on two connections
-whose keys differ; each reading sees it as it is
-([`ProjectionReadAnalysis.test.ts`](../../test/runners/general/ProjectionReadAnalysis.test.ts)). The library never
-freezes a projection; an object of the user that can't be extended (`Object.isExtensible` is false: frozen, sealed)
-can't keep it: a nested object of the root that can't be extended computes it on every row, with the objects inside
-it, once (an aggregated array of objects, once per reading). The root object is walked without it.
+**The reading, once per execution.** What the reading of a row needs that depends only on the projection and the SQL
+builder (for each nested object, its properties, their paths and keys, the index of the first column of each one and
+its number of columns, rule 2, and the reading of each nested object and aggregated array inside it; for the root, the
+reading of its nested objects and aggregated arrays) is computed when the reading of an execution starts
+(`rootReadingOf`, `objectReadingOf`, `arrayReadingOf`: once per execution, not per row) and passed down. It is not
+kept anywhere: the library writes nothing on the objects of the user's projection, so a projection the user changes
+between two executions, an object used at two places, or one executed on two connections whose keys differ is read
+as it is in each execution, and a frozen projection reads as fast as any other
+([`ProjectionReadAnalysis.test.ts`](../../test/runners/general/ProjectionReadAnalysis.test.ts)).
 
 **`parseJsonPreservingNumbers`.** `JSON.parse` turns every number into a double, so an integer past 2^53 is rounded,
 and a reviver only sees the rounded value. The reviver's third argument (`context.source`) is the text of each
@@ -594,4 +589,4 @@ The casts left in this folder are where the types and the run time differ on pur
 
 - The copy constructors are typed `QueryCopyConstructor<T>` through `as unknown as`, because they are `function`s with a `prototype`.
 - A left join receives the public `ForUseInLeftJoin<...>`, which TypeScript doesn't take for the `AnyTableOrView` the builder keeps.
-- `groupByNonAggregatedColumns` adds `DBColumn`s (what `registerRequiredColumnOf` collects) to the group by, a list of `AnyValueSource`; a recursive `with` reads the columns of its view by name; an insert from a select keeps the data of the select as its `SelectData`; the holder of `projectedObjectInfoKey` is a hidden property under a symbol.
+- `groupByNonAggregatedColumns` adds `DBColumn`s (what `registerRequiredColumnOf` collects) to the group by, a list of `AnyValueSource`; a recursive `with` reads the columns of its view by name; an insert from a select keeps the data of the select as its `SelectData`.

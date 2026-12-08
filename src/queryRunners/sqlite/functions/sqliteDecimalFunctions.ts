@@ -6,10 +6,13 @@ interface ExactDecimal {
     scale: number
 }
 
+// One for every operand: decode keeps nothing between calls
+let textDecoder: TextDecoder | undefined
+
 function parseExactDecimal(value: unknown): ExactDecimal | null {
     if (!isDecimalOperand(value)) return null
     // A blob is read as its text, as the decimal extension reads its operands
-    const text = (typeof value === 'object' ? new TextDecoder().decode(value) : String(value)).trim()
+    const text = (typeof value === 'object' ? (textDecoder ??= new TextDecoder()).decode(value) : String(value)).trim()
     let negative = false
     let i = 0
     if (text[i] === '-') {

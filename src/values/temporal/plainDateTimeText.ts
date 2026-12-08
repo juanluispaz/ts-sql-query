@@ -85,8 +85,7 @@ function fractionDigitsAt(fraction: string | undefined, start: number): number {
 const instantLimitNanoseconds = 8_640_000_000_000_000_000_000n
 
 /** The instant of the digits of a text with that offset */
-function instantOfParts(parts: DateTimeTextParts & { readonly offsetSeconds: number }, typeName: string): TemporalInstant | undefined {
-    const dateTime = parts.dateTime
+function instantOfParts(dateTime: TemporalPlainDateTime, offsetSeconds: number, typeName: string): TemporalInstant | undefined {
     const seconds = epochDays(dateTime.year, dateTime.month, dateTime.day) * 86400 + dateTime.hour * 3600 + dateTime.minute * 60 + dateTime.second
     const nanoseconds = BigInt(seconds) * 1_000_000_000n + BigInt(dateTime.millisecond * 1_000_000 + dateTime.microsecond * 1000 + dateTime.nanosecond)
     if (nanoseconds > instantLimitNanoseconds || nanoseconds < -instantLimitNanoseconds) {
@@ -94,7 +93,7 @@ function instantOfParts(parts: DateTimeTextParts & { readonly offsetSeconds: num
         return undefined
     }
     try {
-        return temporalFor(typeName).Instant.fromEpochNanoseconds(nanoseconds - BigInt(parts.offsetSeconds) * 1_000_000_000n)
+        return temporalFor(typeName).Instant.fromEpochNanoseconds(nanoseconds - BigInt(offsetSeconds) * 1_000_000_000n)
     } catch {
         // Beyond the range of an instant
         return undefined
@@ -122,9 +121,7 @@ export function parsePlainDateTimeText(text: string, databaseTimeZone: string, t
     if (!parts || parts.offsetSeconds === undefined) {
         return parts?.dateTime
     }
-    return instantOfParts(parts as DateTimeTextParts & { readonly offsetSeconds: number }, typeName)
-        ?.toZonedDateTimeISO(databaseTimeZone)
-        .toPlainDateTime()
+    return instantOfParts(parts.dateTime, parts.offsetSeconds, typeName)?.toZonedDateTimeISO(databaseTimeZone).toPlainDateTime()
 }
 
 /**
@@ -138,7 +135,7 @@ export function parseInstantText(text: string, databaseTimeZone: string, typeNam
         return undefined
     }
     if (parts.offsetSeconds !== undefined) {
-        return instantOfParts(parts as DateTimeTextParts & { readonly offsetSeconds: number }, typeName)
+        return instantOfParts(parts.dateTime, parts.offsetSeconds, typeName)
     }
     try {
         return parts.dateTime.toZonedDateTime(databaseTimeZone).toInstant()

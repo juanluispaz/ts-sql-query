@@ -65,12 +65,12 @@ export class LoggingQueryRunner<T extends QueryRunner> extends InterceptorQueryR
     constructor(logger: QueryLogger, queryRunner: T)
     /** A query runner whose logQuery, logQueryResult and logQueryError a subclass overrides */
     constructor(queryRunner: T)
-    constructor(loggerOrQueryRunner: QueryLogger | T, maybeQueryRunner?: T) {
-        if (maybeQueryRunner) {
-            super(maybeQueryRunner)
-            this.logger = loggerOrQueryRunner as QueryLogger
+    constructor(...args: [logger: QueryLogger, queryRunner: T] | [queryRunner: T]) {
+        if (args.length === 2) {
+            super(args[1])
+            this.logger = args[0]
         } else {
-            super(loggerOrQueryRunner as T)
+            super(args[0])
             this.logger = noLogger
         }
     }

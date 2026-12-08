@@ -10,7 +10,7 @@ import { isObjectLike } from '../../objects/plainObjects.js'
 
 /** The Temporal object of the runtime, or of a polyfill installed in the global object; an error for a type without it */
 export function temporalFor(typeName: string): TemporalObject {
-    const temporal = (globalThis as { Temporal?: TemporalObject }).Temporal
+    const temporal = temporalIfAvailable()
     if (temporal === undefined) {
         throw new TsSqlProcessingError(
             { reason: 'TEMPORAL_NOT_AVAILABLE', typeName },
@@ -24,7 +24,9 @@ export function temporalFor(typeName: string): TemporalObject {
 
 /** The Temporal object of the runtime or of a polyfill, or undefined without it: for a value that may be a Temporal one */
 export function temporalIfAvailable(): TemporalObject | undefined {
-    return (globalThis as { Temporal?: TemporalObject }).Temporal
+    // Without the Temporal of the lib of TypeScript, the global object doesn't declare it
+    const global: { readonly Temporal?: TemporalObject | undefined } = globalThis
+    return global.Temporal
 }
 
 /**

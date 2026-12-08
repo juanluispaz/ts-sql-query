@@ -320,8 +320,7 @@ export function withSqlDataType(sqlDataType: SqlDataType, adapter?: TypeAdapter)
             'The type adapter already says another SQL data type (' + JSON.stringify(current) + '): give each column a new instance of its type adapter',
         )
     }
-    ;(adapter as { sqlDataType?: SqlDataType | undefined }).sqlDataType = sqlDataType
-    return adapter as TypeAdapter & { readonly sqlDataType: SqlDataType }
+    return Object.assign(adapter, { sqlDataType })
 }
 
 /**

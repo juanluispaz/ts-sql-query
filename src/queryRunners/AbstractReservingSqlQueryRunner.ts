@@ -171,7 +171,8 @@ export abstract class AbstractReservingSqlQueryRunner<
     }
     private releaseReserved(reserved: RESERVED): void {
         // A connection the caller reserved is theirs to release
-        if (reserved !== (this.connection as unknown)) {
+        const connection: unknown = this.connection
+        if (reserved !== connection) {
             this.releaseReservedConnection(reserved)
         }
     }

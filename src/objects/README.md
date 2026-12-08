@@ -26,6 +26,11 @@ below the errors and the values, which both ask these questions: it imports noth
   type (`keptByValueWhenNull` of the type adapters, the key of `keptDerivedOfSqlDataType`). Typing the key with its
   value (a key created by a function of this folder) would tie them, at the price of a call on load in each module that
   declares one, which the rule of the modules without side effects doesn't allow; so it stays a rule of review.
+- **`hiddenOf` costs on the code of each query.** Its one read serves every key and every holder, so the engine sees
+  it megamorphic, where a read with its constant key at its own site is not. Moved there, the reads of the type adapter
+  of a class, of its families and of its computed class (each operation, each value of a result) made the bench
+  slower: `read.*` and `run.*` +12 to +27 % on Bun, and still +2 to +7 % through a function per interface that only
+  returns its argument (bf8b1b169). Those reads keep their cast with the constant key, in the module of the symbol.
 
 ## How it is tested
 

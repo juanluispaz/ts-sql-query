@@ -156,7 +156,12 @@ function rowsOf(result: QueryResult): unknown[] {
     return result.rows
 }
 
-/** The number of rows a statement changed */
-function rowCountOf(result: QueryResult): number {
-    return result.rowCount || 0
+/**
+ * The number of rows a statement changed; 0 for a statement whose command tag has no number (a create table). SQL of
+ * several statements without params (written by hand) goes by the simple protocol, which gives the result of each one:
+ * the count is the one of the last statement
+ */
+function rowCountOf(result: QueryResult | QueryResult[]): number {
+    const last = Array.isArray(result) ? result[result.length - 1] : result
+    return last?.rowCount || 0
 }

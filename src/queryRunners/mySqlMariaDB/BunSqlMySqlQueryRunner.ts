@@ -10,6 +10,7 @@ import { getBunSqlMySqlErrorReason, isBunSqlMySqlAnyError } from './errorMappers
 import { isTransactionOpenAfterMySqlMariaDBError } from './mySqlMariaDBTransactionRollback.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { bunSqlMySqlDriverParams } from './mySqlMariaDBParamTypes.js'
+import { mySqlMariaDBAffectedRowsOf } from './mySqlMariaDBAffectedRows.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import { propertyOf } from '../../objects/plainObjects.js'
@@ -54,7 +55,7 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
         const sql = this.getSql()
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
-            sql.unsafe(query, this.driverParams(params, context)).then(affectedRowsOf, this.statementOfTheTransactionFailed)
+            sql.unsafe(query, this.driverParams(params, context)).then(mySqlMariaDBAffectedRowsOf, this.statementOfTheTransactionFailed)
         )
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
@@ -135,12 +136,6 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
     static isSqlError(error: unknown): boolean {
         return error instanceof TsSqlError || isBunSqlMySqlAnyError(error)
     }
-}
-
-/** The number of rows a statement changed */
-function affectedRowsOf(result: unknown): number {
-    const affectedRows = propertyOf(result, 'affectedRows')
-    return typeof affectedRows === 'number' ? affectedRows : 0
 }
 
 /**

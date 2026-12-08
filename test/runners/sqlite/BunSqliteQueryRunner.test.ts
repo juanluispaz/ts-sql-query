@@ -11,6 +11,7 @@ const isBun = typeof globalThis.Bun !== 'undefined'
 for (const sync of [false, true]) {
     describeRunnerContract({
         label: sync ? 'BunSqliteQueryRunner (SynchronousPromise)' : 'BunSqliteQueryRunner',
+        severalStatements: 'refused by the library',
         errorScenarios: !sync,
         ...(sync ? {} : { errorFields: ['code', 'errno', 'byteOffset'] }),
         dialect: sqliteDialect,

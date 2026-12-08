@@ -9,6 +9,7 @@ import { describeRunnerContract } from '../lib/runnerContract.js'
 
 describeRunnerContract({
     label: 'MySql2PoolQueryRunner',
+    severalStatements: 'refused by the driver',
     schemaScriptRejected: true,
     pool: true,
     dialect: mysqlDialect,

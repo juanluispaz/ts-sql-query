@@ -9,6 +9,7 @@ import { describeRunnerContract } from '../lib/runnerContract.js'
 
 describeRunnerContract({
     label: 'OracleDBQueryRunner',
+    severalStatements: 'refused by the driver',
     dialect: oracleDialect,
     nativeExecute: (connection, sql) => connection.execute(sql),
     runnerClass: OracleDBQueryRunner,

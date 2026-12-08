@@ -15,6 +15,7 @@ import { describeRunnerContract } from '../lib/runnerContract.js'
 for (const sync of [false, true]) {
     describeRunnerContract({
         label: sync ? 'BetterSqlite3QueryRunner (SynchronousPromise)' : 'BetterSqlite3QueryRunner',
+        severalStatements: 'refused by the library',
         errorScenarios: !sync,
         ...(sync ? {} : { errorFields: ['code'] }),
         dialect: sqliteDialect,

@@ -9,6 +9,7 @@ import { getMariaDBErrorReason, isMariaDBError } from './errorMappers/MariaDBErr
 import { isTransactionOpenAfterMySqlMariaDBError } from './mySqlMariaDBTransactionRollback.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { mySqlMariaDBDriverParams } from './mySqlMariaDBParamTypes.js'
+import { mySqlMariaDBAffectedRowsOf } from './mySqlMariaDBAffectedRows.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
@@ -45,11 +46,6 @@ function mariaDBQueryOptions(sql: string): QueryOptions {
 type UpsertResult = {
     affectedRows: number
     insertId: number | bigint
-}
-
-/** The number of rows a statement changed */
-function affectedRowsOf(result: UpsertResult): number {
-    return result.affectedRows
 }
 
 /**
@@ -121,7 +117,7 @@ export class MariaDBQueryRunner extends DelegatedSetTransactionQueryRunner {
             this.rejectWhenRolledBackByTheDatabase() ||
             this.connection
                 .query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params, context))
-                .then(affectedRowsOf, this.statementOfTheTransactionFailed)
+                .then(mySqlMariaDBAffectedRowsOf, this.statementOfTheTransactionFailed)
         )
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {

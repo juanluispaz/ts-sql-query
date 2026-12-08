@@ -76,6 +76,12 @@ export interface RunnerContractOptions {
      * mariadb without `multipleStatements`)
      */
     readonly schemaScriptRejected?: boolean
+    /**
+     * What an update of SQL of several statements without params gives: by default the number of rows the last one
+     * changed; refused by the driver (one statement per call, or a parse error) or by the library (a driver of SQLite that
+     * runs only the first one, or gives the sum of all), before anything changes
+     */
+    readonly severalStatements?: 'refused by the driver' | 'refused by the library'
     /** Runs a statement with the driver's own API on the connection execute(fn) / getCurrentNativeConnection() give */
     readonly nativeExecute: (connection: any, sql: string) => Promise<unknown>
 }
@@ -425,6 +431,48 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                     contextOf(p2),
                 ),
             ).toBe('plain')
+        })
+
+        test('update-of-several-statements-gives-the-count-of-the-last', async () => {
+            // The first statement changes one row and the last two: the sum would be 3
+            const outcome = await r()
+                .executeQuery(
+                    'update',
+                    `update rt_probe set amount = 7 where id = 1; update rt_probe set ${col('name')} = 'several' where id >= 2`,
+                    [],
+                    createQueryContext(),
+                )
+                .then(
+                    (changed: unknown) => changed,
+                    (e: unknown) => e,
+                )
+            const names = await r().executeQuery('selectOneColumnManyRows', `select ${col('name')} from rt_probe order by id`, [], createQueryContext())
+            if (opts.severalStatements === 'refused by the library') {
+                expect(reasonOf(outcome)).toBe('UNSUPPORTED_QUERY')
+                expect(names).toEqual(['one', 'two', 'three'])
+            } else if (opts.severalStatements === 'refused by the driver') {
+                expect(outcome).toBeInstanceOf(Error)
+                expect(reasonOf(outcome)).not.toBe('UNSUPPORTED_QUERY')
+                expect(names).toEqual(['one', 'two', 'three'])
+            } else {
+                expect(outcome).toBe(2)
+                expect(names).toEqual(['one', 'several', 'several'])
+            }
+        })
+
+        test.skipIf(dialect.database !== 'sqlite')('update-with-a-semicolon-in-a-text-a-name-or-a-comment-is-one-statement', async () => {
+            const changed = await r().executeQuery(
+                'update',
+                `update rt_probe /* ; */ set "name" = 'a;b' where id = 1 or [name] = ';' or \`name\` = 'c'';d'; -- ; update rt_probe set name = 'x'\n ;`,
+                [],
+                createQueryContext(),
+            )
+            expect(changed).toBe(1)
+            expect(await r().executeQuery('selectOneColumnManyRows', 'select name from rt_probe order by id', [], createQueryContext())).toEqual([
+                'a;b',
+                'two',
+                'three',
+            ])
         })
 
         // ---- deletes -----------------------------------------------------

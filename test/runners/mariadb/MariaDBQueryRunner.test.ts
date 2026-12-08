@@ -6,9 +6,11 @@ import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mariadb/runners.js'
 import { mariadbDialect } from '../lib/dialects.js'
 import { describeRunnerContract } from '../lib/runnerContract.js'
+import { describeSeveralStatements } from '../lib/severalStatements.js'
 
 describeRunnerContract({
     label: 'MariaDBQueryRunner',
+    severalStatements: 'refused by the driver',
     schemaScriptRejected: true,
     dialect: mariadbDialect,
     nativeExecute: (connection, sql) => connection.query(sql),
@@ -28,4 +30,23 @@ describeRunnerContract({
             },
         }
     },
+})
+
+describeSeveralStatements('MariaDBQueryRunner', isRealDbEnabled('mariadb', 'docker', 'newest', 'mariadb'), async () => {
+    const db = await acquireRunnerTestDatabase()
+    const connection = await mariadb.createConnection({
+        host: db.host,
+        port: db.port,
+        user: db.user,
+        password: db.password,
+        database: db.database,
+        multipleStatements: true,
+    })
+    return {
+        runner: new MariaDBQueryRunner(connection),
+        close: async () => {
+            await connection.end()
+            await db.release()
+        },
+    }
 })

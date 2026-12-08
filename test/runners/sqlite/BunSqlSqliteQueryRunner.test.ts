@@ -8,6 +8,7 @@ const isBun = typeof globalThis.Bun !== 'undefined'
 
 describeRunnerContract({
     label: 'BunSqlSqliteQueryRunner',
+    severalStatements: 'refused by the library',
     dialect: sqliteDialect,
     rolledBackTransactionUndetected: true,
     nativeExecute: (connection, sql) => connection.unsafe(sql),

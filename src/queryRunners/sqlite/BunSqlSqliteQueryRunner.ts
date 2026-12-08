@@ -10,6 +10,8 @@ import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import { propertyOf } from '../../objects/plainObjects.js'
+import { nothing } from '../ManagedTransactionQueryRunner.js'
+import { hasSeveralSqliteStatements, severalSqliteStatementsError } from './sqliteStatements.js'
 
 /**
  * The query runner of SQLite through Bun SQL, over a `SQL` created with the `sqlite` adapter.
@@ -32,6 +34,16 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
     }
     override execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT> {
         return fn(this.transaction || this.connection)
+    }
+    protected override executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
+        // Bun SQL runs every statement and gives the sum of the rows they changed
+        if (hasSeveralSqliteStatements(query)) {
+            return this.createRejectedPromise(severalSqliteStatementsError('BunSqlSqliteQueryRunner'))
+        }
+        return super.executeMutation(query, params, context)
+    }
+    protected override executeWithoutCount(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
+        return super.executeMutation(query, params, context).then(nothing)
     }
     protected override executeBeginTransactionQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
         if (this.givenConnection === 'transaction') {

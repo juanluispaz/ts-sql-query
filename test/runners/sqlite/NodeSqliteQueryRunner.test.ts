@@ -24,6 +24,7 @@ function nodeSqliteAvailable(): boolean {
 for (const sync of [false, true]) {
     describeRunnerContract({
         label: sync ? 'NodeSqliteQueryRunner (SynchronousPromise)' : 'NodeSqliteQueryRunner',
+        severalStatements: 'refused by the library',
         errorScenarios: !sync,
         ...(sync ? {} : { errorFields: ['code', 'errcode', 'errstr'] }),
         dialect: sqliteDialect,

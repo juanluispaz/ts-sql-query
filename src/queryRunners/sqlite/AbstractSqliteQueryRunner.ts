@@ -1,6 +1,8 @@
 import type { DatabaseType, PromiseProvider } from '../QueryRunner.js'
 import type { QueryContext } from '../QueryContext.js'
 import { SqlTransactionQueryRunner } from '../SqlTransactionQueryRunner.js'
+import { nothing } from '../ManagedTransactionQueryRunner.js'
+import { hasSeveralSqliteStatements, severalSqliteStatementsError } from './sqliteStatements.js'
 
 /** The options every query runner of a synchronous SQLite driver has */
 export interface SqliteQueryRunnerOptions {
@@ -105,6 +107,17 @@ export abstract class AbstractSqliteStatementQueryRunner<CONNECTION extends Sqli
         }
     }
     protected executeMutation(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
+        // A prepared statement rejects more than one (better-sqlite3), or runs only the first one and ignores the rest
+        // without an error (node:sqlite, bun:sqlite)
+        if (hasSeveralSqliteStatements(query)) {
+            return this.createRejectedPromise(severalSqliteStatementsError(this.constructor.name))
+        }
+        return this.runMutation(query, params)
+    }
+    protected override executeWithoutCount(query: string, params: readonly unknown[], _context: QueryContext): Promise<void> {
+        return this.runMutation(query, params).then(nothing)
+    }
+    private runMutation(query: string, params: readonly unknown[]): Promise<number> {
         const rejected = this.rejectWhenRolledBackByTheDatabase()
         if (rejected) {
             return rejected

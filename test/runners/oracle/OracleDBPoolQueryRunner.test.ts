@@ -11,6 +11,7 @@ import { describeRunnerContract } from '../lib/runnerContract.js'
 for (const promisePool of [false, true]) {
     describeRunnerContract({
         label: promisePool ? 'OracleDBPoolPromiseQueryRunner' : 'OracleDBPoolQueryRunner',
+        severalStatements: 'refused by the driver',
         pool: true,
         dialect: oracleDialect,
         nativeExecute: (connection, sql) => connection.execute(sql),

@@ -6,9 +6,11 @@ import { isRealDbEnabled } from '../../lib/backends.js'
 import { acquireRunnerTestDatabase } from '../../db/mysql/runners.js'
 import { mysqlDialect } from '../lib/dialects.js'
 import { describeRunnerContract } from '../lib/runnerContract.js'
+import { describeSeveralStatements } from '../lib/severalStatements.js'
 
 describeRunnerContract({
     label: 'MySql2QueryRunner',
+    severalStatements: 'refused by the driver',
     schemaScriptRejected: true,
     dialect: mysqlDialect,
     nativeExecute: (connection, sql) =>
@@ -27,4 +29,23 @@ describeRunnerContract({
             },
         }
     },
+})
+
+describeSeveralStatements('MySql2QueryRunner', isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'), async () => {
+    const db = await acquireRunnerTestDatabase()
+    const connection = mysql2.createConnection({
+        host: db.host,
+        port: db.port,
+        user: db.user,
+        password: db.password,
+        database: db.database,
+        multipleStatements: true,
+    })
+    return {
+        runner: new MySql2QueryRunner(connection),
+        close: async () => {
+            await new Promise<void>((resolve) => connection.end(() => resolve()))
+            await db.release()
+        },
+    }
 })

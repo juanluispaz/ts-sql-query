@@ -9,6 +9,7 @@ import { describeRunnerContract } from '../lib/runnerContract.js'
 for (const nested of [false, true]) {
     describeRunnerContract({
         label: nested ? 'PgLiteQueryRunner (allowNestedTransactions)' : 'PgLiteQueryRunner',
+        severalStatements: 'refused by the driver',
         errorScenarios: !nested,
         sharedDatabase: false,
         dialect: postgresDialect,

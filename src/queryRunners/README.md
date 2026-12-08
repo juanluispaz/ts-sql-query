@@ -611,7 +611,10 @@ themselves, and the tables per database that the documentation shows, are in `do
 - **An empty `returning({})`** leaves the SQL without the clause: `executeMutationReturning` runs it as a mutation and
   gives no rows, because the path that reads rows fails or reads the header of the result on some drivers.
 - **A script of several statements on SQLite** runs with `exec` only without params: a prepared statement rejects more
-  than one (better-sqlite3) or runs only the first (node:sqlite, bun:sqlite).
+  than one (better-sqlite3) or runs only the first (node:sqlite, bun:sqlite). As an insert, an update or a delete,
+  whose count is read, SQL of several statements is refused before it runs on those drivers and on Bun SQL SQLite
+  (which gives the sum of the counts): the count is the one of the last statement on every runner that gives it
+  ([§3.1 of the contract](./CONTRACT.md#31-per-runner-what-it-sets-per-query-and-what-it-delivers)).
 - **An insert that inserted no row** (`on conflict do nothing`, `insert ignore`) gives `null` as its id: the id the
   driver reports then is the one of an earlier statement, or 0.
 - **The driver object is checked at construction** (`INVALID_CONFIGURATION`), never with a query

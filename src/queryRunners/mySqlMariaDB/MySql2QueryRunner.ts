@@ -9,6 +9,7 @@ import { getMySql2ErrorReason, isMySql2Error } from './errorMappers/MySql2ErrorM
 import { isTransactionOpenAfterMySqlMariaDBError } from './mySqlMariaDBTransactionRollback.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { mySqlMariaDBDriverParams } from './mySqlMariaDBParamTypes.js'
+import { mySqlMariaDBAffectedRowsOf } from './mySqlMariaDBAffectedRows.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { isDoubleClass } from '../../typeSystem/familyQuestions.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
@@ -71,7 +72,7 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
         return this.query(query, params, context, this.typeCastAlways || hasDoubleResultColumn(context), rowsOf)
     }
     protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
-        return this.query(query, params, context, this.typeCastAlways, affectedRowsOf)
+        return this.query(query, params, context, this.typeCastAlways, mySqlMariaDBAffectedRowsOf)
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
         if (this.containsInsertReturningClause(query, context)) {
@@ -88,7 +89,7 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
     ): Promise<T> {
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
-            new Promise<T>((resolve, reject) => {
+            new Promise<RESULT>((resolve, reject) => {
                 this.connection.query<RESULT>(
                     mySql2QueryOptions(query, typeCast),
                     mySqlMariaDBDriverParams(params, context),
@@ -96,11 +97,11 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
                         if (error) {
                             reject(error)
                         } else {
-                            resolve(resultOf(results))
+                            resolve(results)
                         }
                     },
                 )
-            }).catch(this.statementOfTheTransactionFailed)
+            }).then(resultOf, this.statementOfTheTransactionFailed)
         )
     }
     protected override isTransactionOpenInTheDatabase(error: unknown): boolean | undefined {
@@ -142,10 +143,6 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
 
 function rowsOf(results: RowDataPacket[]): RowDataPacket[] {
     return results
-}
-
-function affectedRowsOf(results: ResultSetHeader): number {
-    return results.affectedRows
 }
 
 function insertIdOf(results: ResultSetHeader): number | null {

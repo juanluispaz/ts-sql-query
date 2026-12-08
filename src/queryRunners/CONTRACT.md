@@ -448,15 +448,37 @@ through `transformValueFromDB` of the id column like any value.
 
 The number of rows an insert, update or delete without `returning` changed, on mssql: the last count SQL Server
 reports in the request, because a trigger reports its counts before the one of the statement that fired it (an
-INSTEAD OF trigger too); with SQL of several statements written by hand, the count of the last one that reports one.
-With none (NOCOUNT on, in the SQL, the session or the `user options` of the server) it rejects after the statement
+INSTEAD OF trigger too). With none (NOCOUNT on, in the SQL, the session or the `user options` of the server) it rejects after the statement
 ran, with `INVALID_CONFIGURATION` (`name` `NOCOUNT`); a statement whose count isn't read (a procedure, a change of the
 schema, a configuration) isn't checked. Under NOCOUNT a trigger that turns it off gives its own count, which can't be
 told apart.
 
 On postgres.js and Bun SQL, the count the driver gives the statement; 0 for a statement whose command tag has no number
-(a `create table`); with SQL of several statements without params written by hand, which the driver answers with the
-result of each one, the count of the last statement.
+(a `create table`).
+
+SQL of several statements, which only the user writes (by hand, without params), executed as an insert, an update or a
+delete gives **the count of the last statement**, never the sum nor the count of the first, on every runner whose
+driver executes it and gives that count:
+
+- pg, postgres.js and Bun SQL PostgreSQL: the count of the last result; 0 when its command tag has no number (a
+  `create table`), the number of rows of a `select`.
+- mysql2 and mariadb with `multipleStatements`, and Bun SQL MySQL/MariaDB: the `affectedRows` of the last result. A
+  last `select` has none on mysql2 and mariadb: the query rejects with `UNSUPPORTED_QUERY` after the statements ran
+  (Bun SQL gives 0 for it).
+- mssql: the last count SQL Server reports in the request (above).
+- sqlite-wasm: the count of the last statement that changed rows, as SQLite keeps it (a last `create table` or
+  `select` leaves the one before; measured).
+- Refused by the driver, nothing executed: PGlite (the extended protocol takes one statement), oracledb, and mysql2
+  and mariadb without `multipleStatements`.
+- Refused by the library before anything is sent, with `UNSUPPORTED_QUERY`: better-sqlite3 (its prepared statement
+  rejects more than one), bun:sqlite and node:sqlite (theirs runs only the first and ignores the rest without an
+  error) and Bun SQL SQLite (it runs all and gives the sum of their counts). SQL of several statements is told by a
+  `;` outside a text, a quoted name and a comment followed by another statement; a `create trigger` with its body
+  counts as several. A change of the schema without params still runs whole (`exec`, or Bun SQL itself).
+
+Tests: `update-of-several-statements-gives-the-count-of-the-last` and
+`update-with-a-semicolon-in-a-text-a-name-or-a-comment-is-one-statement` of `test/runners/lib/runnerContract.ts` (every
+runner), and `test/runners/lib/severalStatements.ts` (mysql2 and mariadb with `multipleStatements`).
 
 ### 3.2 Per data type: what may arrive
 

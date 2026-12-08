@@ -123,20 +123,18 @@ Its exceptions, in `.oxlintrc.json` with their reason:
 The rules with types of the category `correctness` that the library didn't choose are off, with their reason in the
 configuration.
 
-### An `any` that flows on, by folder
+### An `any` that flows on
 
 A value of type `any` that is assigned, passed, returned, called or read turns the compiler off where it arrives: a cast
 nobody sees. With `lint:types`, `typescript/no-unsafe-assignment`, `no-unsafe-argument`, `no-unsafe-return`,
-`no-unsafe-call` and `no-unsafe-member-access` apply to the folders where none is left (`objects/`, `queryRunners/`,
-`sqlBuilders/`, `sqlDataTypes/`, `typeAdapters/`, `values/`), and `typescript/no-explicit-any`, which rejects every
-`any`, also as a wildcard, to the ones without any (the same but `queryRunners/`, whose aggregate functions of SQLite
-keep a state of any type). The native rules have no list of exceptions by function, and an exception by module would
-hide every new case of the module, so they enter folder by folder, when a folder is clean. Measured over the rest of
-`src/` when they entered: 65 reports, of which 33 come from the two helpers of `typeSystem/zonedDateTimes.ts` that
-give `any` to call the overloaded methods of a value source (in the list of `any-only-as-wildcard`), 11 from
-`Object.create(null)` and 4 from `Object.getPrototypeOf` (typed `any` by the lib of TypeScript), 10 from the bridges
-that cast to `any` (`AbstractConnection`, `TsSqlError`) and 7 from the `any` the list of `any-only-as-wildcard` keeps
-(the function of a recursive select, the result of an insert).
+`no-unsafe-call` and `no-unsafe-member-access` apply to the whole of `src/`, but `no-unsafe-assignment` and
+`no-unsafe-argument` in `src/queryBuilders/SelectQueryBuilder.ts` (4 reports: the function of the user of a recursive
+select, `recursiveFn` in the list of `any-only-as-wildcard`, gives the select or the condition its public types say,
+which `buildRecursive` passes on as it is). `typescript/no-explicit-any`, which rejects every `any`, also as a
+wildcard, applies to the folders without any: `objects/`, `sqlBuilders/`, `sqlDataTypes/`, `typeAdapters/`, `values/`.
+The native rules have no list of exceptions by function, so what the platform types `any` is given its type where it
+enters: `Object.create(null)` through `emptyDictionary<T>()` (`objects/plainObjects.ts`), `Reflect.getPrototypeOf`
+(typed `object | null`) instead of `Object.getPrototypeOf`, and `JSON.parse` into a variable typed `unknown`.
 
 ## Rules that keep what is already true
 

@@ -249,6 +249,14 @@ the constraint of the extension of `dynamicConditionFor`, keeps `DynamicConditio
 there without a type for its parameter takes it from the constraint, and `never` would make it `never` (its value in
 `withValues` would then accept nothing).
 
+That is the one place of a parameter `never`: the top type of a function or a constructor in a constraint, a
+conditional or an alias, which only compares; and a signature that gives `never`, which can't be called. A function,
+a method or an implementation of overloads that is called never declares a parameter `never`, nor a function type
+`(fragment: never) => …` for what it receives: nothing can be passed to it but through a cast, so it hides one (an
+implementation of overloads takes `unknown`). `as never` is not a way to cross either: `never` is assignable to every
+type, the cast of `as any` under another name. The lint checks both (`ts-sql-query/never-only-as-empty`,
+`ts-sql-query/casts-only-in-bridges`).
+
 **No `in`/`out` annotations.** An annotation makes TypeScript take the declared variance of a parameter instead of
 measuring it, so a wrong one changes which instantiations are assignable to each other; the compound select above shows
 how easily a comparison by variance accepts what it shouldn't. Annotations were ruled out for that risk, without a

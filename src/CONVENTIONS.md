@@ -322,11 +322,16 @@ the plain object and the data type, `ts-sql-query/library-errors-only` for the e
 | Is it a plain object? | The one helper, `isPlainObject` (`objects/plainObjects.ts`), which accepts `Object.create(null)`: `Object.getPrototypeOf(v) === Object.prototype \|\| === null` | One spelling |
 
 `instanceof` of a data type class appears only where the family bits are computed (once per class) and in the public
-`static is`. Three checks keep the table true, because an agent imitates the `instanceof` it sees: the lint
-(`ts-sql-query/one-spelling`) by the name of the class, also `ns.IntType` and `x.constructor === IntType`;
-`test/runners/general/InstanceofRows.test.ts` by the class the checker resolves, whatever its name or the way it
-arrives, which also fails on an `instanceof` that answers no row of the table (fix it, or add its row with its reason);
-and the ratchet of `AnyAsBaseline`, which counts the `instanceof` of each module, so a new one is raised with a reason.
+`static is`; a class of a data type compared by identity (`unadapted === IntType`) only where the question is that
+class and not its family: `valueNeedsTheTextOfItsNumber`, which leaves out a class of the user that extends a data
+type of the library on purpose (its `transformValueFromDB` receives the text of the numbers), listed with that reason.
+Three checks keep the table true, because an agent imitates the `instanceof` it sees: the lint
+(`ts-sql-query/one-spelling`) by the name of the class, in every form (`instanceof`, `x.constructor === IntType`,
+`Object.getPrototypeOf(x) === IntType.prototype`, `IntType.prototype.isPrototypeOf(x)` also through `.call` or `.apply`,
+and `x === IntType`), with its `allow` list; `test/runners/general/InstanceofRows.test.ts` by the class the checker
+resolves, whatever its name or the way it arrives, in the same forms, which also fails on a comparison of any form
+that answers no row of the table (fix it, or add its row with its reason; `Object` and `Function` answer none); and the
+ratchet of `AnyAsBaseline`, which counts the `instanceof` of each module, so a new one is raised with a reason.
 
 ```ts
 if (isDoubleClass(classOf(valueSource))) { … }       // not: valueSource instanceof DoubleType
@@ -375,22 +380,37 @@ How the library keeps the work of the TypeScript compiler low, and how to measur
 6. **`any` is a wildcard, never the type of a value; a cast lives in a named bridge.** A value of type `any` or a cast
    turns the compiler off where nobody sees it, and the next agent copies it (the broken window). The rules
    (`test/lib/lint/README.md`), each with a closed list by file and function and the reason of each entry:
-   - `ts-sql-query/any-only-as-wildcard`: `any` only as the argument of a type (`ValueSource<any, …>`: any
-     instantiation), the branch of a conditional that detects any, a pattern (what a conditional compares with, the
-     constraint of a type parameter) or a hole of a template; never the type of a variable, a parameter, a return, a
-     field or an element (`any[]`, `Promise<any>`), which is a cast nobody sees.
-   - `ts-sql-query/casts-only-in-bridges`: every `as` (but `as const`) and every implementation of overloads that gives
-     back its parameter as it is, only in a named bridge (`nodeOf`, `asPublicValueSource`, `startedIn`…), so the
-     crossings between a public type and its run-time object are few and named; a downcast to a class of the library
-     asks with `instanceof` instead, and a read on the code of each query with its constant key keeps its cast at its
-     site (§4.3).
+   - `ts-sql-query/any-only-as-wildcard`: `any` only as the argument of a type that doesn't give it back as the type of
+     a value (`ValueSource<any, …>`: any instantiation; not a container, `any[]`, `Promise<any>`, also in an `extends`,
+     nor `Readonly<any>`, `NonNullable<any>` or an alias that is its parameter, `type Id<T> = T`), the branch of a
+     conditional that detects any, a pattern (what a conditional compares with, the constraint of a type parameter of a
+     type; not of a function or a class, whose values it types) or a hole of a template; never the type of a variable,
+     a parameter, a return, a field or an element, which is a cast nobody sees. An alias imported from another module
+     is seen with the checker (`test/runners/general/AnyWildcards.test.ts`).
+   - `ts-sql-query/casts-only-in-bridges`: every `as` but `as const` and `as unknown` (which gives up the type: the
+     cast is the `as` after it), and every implementation of overloads that gives back its parameter as it is (in any
+     `return` of its body), only in a named bridge (`nodeOf`, `asPublicValueSource`, `startedIn`…), so the crossings
+     between a public type and its run-time object are few and named; a downcast to a class of the library asks with
+     `instanceof` instead. A read on the code of each query with its constant key (§4.3) is a bridge of its own,
+     listed. `as never` is reported even in a bridge: `never` is assignable to every type, the cast of `as any` under
+     another name.
+   - `ts-sql-query/never-only-as-empty`: `never` is the empty type, never a way to silence the compiler: a parameter
+     `never` only in the top type of a function or a constructor within a constraint, a conditional or an alias
+     (`(...args: never) => unknown`, [`COMPILER.md`](./COMPILER.md)) or in a signature that gives `never`.
    - `ts-sql-query/overload-implementation-unknown`: the implementation of overloads takes and gives `unknown`, which
      makes its body checked ([`COMPILER.md`](./COMPILER.md#less-branching)).
    - `ts-sql-query/wildcard-alias`: a wildcard with an alias is written with it (`LogicalOperand`, `AnyType`), one name
-     the errors show and a search finds.
+     the errors show and a search finds; the rule finds the type by its name (also imported under another name or read
+     from a namespace), and `WildcardAliases.test.ts` by its symbol.
    - `test/runners/general/OverrideParameters.test.ts`: an override declares the parameters of its base; TypeScript
      accepts a narrower one or `any` (methods are bivariant), a cast nobody sees.
-   - With types, in the folders where none is left, `no-unsafe-*` (no `any` that flows on) and `no-explicit-any`.
+   - With types (`lint:types`): `no-unsafe-*` (no `any` that flows on) in the whole library, but the assignment and the
+     argument in `queryBuilders/SelectQueryBuilder.ts` (the function of the user of a recursive select); and
+     `no-explicit-any` (no `any` at all) in `objects/`, `sqlBuilders/`, `sqlDataTypes/`, `typeAdapters/` and `values/`.
+   - The ratchet `test/runners/general/AnyAsBaseline.test.ts` counts, by module, the `any`, the casts, the
+     `instanceof`, the type predicates (`x is T`, `asserts x`: what a function says of its value, unchecked) and the
+     calls to a generic bridge (a type parameter only in the return type: the caller chooses what it gets); a line
+     only goes down, or up with `--raise` and a reason in the commit.
 
 ## 7. Where each thing lives
 

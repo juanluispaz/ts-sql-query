@@ -1310,7 +1310,7 @@ const noObjectCreate: Rule = {
                 context.report({
                     node,
                     message:
-                        '`Object.create` of an object: the new one inherits what the other has, its `[impl]` too, and reads it through the prototype. A part that refers to another is created as a part of its own (`new …Node(other)`), and a dictionary is `Object.create(null)` (src/CONVENTIONS.md §1.8, §2.7).',
+                        '`Object.create` of an object: the new one inherits what the other has, its `[impl]` too, and reads it through the prototype. A part that refers to another is created as a part of its own (`new …Node(other)`), and a dictionary is `emptyDictionary()` (src/objects/plainObjects.ts), an `Object.create(null)` with its type (src/CONVENTIONS.md §1.8, §2.7).',
                 })
             },
         }

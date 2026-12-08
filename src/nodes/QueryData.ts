@@ -9,7 +9,7 @@ import type { QueryContext } from '../queryRunners/QueryContext.js'
  * rows, which need the data types, are functions of queryBuilders/AbstractQueryBuilder.ts
  */
 /** The parameters of a query whose SQL isn't written yet: shared, and nothing is added to it */
-export const noParamsWritten: any[] = []
+export const noParamsWritten: unknown[] = []
 
 export abstract class QueryData extends SqlPart {
     sqlBuilder: SqlBuilder
@@ -20,7 +20,7 @@ export abstract class QueryData extends SqlPart {
      * The parameters of its SQL: created when the SQL is written, the only time the SQL builder adds parameters to it;
      * until then `noParamsWritten`
      */
-    params: any[]
+    params: unknown[]
     /**
      * The context of the query its SQL was written with: what the construction of the SQL wrote of its parameters, for
      * each execution (created with the params)

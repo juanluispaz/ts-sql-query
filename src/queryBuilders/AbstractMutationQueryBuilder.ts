@@ -34,7 +34,7 @@ export abstract class AbstractMutationQueryBuilder<DATA extends MutationData = M
         return this[impl].buildQuery()
     }
 
-    params(): any[] {
+    params(): unknown[] {
         const data = this[impl]
         if (!data.query) {
             data.buildQuery()

@@ -342,7 +342,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> {
             const executionContext = executionContextOf(source, this[impl].queryContext, this[impl].sqlBuilder, undefined, this[impl].customization)
             let result
             if (!this[impl].hasColumnsToSet()) {
-                result = this[impl].sqlBuilder.queryRunner.createResolvedPromise<any[]>([])
+                result = this[impl].sqlBuilder.queryRunner.createResolvedPromise<unknown[]>([])
             } else {
                 result = executeManyRows(
                     this[impl],

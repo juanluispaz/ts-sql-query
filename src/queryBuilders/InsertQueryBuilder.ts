@@ -669,7 +669,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> {
             const multiple = this[impl].multiple
             let result
             if (multiple && multiple.length <= 0) {
-                result = this[impl].sqlBuilder.queryRunner.createResolvedPromise<any[]>([])
+                result = this[impl].sqlBuilder.queryRunner.createResolvedPromise<unknown[]>([])
             } else {
                 result = executeManyRows(
                     this[impl],

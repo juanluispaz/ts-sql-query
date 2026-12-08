@@ -104,7 +104,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
         this.queryContext = context.queryContext
         return this.query
     }
-    executeSelectOneRow(source: QueryExecutionSource, required: boolean): Promise<any> {
+    executeSelectOneRow(source: QueryExecutionSource, required: boolean): Promise<unknown> {
         try {
             this.buildQuery()
             const executionContext = executionContextOf(source, this.queryContext, this.sqlBuilder, undefined, this.customization)
@@ -113,7 +113,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
             return rejectExecution(this, source, e)
         }
     }
-    executeSelectMany(source: QueryExecutionSource): Promise<any> {
+    executeSelectMany(source: QueryExecutionSource): Promise<unknown[]> {
         try {
             this.buildQuery()
             const executionContext = executionContextOf(source, this.queryContext, this.sqlBuilder, undefined, this.customization)
@@ -148,7 +148,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
         }
     }
 
-    executeSelectCount(source: QueryExecutionSource): Promise<any> {
+    executeSelectCount(source: QueryExecutionSource): Promise<unknown> {
         let query = ''
         try {
             const countAll = newAggregateFunctions0ValueSource('_countAll', adaptedTypeClassOf(IntType, undefined), 'required')
@@ -391,7 +391,7 @@ abstract class AbstractSelect<DATA extends AbstractSelectData = AbstractSelectDa
     query(): string {
         return this[impl].buildQuery()
     }
-    params(): any[] {
+    params(): unknown[] {
         const data = this[impl]
         if (!data.query) {
             data.buildQuery()

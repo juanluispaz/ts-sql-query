@@ -129,7 +129,7 @@ type OneColumnManyRowsQueryType =
 // its result, over the data of the query
 
 // See README.md, "Executing a query and reading its rows"
-export function rejectExecution(data: QueryData, source: QueryExecutionSource, error: unknown, query: string = data.query): Promise<any> {
+export function rejectExecution(data: QueryData, source: QueryExecutionSource, error: unknown, query: string = data.query): Promise<never> {
     return rejectedExecution(data.sqlBuilder.queryRunner, source, error, query)
 }
 
@@ -145,7 +145,7 @@ export function executeOneRow(
     oneColumnQueryType: OneColumnOneRowQueryType,
     rowQueryType: OneRowQueryType,
     required: boolean,
-): Promise<any> {
+): Promise<unknown> {
     if (oneColumn) {
         return data.sqlBuilder.queryRunner
             .executeQuery(oneColumnQueryType, data.query, data.params, context)
@@ -193,7 +193,7 @@ export function executeManyRows(
     oneColumn: boolean | undefined,
     oneColumnQueryType: OneColumnManyRowsQueryType,
     rowsQueryType: ManyRowsQueryType,
-): Promise<any[]> {
+): Promise<unknown[]> {
     if (oneColumn) {
         return data.sqlBuilder.queryRunner
             .executeQuery(oneColumnQueryType, data.query, data.params, context)
@@ -875,7 +875,7 @@ function overridesTransformValueFromDB(connection: object): boolean {
 }
 
 // See README.md, "Executing a query and reading its rows": the query has SQL when it isn't empty
-export function rejectedExecution(queryRunner: QueryRunner, source: QueryExecutionSource, error: unknown, query: string | undefined): Promise<any> {
+export function rejectedExecution(queryRunner: QueryRunner, source: QueryExecutionSource, error: unknown, query: string | undefined): Promise<never> {
     if (!query && !(error instanceof TsSqlError)) {
         return queryRunner.createRejectedPromise(error)
     }

@@ -442,8 +442,7 @@ method about the values to set, so `copySets` never copies it.
 - **The shape.** `shapedAs(shape)` maps the properties of the object given to `set` to the columns; `extendShape` adds
   to it without overriding a property already mapped (`INVALID_SHAPE_OVERRIDE`). Nested objects and their paths are
   flattened by [`columnPaths.ts`](../tables/columnPaths.ts) (`columnsInfoOfSets`, `flattenSets`, `flattenShape`,
-  `expandColumnNames`); the insert keeps the columns info of its shape in `setsInfo`, so each row of a `values` of many
-  rows reads it instead of computing it again.
+  `expandColumnNames`); a `values` of many rows computes the columns info of the shape once, for all its rows.
 - **On conflict.** `onConflictOn(...columns)` or `onConflictOnConstraint(...)` sets the target, with its `where`
   (`onConflictOnColumnsWhere`); `doNothing` / `onConflictDoNothing` sets `onConflictDoNothing`; `doUpdateSet*` /
   `onConflictDoUpdate*` creates `onConflictUpdateSets` (with the shape of the insert copied to

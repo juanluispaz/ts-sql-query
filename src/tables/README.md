@@ -126,8 +126,8 @@ inside it.
 
 - **The caches of a source are fields of its `[impl]`**: the paths of its columns (`columnPaths.ts`) and the escaped
   name and alias the SQL builder keeps (never a `WeakMap`). Nothing is written on a shape, an object of the
-  user: the insert keeps the columns info of its shape in a field of its data (`setsInfo`, computed again when the
-  shape changes), so a `values` of many rows computes it once; the update computes it on each `set`.
+  user: the columns info of a shape is computed when the query builder asks for it (once for all the rows of a
+  `values` of many rows), and not kept.
   `tableWithColumnPaths` gives a new object without prototype with a key for each column and group,
   never an `Object.create` of the table, which would inherit its `[impl]`.
 - **Nothing of the library is a property of a table.** A walk over the properties of a table, a group or a projection

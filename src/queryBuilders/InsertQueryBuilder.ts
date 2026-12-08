@@ -76,9 +76,6 @@ export class InsertData extends MutationData {
     onConflictUpdateSets?: Sets | undefined
     onConflictUpdateWhere?: ValueSourceNode | undefined
     valuesForInsert?: AnyTableOrView | undefined
-    /** The columns info of the sets, computed once for the shape in `setsInfoShape`: each row of `values` reads it */
-    setsInfo: ColumnsInfo | undefined
-    setsInfoShape: object | undefined
 
     oneColumn?: boolean | undefined
 
@@ -101,8 +98,6 @@ export class InsertData extends MutationData {
         this.onConflictUpdateSets = undefined
         this.onConflictUpdateWhere = undefined
         this.valuesForInsert = undefined
-        this.setsInfo = undefined
-        this.setsInfoShape = undefined
         this.oneColumn = undefined
     }
 
@@ -136,8 +131,6 @@ export class InsertData extends MutationData {
         this.onConflictUpdateSets = source.onConflictUpdateSets
         this.onConflictUpdateWhere = source.onConflictUpdateWhere
         this.valuesForInsert = source.valuesForInsert
-        this.setsInfo = source.setsInfo
-        this.setsInfoShape = source.setsInfoShape
         this.oneColumn = source.oneColumn
     } as unknown as QueryCopyConstructor<InsertData>
     static {
@@ -201,15 +194,8 @@ export class InsertData extends MutationData {
             return this.sqlBuilder.buildInsert(this, context)
         }
     }
-    private columnsInfoOfSets(): ColumnsInfo {
-        const shape = this.onConflictUpdateSets ? this.onConflictUpdateShape : this.shape
-        let info = this.setsInfo
-        if (!info || this.setsInfoShape !== shape) {
-            info = columnsInfoOfSets(this.table, shape)
-            this.setsInfo = info
-            this.setsInfoShape = shape
-        }
-        return info
+    columnsInfoOfSets(): ColumnsInfo {
+        return columnsInfoOfSets(this.table, this.onConflictUpdateSets ? this.onConflictUpdateShape : this.shape)
     }
     flattenColumns(columns: unknown): unknown {
         return flattenSets(this.columnsInfoOfSets(), columns)
@@ -947,8 +933,9 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> {
         result.isMultiple = true
         const length = columns.length
         const multiple = new Array(length)
+        const columnsInfo = result.columnsInfoOfSets()
         for (let i = 0; i < length; i++) {
-            multiple[i] = result.flattenColumns(columns[i])
+            multiple[i] = flattenSets(columnsInfo, columns[i])
         }
         result.multiple = multiple
         return new InsertQueryBuilderOf(result)

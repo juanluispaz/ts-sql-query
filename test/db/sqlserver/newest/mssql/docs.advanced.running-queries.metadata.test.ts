@@ -28,14 +28,14 @@ const personalDataAdapter: TypeAdapter = {
 }
 
 // The row, with the values of the columns marked as personal data hidden; in a query of one column, its value
-function hidden(row: unknown, queryType: QueryType, context: QueryContext): unknown {
+function hidden<ROW>(row: ROW, queryType: QueryType, context: QueryContext): ROW | '***' | { [key: string]: string | number } {
     if (queryType.includes('OneColumn') || queryType === 'executeFunction') {
         return context.resultColumns?.[0]?.getMetadata?.(personalData) ? '***' : row
     }
     if (typeof row !== 'object' || row === null) {
         return row
     }
-    const shown: { [key: string]: unknown } = {}
+    const shown: { [key: string]: string | number } = {}
     for (const [key, value] of Object.entries(row)) {
         shown[key] = context.getResultColumn(key)?.getMetadata?.(personalData) ? '***' : value
     }
@@ -50,20 +50,21 @@ const tOrganizationPersonal = new (class TOrganizationPersonal extends Table<DBC
     }
 })()
 
-// What the loggers of the page log, kept for the assertions instead of written to the console
-const logs: unknown[][] = []
+// What the loggers of the page log, kept as text for the assertions instead of written to the console
+const logs: string[] = []
 
 // The two loggers of the page: each query without the values marked as personal data, and its rows without the
 // values of the columns marked as personal data
-class HidingLoggingQueryRunner extends InterceptorQueryRunner<void> {
-    onQuery(queryType: QueryType, query: string, params: readonly unknown[], context: QueryContext): void {
+class HidingLoggingQueryRunner extends InterceptorQueryRunner<boolean> {
+    onQuery(queryType: QueryType, query: string, params: readonly unknown[], context: QueryContext): boolean {
         const shown = params.map((value, index) => (context.getParam(index)?.getMetadata(personalData) ? '***' : value))
         const note = context.getMetadata(personalData) ? '(with personal data)' : ''
-        logs.push([queryType, query, shown, note])
+        logs.push(JSON.stringify([queryType, query, shown, note]))
+        return true
     }
-    onQueryResult(queryType: QueryType, _query: string, _params: readonly unknown[], result: unknown, _payload: void, context: QueryContext): void {
+    onQueryResult(queryType: QueryType, _query: string, _params: readonly unknown[], result: unknown, _payload: boolean, context: QueryContext): void {
         const rows = Array.isArray(result) ? result.map((row) => hidden(row, queryType, context)) : hidden(result, queryType, context)
-        logs.push([queryType, rows])
+        logs.push(JSON.stringify([queryType, rows]))
     }
     onQueryError(): void {}
 }
@@ -103,8 +104,8 @@ describe(ctx.label, () => {
         assertType<Exact<typeof organizations, { id: number }[]>>()
         expect(organizations).toEqual([{ id: 1 }])
         expect(logs).toEqual([
-            ['selectManyRows', ctx.lastSql, ['***'], '(with personal data)'],
-            ['selectManyRows', [{ id: 1 }]],
+            JSON.stringify(['selectManyRows', ctx.lastSql, ['***'], '(with personal data)']),
+            JSON.stringify(['selectManyRows', [{ id: 1 }]]),
         ])
     })
 
@@ -130,7 +131,7 @@ describe(ctx.label, () => {
         assertType<Exact<typeof organizations, { id: number; name: string }[]>>()
         expect(organizations).toEqual([{ id: 1, name: 'Acme Corp' }])
         // The column of the personal data is marked, the other isn't
-        expect(logs[1]).toEqual(['selectManyRows', [{ id: 1, name: '***' }]])
+        expect(logs[1]).toEqual(JSON.stringify(['selectManyRows', [{ id: 1, name: '***' }]]))
         expect(ctx.lastContext.getResultColumn('id')?.getMetadata?.(personalData)).toBeUndefined()
     })
 
@@ -153,7 +154,7 @@ describe(ctx.label, () => {
         assertType<Exact<typeof names, string[]>>()
         expect(names).toEqual(['Acme Corp'])
         expect(ctx.lastType).toBe('selectOneColumnManyRows')
-        expect(logs[1]).toEqual(['selectOneColumnManyRows', ['***']])
+        expect(logs[1]).toEqual(JSON.stringify(['selectOneColumnManyRows', ['***']]))
 
         // A value inside an aggregated array isn't a column of the result: the column of the array has no mark
         ctx.mockNext([{ id: 1, names: '["Acme Corp"]' }])
@@ -175,7 +176,7 @@ describe(ctx.label, () => {
         assertType<Exact<typeof aggregated, { id: number; names: string[] }[]>>()
         expect(aggregated).toEqual([{ id: 1, names: ['Acme Corp'] }])
         // Logged as it comes, with the personal data in it
-        expect(logs[3]).toEqual(['selectManyRows', [{ id: 1, names: '["Acme Corp"]' }]])
+        expect(logs[3]).toEqual(JSON.stringify(['selectManyRows', [{ id: 1, names: '["Acme Corp"]' }]]))
         expect(ctx.lastContext.getResultColumn('names')?.getMetadata?.(personalData)).toBeUndefined()
     })
 
@@ -197,9 +198,6 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof organizations, { id: number }[]>>()
         expect(organizations).toEqual([{ id: 1 }])
-        expect(logs).toEqual([
-            ['selectManyRows', ctx.lastSql, [1], ''],
-            ['selectManyRows', [{ id: 1 }]],
-        ])
+        expect(logs).toEqual([JSON.stringify(['selectManyRows', ctx.lastSql, [1], '']), JSON.stringify(['selectManyRows', [{ id: 1 }]])])
     })
 })

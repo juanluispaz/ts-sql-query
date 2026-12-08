@@ -2103,21 +2103,55 @@ const wildcardAlias: Rule = {
     create(context) {
         const filename = normalizedPath(context.filename)
         const all = (context.options[0] as { aliases?: readonly WildcardAlias[] } | undefined)?.aliases ?? []
+        // By the name of the type and the number of its arguments, all any: `LogicalValueSourceLike/2`
         const aliases = new Map<string, WildcardAlias>()
         for (let i = 0, length = all.length; i < length; i++) {
             if (all[i]!.exported || filename.endsWith(all[i]!.file)) {
-                aliases.set(all[i]!.type.replace(/\s+/g, ''), all[i]!)
+                const match = /^([A-Za-z0-9_$]+)<(.*)>$/s.exec(all[i]!.type.replace(/\s+/g, ''))
+                if (match) {
+                    aliases.set(match[1] + '/' + String(match[2]!.split(',').length), all[i]!)
+                }
             }
         }
         if (aliases.size === 0) {
             return {}
         }
+        // The names the module imports under another name (`import { A as B }`: B is A), and its namespaces
+        const importedAs = new Map<string, string>()
+        const namespaces = new Set<string>()
         return {
+            ImportSpecifier(node) {
+                const imported = node.imported
+                const local = (node as { local?: Node }).local
+                if (imported && local?.name) {
+                    importedAs.set(local.name, imported.name ?? String(imported.value))
+                }
+            },
+            ImportNamespaceSpecifier(node) {
+                const local = (node as { local?: Node }).local
+                if (local?.name) {
+                    namespaces.add(local.name)
+                }
+            },
             TSTypeReference(node) {
-                if (!node.typeArguments) {
+                const params = node.typeArguments?.params
+                if (!params || params.length === 0) {
                     return
                 }
-                const alias = aliases.get(context.sourceCode.getText(node).replace(/\s+/g, ''))
+                for (let i = 0, length = params.length; i < length; i++) {
+                    if (unwrapTypeParentheses(params[i]!).type !== 'TSAnyKeyword') {
+                        return
+                    }
+                }
+                // The name of the type: as it is written, as it is imported, or read from a namespace (`base.X`)
+                const typeName = node.typeName
+                let name: string | undefined
+                if (typeName?.type === 'Identifier') {
+                    name = importedAs.get(typeName.name!) ?? typeName.name
+                } else if (typeName?.type === 'TSQualifiedName' && typeName.left?.type === 'Identifier' && namespaces.has(typeName.left.name!)) {
+                    name = typeName.right?.name
+                }
+                const alias = name === undefined ? undefined : aliases.get(name + '/' + String(params.length))
                 if (!alias) {
                     return
                 }

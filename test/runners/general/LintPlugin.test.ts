@@ -1012,6 +1012,13 @@ run('wildcard-alias', {
         { code: `export type LogicalOperand = LogicalValueSourceLike<any, any>`, filename: 'src/typeSystem/base.ts', options: ALIASES },
         // An alias that isn't exported is asked for only in its module
         { code: `let f: SqliteAggregateFunction<any>`, filename: 'src/queryRunners/Other.ts', options: ALIASES },
+        // Another type under the same name, and a namespace that isn't imported
+        {
+            code: `import type { Other as LogicalValueSourceLike } from './o.js'\nlet f: LogicalValueSourceLike<any, any>`,
+            filename: 'case-other.ts',
+            options: ALIASES,
+        },
+        { code: `let f: base.LogicalValueSourceLike<any, any>`, filename: 'case-namespace.ts', options: ALIASES },
     ],
     invalid: [
         { code: `function f(c: LogicalValueSourceLike<any, any>) {}`, options: ALIASES },
@@ -1022,5 +1029,14 @@ run('wildcard-alias', {
             filename: 'src/queryRunners/sqlite/functions/sqliteFunctions.ts',
             options: ALIASES,
         },
+        // Imported under another name, read from a namespace imported, with a comment among the arguments
+        { code: `import type { LogicalValueSourceLike as L } from './base.js'\nlet f: L<any, any>`, filename: 'case-renamed.ts', options: ALIASES },
+        {
+            code: `import type * as base from './base.js'\nlet f: base.LogicalValueSourceLike<any, any>`,
+            filename: 'case-imported-namespace.ts',
+            options: ALIASES,
+        },
+        { code: `let f: LogicalValueSourceLike<any, /* x */ any>`, filename: 'case-comment.ts', options: ALIASES },
+        { code: `let f: LogicalValueSourceLike<(any), any>`, filename: 'case-parentheses.ts', options: ALIASES },
     ],
 })

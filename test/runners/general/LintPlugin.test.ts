@@ -605,6 +605,9 @@ run('one-spelling', {
         `if (value && typeof value === 'string') { f() }`,
         `if (other && typeof value === 'object') { f() }`,
         `if (typeof value === 'object' || value !== null) { f() }`,
+        `if (value.constructor === Object) { f() }`,
+        `if (Object.getPrototypeOf(value) === Base.prototype) { f() }`,
+        `if (types.IntType === other) { f() }`,
     ],
     invalid: [
         { code: `if (typeof value === 'object' && value !== null) { f() }`, errors: 1 },
@@ -614,6 +617,13 @@ run('one-spelling', {
         { code: `const plain = prototype === Object.prototype || prototype === null`, errors: 1 },
         { code: `if (valueSource instanceof DoubleType) { f() }`, errors: 1 },
         { code: `if (!(type instanceof ScaledBigIntsType)) { f() }`, errors: 1 },
+        // A class of a data type reached through a namespace, and the other spellings of the same question
+        { code: `if (valueSource instanceof types.IntType) { f() }`, errors: 1 },
+        { code: `if (valueSource instanceof types['IntType']) { f() }`, errors: 1 },
+        { code: `if (valueSource.constructor === IntType) { f() }`, errors: 1 },
+        { code: `if (types.UuidType !== value.constructor) { f() }`, errors: 1 },
+        { code: `if (Object.getPrototypeOf(value) === IntType.prototype) { f() }`, errors: 1 },
+        { code: `if (IntType.prototype.isPrototypeOf(value)) { f() }`, errors: 1 },
         // Inside a chain of &&, and the truthy form, which is the same question
         { code: `if (typeof value === 'object' && ok && value !== null) { f() }`, errors: 1 },
         { code: `if (a && (b && typeof value === 'object') && value !== null) { f() }`, errors: 1 },

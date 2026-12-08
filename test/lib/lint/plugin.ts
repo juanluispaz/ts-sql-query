@@ -1111,11 +1111,24 @@ function isObjectPrototype(node: Node): boolean {
 /** The class of a data type, by its name: `IntType`, `ScaledBigIntsType` */
 const DATA_TYPE_CLASS = /^[A-Z][A-Za-z0-9]*Type$/
 
+/** The name of the class of a data type an expression names: `IntType`, `types.IntType`, `types['IntType']` */
+function dataTypeClassName(node: Node): string | undefined {
+    const current = unwrap(node)
+    const name = current.type === 'Identifier' ? current.name : memberName(current)
+    return name !== undefined && DATA_TYPE_CLASS.test(name) ? name : undefined
+}
+
 const oneSpelling: Rule = {
     meta: { type: 'problem', docs: { description: 'One spelling for each question of src/CONVENTIONS.md §5' } },
     create(context) {
         if (normalizedPath(context.filename).endsWith(PLAIN_OBJECTS_MODULE)) {
             return {}
+        }
+        const reportDataTypeClass = (node: Node, written: string): void => {
+            context.report({
+                node,
+                message: `${written}: the data type of a value source is asked with the family bits of its class, \`isIntClass(classOf(vs))\` (src/typeSystem/familyQuestions.ts), which answer for a data type of the user and an adapted subclass; if the question is missing, add its bit. A class of a data type is compared only where the bits are computed and in the public \`static is\` (src/CONVENTIONS.md §5).`,
+            })
         }
         return {
             LogicalExpression(node) {
@@ -1159,13 +1172,42 @@ const oneSpelling: Rule = {
                     return
                 }
                 if (node.operator === 'instanceof') {
-                    const right = unwrap(node.right!)
-                    if (right.type === 'Identifier' && DATA_TYPE_CLASS.test(right.name!)) {
-                        context.report({
-                            node,
-                            message: `\`instanceof ${right.name}\`: the data type of a value source is asked with the family bits of its class, \`isIntClass(classOf(vs))\` (src/typeSystem/familyQuestions.ts), which answer for a data type of the user and an adapted subclass; if the question is missing, add its bit. \`instanceof\` of a data type class is only where the bits are computed and in the public \`static is\` (src/CONVENTIONS.md §5).`,
-                        })
+                    const name = dataTypeClassName(node.right!)
+                    if (name !== undefined) {
+                        reportDataTypeClass(node, '`instanceof ' + name + '`')
                     }
+                    return
+                }
+                if (node.operator === '===' || node.operator === '!==' || node.operator === '==' || node.operator === '!=') {
+                    // x.constructor === IntType, Object.getPrototypeOf(x) === IntType.prototype
+                    const sides = [node.left!, node.right!]
+                    for (let i = 0; i < 2; i++) {
+                        const side = unwrap(sides[i]!)
+                        const other = unwrap(sides[1 - i]!)
+                        const isConstructor = memberName(side) === 'constructor'
+                        const isPrototypeOf = isCallOf(side, 'Object', ['getPrototypeOf']) || isCallOf(side, 'Reflect', ['getPrototypeOf'])
+                        const name = isConstructor
+                            ? dataTypeClassName(other)
+                            : isPrototypeOf && memberName(other) === 'prototype'
+                              ? dataTypeClassName(other.object!)
+                              : undefined
+                        if (name !== undefined) {
+                            reportDataTypeClass(node, isConstructor ? '`x.constructor === ' + name + '`' : '`Object.getPrototypeOf(x) === ' + name + '.prototype`')
+                            return
+                        }
+                    }
+                }
+            },
+            CallExpression(node) {
+                // IntType.prototype.isPrototypeOf(x)
+                const callee = unwrap(node.callee!)
+                if (memberName(callee) !== 'isPrototypeOf') {
+                    return
+                }
+                const prototype = unwrap(callee.object!)
+                const name = memberName(prototype) === 'prototype' ? dataTypeClassName(prototype.object!) : undefined
+                if (name !== undefined) {
+                    reportDataTypeClass(node, '`' + name + '.prototype.isPrototypeOf(x)`')
                 }
             },
         }

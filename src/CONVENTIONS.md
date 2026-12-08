@@ -337,7 +337,8 @@ type of the library on purpose (its `transformValueFromDB` receives the text of 
 Three checks keep the table true, because an agent imitates the `instanceof` it sees: the lint
 (`ts-sql-query/one-spelling`) by the name of the class, in every form (`instanceof`, `x.constructor === IntType`,
 `Object.getPrototypeOf(x) === IntType.prototype`, `IntType.prototype.isPrototypeOf(x)` also through `.call` or `.apply`,
-and `x === IntType`), with its `allow` list; `test/runners/general/InstanceofRows.test.ts` by the class the checker
+`x === IntType`, `case IntType:`, `Object.is(x, IntType)`, `[IntType, …].includes(x)` and `new Set([IntType]).has(x)`),
+with its `allow` list; `test/runners/general/InstanceofRows.test.ts` by the class the checker
 resolves, whatever its name or the way it arrives, in the same forms, which also fails on a comparison of any form
 that answers no row of the table (fix it, or add its row with its reason; `Object` and `Function` answer none); and the
 ratchet of `AnyAsBaseline`, which counts the `instanceof` of each module, so a new one is raised with a reason.

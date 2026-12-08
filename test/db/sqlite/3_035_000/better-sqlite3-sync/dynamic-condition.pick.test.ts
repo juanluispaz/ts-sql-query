@@ -378,7 +378,7 @@ describe(ctx.label, () => {
     // leaves (rule-1 requiredInOptionalObject gate, rule-2 left-join originally-
     // required leaf) inside a picked object, plus an all-optional picked select
     // under projectingOptionalValuesAsNullable(). `dynamicPick` returns a
-    // `PickWitOthersAsOptionals` projection: mandatory keys stay required, every
+    // `PickWithOthersAsOptionals` projection: mandatory keys stay required, every
     // other picked key is optional in the result type; each field's own value
     // source keeps its element / optional semantics.
 
@@ -716,7 +716,7 @@ describe(ctx.label, () => {
     })
 
     test('pick/all-optional-select-picked-projecting-optional-values-as-nullable', async () => {
-        // PickWitOthersAsOptionals with NO mandatory keys → every picked key is
+        // PickWithOthersAsOptionals with NO mandatory keys → every picked key is
         // optional in the result. Through a real `.select(picked)` under
         // projectingOptionalValuesAsNullable(): `id` / `title` are picked-optional
         // (`?: T`), and the picked optional-value column `body` — being optional both

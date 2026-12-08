@@ -46,7 +46,7 @@
     "objects/hiddenProperties.ts": { "any": 0, "as": 1, "instanceof": 0, "predicate": 0, "bridgeCall": 0 },
     "objects/plainObjects.ts": { "any": 0, "as": 1, "instanceof": 0, "predicate": 2, "bridgeCall": 0 },
     "queryBuilders/AbstractMutationQueryBuilder.ts": { "any": 0, "as": 1, "instanceof": 0, "predicate": 0, "bridgeCall": 0 },
-    "queryBuilders/AbstractQueryBuilder.ts": { "any": 0, "as": 6, "instanceof": 2, "predicate": 1, "bridgeCall": 2 },
+    "queryBuilders/AbstractQueryBuilder.ts": { "any": 0, "as": 4, "instanceof": 2, "predicate": 1, "bridgeCall": 2 },
     "queryBuilders/DeleteQueryBuilder.ts": { "any": 4, "as": 3, "instanceof": 0, "predicate": 0, "bridgeCall": 1 },
     "queryBuilders/DynamicConditionBuilder.ts": { "any": 0, "as": 2, "instanceof": 2, "predicate": 3, "bridgeCall": 4 },
     "queryBuilders/InsertQueryBuilder.ts": { "any": 9, "as": 3, "instanceof": 1, "predicate": 0, "bridgeCall": 4 },

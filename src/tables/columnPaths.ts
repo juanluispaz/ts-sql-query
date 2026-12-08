@@ -194,23 +194,23 @@ function flatten(info: ColumnsInfo, values: unknown): unknown {
 }
 
 /** The values of a set, with the columns in a group by its path. When there is a shape, it says what is a group. */
-export function flattenSets(table: object, shape: object | undefined, values: unknown): any {
+export function flattenSets(table: object, shape: object | undefined, values: unknown): unknown {
     return flatten(shape ? shapeInfoOf(shape) : columnsInfoOf(table), values)
 }
 
 /** The names received by methods like ignoreIfSet or keepOnly: the name of a group is all of its columns. */
-export function expandColumnNames(table: object, shape: object | undefined, names: any[]): any[] {
+export function expandColumnNames(table: object, shape: object | undefined, names: readonly string[]): readonly string[] {
     const info = shape ? shapeInfoOf(shape) : columnsInfoOf(table)
     if (info.groups.size === 0) {
         return names
     }
-    const result: any[] = []
+    const result: string[] = []
     for (let i = 0, length = names.length; i < length; i++) {
-        const leafs = info.groups.get(names[i])
+        const leafs = info.groups.get(names[i]!)
         if (leafs) {
             result.push(...leafs)
         } else {
-            result.push(names[i])
+            result.push(names[i]!)
         }
     }
     return result

@@ -31,6 +31,8 @@ import {
     IF_NOT_SET,
     IF_SET,
     IF_VALUE,
+    isSets,
+    type Sets,
 } from './sets.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { AnyValueSource, ExecutableSelectQueryLike } from '../typeSystem/valueSource.js'
@@ -51,8 +53,8 @@ import { noParamsWritten } from '../nodes/QueryData.js'
 export class InsertData extends MutationData {
     table: TableLike<any>
     shape?: { [property: string]: string } | undefined
-    sets: { [property: string]: any }
-    multiple?: { [property: string]: any }[] | undefined
+    sets: Sets
+    multiple?: Sets[] | undefined
     isMultiple: boolean
     idColumn?: DBColumn | undefined
     from?: SelectData | undefined
@@ -63,7 +65,7 @@ export class InsertData extends MutationData {
     onConflictOnColumnsWhere?: ValueSourceNode | undefined
     onConflictDoNothing?: boolean | undefined
     onConflictUpdateShape?: { [property: string]: string } | undefined
-    onConflictUpdateSets?: { [property: string]: any } | undefined
+    onConflictUpdateSets?: Sets | undefined
     onConflictUpdateWhere?: ValueSourceNode | undefined
     valuesForInsert?: AnyTableOrView | undefined
 
@@ -126,7 +128,7 @@ export class InsertData extends MutationData {
     static {
         InsertData.Copy.prototype = InsertData.prototype
     }
-    readInsertedId(idColumn: DBColumn, value: any, rowIndex: number | undefined): any {
+    readInsertedId(idColumn: DBColumn, value: unknown, rowIndex: number | undefined): unknown {
         try {
             return this.sqlBuilder._transformValueFromDB(value, idColumn, undefined)
         } catch (e) {
@@ -184,13 +186,13 @@ export class InsertData extends MutationData {
             return this.sqlBuilder._buildInsert(this, context)
         }
     }
-    flattenColumns(columns: any): any {
+    flattenColumns(columns: unknown): unknown {
         return flattenSets(this.table, this.onConflictUpdateSets ? this.onConflictUpdateShape : this.shape, columns)
     }
-    expandColumns(columns: any[]): any[] {
+    expandColumns(columns: readonly string[]): readonly string[] {
         return expandColumnNames(this.table, this.onConflictUpdateSets ? this.onConflictUpdateShape : this.shape, columns)
     }
-    getSetsForMultipleInsert(): { [property: string]: any }[] {
+    getSetsForMultipleInsert(): Sets[] {
         const multiple = this.multiple
         if (!multiple) {
             const newSets = copySets(this.sets)
@@ -198,17 +200,17 @@ export class InsertData extends MutationData {
             return [newSets]
         }
 
-        const result: { [property: string]: any }[] = []
+        const result: Sets[] = []
         for (let i = 0, length = multiple.length; i < length; i++) {
             result.push(copySets(multiple[i]!))
         }
         this.multiple = result
         return result
     }
-    setColumns(columns: any, mode: number): this {
+    setColumns(values: unknown, mode: number): this {
         const result = this.derive()
-        columns = result.flattenColumns(columns)
-        if (!columns) {
+        const columns = result.flattenColumns(values)
+        if (!isSets(columns)) {
             return result
         }
 
@@ -223,9 +225,9 @@ export class InsertData extends MutationData {
         }
         return result
     }
-    ignoreColumns(columns: any[], mode: number): this {
+    ignoreColumns(names: readonly string[], mode: number): this {
         const result = this.derive()
-        columns = result.expandColumns(columns)
+        const columns = result.expandColumns(names)
         const sqlBuilder = result.sqlBuilder
         const onConflictUpdateSets = result.onConflictUpdateSets
         if (onConflictUpdateSets) {
@@ -240,7 +242,7 @@ export class InsertData extends MutationData {
         }
         return result
     }
-    keepOnlyColumns(columns: any[] | undefined, mode: number): this {
+    keepOnlyColumns(columns: readonly string[] | undefined, mode: number): this {
         const result = this.derive()
         const kept = columns ? listedColumns(result.expandColumns(columns)) : undefined
         const sqlBuilder = result.sqlBuilder
@@ -257,17 +259,17 @@ export class InsertData extends MutationData {
         }
         return result
     }
-    setColumnsForAll(columns: any, mode: number): this {
+    setColumnsForAll(values: unknown, mode: number): this {
         const result = this.derive()
-        columns = result.flattenColumns(columns)
-        if (!columns) {
+        const columns = result.flattenColumns(values)
+        if (!isSets(columns)) {
             return result
         }
         applySetsForAll(result.sqlBuilder.discovery, result.getSetsForMultipleInsert(), result.shape, columns, mode)
         return result
     }
-    disallowColumns(error: string | Error, columns: any[], mode: number): this {
-        columns = this.expandColumns(columns)
+    disallowColumns(error: string | Error, names: readonly string[], mode: number): this {
+        const columns = this.expandColumns(names)
         const sqlBuilder = this.sqlBuilder
         const multiple = this.multiple
         if (this.onConflictUpdateSets) {
@@ -281,10 +283,10 @@ export class InsertData extends MutationData {
         }
         return this
     }
-    doUpdateDynamicSet(columns: any): this {
+    doUpdateDynamicSet(values: unknown): this {
         const result = this.derive()
-        columns = result.flattenColumns(columns)
-        if (columns) {
+        const columns = result.flattenColumns(values)
+        if (isSets(columns)) {
             return result.setOnConflictUpdate(columns, 0)
         }
         if (result.onConflictUpdateSets) {
@@ -296,15 +298,15 @@ export class InsertData extends MutationData {
         }
         return result
     }
-    doUpdateSet(columns: any, mode: number): this {
+    doUpdateSet(values: unknown, mode: number): this {
         const result = this.derive()
-        columns = result.flattenColumns(columns)
-        if (!columns) {
+        const columns = result.flattenColumns(values)
+        if (!isSets(columns)) {
             return result
         }
         return result.setOnConflictUpdate(columns, mode)
     }
-    setOnConflictUpdate(columns: any, mode: number): this {
+    setOnConflictUpdate(columns: Sets, mode: number): this {
         if (this.onConflictUpdateSets) {
             throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'Illegal state')
         }
@@ -375,7 +377,7 @@ export class InsertData extends MutationData {
         }
         const sets = this.sets
         for (const prop in sets) {
-            const set = sets[prop]!
+            const set = sets[prop]
             const result = isAllowedIn(set, discovery)
             if (!result) {
                 return false
@@ -386,7 +388,7 @@ export class InsertData extends MutationData {
             for (let i = 0, length = multiple.length; i < length; i++) {
                 const sets = multiple[i]!
                 for (const prop in sets) {
-                    const set = sets[prop]!
+                    const set = sets[prop]
                     const result = isAllowedIn(set, discovery)
                     if (!result) {
                         return false
@@ -422,7 +424,7 @@ export class InsertData extends MutationData {
         const updateSets = this.onConflictUpdateSets
         if (updateSets) {
             for (const prop in updateSets) {
-                const set = updateSets[prop]!
+                const set = updateSets[prop]
                 const result = isAllowedIn(set, discovery)
                 if (!result) {
                     return false

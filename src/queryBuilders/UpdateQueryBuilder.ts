@@ -30,6 +30,8 @@ import {
     IF_NOT_SET,
     IF_SET,
     IF_VALUE,
+    isSets,
+    type Sets,
 } from './sets.js'
 import { expandColumnNames, flattenSets, flattenShape, tableWithColumnPaths } from '../tables/columnPaths.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
@@ -46,7 +48,7 @@ import { noParamsWritten } from '../nodes/QueryData.js'
 export class UpdateData extends MutationData {
     table: TableLike<any>
     shape?: { [property: string]: DBColumn | string } | undefined
-    sets: { [property: string]: any }
+    sets: Sets
     where?: ValueSourceNode | undefined
     allowNoWhere: boolean
     withs: Array<AnyTableOrView>
@@ -101,10 +103,10 @@ export class UpdateData extends MutationData {
         }
         return false
     }
-    flattenColumns(columns: any): any {
+    flattenColumns(columns: unknown): unknown {
         return flattenSets(this.table, this.shape, columns)
     }
-    expandColumns(columns: any[]): any[] {
+    expandColumns(columns: readonly string[]): readonly string[] {
         return expandColumnNames(this.table, this.shape, columns)
     }
     override derive(): this {
@@ -135,27 +137,27 @@ export class UpdateData extends MutationData {
     static {
         UpdateData.Copy.prototype = UpdateData.prototype
     }
-    setColumns(columns: any, mode: number): this {
-        columns = this.flattenColumns(columns)
-        if (!columns) {
+    setColumns(values: unknown, mode: number): this {
+        const columns = this.flattenColumns(values)
+        if (!isSets(columns)) {
             return this
         }
         return this.setFlattenedColumns(columns, mode)
     }
-    setFlattenedColumns(columns: any, mode: number): this {
+    setFlattenedColumns(columns: Sets, mode: number): this {
         const result = this.derive()
         const sets = (result.sets = copySets(this.sets))
         applySets(this.sqlBuilder.discovery, sets, this.shape, columns, mode)
         return result
     }
-    ignoreColumns(columns: any[], mode: number): this {
-        columns = this.expandColumns(columns)
+    ignoreColumns(names: readonly string[], mode: number): this {
+        const columns = this.expandColumns(names)
         const result = this.derive()
         const sets = (result.sets = copySets(this.sets))
         ignoreSets(this.sqlBuilder.discovery, sets, columns, mode)
         return result
     }
-    keepOnlyColumns(kept: { [column: string]: any } | undefined, mode: number): this {
+    keepOnlyColumns(kept: Sets | undefined, mode: number): this {
         const result = this.derive()
         const sets = (result.sets = copySets(this.sets))
         keepOnlySets(this.sqlBuilder.discovery, sets, kept, mode)
@@ -197,7 +199,7 @@ export class UpdateData extends MutationData {
         }
         const sets = this.sets
         for (const prop in sets) {
-            const set = sets[prop]!
+            const set = sets[prop]
             const result = isAllowedIn(set, discovery)
             if (!result) {
                 return false
@@ -397,9 +399,9 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> {
         result.shape = { ...currentShape, ...extension }
         return new UpdateQueryBuilderOf(result)
     }
-    dynamicSet(columns?: object): UpdateQueryBuilder {
-        columns = this[impl].flattenColumns(columns)
-        if (columns) {
+    dynamicSet(values?: object): UpdateQueryBuilder {
+        const columns = this[impl].flattenColumns(values)
+        if (isSets(columns)) {
             return new UpdateQueryBuilderOf(this[impl].setFlattenedColumns(columns, 0))
         }
         return new UpdateQueryBuilderOf(this[impl].derive())
@@ -426,8 +428,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> {
         return new UpdateQueryBuilderOf(this[impl].ignoreColumns(columns, 0))
     }
     override keepOnly(...columns: string[]): UpdateQueryBuilder {
-        columns = this[impl].expandColumns(columns)
-        return new UpdateQueryBuilderOf(this[impl].keepOnlyColumns(listedColumns(columns), 0))
+        return new UpdateQueryBuilderOf(this[impl].keepOnlyColumns(listedColumns(this[impl].expandColumns(columns)), 0))
     }
 
     override setIfHasValue(columns: object): UpdateQueryBuilder {
@@ -470,7 +471,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> {
     }
     override disallowAnyOtherSet(error: string | Error, ...columns: string[]): UpdateQueryBuilder {
         const allowed = listedColumns(this[impl].expandColumns(columns))
-        const shape: any = this[impl].shape || tableWithColumnPaths(this[impl].table)
+        const shape = this[impl].shape || tableWithColumnPaths(this[impl].table)
         disallowOtherSets(error, this[impl].sets, shape, allowed, undefined)
         return this
     }

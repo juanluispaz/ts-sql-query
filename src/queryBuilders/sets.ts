@@ -1,5 +1,6 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { Discovery } from '../nodes/queryPart.js'
+import { isObjectLike } from '../objects/plainObjects.js'
 
 // See README.md, "The values to set (`sets.ts`)"
 
@@ -9,7 +10,12 @@ export const IF_NOT_SET = 4
 export const IF_HAS_VALUE = 8
 export const IF_HAS_NO_VALUE = 16
 
-type Sets = { [property: string]: any }
+export type Sets = { [property: string]: unknown }
+
+/** Whether the values given to set (an object of the user, or the result of flattening it) can be read as sets */
+export function isSets(values: unknown): values is Sets {
+    return isObjectLike(values)
+}
 
 export function copySets(sets: Sets): Sets {
     return Object.assign({}, sets)
@@ -33,7 +39,7 @@ function currentValueMatches(discovery: Discovery, sets: Sets, property: string,
 }
 
 /** Sets in `sets` the values of `columns` the mode accepts, skipping a property out of the shape, when there is one */
-export function applySets(discovery: Discovery, sets: Sets, shape: Sets | undefined, columns: Sets, mode: number): void {
+export function applySets(discovery: Discovery, sets: Sets, shape: object | undefined, columns: Sets, mode: number): void {
     const properties = Object.getOwnPropertyNames(columns)
     for (let i = 0, length = properties.length; i < length; i++) {
         const property = properties[i]!
@@ -52,7 +58,7 @@ export function applySets(discovery: Discovery, sets: Sets, shape: Sets | undefi
 }
 
 /** `applySets` on every row, each one looking at its own values for the mode */
-export function applySetsForAll(discovery: Discovery, rows: Sets[], shape: Sets | undefined, columns: Sets, mode: number): void {
+export function applySetsForAll(discovery: Discovery, rows: Sets[], shape: object | undefined, columns: Sets, mode: number): void {
     const properties = Object.getOwnPropertyNames(columns)
     for (let i = 0, length = properties.length; i < length; i++) {
         const property = properties[i]!
@@ -74,9 +80,9 @@ export function applySetsForAll(discovery: Discovery, rows: Sets[], shape: Sets 
 }
 
 /** Removes from `sets` the columns listed whose value is the one the mode asks for */
-export function ignoreSets(discovery: Discovery, sets: Sets, columns: any[], mode: number): void {
+export function ignoreSets(discovery: Discovery, sets: Sets, columns: readonly string[], mode: number): void {
     for (let i = 0, length = columns.length; i < length; i++) {
-        const column = columns[i]
+        const column = columns[i]!
         if (!currentValueMatches(discovery, sets, column, mode)) {
             continue
         }
@@ -85,10 +91,10 @@ export function ignoreSets(discovery: Discovery, sets: Sets, columns: any[], mod
 }
 
 /** The columns listed, as the properties of an object, to ask whether one is listed */
-export function listedColumns(columns: any[]): Sets {
+export function listedColumns(columns: readonly string[]): Sets {
     const listed: Sets = {}
     for (let i = 0, length = columns.length; i < length; i++) {
-        listed[columns[i]] = true
+        listed[columns[i]!] = true
     }
     return listed
 }
@@ -115,9 +121,16 @@ export function keepOnlySets(discovery: Discovery, sets: Sets, kept: Sets | unde
  * Throws the error of a `disallow*` method for the first column listed whose value is the one the mode asks for; with
  * the index of the row in a multiple insert
  */
-export function disallowSets(discovery: Discovery, error: string | Error, sets: Sets, columns: any[], mode: number, rowIndex: number | undefined): void {
+export function disallowSets(
+    discovery: Discovery,
+    error: string | Error,
+    sets: Sets,
+    columns: readonly string[],
+    mode: number,
+    rowIndex: number | undefined,
+): void {
     for (let i = 0, length = columns.length; i < length; i++) {
-        const column = columns[i]
+        const column = columns[i]!
         if (currentValueMatches(discovery, sets, column, mode)) {
             throwDisallowed(error, column, rowIndex)
         }
@@ -128,7 +141,7 @@ export function disallowSets(discovery: Discovery, error: string | Error, sets: 
  * Throws the error of `disallowAnyOtherSet` for the first column set that isn't allowed; a property out of the shape
  * isn't a column of the query, and it is skipped
  */
-export function disallowOtherSets(error: string | Error, sets: Sets, shape: Sets, allowed: Sets, rowIndex: number | undefined): void {
+export function disallowOtherSets(error: string | Error, sets: Sets, shape: object, allowed: Sets, rowIndex: number | undefined): void {
     const properties = Object.getOwnPropertyNames(sets)
     for (let i = 0, length = properties.length; i < length; i++) {
         const property = properties[i]!

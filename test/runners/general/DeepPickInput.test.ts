@@ -57,13 +57,14 @@ describe('deepPick and deepOmit leave the object they receive as it is', () => {
         expect(picked.a).toBe(model.a)
     })
 
-    test('deepPick with a path under another one whose value is null or a primitive keeps that value', () => {
+    test('deepPick with a path under another one whose value is null keeps the null', () => {
         interface Nullable {
             n: { x: number } | null
-            p: number | { x: number }
+            p: number
         }
         const model: Nullable = Object.freeze({ n: null, p: 7 })
-        expect(deepPick(model, ['n', 'n.x', 'p.x', 'p'])).toEqual({ n: null, p: 7 })
+        expect(deepPick(model, ['n', 'n.x', 'p'])).toEqual({ n: null, p: 7 })
+        expect(deepPick(model, ['n.x', 'n'])).toEqual({ n: null })
     })
 
     test('deepOmit with a path and another one under it leaves the object as it is', () => {

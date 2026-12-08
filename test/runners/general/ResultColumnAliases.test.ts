@@ -13,7 +13,7 @@ import { OracleConnection } from '#ts-sql-query/oracle'
 import { SqlServerConnection } from '#ts-sql-query/sqlserver'
 import { SqliteConnection } from '#ts-sql-query/sqlite'
 import { MariaDBConnection } from '#ts-sql-query/mariadb'
-import { QueryContextImpl } from '#testing'
+import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 class MySqlDBConnection extends MySqlConnection<'MySqlDBConnection'> {}
@@ -155,7 +155,9 @@ describe('ResultColumnAliases', () => {
             .selectFrom(tMySqlCustomer)
             .select({ name: tMySqlCustomer.firstName, customers: conn.countAll() })
             .groupBy('name')
-            .having((columns) => conn.exists(conn.selectFrom(other).where(other.firstName.equals(columns.name)).selectOneColumn(other.id)))
+            .having((columns) =>
+                conn.exists(conn.subSelectUsing(tMySqlCustomer).from(other).where(other.firstName.equals(columns.name)).selectOneColumn(other.id)),
+            )
             .executeSelectMany()
         expect(queries).toEqual([
             'select first_name as `NAME`, count(*) as `CUSTOMERS` from customer group by first_name having exists(select other.id as result from customer as other where other.first_name = `NAME`)',
@@ -224,7 +226,7 @@ describe('ResultColumnAliases', () => {
         const aliases: { [database: string]: { connection: string[]; loose: string[] } } = {}
         for (const [database, connection] of Object.entries(connections)) {
             const context = connection.createQueryContext()
-            const loose = new QueryContextImpl()
+            const loose = queryContextWithoutConnection()
             aliases[database] = {
                 connection: names.map((name) => connection.queryRunner.addResultColumn(name, 'string', context)),
                 loose: names.map((name) => connection.queryRunner.addResultColumn(name, 'string', loose)),

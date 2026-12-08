@@ -42,6 +42,17 @@ class SqliteFunctionsDB extends SqliteConnection<'SqliteFunctionsDB'> {
     protected override libraryFunctions = 'installed' as const
 }
 
+
+/** The params of these queries, texts or null, as bun:sqlite binds them */
+function textsOf(params: unknown[]): (string | null)[] {
+    return params.map((param) => {
+        if (typeof param !== 'string' && param !== null) {
+            throw new Error('Not a text: ' + typeof param)
+        }
+        return param
+    })
+}
+
 describe('SqliteCiReplace', () => {
     test('the-function-gives-what-replace-gives-but-for-the-case', () => {
         expect(cases.map((c) => ciReplace(c.source, c.find, c.replacement))).toEqual(cases.map((c) => c.expected))
@@ -70,7 +81,7 @@ describe('SqliteCiReplace', () => {
                     const inline = withoutFunctions
                         .selectFromNoTable()
                         .select({ v: withoutFunctions.optionalConst(c.source, 'string').replaceAll('', c.replacement) })
-                    return [db.query(functions.query()).get(...functions.params()), db.query(inline.query()).get(...inline.params())]
+                    return [db.query(functions.query()).get(...textsOf(functions.params())), db.query(inline.query()).get(...textsOf(inline.params()))]
                 })
                 expect(rows).toEqual(emptyFindCases.map((c) => [{ v: c.expected }, { v: c.source }]))
             } finally {

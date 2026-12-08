@@ -10,6 +10,7 @@ class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 
 const tThing = new (class TThing extends Table<DBConnection, 'TThing'> {
     id = this.column('id', 'int')
+    name = this.optionalColumn('name', 'string')
     constructor() {
         super('thing')
     }
@@ -52,6 +53,17 @@ describe('RowNotAnObject', () => {
         expect(message).toBe(
             'INVALID_JSON_RECEIVED_FROM_DATABASE: Invalid JSON string coming from the database for the column `list` at index `0`. An object were expected as the element 0 of the array',
         )
+    })
+
+    test('a-nested-object-given-as-a-value-that-is-not-an-object-has-no-value', async () => {
+        // A row with the nested object of the projection `{ a: { b } }` given as `{ a: 'xyz' }`: the column `a.b` has no
+        // value, as when the row doesn't have it; its parent isn't read as its value
+        const conn = new DBConnection(new MockQueryRunner(() => [{ a: 'xyz' }, { a: 5 }, { a: { b: 'abc' } }]))
+        const rows = await conn
+            .selectFrom(tThing)
+            .select({ a: { b: tThing.name } })
+            .executeSelectMany()
+        expect(rows).toEqual([{}, {}, { a: { b: 'abc' } }])
     })
 
     test('the-rows-that-are-objects-are-read', async () => {

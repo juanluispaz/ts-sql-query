@@ -655,6 +655,9 @@ function transformProjectedObject(
                     for (let i = 0, length = parts.length; i < length; i++) {
                         if (isRow(value)) {
                             value = value[parts[i]!]
+                        } else if (value) {
+                            // A value that isn't an object has no property: left as it is, the leaf would read the value of its parent
+                            value = undefined
                         }
                     }
                 }

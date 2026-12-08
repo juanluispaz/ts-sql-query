@@ -32,11 +32,6 @@ import type { HeritageRow, MemberRow, ReconcileRow, ReconcileGapRow, ReconcileSo
 const GENERATED_SIMPLIFIED = 'test/db/general/newest/documentation/simplifiedDefinition.generated.test.ts'
 const GENERATED_SIMPLIFIED_INQUERY = 'test/db/general/newest/documentation/simplifiedDefinitionInQuery.generated.test.ts'
 
-// A real, comparable member name: not a `_`-internal. (The `makeCompilerHappy_*`
-// phantom-type placeholders are no longer reachable — they live OUTSIDE the master's
-// and the generated cells' BEGIN/END regions, which the extractors now honour.)
-const isCleanMember = (name: string): boolean => !name.startsWith('_')
-
 // A def of a generated cell: its public member names, own and inherited, and the names of the
 // bases it reaches.
 interface GeneratedDecl {
@@ -77,7 +72,7 @@ async function parseGeneratedDecls(ip: IndexProgram, cellPath: string): Promise<
             const members = own.get(decl.name!.text) ?? new Set<string>()
             for (const m of decl.members) {
                 const n = (m as { name?: ts.Node }).name
-                if (n && (ts.isIdentifier(n) || ts.isStringLiteral(n)) && isCleanMember(n.text)) members.add(n.text)
+                if (n && (ts.isIdentifier(n) || ts.isStringLiteral(n))) members.add(n.text)
             }
             own.set(decl.name!.text, members)
             const baseNames = bases.get(decl.name!.text) ?? new Set<string>()
@@ -148,7 +143,7 @@ export interface ReconcileResult {
 // of the implementation and brands) and the construct/call/index signature placeholders
 // (member.name = '[construct]' etc.), which aren't methods.
 const NAMED_KINDS = new Set(['method', 'property', 'getter', 'setter'])
-const isNamedMember = (m: MemberRow): boolean => isCleanMember(m.name) && !m.name.startsWith('[') && NAMED_KINDS.has(m.kind)
+const isNamedMember = (m: MemberRow): boolean => !m.name.startsWith('[') && NAMED_KINDS.has(m.kind)
 // The contract a def is compared with: a public member the user reaches. A member of the real code
 // counts only when the publics-marking phase found it in a public interface of its heritage
 // (`visibility` public or public_impl): a field of a class without modifier

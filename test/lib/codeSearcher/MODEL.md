@@ -62,7 +62,7 @@ These recurred across the cases and shaped the model. Each notes how it landed.
   door (a SQL token → the `SqlBuilder` code that emits it); the `emission-bug` preset sets
   **`--chain none`**.
 - **L3 — Absence is a finding.** The canonical emission bug was a *missing* override (`SqliteSqlBuilder`
-  doesn't override `_useUpdateOldValueInFrom()` while the PostgreSQL, SQL Server and MySQL/MariaDB builders
+  doesn't override `usesUpdateOldValueInFrom()` while the PostgreSQL, SQL Server and MySQL/MariaDB builders
   do); no chain can express an absence. *Built:* **`--ref-implements`** lists the base, the overriders **and the non-overriders**
   ("inherits it, does not override").
 - **L4 — The receiver question ≠ the reach question.** For a method on an intermediate fluent type,

@@ -33,11 +33,13 @@ function check(name: string, ok: boolean, detail = ''): void {
 const eq = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
 // The operations of SqlBuilder.ts that no code of src/ reaches by name, each with the reason. Any other
-// operation without a caller is a gap of the keyof bridge (CODE_INDEXER.md, pattern 1).
+// operation without a caller is a gap of the keyof bridge (CODE_INDEXER.md, pattern 1). The operations are the
+// members of its interfaces Sql… and Aggregate…, but the groups of SqlBuilder… (what isn't an operation) and the
+// options and values an operation receives (SqlOperationOptions, SqlOperationValues).
 const OPERATIONS_WITHOUT_CALLER: Record<string, string> = {
-    _zonedAddDurationRejecting:
+    zonedAddDurationRejecting:
         'chosen into a variable before the call (`rejecting` in src/typeSystem/zonedDateTimes.ts): the bridge reads only a literal passed as an argument',
-    _zonedSubtractDurationRejecting:
+    zonedSubtractDurationRejecting:
         'chosen into a variable before the call (`rejecting` in src/typeSystem/zonedDateTimes.ts): the bridge reads only a literal passed as an argument',
 }
 
@@ -406,16 +408,16 @@ if (!existsSync(INDEX)) {
         // the findings of the review of the searcher (one check each)
         const SQL_BUILDERS = ['PostgreSqlSqlBuilder', 'MySqlSqlBuilder', 'MariaDBSqlBuilder', 'SqliteSqlBuilder', 'SqlServerSqlBuilder', 'OracleSqlBuilder']
         check(
-            'private members are indexed, with their access (_appendCompoundOperator)',
-            Q.members(db, '_appendCompoundOperator').some((m) => m.access === 'private'),
+            'private members are indexed, with their access (appendCompoundOperator)',
+            Q.members(db, 'appendCompoundOperator').some((m) => m.access === 'private'),
         )
         check(
-            'chain: the keyof bridge takes _concat up to the public concat',
-            Q.callChain(db, '_concat', false, meta.resolved).hops.some((h) => h.caller === 'concat'),
+            'chain: the keyof bridge takes inList up to the public in',
+            Q.callChain(db, 'inList', false, meta.resolved).hops.some((h) => h.caller === 'in'),
         )
         check(
-            'keyof bridge from the contextual type: _durationAdd has a caller (through a helper of typeSystem/)',
-            Q.callChain(db, '_durationAdd', false, meta.resolved).hops.length > 0,
+            'keyof bridge from the contextual type: durationAdd has a caller (through a helper of typeSystem/)',
+            Q.callChain(db, 'durationAdd', false, meta.resolved).hops.length > 0,
         )
         check(
             'public_impl by heritage: ValueSourceNode.allowWhen is internal',
@@ -434,9 +436,9 @@ if (!existsSync(INDEX)) {
             /## Referenced in a construction/.test(report(['--search', 'SelectQueryBuilder', '--for', 'bare', '--ref-new', 'summary'])),
         )
         check(
-            '--ref-implements: _concat lists the six SQL builders of the dialects',
+            '--ref-implements: concat lists the six SQL builders of the dialects',
             (() => {
-                const r = report(['--search', '_concat', '--for', 'bare', '--ref-implements', 'full'])
+                const r = report(['--search', 'concat', '--for', 'bare', '--ref-implements', 'full'])
                 return SQL_BUILDERS.every((c) => r.includes(`\`${c}\``))
             })(),
         )
@@ -477,7 +479,7 @@ if (!existsSync(INDEX)) {
         )
         check(
             '--version-gates says when the symbol has no gate of its own',
-            /no gate inside/i.test(report(['--search', '_buildCompoundCore', '--for', 'bare', '--version-gates', 'summary'])),
+            /no gate inside/i.test(report(['--search', 'buildCompoundCore', '--for', 'bare', '--version-gates', 'summary'])),
         )
         check('identical test files are resolved once (meta.deduplicated_test_files)', Number(meta.map['deduplicated_test_files'] ?? '0') > 0)
         check(
@@ -537,13 +539,14 @@ if (!existsSync(INDEX)) {
             )
         }
         check(
-            'keyof bridge through a conditional: _zonedUntil and _yearMonthWithRejecting have a caller',
-            ['_zonedUntil', '_yearMonthWithRejecting'].every((op) => Q.callChain(db, op, false, meta.resolved).hops.length > 0),
+            'keyof bridge through a conditional: zonedUntil and yearMonthWithRejecting have a caller',
+            ['zonedUntil', 'yearMonthWithRejecting'].every((op) => Q.callChain(db, op, false, meta.resolved).hops.length > 0),
         )
         {
             const orphans = db
                 .all<{ name: string }>(`SELECT DISTINCT m.name FROM member m JOIN symbol s ON s.id=m.symbol_id JOIN module mo ON mo.id=s.module_id
-                WHERE mo.path='src/sqlBuilders/SqlBuilder.ts' AND s.kind='interface' AND s.name!='SqlBuilder' AND (s.name LIKE 'Sql%' OR s.name LIKE 'Aggregate%')
+                WHERE mo.path='src/sqlBuilders/SqlBuilder.ts' AND s.kind='interface' AND s.name NOT LIKE 'SqlBuilder%'
+                AND s.name NOT IN ('SqlOperationOptions', 'SqlOperationValues') AND (s.name LIKE 'Sql%' OR s.name LIKE 'Aggregate%')
                 AND NOT EXISTS (SELECT 1 FROM invocation i WHERE i.resolved_member_id=m.id) ORDER BY m.name`)
                 .map((r) => r.name)
             const unexplained = orphans.filter((o) => !(o in OPERATIONS_WITHOUT_CALLER))
@@ -572,10 +575,10 @@ if (!existsSync(INDEX)) {
             )
         }
         {
-            const ownImpl = (cls: string): boolean => Q.members(db, '_concat').some((m) => m.owner === cls)
-            const r = report(['--search', '_concat', '--for', 'bare', '--ref-implements', 'full']).split('\n')
+            const ownImpl = (cls: string): boolean => Q.members(db, 'concat').some((m) => m.owner === cls)
+            const r = report(['--search', 'concat', '--for', 'bare', '--ref-implements', 'full']).split('\n')
             check(
-                '--ref-implements says which dialect overrides _concat and from which class each one inherits it',
+                '--ref-implements says which dialect overrides concat and from which class each one inherits it',
                 SQL_BUILDERS.every((c) => {
                     const l = r.find((x) => x.includes(`class \`${c}\``))
                     return !!l && (ownImpl(c) ? /implementation spans/.test(l) : /inherits it from `\w+`/.test(l))

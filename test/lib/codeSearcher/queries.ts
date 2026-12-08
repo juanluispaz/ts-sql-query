@@ -709,7 +709,7 @@ export interface VersionGateRow {
     breakpoint: string
     line: number
 }
-// Gates whose enclosing scope IS this name (e.g. --search _useUpdateOldValueInFrom).
+// Gates whose enclosing scope IS this name (e.g. --search usesUpdateOldValueInFrom).
 export function versionGatesByScope(db: QueryDb, scopeName: string): VersionGateRow[] {
     return db.all<VersionGateRow>(
         `SELECT m.path, g.scope_name, g.scope_start_line, g.scope_end_line, g.field, g.operator, g.breakpoint, g.line

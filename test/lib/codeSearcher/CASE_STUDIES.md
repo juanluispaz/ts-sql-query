@@ -1,7 +1,7 @@
 # `tests:where-is` — the case studies that discovered the requirements
 
-> The names, files and line numbers in these cases are those of their date: the code has moved since (no `__`
-> prefix on the internals, `src/utils/` gone). Read them for the questions and the method, not as a map.
+> The names, files and line numbers in these cases are those of their date: the code has moved since (no `__` nor
+> `_` prefix on the internals, `src/utils/` gone). Read them for the questions and the method, not as a map.
 
 These worked cases, from the **test-writing agent's chair**, are how the searcher's shape was
 discovered and is still refined. Each takes a real coverage gap, failing test, or bug-fixing moment,
@@ -49,11 +49,11 @@ one idea rejected for noise (a combined `--tests` detail+gaps shape, P2a) is fla
 
 I'm the agent. The human ran `bun run coverage:for-discover-tests`; I have no memory beyond the
 repo. The discovery report hands me one red line — `src/sqlBuilders/AbstractSelectSqlBuilder.ts:1103`,
-the last branch of `_appendOrderByColumnAliasInsensitive`:
+the last branch of `appendOrderByColumnAliasInsensitive`:
 
 ```ts
 if (collation) {
-    return this._appendInsensitiveOrderByCollateReceiver(wrapped, entry, query) + ' collate ' + this._collationName(collation)
+    return this.appendInsensitiveOrderByCollateReceiver(wrapped, entry, query) + ' collate ' + this.appendCollationName(collation)
 }
 return 'lower(' + wrapped + ')'   // ← 1103
 ```
@@ -75,8 +75,8 @@ bun run tests:where-is --search-location src/sqlBuilders/AbstractSelectSqlBuilde
 ```
 
 ```markdown
-# where-is: `_appendOrderByColumnAliasInsensitive`
-> resolved …:1103 → method `AbstractSelectSqlBuilder._appendOrderByColumnAliasInsensitive` (1081–1104)
+# where-is: `appendOrderByColumnAliasInsensitive`
+> resolved …:1103 → method `AbstractSelectSqlBuilder.appendOrderByColumnAliasInsensitive` (1081–1104)
 
 ## Classification
 internal method on `AbstractSelectSqlBuilder` (a link of `AbstractSqlBuilder`) — reachable only through the public fluent API.
@@ -85,7 +85,7 @@ internal method on `AbstractSelectSqlBuilder` (a link of `AbstractSqlBuilder`) �
 docs / branch — there is no auto "fires when …".)
 
 ## Search: chain-full (call-chain)
-full internal stack, by depth: `_appendOrderByColumnAliasInsensitive` ← `_buildSelectOrderBy`
+full internal stack, by depth: `appendOrderByColumnAliasInsensitive` ← `buildSelectOrderBy`
 ← `_buildSelectQuery` … ▲ public boundary `__executeSelect*`. NB the hop from `orderBy()` to here
 is **data-flow, not a call** — `orderBy` stores the `'insensitive'` mode; the builder reads it at
 build time. The chain connects the builder side; the user side is the `OrderByMode` literal.
@@ -177,14 +177,14 @@ separate is the tighter design. Merging them would trade tightness for noise.
 ## Now built: location targeting the *callees on the line*
 
 A asked a "to design" question — sometimes the line *is* a call and you want the callee, not the
-enclosing function. Line 1088, in the same function, calls `_appendOrderByColumnAlias` (the shared
+enclosing function. Line 1088, in the same function, calls `appendOrderByColumnAlias` (the shared
 *sensitive* emitter, a different symbol). **This shipped** as `--location-target callees`:
 
 ```bash
 bun run tests:where-is --search-location src/sqlBuilders/AbstractSelectSqlBuilder.ts:1088 --location-target callees
 ```
 
-→ resolves to `_appendOrderByColumnAlias`; ≥1 callee on a line → a report per callee. It confirms
+→ resolves to `appendOrderByColumnAlias`; ≥1 callee on a line → a report per callee. It confirms
 the alias emitter is exercised everywhere, so the uncovered part is specifically the insensitive
 `lower()` wrapper.
 
@@ -314,7 +314,7 @@ bun run tests:where-is --search orderBy --coord sqlserver/newest/mssql \
 ## Emitted SQL (asserted snapshots)
 - `… group by organization_id having … order by organizationId`  — sqlserver/newest/mssql (alias)
 ## Referenced in implements/extends (implemented by)
-`_buildSelectOrderBy`: base `AbstractSqlBuilder` + **SqlServerSqlBuilder override** (…:232), which
+`buildSelectOrderBy`: base `AbstractSqlBuilder` + **SqlServerSqlBuilder override** (…:232), which
 also WRAPS order-by selects in a subquery `select * from (…) _t_N_` (…:227) ⚠️ the alias may be out
 of scope in that wrapper — this dialect diverges; the others don't.
 ## Known divergences (// TODO[BUG])
@@ -363,7 +363,7 @@ dialect decision**, never the chain.
 
 The test asserts `update project set name = $1 where id = $2 returning old.name as "oldName" …` —
 real sqlite3 rejects `old.` in RETURNING (trigger-only). `oldValues()` has two emission strategies,
-chosen by `_useUpdateOldValueInFrom()`: false → `old.<col>` in RETURNING; true → a `_old_` FROM
+chosen by `usesUpdateOldValueInFrom()`: false → `old.<col>` in RETURNING; true → a `_old_` FROM
 subquery.
 
 ## D.1 — from the SQL fragment to the emission site (no chain)
@@ -375,30 +375,30 @@ bun run tests:where-is --emits-keyword 'returning old.'
 ```markdown
 # emits-keyword: `returning old.` — N emission site(s)
 ## src/sqlBuilders/AbstractSqlBuilder.ts
-- `_appendRawColumnName` / the old-column escape (…:288–290) emits `old.<col>` …
-Methods to search next (the overriders are the usual suspects): `_appendRawColumnName`, …
+- `appendRawColumnName` / the old-column escape (…:288–290) emits `old.<col>` …
+Methods to search next (the overriders are the usual suspects): `appendRawColumnName`, …
 ```
 
 Then the dialect decision — search the toggle, foreground who does **not** override it:
 
 ```bash
-bun run tests:where-is --search _useUpdateOldValueInFrom --ref-implements full --version-gates full \
+bun run tests:where-is --search usesUpdateOldValueInFrom --ref-implements full --version-gates full \
     --classification summary --chain none --signature summary --docs none --simplified none --tests none --neg-types none
 ```
 
 ```markdown
 ## Signature
-- base `AbstractSqlBuilder._useUpdateOldValueInFrom()` (…:778) + overrides in
+- base `AbstractSqlBuilder.usesUpdateOldValueInFrom()` (…:778) + overrides in
   PostgreSqlSqlBuilder / SqlServerSqlBuilder / the MySQL-Maria builder
   ⚠️ **SqliteSqlBuilder does NOT override it** → inherits the `old.` strategy real sqlite3 rejects.
 ## Version gates
 - PostgreSqlSqlBuilder: `compatibilityVersion < 18_000_000` (the PG18 strategy toggle)
 ```
 
-**SQLite is the only major dialect that doesn't override `_useUpdateOldValueInFrom()`** → the fix
+**SQLite is the only major dialect that doesn't override `usesUpdateOldValueInFrom()`** → the fix
 is a *missing* override, three layers from anything the test or the stack shows.
 
-> **What holds now.** The failure can't be reproduced as told: the base `_useUpdateOldValueInFrom()`
+> **What holds now.** The failure can't be reproduced as told: the base `usesUpdateOldValueInFrom()`
 > returns `true` (the `_old_` FROM subquery), Oracle doesn't override it either, and `oldValues()` is typed
 > `never` on `SqliteConnection` (a `NOT-APPLICABLE` boundary). The lesson stands: for an emission bug the
 > route is the fragment, and `--ref-implements` shows who does not override.
@@ -436,8 +436,8 @@ bun run tests:where-is --search compatibilityVersion --version-gates full --clas
 ```markdown
 ## Version gates
 breakpoint 18_000_000:
-- PostgreSqlSqlBuilder `_useUpdateOldValueInFrom()` → `compatibilityVersion < 18_000_000` (toggle)
-- PostgreSqlSqlBuilder `_appendRawColumnName()` → `>= 18_000_000` emits `old.col`
+- PostgreSqlSqlBuilder `usesUpdateOldValueInFrom()` → `compatibilityVersion < 18_000_000` (toggle)
+- PostgreSqlSqlBuilder `appendRawColumnName()` → `>= 18_000_000` emits `old.col`
 (plus the MariaDB/etc. gates) → the encoding is major*1_000_000+minor*1_000+patch (PG18 = 18_000_000).
 ```
 
@@ -449,7 +449,7 @@ bun run tests:where-is --emits-keyword 'returning'        # every RETURNING emis
 bun run tests:where-is --emits-keyword 'old.'             # the old-qualification sites
 ```
 
-→ the agent reads off `_buildUpdateReturning` / `_buildInsertReturning` / `_buildDeleteReturning`
+→ the agent reads off `buildUpdateReturning` / `buildInsertReturning` / `buildDeleteReturning`
 and checks each honours the gate (MERGE: the lib has no merge builder → out of scope).
 
 ## E.2 — the new cell's file set (stayed with the test CLI)

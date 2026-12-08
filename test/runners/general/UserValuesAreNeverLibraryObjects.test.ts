@@ -161,7 +161,7 @@ describe('A value of the user is never an object of the library', () => {
     })
 
     test('a-json-with-__operation-does-not-change-the-parentheses', async () => {
-        const doc = JSON.parse('{"__operation":"_concat"}')
+        const doc = JSON.parse('{"__operation":"concat"}')
         await connection.selectFrom(tDoc).where(tDoc.doc.equals(doc)).select({ id: tDoc.id }).executeSelectMany()
         expect(lastQuery).toBe('select id as id from doc where doc = $1')
         expect(lastParams).toEqual([doc])

@@ -354,20 +354,22 @@ operation as `operation: keyof Sql…`, and the node strategies of
 to a name-based call graph.
 
 The bridge: the operation name is a string LITERAL at the **creation** site, passed where an
-operation is expected — a node creation such as `newSqlOperation1ValueSource('_concat', …)`, the
-shortcuts the classes of the data types in `src/typeSystem/` call (`operation0(this, '_asInt',
-IntType)`), or a helper of theirs that forwards it (`partOf(this, '_year')`,
-`withDuration(this, '_addDuration', …)`). The literal may sit in a branch of a conditional argument,
-through parentheses (`operation1(this, reject ? '_yearMonthWithRejecting' : '_yearMonthWith', …)`):
-each branch is a candidate, never the condition (`operation === '_until' ? '_zonedUntil' : '_zonedSince'`
-compares `'_until'`, it doesn't pass it). The indexer recognises it by the checker, not by a list of
-names: a string argument starting with `_` whose **contextual type** admits that very literal (the
-parameter is a `keyof` of an interface of `SqlBuilder.ts`, a union of operation names, or a type
-parameter constrained to one) and that names a property of `SqlBuilder`. It records an
+operation is expected — a node creation such as `newSqlOperation1ValueSource('concat', …)`, the
+shortcuts the classes of the data types in `src/typeSystem/` call (`operation0(this, 'asInt',
+IntType)`), or a helper of theirs that forwards it (`partOf(this, 'year')`,
+`withDuration(this, 'addDuration', …)`). The literal may sit in a branch of a conditional argument,
+through parentheses (`operation1(this, reject ? 'yearMonthWithRejecting' : 'yearMonthWith', …)`):
+each branch is a candidate, never the condition (`operation === 'until' ? 'zonedUntil' : 'zonedSince'`
+compares `'until'`, it doesn't pass it). The indexer recognises it by the checker, not by a list of
+names: a string argument that is the name of a method of an interface of `SqlBuilder.ts`, whose
+**contextual type** admits that very literal (the parameter is a `keyof` of an interface of
+`SqlBuilder.ts`, a union of operation names, or a type parameter constrained to one) and that names a
+property of `SqlBuilder`. A union of its own counts only for a parameter that receives an operation
+(its name says `operation`): an operation has the name of a field or a unit too (`'day' | 'hour'`). It records an
 `invocation.kind='operation'` edge **resolved to that member of the SqlBuilder**
-(`resolved_member_id` → `SqlFunction1._concat`), so the precise chain crosses the keyof —
-`--search _concat` climbs to `concat()`/`concatIfValue()`, and `--ref-implements` goes on to
-`AbstractExpressionsSqlBuilder._concat` and the override of each dialect. A new helper needs no change
+(`resolved_member_id` → `SqlFunction1.concat`), so the precise chain crosses the keyof —
+`--search concat` climbs to `concat()`/`concatIfValue()`, and `--ref-implements` goes on to
+`AbstractExpressionsSqlBuilder.concat` and the override of each dialect. A new helper needs no change
 here. (An operation that is only ever a variable, never a literal at any call, has no static name.)
 `tests:where-is:check` fails when an operation of `SqlBuilder.ts` has no caller and isn't in its list of
 operations without a caller, each with its reason.

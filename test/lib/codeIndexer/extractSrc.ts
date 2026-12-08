@@ -304,6 +304,7 @@ async function walkInvocations(
     out: InvocationRow[],
     resolver: Resolver,
     sqlBuilderType: Type | undefined,
+    operationNames: ReadonlySet<string>,
 ): Promise<void> {
     interface Scope {
         name: string | null
@@ -358,7 +359,7 @@ async function walkInvocations(
         return row
     }
     // The keyof bridge: candidate operation names, checked once the walk is done.
-    const operations: { row: InvocationRow; arg: ts.StringLiteralLikeNode }[] = []
+    const operations: { row: InvocationRow; arg: ts.StringLiteralLikeNode; call: ts.CallExpression | ts.NewExpression; index: number }[] = []
 
     const record = (callee: { token: ts.Node; name: string } | null, kind: InvocationRow['kind'], node: ts.Node): void => {
         if (!callee) return
@@ -390,14 +391,16 @@ async function walkInvocations(
             record(callee, ts.isPropertyAccessExpression(node.expression) ? 'method' : 'call', node)
             // keyof-dispatch bridge (CODE_INDEXER.md, pattern 1): a string argument that names an
             // operation of the SqlBuilder; kept only if its contextual type admits it (below).
-            for (const arg of node.arguments) {
-                for (const lit of operationLiterals(arg)) operations.push({ row: push(lit.text, 'operation', node, null), arg: lit })
-            }
+            node.arguments.forEach((arg, index) => {
+                for (const lit of operationLiterals(arg, operationNames))
+                    operations.push({ row: push(lit.text, 'operation', node, null), arg: lit, call: node, index })
+            })
         } else if (ts.isNewExpression(node)) {
             record(calleeOf(node.expression), 'new', node)
-            for (const arg of node.arguments ?? []) {
-                for (const lit of operationLiterals(arg)) operations.push({ row: push(lit.text, 'operation', node, null), arg: lit })
-            }
+            node.arguments?.forEach((arg, index) => {
+                for (const lit of operationLiterals(arg, operationNames))
+                    operations.push({ row: push(lit.text, 'operation', node, null), arg: lit, call: node, index })
+            })
         }
         const sc = scopeFor(node)
         if (sc) stack.push(sc)
@@ -418,8 +421,8 @@ async function walkInvocations(
     const rejected = new Set<InvocationRow>()
     if (isResolveEnabled())
         await Promise.all(
-            operations.map(async ({ row, arg }) => {
-                const member = sqlBuilderType ? await operationMember(resolver, sqlBuilderType, arg) : null
+            operations.map(async ({ row, arg, call, index }) => {
+                const member = sqlBuilderType ? await operationMember(resolver, sqlBuilderType, arg, call, index) : null
                 if (member) row.resolved_member_id = member
                 else rejected.add(row)
             }),
@@ -428,32 +431,44 @@ async function walkInvocations(
 }
 
 // The string literals an argument may pass as the name of an operation: the argument itself, or each
-// branch of a conditional (`reject ? '_yearMonthWithRejecting' : '_yearMonthWith'`), through
-// parentheses. The condition is not a candidate: in `operation === '_until' ? '_zonedUntil' : …` the
-// `'_until'` is compared, not passed. Each literal is still checked against its contextual type.
-function operationLiterals(arg: ts.Expression): ts.StringLiteralLikeNode[] {
+// branch of a conditional (`reject ? 'yearMonthWithRejecting' : 'yearMonthWith'`), through
+// parentheses, whose text is the name of a method of an interface of SqlBuilder.ts. The condition is
+// not a candidate: in `operation === 'until' ? 'zonedUntil' : …` the `'until'` is compared, not passed.
+// Each literal is still checked against its contextual type.
+function operationLiterals(arg: ts.Expression, operationNames: ReadonlySet<string>): ts.StringLiteralLikeNode[] {
     const out: ts.StringLiteralLikeNode[] = []
     const visit = (e: ts.Expression): void => {
         if (ts.isParenthesizedExpression(e)) visit(e.expression)
         else if (ts.isConditionalExpression(e)) {
             visit(e.whenTrue)
             visit(e.whenFalse)
-        } else if (ts.isStringLiteralLikeNode(e) && e.text.startsWith('_')) out.push(e)
+        } else if (ts.isStringLiteralLikeNode(e) && operationNames.has(e.text)) out.push(e)
     }
     visit(arg)
     return out
 }
 
-// The member of the SqlBuilder an operation name passed as `arg` dispatches to, when the contextual
-// type of `arg` admits that very name (a literal, or a union of literals, possibly the constraint of a
-// type parameter).
-async function operationMember(resolver: Resolver, sqlBuilderType: Type, arg: ts.StringLiteralLikeNode): Promise<number | null> {
+// The member of the SqlBuilder an operation name passed as `arg` (argument `index` of `call`) dispatches
+// to, when the contextual type of `arg` admits that very name (a literal, or a union of literals,
+// possibly the constraint of a type parameter).
+async function operationMember(
+    resolver: Resolver,
+    sqlBuilderType: Type,
+    arg: ts.StringLiteralLikeNode,
+    call: ts.CallExpression | ts.NewExpression,
+    index: number,
+): Promise<number | null> {
     const { checker } = resolver
     let type = await checker.getContextualType(arg)
     if (type?.isTypeParameter()) type = await checker.getBaseConstraintOfType(type)
     if (!type) return null
     const parts = type.isUnionType() ? await type.getTypes() : [type]
     if (!parts.some((t) => t.isStringLiteralType() && t.value === arg.text)) return null
+    // A text of a union of its own may name a field or a unit that is also an operation (`'day' | 'hour'`):
+    // it is one when the type is a keyof of the interfaces of the SqlBuilder or the parameter receives
+    // an operation by its name
+    const parameter = (await (await checker.getResolvedSignature(call)).getParameters())[index]
+    if (!/operation/i.test(parameter?.name ?? '') && !/\bkeyof\b/.test(await checker.typeToString(type))) return null
     const prop = await checker.getPropertyOfType(sqlBuilderType, arg.text)
     if (!prop) return null
     return (await resolver.rowOfSymbol(prop))?.member_id ?? null
@@ -652,9 +667,10 @@ export async function extractSrc(ip: IndexProgram, ids: Ids): Promise<SrcExtract
     // so it is excluded to keep the graph to real library code.
     const resolver = new Resolver(ip.checker, declMap, indexedPaths)
     const sqlBuilderType = await interfaceType(ip, declMap, symbols, modules, 'src/sqlBuilders/SqlBuilder.ts', 'SqlBuilder')
+    const operationNames = methodsOfModule(symbols, members, modules, 'src/sqlBuilders/SqlBuilder.ts')
     for (const { sf, area, moduleId } of srcFiles) {
         if (area === 'simplified') continue
-        await walkInvocations(sf, moduleId, ids, invocations, resolver, sqlBuilderType)
+        await walkInvocations(sf, moduleId, ids, invocations, resolver, sqlBuilderType, operationNames)
     }
 
     // A constant whose type has a construct signature that returns an indexed class constructs it
@@ -804,6 +820,14 @@ export async function extractSrc(ip: IndexProgram, ids: Ids): Promise<SrcExtract
 }
 
 // The declared type of an interface of a module, to look its properties up.
+// The names of the methods declared in the interfaces of a module (the operations and the other members
+// of the SqlBuilder are the methods of the interfaces of SqlBuilder.ts)
+function methodsOfModule(symbols: SymbolRow[], members: MemberRow[], modules: ModuleRow[], path: string): Set<string> {
+    const mod = modules.find((m) => m.path === path)
+    const ids = new Set(symbols.filter((s) => mod && s.module_id === mod.id && s.kind === 'interface').map((s) => s.id))
+    return new Set(members.filter((m) => ids.has(m.symbol_id) && m.kind === 'method').map((m) => m.name))
+}
+
 async function interfaceType(
     ip: IndexProgram,
     declMap: DeclMap,

@@ -107,6 +107,7 @@ export function executionContextOf(
     sqlBuilder.checkConnectionConfiguration()
     const queryContext = new QueryContextImpl(sqlBuilder.connectionConfiguration, built ? libraryQueryContextOf(built) : undefined)
     queryContext.executionSource = source
+    queryContext.resultColumnAliasWriter = sqlBuilder
     if (resultColumns) {
         queryContext.resultColumns = resultColumns
     }

@@ -366,7 +366,7 @@ context, for a query of the library and for SQL written by hand:
   (`unnamedResultColumn`).
 - **SQL written by hand** gets a new column with the type given as its original and requested type and the name as its
   path; without a type, only the alias.
-- **The alias** is the one of the library when the context knows the connection: the contexts the library builds and
+- **The alias** is the one of the library when the context knows the connection: the contexts the library builds (the one of each execution too) and
   `createQueryContext()` of the connection carry its SQL builder (`resultColumnAliasWriter`, a contract of this layer
   that the SQL builder implements with `resultColumnAlias`, so the runner never imports the layer above). Without it
   (a context the library makes without a connection, for a query runner used alone, as its tests do) the name is always quoted the way every SQL builder

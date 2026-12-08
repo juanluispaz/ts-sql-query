@@ -656,7 +656,7 @@ with a hash) and the requested type; the runner gives the column its name and re
 writes wherever the SQL names that column (the arms of a compound select, the order by, the selects that wrap the query,
 a returning). For SQL written by hand, the runner adds the column, with the type given as its original and requested
 type and `name` as its `path`. The alias has one rule: when the context knows the connection (a context the library
-builds, or `createQueryContext()` of the connection), the one of the library, quoted only where it must be (a reserved
+builds, the one of each execution too, or `createQueryContext()` of the connection), the one of the library, quoted only where it must be (a reserved
 word, a name the database wouldn't keep as it is, a name PostgreSQL or Oracle would write in another case); with a
 context the library makes without a connection (a query runner used alone, as its tests use it), the name always
 quoted the way its database quotes a name, its closing quote doubled inside. Either way the key of the

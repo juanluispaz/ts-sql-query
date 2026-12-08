@@ -2,8 +2,8 @@
 // gives, written wherever the SQL names that column (the arms of a compound select, its order by, the returning of an
 // insert), and only there: a select inside the query keeps the aliases of the library. A reference to a column of the
 // result (the order by of an arm or of a compound inside the compound, the having of MySQL and MariaDB, also from a
-// subquery of the having) uses the alias its list writes, the inner alias of the conversion wrapper too. SQL written by hand with the context of the connection gets the alias the library writes; with the
-// loose context, the name always quoted.
+// subquery of the having) uses the alias its list writes, the inner alias of the conversion wrapper too. SQL written by hand with the context of the connection, and a runner that adds a column with the context of
+// an execution, get the alias the library writes; with the loose context, the name always quoted.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { MockQueryRunner, Table, type DataTypeClass, type DataTypeName, type QueryContext } from '#ts-sql-query'
@@ -244,5 +244,22 @@ describe('ResultColumnAliases', () => {
             sqlite: { connection: ['id', 'firstName', '"Mixed Case"', '"select"'], loose: ['"id"', '"firstName"', '"Mixed Case"', '"select"'] },
             sqlServer: { connection: ['id', 'firstName', '[Mixed Case]', '[select]'], loose: ['[id]', '[firstName]', '[Mixed Case]', '[select]'] },
         })
+    })
+
+    test('the-context-of-an-execution-gets-the-alias-the-library-writes', async () => {
+        // A query runner that adds a column of the result with the context it receives to execute a query of the
+        // library gets the alias of the connection, as with createQueryContext() of the connection
+        const aliases: string[] = []
+        const connection: DBConnection = new DBConnection(
+            new MockQueryRunner((_type, _query, _params, _index, context) => {
+                aliases.push(
+                    connection.queryRunner.addResultColumn('id', 'int', context),
+                    connection.queryRunner.addResultColumn('firstName', 'string', context),
+                )
+                return []
+            }),
+        )
+        await connection.selectFrom(tCustomer).select({ id: tCustomer.id }).executeSelectMany()
+        expect(aliases).toEqual(['id', '"firstName"'])
     })
 })

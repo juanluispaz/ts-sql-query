@@ -171,7 +171,7 @@ Three objects carry what is known of a query, each with a lifetime of its own:
 |---|---|---|
 | [`SqlBuildContext`](#sqlbuildcontext-the-state-of-one-construction) | one for each rendering of a query | only the SQL builders (and the nodes, which pass it to them); only its `params` and its `queryContext` leave the construction |
 | `QueryContextImpl` ([queryRunners, "The context of the query"](../queryRunners/README.md#the-context-of-the-query)) | one for each construction (`queryContext` of the `SqlBuildContext`, kept with the data of the query), and one for each execution | the query runner, which receives it with the params |
-| `TypeAdapterContextImpl` | one for each construction, created when first needed, and two of each SQL builder | the type adapters, the statics of the classes of the data types and the connection, during a conversion |
+| `TypeAdapterContextImpl` | one for each construction, created when first needed; two of each SQL builder; and one for each value read inside the reading of another value (rare), none on the usual path | the type adapters, the statics of the classes of the data types and the connection, during a conversion |
 
 ### The context of the type adapters
 
@@ -187,8 +187,8 @@ uses the other.
 - **A reading inside a reading.** A `transformValueFromDB` may execute and read another query before it returns,
   before or after it calls `next`: a query runner with synchronous promises reads it right away. The context of the
   value being read must stay pointed at it, so `transformValueFromDB` uses the read context of the SQL builder only
-  when no value is being read with it (`readingValue`), and gives a reading inside it a context of its own: an object
-  only for that rare reading, none for each value or row. A context is valid only during the call that receives it.
+  when no value is being read with it (`readingValue`), and gives a reading inside it a context of its own: one object
+  for each value read inside the reading of another value (rare), none on the usual path. A context is valid only during the call that receives it.
 
 - **Where its state lives.** Pointed at a parameter, the types and `forceTypeCast` it gives and changes
   (`setRequestedType`, `setRequestedSqlDataType`, ...) are those of the `QueryParamImpl` of the parameter, so

@@ -51,7 +51,7 @@ async function main() {
 }
 ```
 
-The second argument of `BunSqlMySqlQueryRunner`, optional, is an object of type `BunSqlMySqlQueryRunnerConfig`, exported from `ts-sql-query/mysql/bun-sql` and `ts-sql-query/mariadb/bun-sql`, with only `database`, `'mySql'` by default. A connection sets it to its own database when you create it, so you only need it to use the query runner without a connection.
+`BunSqlMySqlQueryRunner` takes only the `SQL` of Bun, and writes the SQL of the connection that receives it, MySQL or MariaDB.
 
 ## Connection requirements
 

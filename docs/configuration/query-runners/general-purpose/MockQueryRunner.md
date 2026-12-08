@@ -140,7 +140,7 @@ An error your function throws, a failed `expect` included, makes the `execute` m
 A [nested transaction](../../../queries/transaction.md#nested-transactions) is allowed, unlike on the other query runners, so a test with a mock doesn't show its rejection.
 
 ```ts
-const runner = new MockQueryRunner(executor, { database: 'postgreSql' })
+const runner = new MockQueryRunner(executor)
 const connection = new DBConnection(runner)
 
 await connection.beginTransaction()
@@ -205,7 +205,7 @@ class CompaniesMockQueryRunner extends MockQueryRunner {
     }
 }
 
-const connection = new DBConnection(new CompaniesMockQueryRunner({ database: 'postgreSql' }));
+const connection = new DBConnection(new CompaniesMockQueryRunner());
 ```
 
 `super.executeMockedQuery` calls the function given to the constructor, here `noopQueryExecutor`, so the statements the class doesn't answer get empty results.
@@ -215,7 +215,7 @@ const connection = new DBConnection(new CompaniesMockQueryRunner({ database: 'po
 When you reuse one `MockQueryRunner` across many test cases, each with its own sequence of responses by `index`, call `runner.reset()` between them. It brings `index` back to `0` and closes any transaction the previous case left open:
 
 ```ts
-const runner = new MockQueryRunner(executor, { database: 'postgreSql' })
+const runner = new MockQueryRunner(executor)
 const connection = new DBConnection(runner)
 
 beforeEach(() => {
@@ -227,19 +227,17 @@ If you create a new `MockQueryRunner` for each test case, with a new connection,
 
 ## Options
 
-The second argument of the constructor is an object with these options:
+The second argument of the constructor is an object with these options. The database whose placeholders (`$1`, `?`, `:0`, …) the mock writes is the one of the connection that receives it.
 
 <!-- doc-code-snippet-template: simplifiedDefinition -->
 ```ts
 interface MockQueryRunnerConfig {
-    database?: DatabaseType
     queryRunner?: QueryRunnerName
     promise?: PromiseProvider
     allowNestedTransactions?: boolean
 }
 ```
 
-- **`database`**: the database to write the placeholders for (`$1`, `?`, `:0`, …). A connection sets it to its own database when you create it, so you only need this to use the query runner without a connection; without it and without a connection, writing a placeholder or reading its `database` fails with `INVALID_CONFIGURATION`. With `queryRunner`, it defaults to the database of that query runner.
 - **`queryRunner`**: the query runner of the library whose parameters the mock imitates, by the name of its class (`'PgPoolQueryRunner'`, `'BetterSqlite3QueryRunner'`, `'MssqlPoolQueryRunner'`, …). See [Imitating a query runner](#imitating-a-query-runner).
 - **`promise`**: another `Promise` provider, used by [synchronous query runners](../../../advanced/running-queries/synchronous-query-runners.md) (e.g. `synchronous-promise`). Defaults to the native `Promise`.
 - **`allowNestedTransactions`**: accepts a transaction inside another one. `true` by default.
@@ -257,7 +255,7 @@ class DriverErrorsMockQueryRunner extends MockQueryRunner {
     }
 }
 
-const runner = new DriverErrorsMockQueryRunner(executor, { database: 'postgreSql' })
+const runner = new DriverErrorsMockQueryRunner(executor)
 
 // inside a test:
 try {

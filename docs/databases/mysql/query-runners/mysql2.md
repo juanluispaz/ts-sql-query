@@ -128,7 +128,6 @@ async function main(mysql2Connection: Connection) {
 
 The second argument of `MySql2QueryRunner`, optional, is an object of type `MySql2QueryRunnerConfig`, exported from `ts-sql-query/mysql/mysql2`:
 
-- **`database`**: the database to write the SQL for, `'mariaDB'` or `'mySql'`. A connection sets it to its own database when you create it, so you only need it to use the query runner without a connection.
 - **`forUseInTransaction`**: the connection is already in a transaction that something else began and ends; see [Inside a transaction something else manages](#inside-a-transaction-something-else-manages).
 
-The second argument of `MySql2PoolQueryRunner`, optional, is an object of type `MySql2PoolQueryRunnerConfig`, exported from `ts-sql-query/mysql/mysql2`, with only `database`, `'mySql'` by default.
+`MySql2PoolQueryRunner` takes only the pool. Both write the SQL of the connection that receives them, MySQL or MariaDB.

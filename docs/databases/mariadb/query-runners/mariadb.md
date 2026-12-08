@@ -104,7 +104,6 @@ async function main(mariaDBConnection: Connection) {
 
 The second argument of `MariaDBQueryRunner`, optional, is an object of type `MariaDBQueryRunnerConfig`, exported from `ts-sql-query/mariadb/mariadb`:
 
-- **`database`**: the database to write the SQL for, `'mariaDB'` or `'mySql'`. A connection sets it to its own database when you create it, so you only need it to use the query runner without a connection.
 - **`forUseInTransaction`**: the connection is already in a transaction that something else began and ends; see [Inside a transaction something else manages](#inside-a-transaction-something-else-manages).
 
-The second argument of `MariaDBPoolQueryRunner`, optional, is an object of type `MariaDBPoolQueryRunnerConfig`, exported from `ts-sql-query/mariadb/mariadb`, with only `database`, `'mariaDB'` by default.
+`MariaDBPoolQueryRunner` takes only the pool. Both write the SQL of the connection that receives them, MariaDB or MySQL.

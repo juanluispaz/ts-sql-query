@@ -17,7 +17,7 @@ import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import { isObjectLike } from '../../objects/plainObjects.js'
 import { postgresJsSettingSent } from './postgresJsSettings.js'
-import { getGivenSqlConnection } from '../givenSqlConnection.js'
+import { isPoolSql, isReservedSql } from '../givenSqlConnection.js'
 
 /** The options of PostgresQueryRunner */
 export interface PostgresQueryRunnerConfig {
@@ -43,7 +43,11 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql | T
 
     /** connection: the client of a pool, a connection reserved from it, or a transaction begun with it */
     constructor(connection: Sql | TransactionSql | ReservedSql, config?: PostgresQueryRunnerConfig) {
-        super(connection, postgresJsPoolOf(connection), postgresJsReservedOf(connection))
+        super(
+            connection,
+            isPoolSql<Sql | TransactionSql | ReservedSql, Sql>(connection) ? connection : undefined,
+            isReservedSql<Sql | TransactionSql | ReservedSql, ReservedSql>(connection) ? connection : undefined,
+        )
         requirePostgresJsOptions(connection)
         this.sessionTimeZone = postgresJsSessionTimeZone(connection)
         this.database = 'postgreSql'
@@ -202,16 +206,6 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql | T
     static isSqlError(error: unknown): boolean {
         return error instanceof TsSqlError || isPostgresJsError(error)
     }
-}
-
-/** The client of a pool of postgres.js, the only one that has neither savepoint (a transaction) nor release (a reserved connection) */
-function postgresJsPoolOf(sql: Sql | TransactionSql | ReservedSql): Sql | undefined {
-    return getGivenSqlConnection(sql) === 'pool' && !('savepoint' in sql) && !('release' in sql) ? sql : undefined
-}
-
-/** A connection of postgres.js the caller reserved */
-function postgresJsReservedOf(sql: Sql | TransactionSql | ReservedSql): ReservedSql | undefined {
-    return getGivenSqlConnection(sql) === 'reserved' && 'release' in sql ? sql : undefined
 }
 
 const transformDirections = ['column', 'value', 'row'] as const

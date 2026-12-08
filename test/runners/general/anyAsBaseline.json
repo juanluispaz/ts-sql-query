@@ -41,7 +41,6 @@
     "queryBuilders/InsertQueryBuilder.ts": { "any": 10, "as": 3 },
     "queryBuilders/SelectQueryBuilder.ts": { "any": 63, "as": 10 },
     "queryBuilders/UpdateQueryBuilder.ts": { "any": 5, "as": 4 },
-    "queryRunners/AbstractBunSqlQueryRunner.ts": { "any": 0, "as": 1 },
     "queryRunners/mySqlMariaDB/MariaDBQueryRunner.ts": { "any": 0, "as": 2 },
     "queryRunners/oracle/OracleDBQueryRunner.ts": { "any": 0, "as": 1 },
     "queryRunners/postgreSql/PgQueryRunner.ts": { "any": 1, "as": 1 },

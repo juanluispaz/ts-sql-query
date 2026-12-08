@@ -229,7 +229,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
     ): Record<string, unknown> {
         const driverTypeOf = this.config?.driverTypeOf
         // With booleanStorage 'boolean' (Oracle 23ai) a boolean is bound as a BOOLEAN, as in a procedure
-        const nativeBoolean = context.connectionConfiguration?.booleanStorage === 'boolean'
+        const nativeBoolean = context.connectionConfiguration.booleanStorage === 'boolean'
         const result: Record<string, unknown> = {}
         // oracledb writes a date or a timestamp with the zone the process has when it binds
         const processInUtc = isProcessInUtc()

@@ -2,7 +2,6 @@ import type { BeginTransactionOpts, CommitOpts, ExecutableQueryType, QueryRunner
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { AbstractQueryRunner } from './AbstractQueryRunner.js'
 import type { QueryContext } from './QueryContext.js'
-import { QueryContextImpl } from './QueryContextImpl.js'
 import { hiddenOf } from '../objects/hiddenProperties.js'
 
 /**
@@ -249,13 +248,15 @@ export abstract class AbstractPoolQueryRunner<CONNECTION = unknown, RUNNER exten
         }
         this.current = use
         use.queries = 1
-        if (this.transactionLevel <= 0) {
+        // A transaction of this runner always has the context of the call that began it
+        const transactionContext = this.transactionContext
+        if (this.transactionLevel <= 0 || !transactionContext) {
             use.begun = undefined
             return use
         }
         let begun
         try {
-            begun = queryRunner.executeBeginTransaction(this.transactionOpts ?? [], this.transactionContext ?? new QueryContextImpl())
+            begun = queryRunner.executeBeginTransaction(this.transactionOpts ?? [], transactionContext)
         } catch (error) {
             begun = this.createRejectedPromise<void>(error)
         }

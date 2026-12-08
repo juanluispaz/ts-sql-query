@@ -98,7 +98,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
         if (this.query) {
             return this.query
         }
-        const context = new SqlBuildContext((this.params = []))
+        const context = new SqlBuildContext((this.params = []), this.sqlBuilder.connectionConfiguration)
         this.sqlBuilder.declareResultColumns(this.columns, context)
         this.query = this.sqlBuilder.buildSelect(this.asSelectData(), context)
         this.queryContext = context.queryContext
@@ -153,7 +153,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
         try {
             const countAll = newAggregateFunctions0ValueSource('countAll', adaptedTypeClassOf(IntType, undefined), 'required')
             const params: unknown[] = []
-            const buildContext = new SqlBuildContext(params)
+            const buildContext = new SqlBuildContext(params, this.sqlBuilder.connectionConfiguration)
             query = this.buildSelectCount(countAll, buildContext)
             const executionContext = executionContextOf(
                 source,

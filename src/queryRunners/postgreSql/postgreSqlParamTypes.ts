@@ -107,9 +107,6 @@ export function postgreSqlParamTypeOfSqlDataType(context: QueryContext, index: n
         return undefined
     }
     const configuration = context.connectionConfiguration
-    if (configuration === undefined) {
-        return undefined
-    }
     const connectionClassId = connectionClassIdOf(configuration)
     const kept = keptDerivedOfSqlDataType<PostgreSqlParamType>(sqlDataType, paramTypeOfSqlDataTypeKey, connectionClassId)
     if (kept !== undefined) {
@@ -152,12 +149,12 @@ function castWithoutArguments(native: string): string {
  * marks a parameter of a query of the library when it converts it, and addParam one added by hand with a context that
  * has the configuration of the connection, so both are sent the same way
  */
-export function markPostgreSqlZonedParam(param: MarkableParam, configuration: ConnectionConfiguration | undefined): void {
+export function markPostgreSqlZonedParam(param: MarkableParam, configuration: ConnectionConfiguration): void {
     const requestedType = param.requestedType
     if (
         requestedType !== undefined &&
         (isLocalDateTimeClass(requestedType) || isLocalTimeClass(requestedType) || isInstantClass(requestedType)) &&
-        isDatabaseTimeZoneOutsideUtc(configuration?.databaseTimeZone)
+        isDatabaseTimeZoneOutsideUtc(configuration.databaseTimeZone)
     ) {
         param.setMetadata(postgreSqlZonedParam, true)
     }

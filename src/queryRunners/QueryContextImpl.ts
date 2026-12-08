@@ -126,7 +126,7 @@ export class QueryContextImpl implements QueryContext {
     executionSource: QueryExecutionSource | undefined
     isSelectPageCount: boolean
     resultColumns: readonly QueryResultColumnImpl[] | undefined
-    connectionConfiguration: ConnectionConfiguration | undefined
+    connectionConfiguration: ConnectionConfiguration
     private readonly params: (QueryParamImpl | undefined)[]
 
     /** The query has an insert with a returning clause (the SQL builder writes it, the query runner reads it) */
@@ -150,13 +150,13 @@ export class QueryContextImpl implements QueryContext {
      * construction wrote is shared (the contexts of its params, the metadata of the type adapters), what each execution
      * sets is its own. A query can be executed again before an execution ends, and each one keeps where it was executed
      */
-    constructor(built?: QueryContextImpl) {
+    constructor(connectionConfiguration: ConnectionConfiguration, built?: QueryContextImpl) {
         this.executionName = undefined
         this.executionMetadata = undefined
         this.executionSource = undefined
         this.isSelectPageCount = false
         this.resultColumns = built?.resultColumns
-        this.connectionConfiguration = undefined
+        this.connectionConfiguration = connectionConfiguration
         this.params = built ? built.params : []
         this.containsInsertReturningClause = built?.containsInsertReturningClause
         this.containsMutationReturningClause = built?.containsMutationReturningClause

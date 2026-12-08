@@ -159,7 +159,7 @@ export class InsertData extends MutationData {
         }
 
         this.generateWiths()
-        const context = new SqlBuildContext((this.params = []))
+        const context = new SqlBuildContext((this.params = []), this.sqlBuilder.connectionConfiguration)
         this.sqlBuilder.declareResultColumns(this.columns, context)
         if (this.from) {
             this.query = this.sqlBuilder.buildInsertFromSelect(this, context)

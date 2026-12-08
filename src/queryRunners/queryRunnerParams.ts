@@ -66,7 +66,7 @@ function paramContextWithType(
     context: QueryContext,
     index: number,
     type: DataTypeName | DataTypeClass | undefined,
-    mark?: (param: MarkableParam, configuration: ConnectionConfiguration | undefined) => void,
+    mark?: (param: MarkableParam, configuration: ConnectionConfiguration) => void,
 ): QueryParam | undefined {
     const existing = context.getParam(index)
     if (existing || type === undefined) {

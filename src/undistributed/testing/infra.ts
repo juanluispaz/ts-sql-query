@@ -13,8 +13,9 @@ import '../../typeSystem/registerDataTypes.js'
 export { impl } from '../../nodes/impl.js'
 
 // The context of a query and of its parameters: the runner tests use a query runner alone, without a connection or a SQL
-// builder that fills the context it reads, so test/runners/lib and test/environments/lib create an empty one, and fill
-// it as the SQL builder does; test/lib starts the context a test reads before its first query with one. Only the
+// builder that fills the context it reads, so test/lib/queryContextWithoutConnection.ts creates one with the
+// configuration of no connection, which test/runners/lib and test/environments/lib fill as the SQL builder does and
+// test/lib gives a test before its first query. Only the
 // library makes a context, and the user has only the one of a connection
 export { QueryContextImpl } from '../../queryRunners/QueryContextImpl.js'
 

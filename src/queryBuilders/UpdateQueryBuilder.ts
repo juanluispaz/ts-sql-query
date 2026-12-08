@@ -78,7 +78,7 @@ export class UpdateData extends MutationData {
             return this.query
         }
         this.generateWiths()
-        const context = new SqlBuildContext((this.params = []))
+        const context = new SqlBuildContext((this.params = []), this.sqlBuilder.connectionConfiguration)
         this.sqlBuilder.declareResultColumns(this.columns, context)
         this.query = this.sqlBuilder.buildUpdate(this, context)
         this.queryContext = context.queryContext

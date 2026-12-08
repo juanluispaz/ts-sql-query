@@ -392,7 +392,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
             sqlDataType.fields === 'timestamp' &&
             (value instanceof Date || value === null || isPlainTemporalValue(value) || isInstantValue(value))
         ) {
-            const native = context.connectionConfiguration?.nativeSqlDataTypeOf(sqlDataType)
+            const native = context.connectionConfiguration.nativeSqlDataTypeOf(sqlDataType)
             if (native === 'datetime') {
                 return { type: TYPES.DateTime }
             }

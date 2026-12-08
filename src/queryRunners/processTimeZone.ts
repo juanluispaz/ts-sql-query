@@ -94,7 +94,7 @@ export function rejectSessionNotInDatabaseZone(session: SessionTimeZone | undefi
     if (!session) {
         return undefined
     }
-    const databaseTimeZone = context.connectionConfiguration?.databaseTimeZone ?? 'UTC'
+    const databaseTimeZone = context.connectionConfiguration.databaseTimeZone ?? 'UTC'
     const databaseInUtc = isUtcTimeZoneName(databaseTimeZone)
     if (databaseInUtc ? isUtcSessionTimeZone(session.timeZone) : session.timeZone.trim().toLowerCase() === databaseTimeZone.trim().toLowerCase()) {
         return undefined

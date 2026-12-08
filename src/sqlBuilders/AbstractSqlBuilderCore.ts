@@ -597,9 +597,6 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
             if (!result) {
                 result = new TypeAdapterContextImpl(this.connectionConfiguration, context.queryContext)
                 context.typeAdapterContext = result
-                // The configuration of the connection while the query is built, which the binding of a parameter of
-                // the query runner reads (the type of its SQL data type); each execution sets it again
-                context.queryContext.connectionConfiguration = this.connectionConfiguration
             }
             return result
         }

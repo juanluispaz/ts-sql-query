@@ -428,8 +428,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     createQueryContext(): QueryContext {
         const sqlBuilder = connectionImplOf(this).sqlBuilder
         sqlBuilder.checkConnectionConfiguration()
-        const context = new QueryContextImpl()
-        context.connectionConfiguration = sqlBuilder.connectionConfiguration
+        const context = new QueryContextImpl(sqlBuilder.connectionConfiguration)
         context.resultColumnAliasWriter = sqlBuilder
         return context
     }
@@ -827,7 +826,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         let query: string | undefined
         try {
             const queryParams: unknown[] = []
-            const buildContext = new SqlBuildContext(queryParams)
+            const buildContext = new SqlBuildContext(queryParams, sqlBuilder.connectionConfiguration)
             query = sqlBuilder.buildCallProcedure(buildContext, procedureName, params)
             const executionContext = executionContextOf(source, buildContext.queryContext, sqlBuilder, [])
             return sqlBuilder.queryRunner.executeQuery('executeProcedure', query, queryParams, executionContext).catch((e: unknown) => {
@@ -910,7 +909,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
                 required === 'optional' ? 'optional' : 'required',
             )
             const queryParams: unknown[] = []
-            const buildContext = new SqlBuildContext(queryParams)
+            const buildContext = new SqlBuildContext(queryParams, sqlBuilder.connectionConfiguration)
             query = sqlBuilder.buildCallFunction(buildContext, functionCall)
             const resultColumns = unnamedResultColumn(functionCall, sqlBuilder)
             const executionContext = executionContextOf(source, buildContext.queryContext, sqlBuilder, resultColumns)

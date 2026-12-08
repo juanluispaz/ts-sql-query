@@ -38,7 +38,7 @@ export interface QueryContext {
     /** The column of the result with that key in a row returned by the database, or undefined */
     getResultColumn(name: string): QueryResultColumn | undefined
     /** The configuration of the connection that executes the query */
-    readonly connectionConfiguration: ConnectionConfiguration | undefined
+    readonly connectionConfiguration: ConnectionConfiguration
     /** What the library knows of the parameter at that index of the params, or undefined */
     getParam(index: number): QueryParam | undefined
     /** What a type adapter kept of the query under that key, or undefined */

@@ -1,7 +1,7 @@
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import { QueryContextImpl } from '../queryRunners/QueryContextImpl.js'
-import type { QueryResultColumn } from '../queryRunners/QueryRunner.js'
+import type { ConnectionConfiguration, QueryResultColumn } from '../queryRunners/QueryRunner.js'
 import type { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { SqlBoolean1 } from './SqlBuilder.js'
@@ -60,7 +60,7 @@ export class SqlBuildContext {
     /** The alias addResultColumn gave each of resultColumns */
     resultColumnAliases: readonly string[] | undefined
 
-    constructor(params: unknown[] = []) {
+    constructor(params: unknown[], connectionConfiguration: ConnectionConfiguration) {
         this.params = params
         this.safeTableOrView = undefined
         this.orderBySafeTableOrView = undefined
@@ -88,7 +88,7 @@ export class SqlBuildContext {
         this.unique = 0
         this.generatedNames = undefined
         this.typeAdapterContext = undefined
-        this.queryContext = new QueryContextImpl()
+        this.queryContext = new QueryContextImpl(connectionConfiguration)
         this.resultColumns = undefined
         this.resultColumnAliases = undefined
     }

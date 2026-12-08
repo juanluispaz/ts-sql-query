@@ -53,7 +53,7 @@ export class DeleteData extends MutationData {
             return this.query
         }
         this.generateWiths()
-        const context = new SqlBuildContext((this.params = []))
+        const context = new SqlBuildContext((this.params = []), this.sqlBuilder.connectionConfiguration)
         this.sqlBuilder.declareResultColumns(this.columns, context)
         this.query = this.sqlBuilder.buildDelete(this, context)
         this.queryContext = context.queryContext

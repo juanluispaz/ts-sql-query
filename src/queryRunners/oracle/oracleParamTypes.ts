@@ -155,12 +155,12 @@ export function isOracleObjectValueParam(context: QueryContext, index: number, v
  * parameter of a query of the library when it converts it, and addParam one added by hand with a context that has the
  * configuration of the connection, so both are sent the same way
  */
-export function markOracleZonedParam(param: MarkableParam, configuration: ConnectionConfiguration | undefined): void {
+export function markOracleZonedParam(param: MarkableParam, configuration: ConnectionConfiguration): void {
     const requestedType = param.requestedType
     if (
         requestedType !== undefined &&
         (isLocalDateTimeClass(requestedType) || isLocalTimeClass(requestedType) || isInstantClass(requestedType)) &&
-        isDatabaseTimeZoneOutsideUtc(configuration?.databaseTimeZone)
+        isDatabaseTimeZoneOutsideUtc(configuration.databaseTimeZone)
     ) {
         param.setMetadata(oracleZonedParam, true)
     }
@@ -239,7 +239,7 @@ export function oraclePlaceholder(placeholder: string, context: QueryContext, in
     if (temporalFieldsOf(param?.requestedType) === 'time') {
         // A localTime is kept on the date of the times, as in UTC: the time of the day of the wall clock, also as the
         // value of a column, so a time after midnight in the zone of the database isn't kept on another day
-        const date = dateOfStoredTimesOf(context.connectionConfiguration?.dateOfStoredTimes)
+        const date = dateOfStoredTimesOf(context.connectionConfiguration.dateOfStoredTimes)
         return (ofDate ? "date '" + date + "'" : "timestamp '" + date + " 00:00:00'") + ' + (' + cast + ' - trunc(' + cast + '))'
     }
     if (param?.isValueForColumn === true) {
@@ -307,7 +307,7 @@ export function oraclePlainTemporalFormOfParam(
     value: unknown,
 ): { text: string; conversion: 'to_date' | 'to_timestamp'; format: string } | undefined {
     const ofDate = context.getParam(index)?.getMetadata(oracleDateParam) === true && !(isInstantValue(value) && isOracleZonedParam(context, index))
-    return oraclePlainTemporalForm(value, ofDate, dateOfStoredTimesOf(context.connectionConfiguration?.dateOfStoredTimes))
+    return oraclePlainTemporalForm(value, ofDate, dateOfStoredTimesOf(context.connectionConfiguration.dateOfStoredTimes))
 }
 
 /** `YYYY-MM-DD AD`, or `YYYY-MM-DD BC` for a year before 1 (the year 0 is 1 BC) */

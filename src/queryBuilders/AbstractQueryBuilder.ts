@@ -105,12 +105,11 @@ export function executionContextOf(
     isSelectPageCountQuery?: boolean,
 ): QueryContextImpl {
     sqlBuilder.checkConnectionConfiguration()
-    const queryContext = new QueryContextImpl(built ? libraryQueryContextOf(built) : undefined)
+    const queryContext = new QueryContextImpl(sqlBuilder.connectionConfiguration, built ? libraryQueryContextOf(built) : undefined)
     queryContext.executionSource = source
     if (resultColumns) {
         queryContext.resultColumns = resultColumns
     }
-    queryContext.connectionConfiguration = sqlBuilder.connectionConfiguration
     queryContext.executionName = queryMetadata?.queryExecutionName
     queryContext.executionMetadata = queryMetadata?.queryExecutionMetadata
     queryContext.isSelectPageCount = !!isSelectPageCountQuery

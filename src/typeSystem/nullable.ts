@@ -9,7 +9,7 @@ import { FragmentQueryBuilder } from '../nodes/fragmentBuilders.js'
 import { newSqlOperationConstValueSource } from '../nodes/constants.js'
 import { dataTypeClassFrom } from './dataTypeClasses.js'
 import { ValueSourceBaseType } from './valueSourceBase.js'
-import { internalDataType, registeredDataType } from './dataTypeRegistry.js'
+import { conditionDataType, registeredDataType } from './dataTypeRegistry.js'
 import type { BooleanType } from './logical.js'
 import type { DoubleType, IntType, NumberType } from './number.js'
 import type { ColumnMarkersOf } from './valueSource.js'
@@ -28,7 +28,7 @@ import { propertyOf } from '../objects/plainObjects.js'
  * like in an operation (coalesce(<int>, <double>) is a double). OPERAND is the data type of the fallback, or
  * `'value'` for a value given as a JavaScript value (a number can be either an int or a double)
  */
-export type CoalesceTypeOf<X, OPERAND> =
+type CoalesceTypeOf<X, OPERAND> =
     DataTypeOf<X> extends NumberType
         ? DataTypeOf<X> extends DoubleType
             ? DoubleType
@@ -166,13 +166,13 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
     isNull(): ValueSource<SourceOf<this>, BooleanType, 'required'>
     isNull(): unknown {
         const vs = asNodeValueSource(this)
-        return newSqlOperationIsNullValueSource('isNull', vs, internalDataType('condition'), 'required')
+        return newSqlOperationIsNullValueSource('isNull', vs, conditionDataType(), 'required')
     }
     /** Whether this value is not null, SQL `is not null`. The result is never null */
     isNotNull(): ValueSource<SourceOf<this>, BooleanType, 'required'>
     isNotNull(): unknown {
         const vs = asNodeValueSource(this)
-        return newSqlOperationIsNullValueSource('isNotNull', vs, internalDataType('condition'), 'required')
+        return newSqlOperationIsNullValueSource('isNotNull', vs, conditionDataType(), 'required')
     }
     /**
      * This value, or the one given when it is null: SQL `coalesce` (or the function of the

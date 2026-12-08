@@ -5,9 +5,10 @@
 // clock, as `toZonedDateTime` does.
 
 import { isObjectLike, propertyOf } from '../../objects/plainObjects.js'
+import type { TemporalDisambiguation } from '../../vocabulary/temporalTypes.js'
 
 /** How a wall clock is disambiguated in a zone, as Temporal's option `disambiguation` */
-export type ZonedDisambiguation = 'compatible' | 'earlier' | 'later' | 'reject'
+export type ZonedDisambiguation = TemporalDisambiguation
 
 /**
  * How a wall clock is taken to an instant in the zone of a zoned date and time, as Temporal's option `offset`: with

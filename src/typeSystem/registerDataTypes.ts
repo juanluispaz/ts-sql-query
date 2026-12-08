@@ -1,4 +1,4 @@
-import { registerDataTypeNamed, registerDataTypeOfPatternName, registerInternalDataType } from './dataTypeRegistry.js'
+import { registerDataTypeNamed, registerDataTypeOfPatternName, registerConditionDataType } from './dataTypeRegistry.js'
 import { registerFamilyClasses } from './familyQuestions.js'
 import { BooleanConditionType, BooleanType } from './logical.js'
 import { DoubleType, IntType } from './number.js'
@@ -50,7 +50,7 @@ registerFamilyClasses({
 
 registerDataTypeNamed('boolean', BooleanType)
 // The boolean of a condition (only for the run time): what the comparisons give
-registerInternalDataType('condition', BooleanConditionType)
+registerConditionDataType(BooleanConditionType)
 registerDataTypeNamed('int', IntType)
 registerDataTypeNamed('bigint', BigintType)
 registerDataTypeNamed('double', DoubleType)

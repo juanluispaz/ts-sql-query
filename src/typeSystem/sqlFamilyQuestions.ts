@@ -64,6 +64,14 @@ export function temporalFieldsOf(typeClass: DataTypeClass | undefined): 'date' |
     return sqlDataType.fields
 }
 
+/**
+ * The SQL data type a value is sent or read with: the one declared for it (its column, or the one requested for it) when
+ * it describes the value of its data type (sqlDataTypeDescribes), otherwise the one of its data type
+ */
+export function describedSqlDataTypeOf(declared: SqlDataType | undefined, typeClass: DataTypeClass | undefined): SqlDataType | undefined {
+    return declared !== undefined && sqlDataTypeDescribes(declared, typeClass) ? declared : typeSqlDataTypeOf(typeClass)
+}
+
 /** The family of the SQL data type of a data type (its class); undefined for one without it (an enum, a type of the user that only it knows) */
 export function sqlFamilyOf(typeClass: DataTypeClass | undefined): SqlDataType['family'] | undefined {
     return typeClass?.sqlDataType?.family

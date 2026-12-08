@@ -24,7 +24,7 @@ interface DatabaseNames {
 }
 
 /** The name the user knows the database of the query by */
-export type DatabaseNameOf<T extends HasSource<any>> = DatabaseNames[NGetDBTypeFrom<T[typeof source]>]
+type DatabaseNameOf<T extends HasSource<any>> = DatabaseNames[NGetDBTypeFrom<T[typeof source]>]
 
 /**
  * A member the database of the query doesn't have: `<WHAT> is not available on <database>; it is on <AVAILABLE_ON>`,

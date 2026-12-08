@@ -9,7 +9,7 @@ import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
 import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, newValueSource, nodesOf } from './ValueSourceNode.js'
 import { adaptedTypeClassOf } from './adaptedTypeClass.js'
-import { internalDataType, registeredDataType } from '../typeSystem/dataTypeRegistry.js'
+import { conditionDataType, registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import {
     sqlPartOf,
@@ -176,7 +176,7 @@ function newValueSourceFromBuilder(
 
 /** The SQL of a fragment of a boolean, and of a virtual column made with one, is a condition */
 function conditionIfBoolean(typeClass: DataTypeClass): DataTypeClass {
-    return typeClass === registeredDataType('boolean') ? internalDataType('condition') : typeClass
+    return typeClass === registeredDataType('boolean') ? conditionDataType() : typeClass
 }
 
 /** A fragment of SQL with the class of its data type carrying its type adapter */

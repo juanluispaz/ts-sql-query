@@ -12,7 +12,7 @@ import { oracleSessionTimeZone } from './oracleSessionTimeZone.js'
 import { oracleOutParam, queryRunnerParamBindings } from '../queryRunnerParams.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
-import { sqlDataTypeDescribes, temporalFieldsOf, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
+import { describedSqlDataTypeOf, sqlDataTypeDescribes, temporalFieldsOf, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import {
     isOracleDoubleBeyondNumber,
     isOracleObjectValueParam,
@@ -733,8 +733,7 @@ function utcDateOfLocalGetters(value: unknown): unknown {
 
 /** The SQL data type a column of the result is read with: the one requested for it, or the one of its type */
 function sqlDataTypeOfColumn(column: QueryResultColumn): SqlDataType | undefined {
-    const declared = column.requestedSqlDataType
-    return declared !== undefined && sqlDataTypeDescribes(declared, column.requestedType) ? declared : typeSqlDataTypeOf(column.requestedType)
+    return describedSqlDataTypeOf(column.requestedSqlDataType, column.requestedType)
 }
 
 /**

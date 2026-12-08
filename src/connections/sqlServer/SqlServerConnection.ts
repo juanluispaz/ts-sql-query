@@ -9,7 +9,7 @@ import type { TransactionIsolationLevel } from '../Connection.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'
 import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
 import type { TypeAdapterProjectionContext, TypeAdapter } from '../../typeAdapters/TypeAdapter.js'
-import { sqlDataTypeDescribes, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
+import { describedSqlDataTypeOf, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { TypeAdapterContextImpl } from '../../sqlBuilders/TypeAdapterContextImpl.js'
 import { contextNotOfTheLibrary } from '../../queryRunners/QueryContextImpl.js'
 import type { AnyTypeClass, TypeClass, ValueSource } from '../../typeSystem/base.js'
@@ -42,9 +42,7 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractC
      * aggregated array is the text of all its digits, and compares as `'columnEquality'`
      */
     protected override transformProjection(sql: string, context: TypeAdapterProjectionContext): string {
-        const declared = context.requestedSqlDataType
-        const sqlDataType =
-            declared !== undefined && sqlDataTypeDescribes(declared, context.requestedType) ? declared : typeSqlDataTypeOf(context.requestedType)
+        const sqlDataType = describedSqlDataTypeOf(context.requestedSqlDataType, context.requestedType)
         if (context.output === 'resultColumn' && sqlDataType?.family === 'exact numeric' && !(sqlDataType.scale === 0 && sqlDataType.bytes !== undefined)) {
             // The text of a decimal orders as a text, not as the number; two equal decimals of a column give the same
             // text, but of two columns of different scales (in the arms of a compound query) not, 1.5 and 1.50

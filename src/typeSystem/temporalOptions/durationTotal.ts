@@ -10,12 +10,10 @@ import { isPlainDateClass, isPlainDateTimeClass } from '../familyQuestions.js'
 import { temporalIfAvailable } from '../../values/temporal/temporal.js'
 import type { AnyValueSource } from '../valueSource.js'
 import { isObjectLike } from '../../objects/plainObjects.js'
+import { isTemporalUnit, type PlainTemporalDifferenceUnit } from './plainTemporalDifference.js'
 
-/** A unit of a total, from the largest */
-export type DurationTotalUnit = 'year' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second' | 'millisecond' | 'microsecond' | 'nanosecond'
-
-/** A unit of a total, in the singular or the plural */
-type DurationTotalUnitName = DurationTotalUnit | `${DurationTotalUnit}s`
+/** A unit of a total, from the largest: the units of a difference */
+export type DurationTotalUnit = PlainTemporalDifferenceUnit
 
 /** The date of reference given as a value: its year, its month and its day */
 export interface DurationTotalDate {
@@ -31,36 +29,10 @@ interface DurationTotal {
     readonly relativeTo: DurationTotalDate | AnyValueSource | undefined
 }
 
-const units: Readonly<Record<DurationTotalUnitName, DurationTotalUnit>> = {
-    year: 'year',
-    month: 'month',
-    week: 'week',
-    day: 'day',
-    hour: 'hour',
-    minute: 'minute',
-    second: 'second',
-    millisecond: 'millisecond',
-    microsecond: 'microsecond',
-    nanosecond: 'nanosecond',
-    years: 'year',
-    months: 'month',
-    weeks: 'week',
-    days: 'day',
-    hours: 'hour',
-    minutes: 'minute',
-    seconds: 'second',
-    milliseconds: 'millisecond',
-    microseconds: 'microsecond',
-    nanoseconds: 'nanosecond',
-}
-
 /** The unit named, in the singular or the plural, or undefined when it isn't one */
 function unitOf(name: string): DurationTotalUnit | undefined {
-    return isDurationTotalUnitName(name) ? units[name] : undefined
-}
-
-function isDurationTotalUnitName(name: string): name is DurationTotalUnitName {
-    return Object.hasOwn(units, name)
+    const unit = name.endsWith('s') ? name.slice(0, -1) : name
+    return isTemporalUnit(unit) ? unit : undefined
 }
 
 /** Whether the unit is one of the calendar (years, months, weeks), which needs a date of reference */

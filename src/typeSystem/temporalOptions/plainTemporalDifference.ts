@@ -24,7 +24,8 @@ export interface PlainTemporalDifference {
     readonly negated: boolean
 }
 
-const unitOrder: Readonly<Record<PlainTemporalDifferenceUnit, number>> = {
+/** The position of each unit of Temporal, from the year */
+export const temporalUnitOrder: Readonly<Record<PlainTemporalDifferenceUnit, number>> = {
     year: 0,
     month: 1,
     week: 2,
@@ -37,8 +38,19 @@ const unitOrder: Readonly<Record<PlainTemporalDifferenceUnit, number>> = {
     nanosecond: 9,
 }
 
-function isUnit(name: string): name is PlainTemporalDifferenceUnit {
-    return Object.hasOwn(unitOrder, name)
+/** The nanoseconds of each unit of the time, and of the day */
+export const nanosecondsOfTemporalUnit: Readonly<Record<Exclude<PlainTemporalDifferenceUnit, 'year' | 'month' | 'week'>, bigint>> = {
+    day: 86_400_000_000_000n,
+    hour: 3_600_000_000_000n,
+    minute: 60_000_000_000n,
+    second: 1_000_000_000n,
+    millisecond: 1_000_000n,
+    microsecond: 1000n,
+    nanosecond: 1n,
+}
+
+export function isTemporalUnit(name: string): name is PlainTemporalDifferenceUnit {
+    return Object.hasOwn(temporalUnitOrder, name)
 }
 
 /** How many of each unit of the time the next larger unit has */
@@ -77,10 +89,10 @@ function unitOf(name: unknown, fields: PlainTemporalDifferenceFields): PlainTemp
         return null
     }
     const unit = name.endsWith('s') ? name.slice(0, -1) : name
-    if (!isUnit(unit)) {
+    if (!isTemporalUnit(unit)) {
         return null
     }
-    const order = unitOrder[unit]
+    const order = temporalUnitOrder[unit]
     if ((fields === 'date' && order > 3) || (fields === 'time' && order < 4) || (fields === 'yearMonth' && order > 1)) {
         return null
     }
@@ -113,8 +125,8 @@ export function plainTemporalDifferenceOf(
     }
     const smallestUnit = smallest ?? (fields === 'date' ? 'day' : fields === 'yearMonth' ? 'month' : 'nanosecond')
     const defaultLargest = fields === 'time' ? 'hour' : fields === 'yearMonth' ? 'year' : (defaultLargestUnit ?? 'day')
-    const largestUnit = largestGiven ?? (unitOrder[defaultLargest] <= unitOrder[smallestUnit] ? defaultLargest : smallestUnit)
-    if (unitOrder[largestUnit] > unitOrder[smallestUnit]) {
+    const largestUnit = largestGiven ?? (temporalUnitOrder[defaultLargest] <= temporalUnitOrder[smallestUnit] ? defaultLargest : smallestUnit)
+    if (temporalUnitOrder[largestUnit] > temporalUnitOrder[smallestUnit]) {
         return undefined
     }
     const roundingMode = propertyOf(value, 'roundingMode')

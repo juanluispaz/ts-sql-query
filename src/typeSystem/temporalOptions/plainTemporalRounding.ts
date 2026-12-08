@@ -7,6 +7,7 @@ import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import { isObjectLike, propertyOf } from '../../objects/plainObjects.js'
 import { isPlainTemporalDifferenceMode, type PlainTemporalDifferenceMode } from './plainTemporalDifference.js'
 import { temporalOptionText } from './temporalOptionText.js'
+import { nanosecondsOfTemporalUnit } from './plainTemporalDifference.js'
 
 /** How the time since midnight is rounded */
 export type PlainTemporalRoundingMode = 'trunc' | 'ceil' | 'halfExpand' | 'halfTrunc' | 'halfEven'
@@ -27,19 +28,19 @@ export interface PlainTemporalRounding {
 
 type RoundingUnit = 'nanosecond' | 'microsecond' | 'millisecond' | 'second' | 'minute' | 'hour' | 'day'
 
-/** The nanoseconds of each unit, and how many of it the next larger unit has */
-const units: Readonly<Record<RoundingUnit, { readonly nanoseconds: bigint; readonly maximum: number }>> = {
-    nanosecond: { nanoseconds: 1n, maximum: 1000 },
-    microsecond: { nanoseconds: 1000n, maximum: 1000 },
-    millisecond: { nanoseconds: 1_000_000n, maximum: 1000 },
-    second: { nanoseconds: 1_000_000_000n, maximum: 60 },
-    minute: { nanoseconds: 60_000_000_000n, maximum: 60 },
-    hour: { nanoseconds: 3_600_000_000_000n, maximum: 24 },
-    day: { nanoseconds: 86_400_000_000_000n, maximum: 1 },
+/** How many of each unit the next larger unit has */
+const maximumOfUnit: Readonly<Record<RoundingUnit, number>> = {
+    nanosecond: 1000,
+    microsecond: 1000,
+    millisecond: 1000,
+    second: 60,
+    minute: 60,
+    hour: 24,
+    day: 1,
 }
 
 function isRoundingUnit(name: string): name is RoundingUnit {
-    return Object.hasOwn(units, name)
+    return Object.hasOwn(maximumOfUnit, name)
 }
 
 /** The mode of rounding of a value that is never negative, by the name of the mode of Temporal */
@@ -79,15 +80,15 @@ export function plainTemporalRoundingOf(value: unknown, fields: 'date' | 'time' 
     if (!isRoundingUnit(name) || (name === 'day' && fields !== 'timestamp')) {
         return undefined
     }
-    const unit = units[name]
+    const maximum = maximumOfUnit[name]
     const mode = plainTemporalRoundingModeOf(propertyOf(options, 'roundingMode'))
     const roundingIncrement = propertyOf(options, 'roundingIncrement')
     const increment = roundingIncrement === undefined ? 1 : Math.trunc(Number(roundingIncrement))
     if (!mode || !Number.isFinite(increment) || increment < 1) {
         return undefined
     }
-    if (name === 'day' ? increment !== 1 : increment >= unit.maximum || unit.maximum % increment !== 0) {
+    if (name === 'day' ? increment !== 1 : increment >= maximum || maximum % increment !== 0) {
         return undefined
     }
-    return { step: unit.nanoseconds * BigInt(increment), mode }
+    return { step: nanosecondsOfTemporalUnit[name] * BigInt(increment), mode }
 }

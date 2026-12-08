@@ -7,7 +7,7 @@ import type { AnyValueSource } from './valueSource.js'
  * NumberType asked whether it is an IntType), the value source of the data type asked with its source and optionality;
  * of another data type, none. A value source of an unknown data type, only the data type asked
  */
-export type NarrowedToType<VALUE, TYPE extends AnyType> = unknown extends VALUE
+type NarrowedToType<VALUE, TYPE extends AnyType> = unknown extends VALUE
     ? 0 extends 1 & VALUE
         ? ValueSource<any, TYPE, any>
         : TYPE

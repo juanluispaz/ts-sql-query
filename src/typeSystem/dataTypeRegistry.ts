@@ -8,12 +8,6 @@ import { emptyDictionary } from '../objects/plainObjects.js'
 /** The class of each data type, by its type name: the built-in ones and the ones the user registers */
 const dataTypes: { [name: string]: DataTypeClass | undefined } = emptyDictionary()
 
-/** The class of each data type only the run time knows, by a name of its own that is not a type name */
-const internalDataTypes: { [name in InternalDataTypeName]?: DataTypeClass | undefined } = emptyDictionary()
-
-/** The data types only the run time knows: `condition`, the boolean of a condition */
-type InternalDataTypeName = 'condition'
-
 /**
  * Registers a data type of yours by the type name of its class (its `static type`), so a column, a constant, a fragment
  * or an argument can be given that name instead of the class; declare it in `DataTypes` too, so TypeScript knows it.
@@ -76,19 +70,21 @@ export function registeredDataType(name: string): DataTypeClass {
     return result
 }
 
-/** Registers the class of a data type only the run time knows */
-export function registerInternalDataType(name: InternalDataTypeName, dataType: DataTypeClass): void {
-    if (internalDataTypes[name]) {
-        throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'The internal data type ' + name + ' is already registered')
+/** The class of the boolean of a condition (BooleanConditionType), a data type only the run time knows: no type name */
+let conditionType: DataTypeClass | undefined
+
+/** Registers the class of the boolean of a condition; only registerDataTypes calls it */
+export function registerConditionDataType(dataType: DataTypeClass): void {
+    if (conditionType) {
+        throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'illegal state' }, 'The data type of a condition is already registered')
     }
-    internalDataTypes[name] = dataType
+    conditionType = dataType
 }
 
-/** The class of a data type only the run time knows */
-export function internalDataType(name: InternalDataTypeName): DataTypeClass {
-    const result = internalDataTypes[name]
-    if (!result) {
-        throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'unexpected value' }, 'Unknown internal data type: ' + name)
+/** The class of the boolean of a condition, the data type of what a comparison gives */
+export function conditionDataType(): DataTypeClass {
+    if (!conditionType) {
+        throw new TsSqlProcessingError({ reason: 'INTERNAL', internalErrorType: 'unexpected value' }, 'The data type of a condition is not registered')
     }
-    return result
+    return conditionType
 }

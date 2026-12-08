@@ -171,33 +171,26 @@ export function connectionClassIdOf(connection: object): number {
  * JSON.stringify and a comparison don't see it)
  */
 export function keptNativeSqlDataType(sqlDataType: SqlDataType, connectionClassId: number): string | null | undefined {
-    const cache = hiddenOf<(string | null | undefined)[]>(sqlDataType, nativeCacheKey)
-    return cache === undefined ? undefined : cache[connectionClassId]
+    return keptDerivedOfSqlDataType<string>(sqlDataType, nativeCacheKey, connectionClassId)
 }
 
 /** Keeps the native name of the SQL data type for that class of connection; a SQL data type that can't be extended (frozen) keeps nothing */
 export function keepNativeSqlDataType(sqlDataType: SqlDataType, connectionClassId: number, native: string | undefined): void {
-    let cache = hiddenOf<(string | null | undefined)[]>(sqlDataType, nativeCacheKey)
-    if (cache === undefined) {
-        if (!Object.isExtensible(sqlDataType)) {
-            return
-        }
-        cache = []
-        Object.defineProperty(sqlDataType, nativeCacheKey, { value: cache })
-    }
-    cache[connectionClassId] = native === undefined ? null : native
+    keepDerivedOfSqlDataType(sqlDataType, nativeCacheKey, connectionClassId, native)
 }
 
 /**
- * What a query runner derives from the native name of a SQL data type for that class of connection, kept in the SQL
- * data type itself, hidden, as the native name: null when there is nothing, undefined when it isn't kept yet
+ * What is derived from a SQL data type for that class of connection (its native name, what a query runner derives from
+ * it), kept in the SQL data type itself, hidden, under its key: null when there is nothing, undefined when it isn't
+ * kept yet. Only a key of its own: a SQL data type made with Object.create of another one doesn't read the one of its
+ * prototype
  */
 export function keptDerivedOfSqlDataType<T>(sqlDataType: SqlDataType, key: symbol, connectionClassId: number): T | null | undefined {
     const cache = Object.hasOwn(sqlDataType, key) ? hiddenOf<(T | null | undefined)[]>(sqlDataType, key) : undefined
     return cache === undefined ? undefined : cache[connectionClassId]
 }
 
-/** Keeps what a query runner derives from a SQL data type for that class of connection (see keptDerivedOfSqlDataType) */
+/** Keeps what is derived from a SQL data type for that class of connection (see keptDerivedOfSqlDataType) */
 export function keepDerivedOfSqlDataType<T>(sqlDataType: SqlDataType, key: symbol, connectionClassId: number, derived: T | undefined): void {
     let cache = Object.hasOwn(sqlDataType, key) ? hiddenOf<(T | null | undefined)[]>(sqlDataType, key) : undefined
     if (cache === undefined) {

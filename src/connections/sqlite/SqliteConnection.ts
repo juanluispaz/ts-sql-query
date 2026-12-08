@@ -39,7 +39,7 @@ import { isKeptInADateClass, isPlainTemporalClass } from '../../queryRunners/pla
 import { parseInstantText, plainDateText } from '../../values/temporal/plainDateTimeText.js'
 import { temporalFor } from '../../values/temporal/temporal.js'
 import type { TemporalPlainDate, TemporalPlainDateTime, TemporalPlainTime } from '../../vocabulary/temporalTypes.js'
-import { isExactDecimalSql, sqlDataTypeDescribes, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
+import { describedSqlDataTypeOf, isExactDecimalSql } from '../../typeSystem/sqlFamilyQuestions.js'
 import { isDateTimeTextOutOfCalendar, utcDateText, utcTimeText } from '../../values/utcDateTimeText.js'
 import { valueForMessage } from '../../errors/valueForMessage.js'
 import type { AnyValueSource, TypedValueSource } from '../../typeSystem/valueSource.js'
@@ -277,9 +277,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      * inside the JSON of an aggregated array is written with all its digits, and compares as `'columnEquality'`
      */
     protected override transformProjection(sql: string, context: TypeAdapterProjectionContext): string {
-        const declared = context.requestedSqlDataType
-        const sqlDataType =
-            declared !== undefined && sqlDataTypeDescribes(declared, context.requestedType) ? declared : typeSqlDataTypeOf(context.requestedType)
+        const sqlDataType = describedSqlDataTypeOf(context.requestedSqlDataType, context.requestedType)
         if (context.output === 'aggregatedArrayValue' && sqlDataType?.family === 'approximate numeric') {
             // The JSON functions write a real with 15 significant digits: it goes as the JSON number of its 17 (printf
             // gives at most 16 without '!'). An integer goes the same way, as the double it is, so that a distinct

@@ -72,7 +72,7 @@ BaseType<VALUE_TYPE>                         the NType, the operand NType, the t
 │   │                       └── DivisibleType<V, NAME>   divide                                      ← user: converts nothing
 │   │                           └── RealsType<V, NAME>   ceil, floor, round, roundn, the floating point functions, of its data type  ← user: as a double
 │   └── AggregatedArraysType<V>              useEmptyArrayForNoValue, ...: AggregatedArrayType, AggregatedArrayProjectableAsNullableType
-└── ConditionType                            IfType, AlwaysIfType                                    (logical.ts)
+└── IfType, AlwaysIfType                    the conditions                                          (logical.ts)
 ```
 
 A data type of the user extends the family of what its values can do, with its type name in the generic and, by
@@ -166,7 +166,7 @@ result, the base declares it through a type that asks the data type, like `Coale
 - A method gives a value source of the same data type with `typeClassOf(this)` (or `sameTypeClassOf(this)` when the
   result keeps the SQL of the receiver): the class of its data type, without the subclass that carries a type adapter.
   A base can't import at run time the data types that extend it (see below): it asks the registry of the data types
-  for them when the method is called (`internalDataType('condition')`, the boolean of a condition its comparisons
+  for them when the method is called (`conditionDataType()`, the boolean of a condition its comparisons
   give; `registeredDataType('int')` for `sign`; `registeredDataType('double')` for `valueWhenNull` of an int with a
   double). A class that extends a base, also one of the user, needs nothing more.
   A family that can import a data type imports it (`StringsType` the `IntType` of `length`).
@@ -293,7 +293,7 @@ and needs the name declared in the public interface `DataTypes` (`dataTypeNames.
 registered once: the same class again does nothing, another class is an error (also with a name of a pattern of the
 library, `'ScaledBigInt<2>'`), and a name nobody registered is `UNKNOWN_DATA_TYPE`. Nothing registers on its own: two
 classes with the same type name are only a problem for the user who registers them. `condition` (the boolean of a
-condition, only for the run time) is kept apart (`internalDataType`), so it is no type name. The registry imports no
+condition, only for the run time) is kept apart (`conditionDataType`), so it is no type name. The registry imports no
 class. It is filled by [`registerDataTypes.ts`](./registerDataTypes.ts), **the only module of the library with side
 effects**: it registers the data types of the library by their type names, as `registerDataType` does, and the scaled
 bigints of every scale by the pattern of their names (`'ScaledBigInt<2>'` is `ScaledBigIntType.of(2)`, made when it is

@@ -55,7 +55,7 @@ export type NWithSameDB<SOURCE extends NSource> = `${NGetDBFrom<SOURCE>}${any}`
 export type NTable<DB extends string /* IDB */, NAME extends string> = `${DB}table:${NAME}/`
 export type NView<DB extends string /* IDB */, NAME extends string> = `${DB}view:${NAME}/`
 export type NValues<DB extends string /* IDB */, NAME extends string> = `${DB}values:${NAME}/`
-export type NWith<DB extends string /* IDB */, NAME extends string> = `${DB}with:${NAME}/`
+type NWith<DB extends string /* IDB */, NAME extends string> = `${DB}with:${NAME}/`
 export type NWithFrom<SOURCE extends NSource, NAME extends string> = NWith<NGetDBFrom<SOURCE>, NAME>
 export type NAlias<SOURCE extends string /* NSource without alias*/, ALIAS extends string> = `${SOURCE}alias:${ALIAS}/`
 export type NMaybyAliased<SOURCE extends string /* NSource without alias*/> = `${SOURCE}${any}`
@@ -67,11 +67,11 @@ export type NOldValues<DB extends string /* IDB */, NAME extends string> = `${DB
 export type NOldValuesFrom<SOURCE extends NSource> = NOldValues<NGetDBFrom<SOURCE>, NGetNameFrom<SOURCE>>
 export type NValuesForInsert<DB extends string /* IDB */, NAME extends string> = `${DB}valuesForInsert:${NAME}/`
 export type NValuesForInsertFrom<SOURCE extends NSource> = NValuesForInsert<NGetDBFrom<SOURCE>, NGetNameFrom<SOURCE>>
-export type NRecursive<DB extends string /* IDB */> = `${DB}recursive/`
+type NRecursive<DB extends string /* IDB */> = `${DB}recursive/`
 export type NRecursiveFrom<SOURCE extends NSource> = NRecursive<NGetDBFrom<SOURCE>>
-export type NCompoundable<DB extends string /* IDB */> = `${DB}compoundable/`
+type NCompoundable<DB extends string /* IDB */> = `${DB}compoundable/`
 export type NAggregate<DB extends string /* IDB */> = `${DB}aggregate/`
-export type NAggregateFrom<SOURCE extends NSource> = NAggregate<NGetDBFrom<SOURCE>>
+type NAggregateFrom<SOURCE extends NSource> = NAggregate<NGetDBFrom<SOURCE>>
 /**
  * The argument of an aggregate function, when it is an aggregate itself (a nested aggregate): only Oracle accepts it;
  * everywhere else it doesn't compile.
@@ -88,11 +88,11 @@ export type NNotNestedAggregate<SOURCE extends NSource, DB extends NDB> = string
         ? HasSource<NNotAggregate<DB>> | DataToProject<NNotAggregate<DB>>
         : unknown
 /** Any source of the database that isn't an aggregate */
-export type NNotAggregate<DB extends NDB> = `${DB}${NType | `${NJoinType}-${NType}`}:${any}` | NNoTableOrViewRequired<DB> | NRecursive<DB> | NCompoundable<DB>
+type NNotAggregate<DB extends NDB> = `${DB}${NType | `${NJoinType}-${NType}`}:${any}` | NNoTableOrViewRequired<DB> | NRecursive<DB> | NCompoundable<DB>
 export type NSourceAllowingAggregate<SOURCE extends NSource> = SOURCE | NAggregateFrom<SOURCE>
 export type NSource = string // Combines all source type in table, view, values, etc.
 export type NType = 'table' | 'view' | 'values' | 'with' /* Special types with name: */ | 'oldValues' | 'valuesForInsert'
-export type NJoinType = 'leftJoin'
+type NJoinType = 'leftJoin'
 export type NGetNameFrom<SOURCE extends NSource> = SOURCE extends `${NDBType}:${any}/${NType}:${infer NAME}/${any}`
     ? NAME
     : SOURCE extends `${NDBType}:${any}/${NJoinType}-${NType}:${infer NAME}/${any}`

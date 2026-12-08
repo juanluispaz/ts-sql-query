@@ -138,11 +138,8 @@ export abstract class BooleanConditionType extends BooleanType {
     }
 }
 
-/** The root of the conditions */
-export abstract class ConditionType extends BaseType<boolean> {}
-
 /** A condition that is ignored (the neutral) when the value it compares has no value */
-export abstract class IfType extends ConditionType {
+export abstract class IfType extends BaseType<boolean> {
     declare [typeName]: 'type:if:logical:'
     declare [operandTypeName]: 'type:if:logical:'
 
@@ -233,7 +230,7 @@ export abstract class IfType extends ConditionType {
 }
 
 /** A condition that always applies, and keeps applying when it is combined with others */
-export abstract class AlwaysIfType extends ConditionType {
+export abstract class AlwaysIfType extends BaseType<boolean> {
     declare [typeName]: 'type:alwaysIf:logical:'
     declare [operandTypeName]: 'type:alwaysIf:logical:'
 
@@ -295,7 +292,7 @@ export type AlwaysIfValueSource<SOURCE extends NSource, OPTIONAL_TYPE extends Op
     ConditionOfType<SOURCE, AlwaysIfType, OPTIONAL_TYPE>
 
 /** A condition, or a boolean value, used as a condition that always applies (the where of a query, the on of a join) */
-export function asAlwaysIfValueSource<VALUE extends LogicalOperand>(valueSource: VALUE): AlwaysIfValueSource<SourceOf<VALUE>, OptionalityOf<VALUE>> {
+function asAlwaysIfValueSource<VALUE extends LogicalOperand>(valueSource: VALUE): AlwaysIfValueSource<SourceOf<VALUE>, OptionalityOf<VALUE>> {
     return asPublicValueSource(asNodeValueSource(valueSource))
 }
 

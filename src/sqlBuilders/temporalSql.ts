@@ -3,11 +3,7 @@ import { SqlOperation0Node } from '../nodes/operations.js'
 import { durationFieldNames, type DurationFieldsGiven } from '../nodes/durationOfFields.js'
 import type { TemporalDuration } from '../vocabulary/temporalTypes.js'
 import { isZonedDateTimeValue } from '../values/temporal/instantValues.js'
-import type {
-    PlainTemporalDifference,
-    PlainTemporalDifferenceFields,
-    PlainTemporalDifferenceUnit,
-} from '../typeSystem/temporalOptions/plainTemporalDifference.js'
+import type { PlainTemporalDifference, PlainTemporalDifferenceFields } from '../typeSystem/temporalOptions/plainTemporalDifference.js'
 import type { PlainTemporalFields } from '../typeSystem/temporalOptions/plainTemporalFields.js'
 import type { SqlBuilder, SqlOperation, SqlOperationOptions, SqlOperationValues } from './SqlBuilder.js'
 import { SqlPart } from '../nodes/queryPart.js'
@@ -278,31 +274,6 @@ export interface PlainTemporalDifferenceSql {
     readonly tick: bigint
     /** Whether the whole difference is counted in nanoseconds, for a step that isn't a multiple of the unit of the database */
     readonly inNanoseconds: boolean
-}
-
-/** The position of each unit, from the year */
-export const unitIndex: Readonly<Record<PlainTemporalDifferenceUnit, number>> = {
-    year: 0,
-    month: 1,
-    week: 2,
-    day: 3,
-    hour: 4,
-    minute: 5,
-    second: 6,
-    millisecond: 7,
-    microsecond: 8,
-    nanosecond: 9,
-}
-
-/** The nanoseconds of each unit of the time, and of the day */
-export const nanosecondsOfUnit: Readonly<Record<Exclude<PlainTemporalDifferenceUnit, 'year' | 'month' | 'week'>, bigint>> = {
-    day: 86_400_000_000_000n,
-    hour: 3_600_000_000_000n,
-    minute: 60_000_000_000n,
-    second: 1_000_000_000n,
-    millisecond: 1_000_000n,
-    microsecond: 1000n,
-    nanosecond: 1n,
 }
 
 /**

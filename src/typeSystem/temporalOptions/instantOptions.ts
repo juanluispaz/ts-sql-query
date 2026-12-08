@@ -7,21 +7,22 @@
 
 import { isObjectLike, propertyOf } from '../../objects/plainObjects.js'
 import { plainTemporalRoundingModeOf, type PlainTemporalRounding } from './plainTemporalRounding.js'
+import { nanosecondsOfTemporalUnit, temporalUnitOrder } from './plainTemporalDifference.js'
 
 type TimeUnit = 'hour' | 'minute' | 'second' | 'millisecond' | 'microsecond' | 'nanosecond'
 
-/** The nanoseconds of each unit of the time, its order from the largest unit of Temporal, and how many of it a day has */
-const timeUnits: Readonly<Record<TimeUnit, { readonly order: number; readonly nanoseconds: bigint; readonly inADay: number }>> = {
-    hour: { order: 4, nanoseconds: 3_600_000_000_000n, inADay: 24 },
-    minute: { order: 5, nanoseconds: 60_000_000_000n, inADay: 1440 },
-    second: { order: 6, nanoseconds: 1_000_000_000n, inADay: 86_400 },
-    millisecond: { order: 7, nanoseconds: 1_000_000n, inADay: 86_400_000 },
-    microsecond: { order: 8, nanoseconds: 1000n, inADay: 86_400_000_000 },
-    nanosecond: { order: 9, nanoseconds: 1n, inADay: 86_400_000_000_000 },
+/** How many of each unit of the time a day has */
+const timeUnitsInADay: Readonly<Record<TimeUnit, number>> = {
+    hour: 24,
+    minute: 1440,
+    second: 86_400,
+    millisecond: 86_400_000,
+    microsecond: 86_400_000_000,
+    nanosecond: 86_400_000_000_000,
 }
 
 function isTimeUnit(name: string): name is TimeUnit {
-    return Object.hasOwn(timeUnits, name)
+    return Object.hasOwn(timeUnitsInADay, name)
 }
 
 /** The unit of the time named, in the singular or the plural; null when it isn't one, undefined when not given */
@@ -52,7 +53,7 @@ export function instantDifferenceOptionsOf(value: unknown, defaultLargestUnit: '
         return undefined
     }
     const smallestUnit = smallest ?? 'nanosecond'
-    const largestUnit = largest ?? (timeUnits[smallestUnit].order < timeUnits[defaultLargestUnit].order ? smallestUnit : defaultLargestUnit)
+    const largestUnit = largest ?? (temporalUnitOrder[smallestUnit] < temporalUnitOrder[defaultLargestUnit] ? smallestUnit : defaultLargestUnit)
     return { largestUnit, smallestUnit, roundingIncrement: propertyOf(value, 'roundingIncrement'), roundingMode: propertyOf(value, 'roundingMode') }
 }
 
@@ -66,19 +67,19 @@ export function instantRoundingOf(value: unknown): PlainTemporalRounding | undef
     if (!isObjectLike(options)) {
         return undefined
     }
-    const name = timeUnitOf(propertyOf(options, 'smallestUnit'))
-    const unit = name ? timeUnits[name] : undefined
+    const unit = timeUnitOf(propertyOf(options, 'smallestUnit'))
     if (!unit) {
         return undefined
     }
+    const inADay = timeUnitsInADay[unit]
     const mode = plainTemporalRoundingModeOf(propertyOf(options, 'roundingMode'))
     if (!mode) {
         return undefined
     }
     const roundingIncrement = propertyOf(options, 'roundingIncrement')
     const increment = roundingIncrement === undefined ? 1 : Math.trunc(Number(roundingIncrement))
-    if (!Number.isFinite(increment) || increment < 1 || increment > unit.inADay || unit.inADay % increment !== 0) {
+    if (!Number.isFinite(increment) || increment < 1 || increment > inADay || inADay % increment !== 0) {
         return undefined
     }
-    return { step: unit.nanoseconds * BigInt(increment), mode }
+    return { step: nanosecondsOfTemporalUnit[unit] * BigInt(increment), mode }
 }

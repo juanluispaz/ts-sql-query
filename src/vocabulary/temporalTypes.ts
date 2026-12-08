@@ -66,7 +66,7 @@ export type TemporalTimeUnit =
     | 'microseconds'
     | 'nanoseconds'
 /** How a value is rounded, as Temporal names it */
-export type TemporalRoundingMode = 'ceil' | 'floor' | 'expand' | 'trunc' | 'halfCeil' | 'halfFloor' | 'halfExpand' | 'halfTrunc' | 'halfEven'
+type TemporalRoundingMode = 'ceil' | 'floor' | 'expand' | 'trunc' | 'halfCeil' | 'halfFloor' | 'halfExpand' | 'halfTrunc' | 'halfEven'
 /** The options of `round` of Temporal: the unit, how many of it (dividing the next unit), and how */
 export interface TemporalRoundingOptions<UNIT extends string> {
     readonly smallestUnit: UNIT

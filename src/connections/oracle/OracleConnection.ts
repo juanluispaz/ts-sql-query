@@ -2,7 +2,15 @@ import { dateOfStoredTimesOf } from '../../values/temporal/temporalReference.js'
 import { asPublicValueSource } from '../../nodes/ValueSourceNode.js'
 import { isKeptInADateClass } from '../../queryRunners/plainTemporalValues.js'
 import type { NAggregate, NConnection, NSource, NNoTableOrViewRequired } from '../../vocabulary/sourceName.js'
-import { argumentNumber, signedArgumentNumber, fractionSuffix, integerDigits, nativeNameFor, nativeTypeParts, withNativeName } from '../../sqlDataTypes/sqlDataTypeNames.js'
+import {
+    argumentNumber,
+    signedArgumentNumber,
+    fractionSuffix,
+    integerDigits,
+    nativeNameFor,
+    nativeTypeParts,
+    withNativeName,
+} from '../../sqlDataTypes/sqlDataTypeNames.js'
 import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { OracleSqlBuilder, oracleZonedValueSql } from '../../sqlBuilders/oracle/OracleSqlBuilder.js'
 import { oracleUtcOfInstantOfUtc } from '../../sqlBuilders/oracle/oracleInstantSql.js'

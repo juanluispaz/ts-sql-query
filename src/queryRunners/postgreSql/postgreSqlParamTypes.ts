@@ -1,5 +1,5 @@
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
-import { sqlDataTypeDescribes, temporalFieldsOf, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
+import { describedSqlDataTypeOf, temporalFieldsOf, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { connectionClassIdOf, keepDerivedOfSqlDataType, keptDerivedOfSqlDataType } from '../../sqlDataTypes/sqlDataTypeNames.js'
 import { utcDateText, utcTimeText } from '../../values/utcDateTimeText.js'
 import { plainTemporalText } from '../plainTemporalValues.js'
@@ -102,8 +102,7 @@ const paramTypeOfSqlDataTypeKey: unique symbol = Symbol('ts-sql-query.paramTypeO
  */
 export function postgreSqlParamTypeOfSqlDataType(context: QueryContext, index: number): PostgreSqlParamType | undefined {
     const param = context.getParam(index)
-    const declared = param?.requestedSqlDataType
-    const sqlDataType = declared !== undefined && sqlDataTypeDescribes(declared, param?.requestedType) ? declared : typeSqlDataTypeOf(param?.requestedType)
+    const sqlDataType = describedSqlDataTypeOf(param?.requestedSqlDataType, param?.requestedType)
     if (sqlDataType === undefined) {
         return undefined
     }

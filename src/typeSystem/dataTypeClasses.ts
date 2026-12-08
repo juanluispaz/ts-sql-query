@@ -1,6 +1,6 @@
 import type { DataTypeClass } from './dataTypeClass.js'
 import { sameTypeClassOf } from '../nodes/dataTypeClassOf.js'
-import { internalDataType, registeredDataType } from './dataTypeRegistry.js'
+import { conditionDataType, registeredDataType } from './dataTypeRegistry.js'
 import { unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
 import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 
@@ -16,7 +16,7 @@ export function dataTypeClassFrom(type: string | DataTypeClass): DataTypeClass {
  */
 export function projectedTypeClassOf(valueSource: NodeValueSource): DataTypeClass {
     const typeClass = sameTypeClassOf(valueSource)
-    return typeClass === internalDataType('condition') ? registeredDataType('boolean') : typeClass
+    return typeClass === conditionDataType() ? registeredDataType('boolean') : typeClass
 }
 
 /**

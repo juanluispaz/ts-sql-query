@@ -13,7 +13,7 @@ import { asDBColumnValueSource } from '../nodes/column.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { getValueSourceOfObject } from '../typeSystem/valueSource.js'
 import { BooleanConditionType } from '../typeSystem/logical.js'
-import { internalDataType } from '../typeSystem/dataTypeRegistry.js'
+import { conditionDataType } from '../typeSystem/dataTypeRegistry.js'
 import { operation1 } from '../nodes/operations.js'
 import { classOf, adaptedTypeClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
@@ -720,7 +720,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
                         'The column ' + property + ' is missing from the old values table',
                     )
                 }
-                const condition = operation1(column, 'equals', oldColumn, internalDataType('condition'))
+                const condition = operation1(column, 'equals', oldColumn, conditionDataType())
                 where = where ? operation1(where, 'and', condition, BooleanConditionType) : condition
             }
             if (!where) {

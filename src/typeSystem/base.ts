@@ -93,7 +93,7 @@ export interface TypeClass<TYPE extends AnyType> {
  * `type:Money:`); never for a class without a type name of its own (`type:${string}:`, or a family taken as a value,
  * whose type name is any)
  */
-export type TypeNameOf<TYPE> = TYPE extends { [typeName]: `type:${infer NAME}:${string}` }
+type TypeNameOf<TYPE> = TYPE extends { [typeName]: `type:${infer NAME}:${string}` }
     ? string extends NAME
         ? never
         : `${any}` extends NAME
@@ -168,7 +168,7 @@ export type OperandOf<DATA_TYPE extends { [operandTypeName]: string }> = Operand
  * compares. In the class of a data type, `this` is the value source the method is called on, but TypeScript sees it
  * there without its source and optionality: asking only for the NType accepts it (`this.minValue(this)`)
  */
-export interface OperandOfTypeLike<OPERAND_TYPE_NAME extends string> {
+interface OperandOfTypeLike<OPERAND_TYPE_NAME extends string> {
     [typeName]: OPERAND_TYPE_NAME
 }
 

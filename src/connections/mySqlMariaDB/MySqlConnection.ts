@@ -94,7 +94,7 @@ export abstract class MySqlConnection<NAME extends string> extends AbstractConne
 
     /** A connection to MySQL that sends its queries through the query runner given */
     constructor(queryRunner: QueryRunner, sqlBuilder: MySqlSqlBuilder = new MySqlSqlBuilder()) {
-        super(queryRunner, sqlBuilder, MySqlConnectionImpl)
+        super(queryRunner, sqlBuilder, ConnectionImpl)
         queryRunner.useDatabase('mySql')
     }
 
@@ -157,14 +157,5 @@ export abstract class MySqlConnection<NAME extends string> extends AbstractConne
         accessMode?: 'read write' | 'read only',
     ): TransactionIsolationLevel<NConnection<'mySql', NAME>> {
         return beginTransactionOptsOf(level, accessMode)
-    }
-}
-
-/** The state of a connection to MySQL */
-class MySqlConnectionImpl extends ConnectionImpl {
-    override normalizeUuidText(value: string): string {
-        // A uuid in a text column is written and read in lower case, as the other strategies and databases give it;
-        // 'string as sent' keeps the text as it is
-        return this.configuration.uuidStrategy === 'string' ? value.toLowerCase() : value
     }
 }

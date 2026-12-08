@@ -1997,7 +1997,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             return localDateFromDB(value, type)
         }
         if (isLocalTimeClass(requestedType)) {
-            return localTimeFromDB(value, type, connectionImplOf(this).isDatabaseOutsideUtc())
+            return localTimeFromDB(value, type, connectionImplOf(this).sqlBuilder.isDatabaseOutsideUtc())
         }
         if (isLocalDateTimeClass(requestedType)) {
             return localDateTimeFromDB(value, type)
@@ -2085,7 +2085,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             return localDateToDB(value, type)
         }
         if (isLocalTimeClass(requestedType)) {
-            return localTimeToDB(value, type, connectionImplOf(this).isDatabaseOutsideUtc())
+            return localTimeToDB(value, type, connectionImplOf(this).sqlBuilder.isDatabaseOutsideUtc())
         }
         if (isLocalDateTimeClass(requestedType)) {
             return localDateTimeToDB(value, type)

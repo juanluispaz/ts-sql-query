@@ -1,5 +1,5 @@
 import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
-import { argumentNumber, nativeNameFor, nativeTypeParts, unquotedArgument, withNativeName } from '../../sqlDataTypes/sqlDataTypeNames.js'
+import { argumentNumber, nativeNameFor, nativeTypeParts, precisionSuffix, unquotedArgument, withNativeName } from '../../sqlDataTypes/sqlDataTypeNames.js'
 
 type MySqlMariaDB = 'mySql' | 'mariaDB'
 
@@ -267,9 +267,4 @@ export function mySqlMariaDBNativeSqlDataTypeOf(
         default:
             return undefined
     }
-}
-
-/** `(n)`, or nothing without a number */
-function precisionSuffix(value: number | undefined): string {
-    return value === undefined ? '' : '(' + value + ')'
 }

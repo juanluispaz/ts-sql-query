@@ -119,6 +119,16 @@ export function unquotedArgument(arg: string): string {
     return text
 }
 
+/** `(n)`, or nothing without a number */
+export function precisionSuffix(value: number | undefined): string {
+    return value === undefined ? '' : '(' + value + ')'
+}
+
+/** `(n)` of the digits of the fraction of the seconds, nothing without them, or undefined beyond the maximum */
+export function fractionSuffix(precision: number | undefined, maximum: number): string | undefined {
+    return precision === undefined ? '' : precision <= maximum ? '(' + precision + ')' : undefined
+}
+
 export function nativeNameFor(sqlDataType: SqlDataType, database: DatabaseType): string | undefined {
     return sqlDataType.native?.[database]
 }

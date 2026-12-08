@@ -1,5 +1,5 @@
 import type { NConnection, NNoTableOrViewRequired } from '../../vocabulary/sourceName.js'
-import { argumentNumber, nativeNameFor, nativeTypeParts, withNativeName } from '../../sqlDataTypes/sqlDataTypeNames.js'
+import { argumentNumber, fractionSuffix, nativeNameFor, nativeTypeParts, withNativeName } from '../../sqlDataTypes/sqlDataTypeNames.js'
 import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { SqlServerSqlBuilder } from '../../sqlBuilders/sqlServer/SqlServerSqlBuilder.js'
 import { AbstractConnection } from '../AbstractConnection.js'
@@ -417,9 +417,4 @@ function sqlServerNativeSqlDataTypeOf(sqlDataType: SqlDataType, compatibilityVer
         default:
             return undefined
     }
-}
-
-/** `(n)` of the digits of the fraction of the seconds, nothing without them, or undefined beyond the maximum */
-function fractionSuffix(precision: number | undefined, maximum: number): string | undefined {
-    return precision === undefined ? '' : precision <= maximum ? '(' + precision + ')' : undefined
 }

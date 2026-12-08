@@ -1,6 +1,6 @@
 import type { NAggregate, NConnection, NNotNestedAggregate, NSource, NNoTableOrViewRequired } from '../../vocabulary/sourceName.js'
 import { asPublicValueSource } from '../../nodes/ValueSourceNode.js'
-import { argumentNumber, signedArgumentNumber, nativeNameFor, nativeTypeParts, withNativeName } from '../../sqlDataTypes/sqlDataTypeNames.js'
+import { argumentNumber, signedArgumentNumber, nativeNameFor, nativeTypeParts, precisionSuffix, withNativeName } from '../../sqlDataTypes/sqlDataTypeNames.js'
 import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { PostgreSqlSqlBuilder, postgreSqlZonedValueSql } from '../../sqlBuilders/postgreSql/PostgreSqlSqlBuilder.js'
 import type { IntervalSqlDataTypeFields, SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
@@ -94,7 +94,7 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
             context.comparison = 'equality'
             return sql
         }
-        if (connectionImplOf(this).isDatabaseOutsideUtc()) {
+        if (connectionImplOf(this).sqlBuilder.isDatabaseOutsideUtc()) {
             const zoned = postgreSqlZonedValueSql(sql, context.requestedType, this.dateToConvertTimesBetweenZones)
             if (zoned) {
                 return context.output === 'aggregatedArrayValue' ? zoned + '::text' : zoned
@@ -475,10 +475,6 @@ function postgreSqlFamilyOf(nativeName: string): SqlDataType {
         }
     }
     return { family: 'user-defined', name: nativeName.trim() }
-}
-
-function precisionSuffix(precision: number | undefined): string {
-    return precision === undefined ? '' : '(' + precision + ')'
 }
 
 /**

@@ -25,11 +25,12 @@ export class ConnectionImpl {
     }
 
     /**
-     * The text of a uuid sent to or received from the database. A database that keeps the text of a uuid as it is
-     * (a uuid strategy that stores it in a text column) writes it in lower case, as the others give it.
+     * The text of a uuid sent to or received from the database. A uuid in a text column (`uuidStrategy: 'string'` of
+     * MariaDB, MySQL, Oracle and SQLite) is written and read in lower case, as the other strategies and databases give
+     * it; 'string as sent' keeps the text as it is
      */
     normalizeUuidText(value: string): string {
-        return value
+        return this.configuration.uuidStrategy === 'string' ? value.toLowerCase() : value
     }
     /**
      * Whether the text of an exact decimal received from that output lacks the decimals the database gives the value,
@@ -49,10 +50,6 @@ export class ConnectionImpl {
      */
     isDurationKeptAsInterval(sqlDataType: SqlDataType | undefined): boolean {
         return this.hasNativeDurations() && sqlDataType?.family !== 'character string'
-    }
-    /** Whether the databaseTimeZone isn't UTC */
-    isDatabaseOutsideUtc(): boolean {
-        return this.sqlBuilder.isDatabaseOutsideUtc()
     }
 }
 

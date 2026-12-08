@@ -1,12 +1,15 @@
 import { TsSqlQueryExecutionError, type QueryExecutionSource } from '../errors/TsSqlError.js'
 import { isObjectLike } from '../objects/plainObjects.js'
 
+/** When the deferred functions of a transaction run */
+type DeferredMoment = 'before next commit' | 'after next commit' | 'after next rollback'
+
 export function isPromise(value: unknown): value is PromiseLike<unknown> {
     return isObjectLike(value) && 'then' in value && typeof value.then === 'function'
 }
 
 export function callDeferredFunctions<T>(
-    name: 'before next commit' | 'after next commit' | 'after next rollback',
+    name: DeferredMoment,
     fns: Array<() => void | Promise<void>> | null | undefined,
     result: T,
     source: QueryExecutionSource,
@@ -15,7 +18,7 @@ export function callDeferredFunctions<T>(
 }
 
 export function callDeferredFunctionsStoppingOnError<T>(
-    name: 'before next commit' | 'after next commit' | 'after next rollback',
+    name: DeferredMoment,
     fns: Array<() => void | Promise<void>> | null | false | undefined,
     result: T,
     source: QueryExecutionSource,
@@ -28,7 +31,7 @@ export function callDeferredFunctionsStoppingOnError<T>(
  * that error, or with the error of one of the functions
  */
 export function callDeferredFunctionsThenThrow(
-    name: 'before next commit' | 'after next commit' | 'after next rollback',
+    name: DeferredMoment,
     fns: Array<() => void | Promise<void>> | null | undefined,
     source: QueryExecutionSource,
     transactionError: unknown,
@@ -43,7 +46,7 @@ export function callDeferredFunctionsThenThrow(
 
 function internalCallDeferredFunctions<T>(
     stopOnFirstError: boolean,
-    name: 'before next commit' | 'after next commit' | 'after next rollback',
+    name: DeferredMoment,
     fns: Array<() => void | Promise<void>> | null | false | undefined,
     result: T,
     source: QueryExecutionSource,
@@ -52,9 +55,6 @@ function internalCallDeferredFunctions<T>(
     throwError: unknown,
 ): T | Promise<T> {
     if (!fns) {
-        if (afterTransactionError) {
-            rethrow(throwError)
-        }
         return result
     }
 
@@ -101,17 +101,11 @@ function internalCallDeferredFunctions<T>(
                 if (errorContainer.error) {
                     throw errorContainer.error
                 }
-                if (afterTransactionError) {
-                    rethrow(throwError)
-                }
                 return result
             })
     }
     if (errorContainer.error) {
         throw errorContainer.error
-    }
-    if (throwError) {
-        rethrow(throwError)
     }
     return result
 }
@@ -191,7 +185,7 @@ function collectError(errorContainer: ErrorContainer, err: TsSqlQueryExecutionEr
 
 interface ErrorContainer {
     error: TsSqlQueryExecutionError | undefined
-    readonly name: 'before next commit' | 'after next commit' | 'after next rollback'
+    readonly name: DeferredMoment
     readonly source: QueryExecutionSource
     readonly afterTransactionError: boolean
     readonly transactionError: unknown

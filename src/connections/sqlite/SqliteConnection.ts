@@ -482,11 +482,6 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
 
 /** The state of a connection to SQLite, with the reading of a date or a time received in any of its formats */
 class SqliteConnectionImpl extends ConnectionImpl {
-    override normalizeUuidText(value: string): string {
-        // A uuid in a text column is written and read in lower case, as the other strategies and databases give it;
-        // 'string as sent' keeps the text as it is
-        return this.configuration.uuidStrategy === 'string' ? value.toLowerCase() : value
-    }
     /**
      * SQLite has no exact decimal type: the text of an exact decimal is the one stored, and the decimals of its value are
      * the ones its SQL data type says

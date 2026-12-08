@@ -218,8 +218,8 @@ in order, and a synchronous run stays synchronous.
 ### `isPromise` and synchronous promises
 
 [`transactionDeferredFunctions.ts`](./transactionDeferredFunctions.ts) runs a deferred function and, when it returns a
-promise, chains the next ones after it; `AbstractConnection` does the same with the result of the functions before the
-commit. Both decide with `isPromise`, which checks for a `then` function (a `PromiseLike`), never
+promise, chains the next ones after it; [`transactionState.ts`](./transactionState.ts) does the same with the result of
+the functions before the commit. Both decide with `isPromise`, which checks for a `then` function (a `PromiseLike`), never
 `instanceof Promise`. A query runner may work with another promise: the one its `createResolvedPromise` makes (see
 `PromiseProvider` in [`QueryRunner.ts`](../queryRunners/QueryRunner.ts)). The `-sync` cells of the test matrix use
 `SynchronousPromise` of the package synchronous-promise, a constructor whose prototype is a plain object with its own
@@ -271,7 +271,7 @@ where the value comes from (`context.output`: a column of the result, a value in
 
 The two methods are the dispatchers: the checks of step 1 and the `if` of each family, which calls the function of that
 family in [`valuesFromDB.ts`](./valuesFromDB.ts) or [`valuesToDB.ts`](./valuesToDB.ts) with what it reads of the
-connection as arguments (`databaseTimeZone`, `isDatabaseOutsideUtc()` of the impl, the SQL builder, ...): no object
+connection as arguments (`databaseTimeZone`, `isDatabaseOutsideUtc()` of the SQL builder, the SQL builder, ...): no object
 nor closure per value. What calls a hook a dialect overrides at a point of its own stays in the method: the text of a
 uuid (`normalizeUuidText` of the impl) and the duration sent (`isDurationKeptAsInterval` of the impl,
 `getDurationFractionDigits`, which may throw `INVALID_CONFIGURATION` only when it is used). The methods stay protected
@@ -292,11 +292,10 @@ user overrides:
 
 | Hook | Base | Overridden by |
 |---|---|---|
-| `normalizeUuidText` | the text as it is | MariaDB, MySQL, Oracle, SQLite: lower case with `uuidStrategy: 'string'`; SQL Server: lower case unless `useUpperCaseUuid` |
+| `normalizeUuidText` | lower case with `uuidStrategy: 'string'` (MariaDB, MySQL, Oracle, SQLite), the text as it is otherwise | SQL Server: lower case unless `useUpperCaseUuid` |
 | `exactDecimalTextLacksTheDecimalsOfTheDatabase(output)` | `false`: the text keeps the decimals of the database | Oracle: inside an aggregated array; SQLite: always. The decimals of the SQL data type complete the text |
 | `hasNativeDurations()` / `isDurationKeptAsInterval(sqlDataType)` | no interval: a duration is its ISO 8601 text | PostgreSQL and Oracle: an interval, unless the SQL data type of the column is a text |
 | `getDurationFractionDigits()` | 9 | the user |
-| `isDatabaseOutsideUtc()` | asks the SQL builder (`isDatabaseOutsideUtc`) | — |
 
 ### What each dialect overrides
 
@@ -359,7 +358,7 @@ of each field. What each one touches in the code:
 | `allowEmptyString` | every connection | the conversions (`''` is no value) and the SQL builder (`isValue`, which the `*IfValue` methods ask) |
 | `insensitiveCollation` | every connection | the insensitive operations of the SQL builder |
 | `compatibilityVersion` | every connection, with the breakpoints of its database in its JSDoc | the SQL builder, and the native names of the types (see the [SQL builders](../sqlBuilders/README.md#compatibilityversion-one-dialect-several-versions)) |
-| `databaseTimeZone`, `dateToConvertTimesBetweenZones` | every connection | `isDatabaseOutsideUtc()` of the impl, the conversions of PostgreSQL and Oracle, the SQL builder, and the query runners of PostgreSQL and Oracle, which check that the session is in that zone; the SQL builder checks both for each query executed, and on MariaDB, MySQL, SQL Server and SQLite rejects a zone other than UTC before the query is sent (`checkConnectionConfiguration`) |
+| `databaseTimeZone`, `dateToConvertTimesBetweenZones` | every connection | `isDatabaseOutsideUtc()` of the SQL builder, the conversions of PostgreSQL and Oracle, the SQL builder, and the query runners of PostgreSQL and Oracle, which check that the session is in that zone; the SQL builder checks both for each query executed, and on MariaDB, MySQL, SQL Server and SQLite rejects a zone other than UTC before the query is sent (`checkConnectionConfiguration`) |
 | `dayOfStoredYearMonths`, `yearOfStoredMonthDays` | every connection | the conversions of a plainYearMonth and a plainMonthDay, and the SQL builder, which checks them for each query executed |
 | `getDurationFractionDigits()` | every connection | the text of a duration sent |
 | `uuidStrategy` | MariaDB, MySQL, Oracle, SQLite | `normalizeUuidText` of the impl, the SQL builder, the native name of a uuid |

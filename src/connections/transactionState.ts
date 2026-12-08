@@ -1,5 +1,6 @@
 import type { CommitOpts, QueryRunner, RollbackOpts } from '../queryRunners/QueryRunner.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
+import type { QueryContext } from '../queryRunners/QueryContext.js'
 import type { TransactionIsolationLevel } from './Connection.js'
 import { TsSqlProcessingError, TsSqlQueryExecutionError, type QueryExecutionSource } from '../errors/TsSqlError.js'
 import { callDeferredFunctions, callDeferredFunctionsStoppingOnError, callDeferredFunctionsThenThrow, isPromise } from './transactionDeferredFunctions.js'
@@ -267,13 +268,6 @@ export class TransactionState {
         const opts: CommitOpts = []
         const executionContext = executionContextOf(source, undefined, this.sqlBuilder, [])
         // See README.md, "`beginTransaction`, `commit`, `rollback`"
-        let committed = false
-        const popWhenCommitted = (e: unknown) => {
-            if (committed) {
-                this.popTransactionStack()
-            }
-            throw e
-        }
         const beforeCommit = this.beforeCommit
         try {
             if (beforeCommit) {
@@ -289,53 +283,56 @@ export class TransactionState {
                         .then(undefined, (e: unknown) => this.rollbackAfterFailedBeforeCommit(e))
                         .then(() => {
                             try {
-                                return this.queryRunner.executeCommit(opts, executionContext).then(
-                                    () => {
-                                        committed = true
-                                        const onCommit = this.onCommit
-                                        this.onCommit = null
-                                        return callDeferredFunctions('after next commit', onCommit, undefined, source)
-                                    },
-                                    (e: unknown) => {
-                                        this.beforeCommit = false
-                                        throw this.executionErrorOf(source, e, false)
-                                    },
-                                )
+                                return this.commitThenPop(opts, executionContext, source, true)
                             } catch (e) {
                                 this.beforeCommit = false
                                 throw this.executionErrorOf(source, e, false)
                             }
                         })
-                        .then(() => {
-                            this.popTransactionStack()
-                        }, popWhenCommitted)
                 }
             }
-            return this.queryRunner
-                .executeCommit(opts, executionContext)
-                .then(
-                    () => {
-                        committed = true
-                        const onCommit = this.onCommit
-                        this.onCommit = null
-                        return callDeferredFunctions('after next commit', onCommit, undefined, source)
-                    },
-                    (e: unknown) => {
-                        if (beforeCommit) {
-                            this.beforeCommit = false
-                        }
-                        throw this.executionErrorOf(source, e, false)
-                    },
-                )
-                .then(() => {
-                    this.popTransactionStack()
-                }, popWhenCommitted)
+            return this.commitThenPop(opts, executionContext, source, !!beforeCommit)
         } catch (e) {
             if (beforeCommit) {
                 this.beforeCommit = false
             }
             return this.queryRunner.createRejectedPromise(this.executionErrorOf(source, e, false))
         }
+    }
+
+    /**
+     * The commit and the functions to call after it; once committed, the transaction leaves the stack whatever they do.
+     * A commit that fails after functions to call before it ran marks them as already called (`false`)
+     */
+    private commitThenPop(opts: CommitOpts, executionContext: QueryContext, source: QueryExecutionSource, hadBeforeCommit: boolean): Promise<void> {
+        let committed = false
+        return this.queryRunner
+            .executeCommit(opts, executionContext)
+            .then(
+                () => {
+                    committed = true
+                    const onCommit = this.onCommit
+                    this.onCommit = null
+                    return callDeferredFunctions('after next commit', onCommit, undefined, source)
+                },
+                (e: unknown) => {
+                    if (hadBeforeCommit) {
+                        this.beforeCommit = false
+                    }
+                    throw this.executionErrorOf(source, e, false)
+                },
+            )
+            .then(
+                () => {
+                    this.popTransactionStack()
+                },
+                (e: unknown) => {
+                    if (committed) {
+                        this.popTransactionStack()
+                    }
+                    throw e
+                },
+            )
     }
 
     /**
@@ -347,7 +344,7 @@ export class TransactionState {
             return ofTransaction ? e.attachTransactionSource(source) : e
         }
         if (this.queryRunner.isSqlError(e)) {
-            const error = new TsSqlQueryExecutionError(source, this.sqlBuilder.queryRunner.getErrorReason(e), e)
+            const error = new TsSqlQueryExecutionError(source, this.queryRunner.getErrorReason(e), e)
             return ofTransaction ? error.attachTransactionSource(source) : error
         }
         return e

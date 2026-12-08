@@ -133,7 +133,7 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractCon
 
     /** A connection to MariaDB that sends its queries through the query runner given */
     constructor(queryRunner: QueryRunner, sqlBuilder = new MariaDBSqlBuilder()) {
-        super(queryRunner, sqlBuilder, MariaDBConnectionImpl)
+        super(queryRunner, sqlBuilder, ConnectionImpl)
         queryRunner.useDatabase('mariaDB')
     }
 
@@ -235,14 +235,5 @@ export abstract class MariaDBConnection<NAME extends string> extends AbstractCon
         accessMode?: 'read write' | 'read only',
     ): TransactionIsolationLevel<NConnection<'mariaDB', NAME>> {
         return beginTransactionOptsOf(level, accessMode)
-    }
-}
-
-/** The state of a connection to MariaDB */
-class MariaDBConnectionImpl extends ConnectionImpl {
-    override normalizeUuidText(value: string): string {
-        // A uuid in a text column is written and read in lower case, as the other strategies and databases give it;
-        // 'string as sent' keeps the text as it is
-        return this.configuration.uuidStrategy === 'string' ? value.toLowerCase() : value
     }
 }

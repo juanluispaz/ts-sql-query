@@ -2,7 +2,7 @@ import { dateOfStoredTimesOf } from '../../values/temporal/temporalReference.js'
 import { asPublicValueSource } from '../../nodes/ValueSourceNode.js'
 import { isKeptInADateClass } from '../../queryRunners/plainTemporalValues.js'
 import type { NAggregate, NConnection, NSource, NNoTableOrViewRequired } from '../../vocabulary/sourceName.js'
-import { argumentNumber, signedArgumentNumber, integerDigits, nativeNameFor, nativeTypeParts, withNativeName } from '../../sqlDataTypes/sqlDataTypeNames.js'
+import { argumentNumber, signedArgumentNumber, fractionSuffix, integerDigits, nativeNameFor, nativeTypeParts, withNativeName } from '../../sqlDataTypes/sqlDataTypeNames.js'
 import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { OracleSqlBuilder, oracleZonedValueSql } from '../../sqlBuilders/oracle/OracleSqlBuilder.js'
 import { oracleUtcOfInstantOfUtc } from '../../sqlBuilders/oracle/oracleInstantSql.js'
@@ -321,7 +321,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
             return Number(value)
         }
         const result = super.transformValueToDB(value, context)
-        if (isLocalTimeClass(context.requestedType) && result instanceof Date && !connectionImplOf(this).isDatabaseOutsideUtc()) {
+        if (isLocalTimeClass(context.requestedType) && result instanceof Date && !connectionImplOf(this).sqlBuilder.isDatabaseOutsideUtc()) {
             // A time of the day is stored on dateOfStoredTimes (its placeholder takes it there outside UTC)
             const date = dateOfStoredTimesOf(this.dateOfStoredTimes)
             return new Date(
@@ -373,7 +373,7 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
             const utc = ofUtc ?? 'sys_extract_utc(cast(' + sql + ' as timestamp(9) with time zone))'
             return 'to_char(' + utc + ', \'YYYY-MM-DD"T"HH24:MI:SS.FF9"Z" BC\', \'NLS_DATE_LANGUAGE=AMERICAN\')'
         }
-        if (connectionImplOf(this).isDatabaseOutsideUtc()) {
+        if (connectionImplOf(this).sqlBuilder.isDatabaseOutsideUtc()) {
             const zoned = oracleZonedValueSql(sql, context.requestedType, this.dateToConvertTimesBetweenZones)
             if (zoned) {
                 return zoned
@@ -408,11 +408,6 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
 
 /** The state of a connection to Oracle: durations are kept in the intervals of the database */
 class OracleConnectionImpl extends ConnectionImpl {
-    override normalizeUuidText(value: string): string {
-        // A uuid in a text column is written and read in lower case, as the other strategies and databases give it;
-        // 'string as sent' keeps the text as it is
-        return this.configuration.uuidStrategy === 'string' ? value.toLowerCase() : value
-    }
     override hasNativeDurations(): boolean {
         return true
     }
@@ -577,7 +572,7 @@ function oracleNativeSqlDataTypeOf(sqlDataType: SqlDataType, compatibilityVersio
         }
         case 'datetime': {
             const { fields, timeZone } = sqlDataType
-            const p = oracleFractionSuffix(sqlDataType.precision)
+            const p = fractionSuffix(sqlDataType.precision, 9)
             if (p === undefined) return undefined
             if (fields === 'date') return 'DATE'
             // A time of the day is kept on dateOfStoredTimes
@@ -622,9 +617,4 @@ function oracleNativeSqlDataTypeOf(sqlDataType: SqlDataType, compatibilityVersio
         default:
             return undefined
     }
-}
-
-/** `(n)` of the digits of the fraction of the seconds, nothing without them, or undefined beyond 9 */
-function oracleFractionSuffix(precision: number | undefined): string | undefined {
-    return precision === undefined ? '' : precision <= 9 ? '(' + precision + ')' : undefined
 }

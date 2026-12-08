@@ -37,14 +37,13 @@ export interface PgLiteQueryRunnerConfig {
 export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
     readonly database: DatabaseType
     /** The `PGlite` database, or the `Transaction` of PGlite, the query runner was created with */
-    readonly connection: PGlite
+    readonly connection: PGlite | Transaction
     private readonly config?: PgLiteQueryRunnerConfig | undefined
 
     /** connection: the database, or the transaction of db.transaction(...), the only one that can run a statement inside it */
     constructor(connection: PGlite | Transaction, config?: PgLiteQueryRunnerConfig) {
         super()
-        // Only a database is asked to begin (see isForUseInTransaction)
-        this.connection = connection as PGlite
+        this.connection = connection
         this.database = 'postgreSql'
         this.config = config
     }
@@ -56,11 +55,11 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
         assertDatabase(database, 'postgreSql', 'PgLiteQueryRunner')
     }
 
-    getNativeRunner(): PGlite {
+    getNativeRunner(): PGlite | Transaction {
         return this.connection
     }
 
-    getCurrentNativeConnection(): PGlite | undefined {
+    getCurrentNativeConnection(): PGlite | Transaction | undefined {
         return this.isTransactionActive() ? this.connection : undefined
     }
 
@@ -129,7 +128,8 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
         })
     }
     protected override isForUseInTransaction(): boolean {
-        return !!this.config?.forUseInTransaction || typeof this.connection.transaction !== 'function'
+        // A Transaction of PGlite can't begin another one: only a database (PGlite) has transaction
+        return !!this.config?.forUseInTransaction || !('transaction' in this.connection) || typeof this.connection.transaction !== 'function'
     }
     addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
         return queryRunnerParamBindings.PgLiteQueryRunner(params, value, type, context)

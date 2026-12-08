@@ -65,7 +65,7 @@
     "queryRunners/mySqlMariaDB/MySql2QueryRunner.ts": { "any": 2, "as": 0 },
     "queryRunners/oracle/AbstractOracleDBPoolQueryRunner.ts": { "any": 0, "as": 2 },
     "queryRunners/oracle/OracleDBQueryRunner.ts": { "any": 6, "as": 0 },
-    "queryRunners/postgreSql/PgLiteQueryRunner.ts": { "any": 1, "as": 1 },
+    "queryRunners/postgreSql/PgLiteQueryRunner.ts": { "any": 1, "as": 0 },
     "queryRunners/postgreSql/PgPoolQueryRunner.ts": { "any": 0, "as": 2 },
     "queryRunners/postgreSql/PgQueryRunner.ts": { "any": 2, "as": 1 },
     "queryRunners/postgreSql/PostgresQueryRunner.ts": { "any": 3, "as": 4 },

@@ -65,17 +65,31 @@ export type OfDatabaseWithZoneRules = HasSource<NDBWithType<'oracle' | 'postgreS
 
 const zonedDateTimeSqlDataType: SqlDataType = { family: 'datetime', fields: 'timestamp', timeZone: 'kept' }
 
+/**
+ * A plainDateTime as the bodies of this module call it: the implementation signatures of its overloaded methods, which
+ * take what the public method received (src/COMPILER.md, "Less branching"), and give a value source
+ */
+interface PlainDateTimeCalls extends AnyType {
+    with(fields: unknown, options?: unknown): AnyType
+    round(options: unknown): AnyType
+}
+
+/** A zoned date and time as the bodies of this module call it (see PlainDateTimeCalls) */
+interface ZonedDateTimeCalls extends AnyType {
+    toPlainDate(): { toPlainDateTime(time?: unknown): AnyType }
+}
+
 /** The date and time of the zoned date and time in its zone: a plainDateTime */
-function plainDateTimeOf(valueSource: AnyType): any {
-    return operation0(valueSource, 'zonedToPlainDateTime', PlainDateTimeType)
+function plainDateTimeOf(valueSource: AnyType): PlainDateTimeCalls {
+    return operation0(valueSource, 'zonedToPlainDateTime', PlainDateTimeType) as unknown as PlainDateTimeCalls
 }
 
 /**
  * The zoned date and time where a wall clock computed from it, to take it back to its zone with wallClockIn, refers to
  * it: the database computes the value once and names it
  */
-function referenceOf(zoned: AnyType): any {
-    return operation0(zoned, 'zonedOperandReference', computedTypeClassOf(zoned))
+function referenceOf(zoned: AnyType): ZonedDateTimeCalls {
+    return operation0(zoned, 'zonedOperandReference', computedTypeClassOf(zoned)) as unknown as ZonedDateTimeCalls
 }
 
 /**

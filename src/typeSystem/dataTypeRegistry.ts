@@ -3,12 +3,13 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { AnyNullableType } from './nullable.js'
 import type { TypeClass } from './base.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
+import { emptyDictionary } from '../objects/plainObjects.js'
 
 /** The class of each data type, by its type name: the built-in ones and the ones the user registers */
-const dataTypes: { [name: string]: DataTypeClass | undefined } = Object.create(null)
+const dataTypes: { [name: string]: DataTypeClass | undefined } = emptyDictionary()
 
 /** The class of each data type only the run time knows, by a name of its own that is not a type name */
-const internalDataTypes: { [name in InternalDataTypeName]?: DataTypeClass | undefined } = Object.create(null)
+const internalDataTypes: { [name in InternalDataTypeName]?: DataTypeClass | undefined } = emptyDictionary()
 
 /** The data types only the run time knows: `condition`, the boolean of a condition */
 type InternalDataTypeName = 'condition'

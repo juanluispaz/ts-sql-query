@@ -12,6 +12,14 @@ export function propertyOf(value: unknown, name: string): unknown {
 }
 
 /**
+ * An object without a prototype and without properties, to fill as a dictionary: no key answers in it but the ones
+ * written (not `constructor` nor `toString` of Object.prototype). Without entries it is a dictionary of any type
+ */
+export function emptyDictionary<T>(): { [key: string]: T } {
+    return Object.create(null) as { [key: string]: T }
+}
+
+/**
  * Whether the value is a plain object, like a row, a group of columns or the operators of a filter: an object whose
  * prototype is Object.prototype or null (`{}`, `Object.create(null)`). It reads only the prototype of the value, never
  * one of its properties

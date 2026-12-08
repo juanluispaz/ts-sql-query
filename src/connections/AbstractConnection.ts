@@ -1608,7 +1608,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
                 targetImpl.customizationApply = apply
             }
             const as = tableOrViewImplOf(tableOrView).as
-            const result = (tableOrView as any).as(as)
+            const result = (tableOrView as unknown as { as(as: string | undefined): AnyTableOrView }).as(as)
             apply(result)
             return result
         }

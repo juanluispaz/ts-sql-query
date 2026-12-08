@@ -1,5 +1,5 @@
 import type { TerminalValue } from '../vocabulary/objectTypes.js'
-import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
+import { emptyDictionary, isObjectLike, propertyOf } from '../objects/plainObjects.js'
 
 /**
  * Union of every legal dotted path of `MODEL` (the deep analogue of `keyof MODEL`).
@@ -220,8 +220,8 @@ export function deepOmit<TYPE extends object, PATHS extends DeepPickPaths<TYPE>>
 }
 
 function omitPaths(obj: object, paths: readonly string[] | undefined): Record<string, unknown> {
-    const wholeKeys: Record<string, true> = Object.create(null)
-    const deeperTails: Record<string, string[]> = Object.create(null)
+    const wholeKeys: Record<string, true> = emptyDictionary()
+    const deeperTails: Record<string, string[]> = emptyDictionary()
     if (paths) {
         for (let i = 0, length = paths.length; i < length; i++) {
             const path = paths[i]!

@@ -130,7 +130,8 @@
                     "src/queryRunners/mySqlMariaDB/errorMappers/MySqlMariaDBErrorCodes.ts#createUnambiguousErrorCodeNumbers",
                     "src/queryRunners/mySqlMariaDB/errorMappers/MySqlMariaDBErrorCodes.ts#createUnambiguousErrorNumberCodes",
                     "src/queryRunners/errorMappers/errorReasonUtils.ts#reversedMap",
-                    "src/nodes/impl.ts#rootHiddenFromTypeScript"
+                    "src/nodes/impl.ts#rootHiddenFromTypeScript",
+                    "src/objects/plainObjects.ts#emptyDictionary"
                 ] }],
                 "ts-sql-query/no-field-initializer": "error",
                 "ts-sql-query/no-hash-private": "error",
@@ -218,6 +219,7 @@
                     { "file": "src/queryRunners/sqlite/NodeSqliteQueryRunner.ts", "function": "nodeSqliteParams", "reason": "The params are the values the connection hands (sqliteDriverParams), which the types of node:sqlite declare one by one; node:sqlite rejects, with its own error, one it can't bind" },
                     { "file": "src/queryRunners/sqlite/Sqlite3WasmOO1QueryRunner.ts", "function": "sqliteWasmParams", "reason": "The params are the values the connection hands (sqliteDriverParams), which the types of sqlite-wasm declare one by one; sqlite-wasm rejects, with its own error, one it can't bind" },
                     { "file": "src/queryRunners/sqlite/functions/sqliteUuidFunctions.ts", "function": "uuidV7", "reason": "typeof … === 'function' narrows Bun.randomUUIDv7, read from the global without the types of Bun, only to Function: it gives the text of a UUID" },
+                    { "file": "src/objects/plainObjects.ts", "function": "emptyDictionary", "reason": "Object.create(null), typed any by the lib of TypeScript, is an object without a prototype and without entries: a dictionary of any type, which the caller fills" },
                     { "file": "src/sqlBuilders/temporalSql.ts", "function": "operationOptionOf", "reason": "The node of an operation keeps its option as unknown, called by its name with the parameters of every operation: read by the same name its factory writes it with (SqlOperationOptions)" },
                     { "file": "src/sqlBuilders/temporalSql.ts", "function": "operationValueOf", "reason": "The node of an operation keeps its first operand as unknown, called by its name with the parameters of every operation: read by the same name its factory writes it with (SqlOperationValues)" },
                     { "file": "src/sqlDataTypes/sqlDataTypeNames.ts", "function": "withNativeName", "reason": "native is readonly for the users of a SQL data type; the connection sets it on the object it has just created from the name of the type" },
@@ -244,6 +246,8 @@
                     { "file": "src/typeSystem/instants.ts", "function": "instantFromEpoch", "count": 2, "reason": "Temporal checks the value it receives (an integer of its range, a number or a bigint), whose error the catch turns into the error of the library; its types take only a number or a bigint" },
                     { "file": "src/typeSystem/scaledBigInts.ts", "function": "scaledBigInt", "reason": "A ScaledBigInt is a bigint with a mark only for TypeScript of its scale" },
                     { "file": "src/typeSystem/zonedDateTimes.ts", "function": "ZonedDateTimesType.withPlainTime", "reason": "Without a time it is the start of the day: startOfDay is offered only on the databases that compute with the rules of the zones (OfDatabaseWithZoneRules), as this method, which the type of the implementation signature doesn't carry" },
+                    { "file": "src/typeSystem/zonedDateTimes.ts", "function": "plainDateTimeOf", "reason": "The value source of the plainDateTime, as the bodies of the module call its overloaded methods (with, round): their implementation signatures take what the public method received, which a union of the types of their overloads matches none of (src/COMPILER.md, \"Less branching\")" },
+                    { "file": "src/typeSystem/zonedDateTimes.ts", "function": "referenceOf", "reason": "The value source of the zoned date and time, as the bodies of the module call its overloaded methods (toPlainDate, then toPlainDateTime of the plainDate): their implementation signatures take what the public method received, which a union of the types of their overloads matches none of (src/COMPILER.md, \"Less branching\")" },
                     { "file": "src/typeSystem/zonedDateTimes.ts", "function": "checkedTimeZone", "reason": "Temporal rejects what isn't a string or a zone it knows, with the error it gives creating a zoned date and time, which the catch turns into the error of the library; its types take only a string" }
                 ] }],
                 // any only as a wildcard (the argument of a type, the branch of a conditional that detects any, a pattern,
@@ -275,8 +279,6 @@
                     { "file": "src/queryRunners/sqlite/NodeSqliteQueryRunner.ts", "function": "registerSqliteFunctions", "reason": "Each aggregate function keeps a state of its own (SqliteAggregateFunction<STATE>, a different STATE for each), which the types of node:sqlite declare as a value of SQLite: the list of them has no one type for it" },
                     { "file": "src/typeSystem/scaledBigInts.ts", "function": "ScaledBigIntTypeClass", "reason": "The construct signature of the class of a data type of the public types: the library constructs it, with any arguments, and the user only names it" },
                     { "file": "src/typeSystem/valueSource.ts", "function": "OptionalTypeRequiredOrAny", "reason": "What a position accepts for any optionality, the wildcard of the optionality (the first branch detects an optionality that is any), in a public type of the compound selects" },
-                    { "file": "src/typeSystem/zonedDateTimes.ts", "function": "plainDateTimeOf", "reason": "The body of each method passes the value on to overloaded public methods (with, round, toPlainDate, toPlainDateTime), which a union of the types of their overloads matches none of (src/COMPILER.md, \"Less branching\")" },
-                    { "file": "src/typeSystem/zonedDateTimes.ts", "function": "referenceOf", "reason": "The body of each method passes the value on to overloaded public methods (with, round, toPlainDate, toPlainDateTime), which a union of the types of their overloads matches none of (src/COMPILER.md, \"Less branching\")" },
                     { "file": "src/undistributed/statementConformance.ts", "function": "AnyFunction", "count": 2, "reason": "Never run: the type of a member that is a function of any parameters and result, to compare a class of a statement with every member of its interfaces" },
                     { "file": "src/undistributed/statementConformance.ts", "function": "statementsServeTheirStates", "count": 2, "reason": "Never run: the check that a member that is any in a state is still required in the class, with a member typed any" },
                     { "file": "src/vocabulary/objectTypes.ts", "function": "NonValueObject", "count": 8, "reason": "The objects that are values and not a nested plain object, by their class whatever its type arguments, in a public type of the projections" }
@@ -433,24 +435,26 @@
             }
         },
         {
-            // A value of type any that flows on (assigned, passed, returned, called, read) is a cast nobody sees: in
-            // the folders where none is left, with types (lint:types), so none comes back. The other folders have
-            // them where an any stays on purpose (the allow list of any-only-as-wildcard) or where the platform gives
-            // one (Object.create(null), Object.getPrototypeOf): test/lib/lint/README.md, "The rules with types"
-            "files": [
-                "src/objects/**/*.ts",
-                "src/queryRunners/**/*.ts",
-                "src/sqlBuilders/**/*.ts",
-                "src/sqlDataTypes/**/*.ts",
-                "src/typeAdapters/**/*.ts",
-                "src/values/**/*.ts"
-            ],
+            // A value of type any that flows on (assigned, passed, returned, called, read) is a cast nobody sees: with
+            // types (lint:types), in the whole library, so none comes back (test/lib/lint/README.md, "An any that flows
+            // on")
+            "files": ["src/**/*.ts"],
             "rules": {
                 "typescript/no-unsafe-assignment": "error",
                 "typescript/no-unsafe-argument": "error",
                 "typescript/no-unsafe-return": "error",
                 "typescript/no-unsafe-call": "error",
                 "typescript/no-unsafe-member-access": "error"
+            }
+        },
+        {
+            // The one module where an any still flows: the function of the user of a recursive select (recursiveFn,
+            // in the allow list of any-only-as-wildcard) gives the select or the condition its public types say,
+            // which buildRecursive passes on as it is; typing it needs the select recognised from unknown there
+            "files": ["src/queryBuilders/SelectQueryBuilder.ts"],
+            "rules": {
+                "typescript/no-unsafe-assignment": "off",
+                "typescript/no-unsafe-argument": "off"
             }
         },
         {

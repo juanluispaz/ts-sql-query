@@ -587,7 +587,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> {
                     .then((rows) => {
                         const nodeIdColumn = asDBColumnValueSource(idColumn)
                         const length = rows.length
-                        const output = new Array(length)
+                        const output: unknown[] = new Array<unknown>(length)
                         for (let index = 0; index < length; index++) {
                             const result = this[impl].readInsertedId(idColumn, rows[index], index)
                             if (result === null || result === undefined) {

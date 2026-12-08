@@ -11,7 +11,7 @@ below the errors and the values, which both ask these questions: it imports noth
 
 | File | What it has | Who reads it |
 |---|---|---|
-| [`plainObjects.ts`](./plainObjects.ts) | Whether a value is a plain object (`isPlainObject`: `{}` or `Object.create(null)`, read by its prototype only), whether it can have properties (`isObjectLike`), a property of a value of a driver or of the user (`propertyOf`), read without a cast | every layer, and the messages of the errors |
+| [`plainObjects.ts`](./plainObjects.ts) | Whether a value is a plain object (`isPlainObject`: `{}` or `Object.create(null)`, read by its prototype only), whether it can have properties (`isObjectLike`), a property of a value of a driver or of the user (`propertyOf`), read without a cast; an empty dictionary (`emptyDictionary`: `Object.create(null)` with the type it has, a dictionary without a prototype) | every layer, and the messages of the errors |
 | [`hiddenProperties.ts`](./hiddenProperties.ts) | What the library keeps under a symbol of its own on an object that isn't of the library, a cache or a mark (`hiddenOf`): the one cast of these reads | the query runners, the SQL data types and the type adapters |
 
 ## Invariants and traps

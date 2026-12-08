@@ -3,7 +3,7 @@ import { impl } from '../nodes/impl.js'
 import { isColumn } from '../nodes/nodeQuestions.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { isTemporalValue } from '../values/temporal/temporal.js'
-import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
+import { emptyDictionary, isObjectLike, propertyOf } from '../objects/plainObjects.js'
 import type { DBColumn } from './Column.js'
 
 /*
@@ -141,7 +141,7 @@ export function columnPathsOf(table: object): string[] {
  * path of a column in a group, and for each group.
  */
 export function tableWithColumnPaths(table: object): object {
-    const result = Object.create(null)
+    const result = emptyDictionary<true>()
     const info = columnsInfoOf(table)
     const paths = info.paths
     for (let i = 0, length = paths.length; i < length; i++) {

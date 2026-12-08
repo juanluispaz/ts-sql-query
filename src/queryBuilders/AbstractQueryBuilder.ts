@@ -894,15 +894,15 @@ function connectionConvertsFromDB(sqlBuilder: SqlBuilder): boolean {
 export const libraryConversionFromDB: unique symbol = Symbol('ts-sql-query.libraryConversionFromDB')
 
 function overridesTransformValueFromDB(connection: object): boolean {
-    let prototype: object | null = Object.getPrototypeOf(connection)
+    let prototype: object | null = Reflect.getPrototypeOf(connection)
     while (prototype !== null && !Object.hasOwn(prototype, 'transformValueFromDB')) {
-        prototype = Object.getPrototypeOf(prototype)
+        prototype = Reflect.getPrototypeOf(prototype)
     }
     if (prototype === null) {
         return true
     }
     // Without one above it, it is the one of AbstractConnection, the base of every connection
-    const parent: object | null = Object.getPrototypeOf(prototype)
+    const parent: object | null = Reflect.getPrototypeOf(prototype)
     if (parent === null || !('transformValueFromDB' in parent)) {
         return false
     }

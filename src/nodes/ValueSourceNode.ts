@@ -161,7 +161,7 @@ export function newValueSource<NODE extends ValueSourceNode>(typeClass: DataType
  * constructor (see README.md, "Rules")
  */
 export function copyOfNode<NODE extends ValueSourceNode>(node: NODE): NODE {
-    return Object.assign(Object.create(Object.getPrototypeOf(node)) as NODE, node)
+    return Object.assign(Object.create(Reflect.getPrototypeOf(node)) as NODE, node)
 }
 
 /** A value source of the same class as the one given, with the node given */

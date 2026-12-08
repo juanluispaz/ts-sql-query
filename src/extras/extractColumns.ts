@@ -14,7 +14,7 @@ import { isColumn } from '../nodes/nodeQuestions.js'
 import { asDBColumnValueSource } from '../nodes/column.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { impl } from '../nodes/impl.js'
-import { propertyOf } from '../objects/plainObjects.js'
+import { emptyDictionary, propertyOf } from '../objects/plainObjects.js'
 
 function extractTree(
     obj: object,
@@ -79,7 +79,7 @@ function extractedColumnsAs<T>(extracted: Record<string, unknown> | string[]): T
 }
 
 function ignoreOf(exclude: readonly string[] | undefined): Record<string, true> {
-    const ignore: Record<string, true> = Object.create(null)
+    const ignore: Record<string, true> = emptyDictionary()
     if (exclude) {
         for (let i = 0, length = exclude.length; i < length; i++) {
             ignore[exclude[i]!] = true

@@ -236,6 +236,14 @@ function _typeNegatives() {
         .extendShape({ archived: 'archivedAt' })
         // @ts-expect-error extendShape de-executes the shaped on-conflict node; a bare executeInsert (no intervening set) is not allowed
         .executeInsert()
+    // Rule: extendShape adds to the shape of shapedAs; the update of an on conflict without a shape has none to extend.
+    // Control: with shapedAs it extends (above).
+    void connection.insertInto(tProject)
+        .set({ organizationId: 1, name: 'a', slug: 'b' })
+        .onConflictOn(tProject.organizationId, tProject.slug)
+        .doUpdateDynamicSet({ name: 'Reactivated' })
+        // @ts-expect-error extendShape adds to a shape: give it first with shapedAs(...)
+        .extendShape({ archived: 'archivedAt' })
 
     const issueValues = { projectId: 1, number: 1, title: 'x', status: 'open', priority: 1 }
     const projectValues = { organizationId: 1, name: 'n', slug: 's' }

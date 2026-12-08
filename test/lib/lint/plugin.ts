@@ -1196,7 +1196,9 @@ const noObjectCreate: Rule = {
     },
 }
 
-// A cast that turns the compiler off (`as any`, `as unknown as`) only inside a named bridge of the allow list
+// A cast only inside a named bridge of the allow list: every `as` and `<T>` but `as const` and `as unknown` (which
+// gives up the type, the cast is the `as` after it), and the implementation of overloads that gives back a parameter
+// as it is (a cast without `as`)
 
 interface Bridge {
     readonly file: string
@@ -1206,19 +1208,31 @@ interface Bridge {
     readonly reason: string
 }
 
-/** The name of the function a node is in: `name`, `Class.method` (also a field), or `<module>` */
+/**
+ * The name of the declaration a node is in: a function (`name`), a member of a class (`Class.method`, also a field), a
+ * member of an interface (`Interface.member`), a type (`Alias`), or `<module>`
+ */
 function enclosingFunctionName(node: Node): string {
     for (let current = node.parent; current; current = current.parent) {
-        if (current.type === 'FunctionDeclaration' && current.id?.name) {
+        if ((current.type === 'FunctionDeclaration' || current.type === 'TSDeclareFunction') && current.id?.name) {
             return current.id.name
         }
-        if (current.type === 'MethodDefinition' || current.type === 'PropertyDefinition') {
+        if (current.type === 'MethodDefinition' || current.type === 'PropertyDefinition' || current.type === 'TSAbstractMethodDefinition') {
             const classNode = current.parent?.parent
             const className = classNode?.id?.name ?? (classNode?.parent?.type === 'VariableDeclarator' ? classNode.parent.id?.name : undefined)
             return (className ?? '<class>') + '.' + (current.key?.name ?? '<computed>')
         }
         if ((current.type === 'FunctionExpression' || current.type === 'ArrowFunctionExpression') && current.parent?.type === 'VariableDeclarator') {
             return current.parent.id?.name ?? '<function>'
+        }
+        if (current.type === 'TSMethodSignature' || current.type === 'TSPropertySignature') {
+            const owner = current.parent?.parent
+            if (owner?.type === 'TSInterfaceDeclaration' && owner.id?.name) {
+                return owner.id.name + '.' + (current.key?.name ?? '<computed>')
+            }
+        }
+        if ((current.type === 'TSTypeAliasDeclaration' || current.type === 'TSInterfaceDeclaration') && current.id?.name) {
+            return current.id.name
         }
     }
     return '<module>'
@@ -1233,27 +1247,47 @@ function unwrapParentheses(node: Node): Node {
     return current
 }
 
-const CONTAINERS = new Set(['Array', 'ReadonlyArray', 'Record', 'Map', 'ReadonlyMap'])
+/** The type inside its parentheses */
+function unwrapTypeParentheses(type: Node): Node {
+    let current = type
+    while (current.type === 'TSParenthesizedType' && current.typeAnnotation) {
+        current = current.typeAnnotation
+    }
+    return current
+}
+
+const CONTAINERS = new Set(['Array', 'ReadonlyArray', 'Record', 'Map', 'ReadonlyMap', 'Set', 'ReadonlySet', 'WeakMap', 'Promise', 'PromiseLike'])
 
 /**
  * Whether a type written is any or a container of any: `any`, `any[]`, `readonly any[]`, `Array<any>`,
- * `Record<string, any>`, `Map<K, any>`, or an alias of the module that is one of them (`type Anything = any`). A type of
- * the library with any as a wildcard argument (`ValueSource<any, …>`) is not: it keeps checking what isn't the wildcard
+ * `Record<string, any>`, `Map<K, any>`, `Set<any>`, `Promise<any>`, a union with one of them (`any | undefined`), or an
+ * alias of the module that is one of them (`type Anything = any`). A type of the library with any as a wildcard
+ * argument (`ValueSource<any, …>`) is not: it keeps checking what isn't the wildcard
  */
-function isAnyOrContainerOfAny(type: Node, anyAliases: ReadonlySet<string>): boolean {
+function isAnyOrContainerOfAny(written: Node, anyAliases: ReadonlySet<string>): boolean {
+    const type = unwrapTypeParentheses(written)
     if (isAny(type, anyAliases)) {
         return true
+    }
+    if (type.type === 'TSUnionType') {
+        const types = (type as { types?: readonly Node[] }).types ?? []
+        for (let i = 0, length = types.length; i < length; i++) {
+            if (isAnyOrContainerOfAny(types[i]!, anyAliases)) {
+                return true
+            }
+        }
+        return false
     }
     if (type.type === 'TSTypeOperator' && type.typeAnnotation) {
         return isAnyOrContainerOfAny(type.typeAnnotation, anyAliases)
     }
     if (type.type === 'TSArrayType') {
-        return isAny(type.elementType!, anyAliases)
+        return isAny(unwrapTypeParentheses(type.elementType!), anyAliases)
     }
     if (type.type === 'TSTypeReference' && type.typeName?.type === 'Identifier' && CONTAINERS.has(type.typeName.name!)) {
         const params = type.typeArguments?.params ?? []
         for (let i = 0, length = params.length; i < length; i++) {
-            if (isAny(params[i]!, anyAliases)) {
+            if (isAny(unwrapTypeParentheses(params[i]!), anyAliases)) {
                 return true
             }
         }
@@ -1298,8 +1332,8 @@ function anyAliasesOf(program: Node): Set<string> {
 }
 
 /**
- * Whether the identifier is a variable declared unknown with a value (`const u: unknown = x`): a cast of it is a cast
- * through unknown in two lines
+ * Whether the identifier is declared unknown: a variable with a value (`const u: unknown = x`) or a parameter
+ * (`function f(u: unknown)`). A cast of it is a cast through unknown in two lines
  */
 function isDeclaredUnknown(context: RuleContext, identifier: Node): boolean {
     const variable = variableOf(context, identifier)
@@ -1307,18 +1341,167 @@ function isDeclaredUnknown(context: RuleContext, identifier: Node): boolean {
         return false
     }
     for (let i = 0, length = variable.defs.length; i < length; i++) {
-        const declarator = variable.defs[i]!.node
+        const definition = variable.defs[i]!
+        const declarator = definition.node
         if (declarator.type === 'VariableDeclarator' && declarator.init && declarator.id?.typeAnnotation?.typeAnnotation?.type === 'TSUnknownKeyword') {
+            return true
+        }
+        if (definition.type === 'Parameter' && definition.name.typeAnnotation?.typeAnnotation?.type === 'TSUnknownKeyword') {
             return true
         }
     }
     return false
 }
 
+/** The names of the type parameters declared around a node: of its functions, classes, interfaces and types */
+function typeParametersAround(node: Node): Set<string> {
+    const names = new Set<string>()
+    for (let current = node.parent; current; current = current.parent) {
+        const params = (current as { typeParameters?: { params?: readonly Node[] } | null }).typeParameters?.params ?? []
+        for (let i = 0, length = params.length; i < length; i++) {
+            const name = params[i]!.name as unknown as Node | string | undefined
+            const text = typeof name === 'string' ? name : name?.name
+            if (text) {
+                names.add(text)
+            }
+        }
+    }
+    return names
+}
+
+/** A class of the library reached by a downcast: its name ends with Node, Impl or Part (not HasImpl, the shape of a holder) */
+const LIBRARY_CLASS = /^(?!Has)[A-Z][A-Za-z0-9]*(Node|Impl|Part)$/
+
+/** Whether every member of the type written is a class of the library (`ColumnNode`, `WithSelectImpl | ValuesImpl`) */
+function isLibraryClass(written: Node): boolean {
+    const type = unwrapTypeParentheses(written)
+    if (type.type === 'TSUnionType') {
+        const types = (type as { types?: readonly Node[] }).types ?? []
+        for (let i = 0, length = types.length; i < length; i++) {
+            if (!isLibraryClass(types[i]!)) {
+                return false
+            }
+        }
+        return types.length > 0
+    }
+    return type.type === 'TSTypeReference' && type.typeName?.type === 'Identifier' && LIBRARY_CLASS.test(type.typeName.name!)
+}
+
+/** Whether the type written is a dictionary: `Record<…>` or an object type with an index signature */
+function isDictionary(written: Node): boolean {
+    const type = unwrapTypeParentheses(written)
+    if (type.type === 'TSTypeReference' && type.typeName?.type === 'Identifier' && type.typeName.name === 'Record') {
+        return true
+    }
+    if (type.type === 'TSTypeLiteral') {
+        const members = (type as { members?: readonly Node[] }).members ?? []
+        for (let i = 0, length = members.length; i < length; i++) {
+            if (members[i]!.type === 'TSIndexSignature') {
+                return true
+            }
+        }
+    }
+    return false
+}
+
+/** What the cast is, for its message */
+function castDescription(node: Node, anyAliases: ReadonlySet<string>, context: RuleContext): string {
+    const target = node.typeAnnotation!
+    const inner = unwrapParentheses(node.expression as Node)
+    if (isAnyOrContainerOfAny(target, anyAliases)) {
+        return '`as` a type with `any`, which turns the compiler off for the value'
+    }
+    if (((inner.type === 'TSAsExpression' || inner.type === 'TSTypeAssertion') && inner.typeAnnotation?.type === 'TSUnknownKeyword') || (inner.type === 'Identifier' && isDeclaredUnknown(context, inner))) {
+        return '`as unknown as` (or `as` of a variable or parameter declared unknown), which turns the compiler off for the value'
+    }
+    const type = unwrapTypeParentheses(target)
+    if (type.type === 'TSTypeReference' && type.typeName?.type === 'Identifier' && !type.typeArguments && typeParametersAround(node).has(type.typeName.name!)) {
+        return '`as` a type parameter: the caller chooses the type and nothing checks it; a type parameter that only types the result is a sign the function doesn\'t need it'
+    }
+    if (isLibraryClass(target)) {
+        return '`as` a class of the library: ask with `instanceof` of the class, which narrows the type and checks the value (src/CONVENTIONS.md §5)'
+    }
+    if (isDictionary(target)) {
+        return '`as` a dictionary: read a property of a value that isn\'t typed with `propertyOf` (src/objects/), or give the value the type it has'
+    }
+    return 'a cast'
+}
+
+/** The names of the parameters of a function */
+function parameterNames(fn: Node): Set<string> {
+    const names = new Set<string>()
+    const params = (fn as { params?: readonly Node[] }).params ?? []
+    for (let i = 0, length = params.length; i < length; i++) {
+        let param = params[i]!
+        if (param.type === 'TSParameterProperty') {
+            param = (param as { parameter?: Node }).parameter ?? param
+        }
+        if (param.type === 'AssignmentPattern' && param.left) {
+            param = param.left
+        }
+        if (param.type === 'Identifier' && param.name) {
+            names.add(param.name)
+        }
+    }
+    return names
+}
+
+/**
+ * The `return <parameter>` written directly in the body of the implementation of overloads: the overloads say what it
+ * gives, and the body gives back what it received, a cast without `as`. The implementation is a function declared after
+ * a signature of the same name (`function f(…): X` followed by `function f(…) { … }`), or a method after a method
+ * without body of the same name
+ */
+function returnsOfOverloadsAsCasts(statements: readonly Node[], found: Node[]): void {
+    for (let i = 0, length = statements.length; i < length; i++) {
+        let statement = statements[i]!
+        if ((statement.type === 'ExportNamedDeclaration' || statement.type === 'ExportDefaultDeclaration') && statement.declaration) {
+            statement = statement.declaration
+        }
+        let fn: Node | undefined
+        if (statement.type === 'FunctionDeclaration' && statement.id?.name && i > 0) {
+            let previous = statements[i - 1]!
+            if ((previous.type === 'ExportNamedDeclaration' || previous.type === 'ExportDefaultDeclaration') && previous.declaration) {
+                previous = previous.declaration
+            }
+            if (previous.type === 'TSDeclareFunction' && previous.id?.name === statement.id.name) {
+                fn = statement
+            }
+        } else if (statement.type === 'MethodDefinition' && i > 0) {
+            const previous = statements[i - 1]!
+            const value = statement.value as Node | undefined
+            if (
+                value?.body &&
+                (previous.type === 'MethodDefinition' || previous.type === 'TSAbstractMethodDefinition') &&
+                (previous.value as Node | undefined)?.type === 'TSEmptyBodyFunctionExpression' &&
+                previous.key?.name !== undefined &&
+                previous.key.name === statement.key?.name &&
+                !!previous.static === !!statement.static
+            ) {
+                fn = value
+            }
+        } else if (statement.type === 'ClassDeclaration' || statement.type === 'ClassExpression') {
+            const classBody = statement.body as Node | undefined
+            returnsOfOverloadsAsCasts((classBody?.body as readonly Node[] | undefined) ?? [], found)
+        }
+        if (!fn) {
+            continue
+        }
+        const names = parameterNames(fn)
+        const body = ((fn.body as Node | undefined)?.body as readonly Node[] | undefined) ?? []
+        for (let j = 0, bodyLength = body.length; j < bodyLength; j++) {
+            const returned = body[j]!.type === 'ReturnStatement' && body[j]!.argument ? unwrapParentheses(body[j]!.argument!) : undefined
+            if (returned?.type === 'Identifier' && names.has(returned.name!)) {
+                found.push(returned)
+            }
+        }
+    }
+}
+
 const castsOnlyInBridges: Rule = {
     meta: {
         type: 'problem',
-        docs: { description: 'No `as any` nor `as unknown as` outside the named bridges of the allow list, each with its reason' },
+        docs: { description: 'A cast only inside a named bridge of the allow list, each with its reason' },
         schema: [
             {
                 type: 'object',
@@ -1347,16 +1530,7 @@ const castsOnlyInBridges: Rule = {
         const filename = normalizedPath(context.filename)
         const used = new Map<number, number>()
         let anyAliases: ReadonlySet<string> = new Set()
-        const check = (node: Node): void => {
-            const target = node.typeAnnotation
-            const inner = unwrapParentheses(node.expression as Node)
-            const isAny = !!target && isAnyOrContainerOfAny(target, anyAliases)
-            const isThroughUnknown =
-                ((inner.type === 'TSAsExpression' || inner.type === 'TSTypeAssertion') && inner.typeAnnotation?.type === 'TSUnknownKeyword') ||
-                (inner.type === 'Identifier' && isDeclaredUnknown(context, inner))
-            if (!isAny && !isThroughUnknown) {
-                return
-            }
+        const inBridge = (node: Node): boolean => {
             // A cast at the top level of a module is never a bridge: a bridge is a function, listed by its name
             const name = enclosingFunctionName(node)
             for (let i = 0, length = bridges.length; i < length; i++) {
@@ -1375,17 +1549,34 @@ const castsOnlyInBridges: Rule = {
                                 '): give the value the type it has, or raise the count of the bridge with the reason of the new cast.',
                         })
                     }
-                    return
+                    return true
                 }
             }
+            return false
+        }
+        const reportOutside = (node: Node, what: string): void => {
             context.report({
                 node,
                 message:
-                    (isAny ? '`as` a type with `any`' : '`as unknown as` (or `as` of a variable declared unknown)') +
-                    ' in `' +
-                    name +
+                    what +
+                    ', in `' +
+                    enclosingFunctionName(node) +
                     '`, which is not a bridge: give the value the type it has, or call a named bridge (nodeOf, asNodeValueSource, asPublicValueSource, startedIn, tableOrViewOfLeftJoin…); a cast that stays goes in a function listed in the `bridges` of this rule in .oxlintrc.json, by its file and its name, with its reason (CLAUDE.md, "Lint").',
             })
+        }
+        const check = (node: Node): void => {
+            const target = node.typeAnnotation
+            if (!target) {
+                return
+            }
+            // `as const` keeps the type of the literal, and `as unknown` gives up the type: neither says more than the
+            // value has (the `as` after an `as unknown` is the cast)
+            if (target.type === 'TSUnknownKeyword' || (target.type === 'TSTypeReference' && target.typeName?.type === 'Identifier' && target.typeName.name === 'const')) {
+                return
+            }
+            if (!inBridge(node)) {
+                reportOutside(node, castDescription(node, anyAliases, context))
+            }
         }
         const reportUnused = (program: Node): void => {
             for (let i = 0, length = bridges.length; i < length; i++) {
@@ -1409,6 +1600,16 @@ const castsOnlyInBridges: Rule = {
         return {
             Program(program) {
                 anyAliases = anyAliasesOf(program)
+                const returns: Node[] = []
+                returnsOfOverloadsAsCasts(program.body as readonly Node[], returns)
+                for (let i = 0, length = returns.length; i < length; i++) {
+                    if (!inBridge(returns[i]!)) {
+                        reportOutside(
+                            returns[i]!,
+                            'The implementation of overloads gives back a parameter as it is: the overloads say what it is, a cast without `as`',
+                        )
+                    }
+                }
             },
             TSAsExpression: check,
             TSTypeAssertion: check,

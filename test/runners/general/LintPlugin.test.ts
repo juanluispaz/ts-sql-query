@@ -697,15 +697,20 @@ run('non-null-where-proven', {
 
 run('casts-only-in-bridges', {
     valid: [
-        `const x = value as string`,
         `const x = value as unknown`,
+        `const k = ['a', 'b'] as const`,
         `function f(a: any) { return a }`,
-        `const x = value as Record<string, unknown>`,
-        `const x = value as ValueSource<any, BooleanType, any>`,
         `function f(v: object) { const u: unknown = v; return typeof u === 'string' ? u : undefined }`,
-        `function f(v: object) { const u: object = v; return u as Row }`,
-        `type Row = { a: number }\nconst x = value as Row`,
-        `type Rows<T> = T[]\nconst x = value as Rows<number>`,
+        // An implementation of overloads that computes what it gives
+        `function f(v: string): string\nfunction f(v: number): number\nfunction f(v: unknown): unknown { return String(v) }`,
+        // A function without overloads that gives back its parameter
+        `function f(v: unknown): unknown { return v }`,
+        {
+            // An implementation of overloads in its bridge
+            code: `export function expand(v: string): Row\nexport function expand(v: unknown): unknown { return v }`,
+            filename: 'src/dynamic/Expand.ts',
+            options: [{ bridges: [{ file: 'src/dynamic/Expand.ts', function: 'expand', reason: 'r' }] }],
+        },
         {
             code: `export function nodeOf(v: object) { return (v as unknown as Node).impl }`,
             filename: 'src/nodes/Bridge.ts',
@@ -772,6 +777,33 @@ run('casts-only-in-bridges', {
             filename: 'src/nodes/Fewer.ts',
             options: [{ bridges: [{ file: 'src/nodes/Fewer.ts', function: 'nodeOf', count: 3, reason: 'r' }] }],
         },
+        // Every cast, not only those that turn the compiler off
+        { code: `const x = value as string` },
+        { code: `const x = <string>value` },
+        { code: `const x = value as Record<string, unknown>` },
+        { code: `const x = value as { [key: string]: number }` },
+        { code: `const x = value as ValueSource<any, BooleanType, any>` },
+        { code: `function f(v: object) { const u: object = v; return u as Row }` },
+        { code: `type Row = { a: number }\nconst x = value as Row` },
+        { code: `type Rows<T> = T[]\nconst x = value as Rows<number>` },
+        { code: `const x = value as HasImpl<QueryPart>` },
+        // A downcast to a class of the library, and a cast to a type parameter
+        { code: `const node = part as ColumnNode` },
+        { code: `const data = impl as WithSelectImpl | ValuesImpl` },
+        { code: `function f<T>(v: object): T { return v as T }` },
+        { code: `class A<T> { m(v: object): T { return v as T } }` },
+        // A parameter declared unknown and then cast
+        { code: `function f(u: unknown) { return u as Row }` },
+        { code: `const f = (u: unknown) => u as Row` },
+        // Containers of any and unions with any
+        { code: `const x = value as Set<any>` },
+        { code: `const x = value as Promise<any>` },
+        { code: `const x = value as any | undefined` },
+        { code: `const x = value as (any)[]` },
+        // The implementation of overloads that gives back a parameter as it is: a cast without as
+        { code: `function f(v: string): string\nfunction f(v: number): number\nfunction f(v: unknown): unknown { return v }` },
+        { code: `export function f(v: string): string\nexport function f(_a: unknown, v: unknown): unknown { return (v) }` },
+        { code: `class A { m(v: string): string\n m(v: unknown): unknown { return v } }` },
         // An alias of the module that is any, or a container of any, also through another alias
         { code: `type Anything = any\nconst x = value as Anything` },
         { code: `export type Anything = Record<string, any>\nconst x = value as Anything` },

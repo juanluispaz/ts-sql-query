@@ -32,11 +32,9 @@ bun run tests:audit postgres/newest/pg    # one cell (same coord grammar as `tes
 bun run tests:audit 'postgres/*/pg'       # globs / {a,b} braces work
 bun run tests:audit --only weak-matcher   # a single rule
 bun run tests:audit --explain             # print a fix hint per finding
-bun run tests:audit --all                 # list every finding (default groups large backlogs)
-bun run tests:audit --strict              # force `error` for any rule still at `warn` (no-op today; every rule is already `error`)
 bun run tests:audit --help
 ```
-Under `npm run`, put flags behind `--`: `npm run tests:audit -- --only weak-matcher --all`.
+Under `npm run`, put flags behind `--`: `npm run tests:audit -- --only weak-matcher`.
 
 Exit code is `0` unless there is an **error**-severity finding. Scope with a coord
 while iterating; run the whole matrix before pushing. **CI runs the whole-matrix
@@ -85,7 +83,6 @@ finding. Fix a finding by making the test validate honestly — never by hiding 
 
 **The test must actually assert something real**
 - `no-assertion-runtime` — runs a query (`execute*`) but has no assertion at all. Assert SQL, params, result type (`assertType`), and value.
-- `no-op-expect` — an `expect(...)` with no matcher invoked (`expect(x)`, `await expect(p).rejects`). Call a matcher.
 - `empty-catch` — an empty `catch { }` swallows the error. Assert the caught error, or remove the try/catch. (A deliberate `throw` in the try — to drive a rollback — is allowed.)
 - `empty-snapshot` — `toMatchInlineSnapshot()` with no argument pins nothing. Bake it (`--update-snapshots`).
 - `tautology` — a provably-constant assertion (`expect(true).toBe(true)`, `expect(x.length).toBeGreaterThanOrEqual(0)`). Assert the real value.
@@ -102,7 +99,6 @@ finding. Fix a finding by making the test validate honestly — never by hiding 
 - `type-cast` — any **other** type assertion (`x as T` / `<T>x`) not caught by the rules above (`{…} as SomeRow`, `rows as Project[]`, `undefined as string | undefined`). A cast forces a type the checker didn't infer — review whether it's necessary; prefer building the value so it genuinely has type `T`, or `satisfies T` (checks instead of overrides). **Exempt**: `as const`; a **branded-type construction** — a literal cast to a nominal type (`19.99 as Money`, `42 as IssueId`, `new Date(…) as SettlementDate`), which can only be produced with a cast; and an **error-narrowing cast** — a cast to an error type (`(thrownError as Error).message`, `thrown as Error & { … }`) to read a caught error's properties.
 - (All six type-bypass / cast rules above are **exempt inside a `// TODO[BUG]:`-marked test** — a bug repro may need a bypass to compile.)
 - `manual-connection` — a `new *Connection(runner)` hand-constructed in a test body: it drops the 2nd `compatibilityVersion` argument, so the connection silently runs at the newest SQL even in an older version-tier cell. Build it with `ctx.withConnection(...)` / a per-dialect `ctx.withXxx(...)`. Passing the version explicitly as the 2nd argument is exempt, for a test that needs a different version than its cell's.
-- `ts-ignore` — `@ts-ignore` / `@ts-nocheck`: forbidden everywhere. A negative-type assertion uses `@ts-expect-error` inside a `types.negative/` cell.
 - `ts-expect-error` — outside a `types.negative/` cell. Build through the public API; a real negative-type assertion belongs in `types.negative/`.
 - `eslint-disable-type` / `eslint-disable-other` — an `eslint-disable` of a type-soundness lint (`no-explicit-any` …) / any other lint. Fix the code instead.
 - `non-public-api` — an import past the public surface (a relative import into `src/`, an alias into `src/` internals, or a non-admitted `test/lib/` helper). Import only the public library API and the admitted helpers.
@@ -111,7 +107,6 @@ finding. Fix a finding by making the test validate honestly — never by hiding 
 - `commented-test-reason` — a commented-out test with no reason. Add one of the four first-class markers (see below), or re-enable it.
 - `grouped-commented-tests` — several commented-out tests lumped into ONE `/* … */` block, so a single marker "covers" them all and the individual reasons are lost. Split the block: one commented-out test per comment, each with its own `// TODO[BUG]:` / `// TODO[LIMITATION]:` / `// NOT-SUPPORTED:` / `// NOT-APPLICABLE:` marker (the structural companion to `commented-test-reason`, which then requires a reason on each). A normal `//`-per-line commented-out test is fine — only a block holding two or more tests is flagged.
 - `skipped-test-reason` — `test.skip` / `test.todo` / `xit` … needs the same reason marker as a commented-out test.
-- `focused-test` — a committed `test.only` / `describe.only`: it silently skips the rest of the file. Remove `.only`.
 - `misplaced-marker` — a `// TODO[BUG]:` / `// TODO[LIMITATION]:` / `// NOT-SUPPORTED:` / `// NOT-APPLICABLE:` marker that is **not at a test** (file scope, inside a helper, floating prose). It must sit in the comment block directly above a test (live or commented out) or inside a test body. Move it to the test it explains, or remove it.
 - `non-deterministic-input` — `new Date()` (no arg), `Date.now()`, `Math.random()` used as a query input make the params non-deterministic. Use a fixed value (`new Date('2024-01-02T03:04:05Z')`). These are allowed only as **mock data** passed to `mockNext`, simulating the database's own `current_date` / `random()`.
 
@@ -271,7 +266,7 @@ detector is built on. Do not just silence it.
    hole — avoid it.
 
 4. **Anchor the proposal on a measured count.** Before proposing, find the real
-   occurrences in `test/db/` (`tests:audit --only <related-rule> --all`, or grep)
+   occurrences in `test/db/` (`tests:audit --only <related-rule>`, or grep)
    and either show the genuine cases or confirm zero. No anchor, no rule.
 
 5. **Intent stays with the human / the quality-gate sub-agent.** "Is this

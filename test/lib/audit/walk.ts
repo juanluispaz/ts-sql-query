@@ -53,12 +53,10 @@ export function cellTestFiles(): string[] {
 }
 
 // The `*.test.ts` files under every `<db>/types.negative/` directory — the
-// negative-type cells excluded from `cellTestFiles()`. The `ts-ignore` rule
-// alone scans these too (a `@ts-ignore` is forbidden EVERYWHERE in the tests,
-// including the negative-type cells, where the legitimate tool is the
-// line-scoped `@ts-expect-error`). No other content rule runs here: these files
-// have no runtime, deliberately fail to compile, and are full of expected-error
-// assertions that would false-positive every other check.
+// negative-type cells excluded from `cellTestFiles()`. Only the `src/` arm of
+// `non-public-api` scans these: these files have no runtime, deliberately fail to
+// compile, and are full of expected-error assertions that would false-positive
+// every other check (a `@ts-ignore` here is the lint's `typescript/ban-ts-comment`).
 export function typesNegativeTestFiles(): string[] {
     const out: string[] = []
     if (!isDir(TEST_DB_DIR)) return out

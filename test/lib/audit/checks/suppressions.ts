@@ -1,17 +1,10 @@
-// Suppression-comment rules — one rule per suppression MECHANISM, split so each
-// can carry its own severity and be promoted independently (the project decision
-// is "everything `warn` for now; separate rules let us tune severity later").
+// Suppression-comment rules — one rule per suppression MECHANISM.
 //
 // The blunt siblings of `as-any` / `any-type`: where those catch a cast / type
 // annotation that silences the checker in an EXPRESSION, these catch the same
 // move made in a COMMENT directive — even blunter, because a comment suppresses
 // whatever sits on the next line wholesale.
 //
-//   - `ts-ignore`            `@ts-ignore` / `@ts-nocheck` — silences EVERY error
-//                            on the next line. Forbidden EVERYWHERE in the tests
-//                            (incl. the negative-type cells): the line-scoped,
-//                            error-asserting `@ts-expect-error` is the tool for
-//                            negative-type tests, never the blanket `@ts-ignore`.
 //   - `ts-expect-error`      `@ts-expect-error` OUTSIDE `types.negative/`. Inside
 //                            those cells it is the legitimate negative-type
 //                            assertion (and they are excluded from the walk, so
@@ -28,15 +21,12 @@
 //
 // Engine: `allComments` enumerates the comments of the parsed tree (so a string or live code that
 // merely contains the text is never mistaken for a directive), no type checker.
-// `checkSuppressions` runs over the walked cells; `tsIgnoreOnly` restricts it to
-// the `ts-ignore` rule for the negative-type cells (the only rule that scans
-// there).
+// `@ts-ignore` / `@ts-nocheck` are the lint's (`typescript/ban-ts-comment`, every file of the repository).
 
 import type * as ts from 'typescript/ast'
 import type { Finding } from '../types.js'
 import { allComments } from '../ast.js'
 
-const TS_IGNORE = /@ts-ignore\b|@ts-nocheck\b/
 const TS_EXPECT_ERROR = /@ts-expect-error\b/
 const ESLINT_DISABLE = /(?:eslint|oxlint)-disable(?:-next-line|-line)?\b([^*]*)/
 // Type-soundness lints — the ones whose suppression hides a type problem (the
@@ -69,19 +59,9 @@ function eslintBucket(text: string): 'type' | 'other' | null {
     return TYPE_LINT.test(rest) ? 'type' : 'other'
 }
 
-export function checkSuppressions(sf: ts.SourceFile, file: string, tsIgnoreOnly = false): Finding[] {
+export function checkSuppressions(sf: ts.SourceFile, file: string): Finding[] {
     const out: Finding[] = []
     for (const c of scanComments(sf)) {
-        if (TS_IGNORE.test(c.text)) {
-            out.push({
-                rule: 'ts-ignore',
-                file,
-                line: c.line,
-                message:
-                    '`@ts-ignore` / `@ts-nocheck` silences every type error on the next line — the bluntest checker bypass and the symptom of a test the public API does not actually support. It is forbidden everywhere in the tests; a negative-type assertion uses the line-scoped `@ts-expect-error` inside a `types.negative/` cell instead',
-            })
-        }
-        if (tsIgnoreOnly) continue
         if (TS_EXPECT_ERROR.test(c.text)) {
             out.push({
                 rule: 'ts-expect-error',

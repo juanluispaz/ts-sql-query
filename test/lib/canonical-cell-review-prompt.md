@@ -56,8 +56,8 @@ Read these in full before reviewing:
 Division of work with tests:audit. The mechanical anti-cheat audit
 (tests:audit) will block round close on `mirror-image`,
 `one-sided-guard`, `mock-only`, `skip-real-db`, `as-any`, `any-type`,
-`ts-ignore`, `ts-expect-error`, `commented-test-reason` (and the rest
-of its rules), across the whole matrix. Your highest-value work is what the
+`ts-expect-error`, `commented-test-reason` (and the rest
+of its rules), and the lint on `@ts-ignore`, across the whole matrix. Your highest-value work is what the
 audit cannot do: cross-doc context (BUGS, LIMITATIONS,
 EXTERNAL_CAVEATS), judgement calls (stub body even when the reason
 header is present, realistic vs synthetic queries, achievable values
@@ -86,9 +86,9 @@ Then read the file. For every test() block in it, check:
      round close; you only need to surface that the canonical has a
      problem so it gets fixed before the re-bake across the matrix.
 
-  2. [also caught by tests:audit: as-any, any-type, ts-ignore,
-     ts-expect-error] DESIGN § The "as any" runtime-guard exception
-     + WRITING_TESTS § "Testing a runtime guard". The audit blocks
+  2. [also caught by tests:audit: as-any, any-type, ts-expect-error,
+     and by the lint: @ts-ignore] DESIGN § The "as any" runtime-guard exception
+     + WRITING_TESTS § "Testing a runtime guard". The audit and the lint block
      stray `as any` / `any` types / `@ts-ignore` / `@ts-expect-error`
      outside `types.negative/`. Your unique value here is **context the
      audit cannot read**:

@@ -1,24 +1,17 @@
 // eslint/oxlint-style reporting for the content findings (AUDIT.md § Output).
 // Findings grouped by file (path header, then aligned `line  severity  message
-// rule` rows), an `✖ N problems` summary, and a per-rule tally. Errors listed in
-// full; a large warning backlog (the migration phase) is capped unless `--all`.
+// rule` rows), an `✖ N problems` summary, and a per-rule tally. Every finding is listed.
 
 import type { Finding, Severity } from './types.js'
 import { RULE_SEVERITY, RULE_HINT } from './rules.js'
 
 export interface ReportOpts {
-    strict: boolean
     explain: boolean
-    all: boolean
 }
 
-export function resolveSeverity(rule: string, strict: boolean): Severity {
-    if (strict) return 'error'
+export function resolveSeverity(rule: string): Severity {
     return RULE_SEVERITY[rule] ?? 'error'
 }
-
-// Cap the listing when a large warning backlog would otherwise flood the output.
-const WARN_LIST_LIMIT = 50
 
 const useColor = Boolean(process.stdout.isTTY) && !process.env['NO_COLOR']
 const paint = (code: string, s: string): string => (useColor ? `\x1b[${code}m${s}\x1b[0m` : s)
@@ -29,13 +22,11 @@ const boldRed = (s: string): string => paint('1;31', s)
 const underline = (s: string): string => paint('4', s)
 
 export function reportFindings(findings: Finding[], opts: ReportOpts): { errors: number; warnings: number } {
-    const withSev = findings.map((f) => ({ f, sev: resolveSeverity(f.rule, opts.strict) }))
+    const withSev = findings.map((f) => ({ f, sev: resolveSeverity(f.rule) }))
     const errors = withSev.filter((x) => x.sev === 'error')
     const warns = withSev.filter((x) => x.sev !== 'error')
 
-    // Errors always in full; warnings capped unless --all or under the limit.
-    const shownWarns = opts.all || warns.length <= WARN_LIST_LIMIT ? warns : warns.slice(0, WARN_LIST_LIMIT)
-    const shown = [...errors, ...shownWarns]
+    const shown = [...errors, ...warns]
 
     if (shown.length) {
         console.log('')
@@ -53,12 +44,6 @@ export function reportFindings(findings: Finding[], opts: ReportOpts): { errors:
             }
             console.log('')
         }
-    }
-
-    const hiddenWarns = warns.length - shownWarns.length
-    if (hiddenWarns > 0) {
-        console.log(dim(`… and ${hiddenWarns} more warning(s) — run with --all to list, or scope with a coord / --only <rule>`))
-        console.log('')
     }
 
     // Per-rule tally — the backlog shape at a glance.

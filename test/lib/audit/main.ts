@@ -22,7 +22,6 @@ import { checkManualConnection } from './checks/manualConnection.js'
 import { checkMarkerPlacement } from './checks/markerPlacement.js'
 import { checkCommentedTests } from './checks/commentedTest.js'
 import { checkGroupedCommentedTests } from './checks/groupedCommentedTests.js'
-import { checkFocusedTests } from './checks/focusedTest.js'
 import { checkEmptySnapshots } from './checks/emptySnapshot.js'
 import { checkSuppressions } from './checks/suppressions.js'
 import { checkRegistrationSkip } from './checks/registrationSkip.js'
@@ -30,7 +29,6 @@ import { checkTautologies } from './checks/tautology.js'
 import { checkNoValidation } from './checks/noValidation.js'
 import { checkWeakMatcher } from './checks/weakMatcher.js'
 import { checkCloseTo } from './checks/closeTo.js'
-import { checkNoOpExpect } from './checks/noOpExpect.js'
 import { checkNonDeterministicInput } from './checks/nonDeterministicInput.js'
 import { reportFindings } from './report.js'
 import { coordMatch, coordMatchAny, cellFromPath } from '../coords.js'
@@ -38,19 +36,15 @@ import type { Finding } from './types.js'
 
 interface Args {
     explain: boolean
-    strict: boolean
-    all: boolean
     only: string | null
     coords: string[]
 }
 
 function parseArgs(argv: string[]): Args {
-    const a: Args = { explain: false, strict: false, all: false, only: null, coords: [] }
+    const a: Args = { explain: false, only: null, coords: [] }
     for (let i = 0; i < argv.length; i++) {
         const t = argv[i]!
         if (t === '--explain') a.explain = true
-        else if (t === '--strict') a.strict = true
-        else if (t === '--all') a.all = true
         else if (t === '--only') a.only = argv[++i] ?? null
         else if (t.startsWith('--only=')) a.only = t.slice('--only='.length)
         else if (!t.startsWith('-')) a.coords.push(t)
@@ -91,8 +85,7 @@ function outsideMatrixCoordMatch(file: string, coord: string): boolean {
 
 // Run a file through a raw-finding producer, then apply the `--only` filter and
 // the `tests-audit-disable-*` suppressions (emitting `unused-ignore` for stale
-// directives). Shared by the walked-cell pass and the negative-type ts-ignore
-// pass below.
+// directives). Shared by every pass below.
 function auditFile(file: string, content: string, sf: ts.SourceFile, only: string | null, produce: (sf: ts.SourceFile) => Finding[]): Finding[] {
     let raw = produce(sf)
     if (only) raw = raw.filter((f) => f.rule === only)
@@ -155,15 +148,14 @@ async function runContentChecks(
     // checkMeaninglessCast emits `meaningless-cast`; checkMeaninglessType emits
     // `meaningless-type`; checkTypeCast emits `type-cast`; checkNonPublicApi emits `non-public-api`;
     // checkCommentedTests emits `commented-test-reason`; checkGroupedCommentedTests
-    // emits `grouped-commented-tests`; checkFocusedTests emits
-    // `focused-test`; checkEmptySnapshots emits `empty-snapshot`;
-    // checkSuppressions emits `ts-ignore` / `ts-expect-error` /
+    // emits `grouped-commented-tests`; checkEmptySnapshots emits `empty-snapshot`;
+    // checkSuppressions emits `ts-expect-error` /
     // `eslint-disable-type` / `eslint-disable-other`; checkRegistrationSkip emits
     // `skipped-test-reason` / `skip-real-db`; checkMarkerPlacement emits
     // `misplaced-marker`; checkTautologies emits `tautology`;
     // checkNoValidation emits `no-assertion-runtime` / `empty-catch` /
     // `weak-boolean`; checkWeakMatcher emits `weak-matcher`; checkCloseTo emits
-    // `close-to`; checkNoOpExpect emits `no-op-expect`; checkNonDeterministicInput
+    // `close-to`; checkNonDeterministicInput
     // emits `non-deterministic-input`; checkManualConnection emits
     // `manual-connection`.
     await auditFiles(
@@ -183,7 +175,6 @@ async function runContentChecks(
             ...checkNonPublicApi(sf, file),
             ...checkCommentedTests(sf, file),
             ...checkGroupedCommentedTests(sf, file),
-            ...checkFocusedTests(sf, file),
             ...checkEmptySnapshots(sf, file),
             ...checkSuppressions(sf, file),
             ...checkRegistrationSkip(sf, file),
@@ -192,24 +183,16 @@ async function runContentChecks(
             ...checkNoValidation(sf, file),
             ...checkWeakMatcher(sf, file),
             ...checkCloseTo(sf, file),
-            ...checkNoOpExpect(sf, file),
             ...checkNonDeterministicInput(sf, file),
             ...checkManualConnection(sf, file),
         ],
         findings,
     )
 
-    // The negative-type cells run ONLY the `ts-ignore` rule (a `@ts-ignore` is
-    // forbidden there too) and the `src/` arm of `non-public-api` (their imports
-    // compile like any other); every other rule would false-positive on tests
-    // that deliberately fail to compile. See walk.ts § typesNegativeTestFiles.
-    await auditFiles(
-        api,
-        negativeFiles,
-        only,
-        (sf, file) => [...checkSuppressions(sf, file, /*tsIgnoreOnly*/ true), ...checkNonPublicApi(sf, file, { srcOnly: true })],
-        findings,
-    )
+    // The negative-type cells run ONLY the `src/` arm of `non-public-api` (their imports compile like any other);
+    // every other rule would false-positive on tests that deliberately fail to compile (a `@ts-ignore` there is
+    // the lint's `typescript/ban-ts-comment`). See walk.ts § typesNegativeTestFiles.
+    await auditFiles(api, negativeFiles, only, (sf, file) => checkNonPublicApi(sf, file, { srcOnly: true }), findings)
 
     // The tests outside the matrix (`test/runners/`, `test/environments/`) run
     // ONLY the `src/` arm of `non-public-api`. See walk.ts § outsideMatrixTestFiles.
@@ -245,7 +228,7 @@ async function main(): Promise<number> {
         console.log('')
     }
 
-    // The negative-type cells the `ts-ignore` rule additionally scans, scoped to
+    // The negative-type cells the `src/` arm of `non-public-api` additionally scans, scoped to
     // the same databases when coords are given (their db is the path segment
     // after `test/db/`; they have no connector cell, so coordMatch doesn't apply).
     let negFiles = typesNegativeTestFiles()

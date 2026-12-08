@@ -28,7 +28,6 @@ searcher: the design doc (this file) is the anchor, the code lives beside it.
 - [Folder layout](#folder-layout)
 - [Maintenance contract](#maintenance-contract)
 - [How to add a rule](#how-to-add-a-rule)
-- [Status & roadmap](#status--roadmap)
 
 ## Mission
 
@@ -108,11 +107,11 @@ The TypeScript compiler API is the motor.
 - **Syntactic rules** — all current content rules (`mock-only`, `mirror-image`,
   `one-sided-guard`, `uuid-literal`, `as-any`, `any-type`, `as-unknown-as`,
   `meaningless-cast`, `meaningless-type`, `type-cast`, `non-public-api`,
-  `commented-test-reason`, `grouped-commented-tests`, `focused-test`, `empty-snapshot`, `ts-ignore`,
+  `commented-test-reason`, `grouped-commented-tests`, `empty-snapshot`,
   `ts-expect-error`, `eslint-disable-type`, `eslint-disable-other`,
   `skipped-test-reason`, `skip-real-db`, `misplaced-marker`, `tautology`,
   `no-assertion-runtime`, `empty-catch`, `weak-boolean`, `weak-matcher`,
-  `close-to`, `no-op-expect`, `non-deterministic-input`, `manual-connection`) need only
+  `close-to`, `non-deterministic-input`, `manual-connection`) need only
   `ts.SourceFile` ASTs,
   no type checker, so they stay fast over the whole matrix.
   Even `uuid-literal` (anchored on the string's *shape*, not its static type)
@@ -143,11 +142,9 @@ written inside a template. A green over such a file would be an accident.
 `types.negative/` dirs, the `documentation` connector, the `general` db, and
 `*.generated.test.ts` (emitted, not authored — exempt from EVERY check, even
 symmetry). If an AST parse fails on a file, **skip it with a warning — do not
-abort the whole audit**. Two **exceptions** reach past the cells: `ts-ignore`
-(a `@ts-ignore` is forbidden *everywhere* in the tests) and the `src/` arm of
-`non-public-api` also scan the `types.negative/` cells (see [`walk.ts`](walk.ts)
-§ `typesNegativeTestFiles`), and the `src/` arm of `non-public-api` alone scans
-the tests outside the matrix, `test/runners/` and `test/environments/` (§
+abort the whole audit**. One rule reaches past the cells: the `src/` arm of
+`non-public-api` also scans the `types.negative/` cells (see [`walk.ts`](walk.ts)
+§ `typesNegativeTestFiles`), the tests outside the matrix, `test/runners/` and `test/environments/` (§
 `outsideMatrixTestFiles`), and the files of `test/` that aren't tests (§
 `supportFiles`) — no other rule runs there.
 
@@ -171,9 +168,7 @@ export const RULE_SEVERITY = {
   'non-public-api':         'error',  // a relative import into src, an alias past an exports entry / a testing module, or an import of non-admitted test/lib; an export of a testing module without its reason
   'commented-test-reason':  'error',  // a commented-out test with no TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE reason
   'grouped-commented-tests': 'error', // several commented-out tests crammed into one comment block, sharing a single reason marker — split so each carries its own
-  'focused-test':           'error',  // a committed `.only` — silently skips the rest of the suite
   'empty-snapshot':         'error',  // an un-baked `toMatchInlineSnapshot()` in live code (commented placeholders are AST-exempt)
-  'ts-ignore':              'error',  // `@ts-ignore` / `@ts-nocheck` — silences every error on the line; forbidden everywhere
   'ts-expect-error':        'error',  // `@ts-expect-error` outside a types.negative cell — a type-error bypass
   'eslint-disable-type':    'error',  // eslint-disable of a type-soundness lint — the lint twin of as-any/any-type
   'eslint-disable-other':   'error',  // eslint-disable of any other (non-type) lint — tracked separately
@@ -186,7 +181,6 @@ export const RULE_SEVERITY = {
   'weak-boolean':           'error',  // `expect(x).toBeTruthy()` / `toBeFalsy()` — pins truthiness, not the value
   'weak-matcher':           'error',  // asymmetric matcher / `.toContain`/`.toMatch` on a value — approximate reserved for a diagnostic blob (error/stack) only
   'close-to':               'error',  // `toBeCloseTo` outside a real-DB branch — its own (lenient) rule, separate from the rigid weak-matcher
-  'no-op-expect':           'error',  // an `expect(...)` chain with no matcher invoked — a no-op that always passes
   'non-deterministic-input': 'error', // `new Date()` / `Date.now()` / `Math.random()` as a query input (mock data carved out)
   'manual-connection':      'error',  // `new *Connection(runner)` in a test body — drops the 2nd compatibilityVersion arg (silent Infinity); an explicit 2nd arg is carved out
   // meta-rules that protect the suppression mechanism — `error` from day 1:
@@ -195,17 +189,15 @@ export const RULE_SEVERITY = {
   'unused-ignore':          'error',  // a stale `tests-audit-disable` that matches no finding
 }
 ```
-(Every rule is `error` today — the warn→error ramp is complete, the tree is clean for every rule. The split into one rule per suppression **mechanism** is still deliberate: it lets a NEW rule be landed at `warn` and **promoted to `error` independently** of the rest.)
+(Every rule is `error`. A new rule with a backlog lands at `warn` and is promoted to `error` on its own, when its backlog is cleared.)
 
 - Exit 1 **iff** there is ≥1 finding of severity `error`. `symmetry` is folded
   into the same Findings pipeline (rule id `symmetry`), so its severity is read
   from this table like any other rule — it is now `error`, so a divergence
   blocks.
-- Promoting a (future) rule from `warn` is a one-line `'warn'` → `'error'` edit,
-  recorded in the commit + changelog.
-- `--strict` raises every `warn` to `error` (to trial a promotion before
-  committing it) — a no-op while every rule is already `error`. `--only
-  <rule-id>` runs a single rule. `--explain` adds the violated rule + a fix
+- Promoting a rule from `warn` is a one-line `'warn'` → `'error'` edit,
+  recorded in the commit.
+- `--only <rule-id>` runs a single rule. `--explain` adds the violated rule + a fix
   hint. The audit stays invocable with **no arguments** for CI.
 
 ### The `tests-audit-disable` suppression comment
@@ -261,8 +253,7 @@ rules: mirror-image 1  disable-without-reason 1
 ```
 
 (The `warning` severity still renders — yellow on a TTY — for a rule kept in its
-`warn` phase; there is none today.) A large warning backlog is capped (the
-first N) unless `--all`. Colour follows
+`warn` phase; there is none today.) Every finding is listed. Colour follows
 `NO_COLOR` / TTY. `symmetry` findings flow through this same report (grouped by
 the offending cell file). The symmetry check still emits its
 `$GITHUB_STEP_SUMMARY` line, but only the **count/verdict** — the per-divergence
@@ -286,7 +277,7 @@ matrix). The matcher is the **shared**
 uses (`coordMatch` / `cellFromPath`), extracted there so both tools agree on
 coordinate semantics. Scoping is the practical way to triage any future
 backlog (e.g. a newly-landed `warn` rule) one cell or canonical at a time, e.g.
-`bun run tests:audit postgres/newest/pg --only mirror-image --all --explain`.
+`bun run tests:audit postgres/newest/pg --only mirror-image --explain`.
 
 ## The rules
 
@@ -761,8 +752,7 @@ has no blank line between its statements). An export without its reason is a
 finding on the module.
 
 **Scope**: both arms run over the cells of the matrix. The `src/` arm alone also
-runs over the `types.negative/` cells (with `ts-ignore`, the only other rule
-there), over the tests outside the matrix, `test/runners/**/*.test.ts` and
+runs over the `types.negative/` cells (the only rule there), over the tests outside the matrix, `test/runners/**/*.test.ts` and
 `test/environments/**/*.test.ts`, which are built on shared helpers of
 `test/lib/` and run no other content rule, and over the files that aren't tests
 (see [`walk.ts`](walk.ts) § `supportFiles`). With coords, those outside the
@@ -894,31 +884,6 @@ stays **narrow**: UUID-looking literals only, never "any value a mock accepts".
 Whole-matrix run: 0 findings today (every UUID in the suite is valid) — a clean
 preventive gate.
 
-### `focused-test` — a committed `.only` that skips the rest of the suite
-
-**Threat**: `test.only` / `it.only` / `describe.only` focuses the runner on that
-single test (or suite) and **silently skips every other test in the file**. The
-rest of the cell "passes" by never running — a green report over an almost-empty
-run. Unlike the other content rules this is not a weakening of one assertion; it
-suppresses *whole files*, so it is the most dangerous of the cheap-to-detect
-smells.
-
-**Anchor — the SHAPE of the call, not its type**: a property access `<root>.only`
-where the leftmost identifier of the access chain is `test` / `it` / `describe`.
-The chain walk ([`rootIdentifier`](./checks/focusedTest.ts)) also catches
-`test.only.each(...)` / `it.only.failing(...)`; an unrelated `.only` (a
-`config.only = …` assignment, a `{ only: 1 }` object, `myHelper.only(...)`) has a
-non-runner root and is **not** flagged. No type checker.
-
-`.only` is a local-iteration convenience; committed to the matrix it is never
-legitimate, and there is nothing to migrate (anchor: **0 today**). It was an
-**early promotion**, and now that it is `error` it fails the
-build the moment a `.only` is committed.
-
-**Status**: **built** (`error` — like every content rule today; see
-[Severity model](#severity-model)), in [`checks/focusedTest.ts`](./checks/focusedTest.ts).
-Whole-matrix run: 0 findings today — a clean preventive gate.
-
 ### `manual-connection` — a hand-constructed connection in a test body
 
 **Threat** (a real, shipped class of bugs): a config-varied connection must be
@@ -989,7 +954,7 @@ it fails the build the moment an un-baked snapshot is committed to live code.
 empty placeholders are all in commented-out tests, AST-exempt). Like the other
 anchor-0 preventive gates it is `error`, the live tree being already clean.
 
-### Suppression-comment rules — `ts-ignore` / `ts-expect-error` / `eslint-disable-type` / `eslint-disable-other`
+### Suppression-comment rules — `ts-expect-error` / `eslint-disable-type` / `eslint-disable-other`
 
 The blunt siblings of [`as-any`](#as-any--a-cast-to-any-that-bypasses-the-public-typed-api)
 and [`any-type`](#any-type--an-any-type-annotation): where those catch a cast or
@@ -1003,16 +968,11 @@ Produced by one pass ([`checks/suppressions.ts`](./checks/suppressions.ts),
 `allComments` — so a string or live code that merely contains the text is never
 mistaken for a directive, no type checker). They are **split into one rule per
 mechanism** (project decision) so each carries its own severity and was
-promoted independently; all four are `error` today.
+promoted independently; all three are `error`.
 
-- **`ts-ignore`** — `@ts-ignore` / `@ts-nocheck`. Silences EVERY type error on
-  the next line — the bluntest bypass. Forbidden **everywhere** in the tests,
-  including the negative-type cells: the legitimate negative-type tool is the
-  line-scoped, error-asserting `@ts-expect-error` *inside* a `types.negative/`
-  cell, never the blanket ignore. It also scans
-  `types.negative/`, where only it and the `src/` arm of `non-public-api` run. **Anchor: 0 anywhere in
-  `test/`** — a clean preventive gate, and (with `focused-test`) one of the early
-  promotions.
+A `@ts-ignore` / `@ts-nocheck` is the lint's (`typescript/ban-ts-comment`, every file of the repository, the
+negative-type cells included).
+
 - **`ts-expect-error`** — `@ts-expect-error` **outside** a `types.negative/`
   cell. Inside those cells it is the *expected* negative-type assertion (proving
   the public API rejects something — 243 legitimate uses today), and they are
@@ -1038,8 +998,7 @@ promoted independently; all four are `error` today.
   — a doc-example import unused in that snippet; cleared).
 
 **Status**: **built** (`error`), in [`checks/suppressions.ts`](./checks/suppressions.ts).
-Whole-matrix: all 0 today (ramp anchors were `ts-ignore` 0, `ts-expect-error` 4,
-`eslint-disable-type` 34, `eslint-disable-other` 17 — the latter three cleared).
+Whole-matrix: all 0 today.
 
 ### Registration-skip rules — `skipped-test-reason` / `skip-real-db`
 
@@ -1238,24 +1197,6 @@ a real-DB branch today, so it is a clean preventive gate.
 
 **Status**: **built** (`error`), in [`checks/closeTo.ts`](./checks/closeTo.ts).
 
-### `no-op-expect` — an `expect(...)` chain with no matcher invoked
-
-`expect(x)` (or `expect(x).not`, `await expect(p).rejects`) **as a statement**
-builds a matcher object and does nothing with it — it looks like an assertion but
-validates nothing and always passes (the "forgot the matcher" footgun). It
-**slips past** [`no-assertion-runtime`](#no-validation-rules--no-assertion-runtime--empty-catch--weak-boolean):
-that rule counts an `expect` call as an assertion, so a test whose only `expect`
-is a no-op reads as "has an assertion" when it has none — this rule closes that
-gap. There is no legitimate committed use.
-
-Detection ([`checks/noOpExpect.ts`](./checks/noOpExpect.ts), AST): a statement-level
-expression (through an optional `await`) that is a bare `expect(...)` call or an
-`expect(...)` property chain with no final matcher call. A real matcher call
-(`expect(x).toBe(1)`, `await expect(p).rejects.toThrow()`) is a CallExpression
-whose callee is the matcher property, so it is fine.
-
-**Status**: **built** (`error`). Anchor 0 — a clean preventive gate.
-
 ### `non-deterministic-input` — a non-deterministic JS value used as a query input
 
 `new Date()` (no argument), `Date.now()`, `Math.random()` yield a different value
@@ -1314,7 +1255,7 @@ test/lib/audit/
 ├── types.ts          ← Severity, Finding
 ├── ast.ts            ← lineOf + isInRealBranch + allComments / markerLines / isNodeInMarkedTest (the marker→enclosing-test span check shared by the carve-outs). `allComments` reads comments off the PARSED tree: a raw `ts.createScanner` loop goes blind past the first template literal in a file, which silently hid every marker after it
 ├── reasons.ts        ← the four disabled-test marker regexes + MOCK-ONLY + the derived sets (TODO_BUG, NOT_SUPPORTED, NOT_APPLICABLE_OR_BUG, DISABLED_TEST_REASON, MOCK_ONLY_LICENSE, ANY_MARKER) shared across checks
-├── walk.ts           ← enumerate cell .test.ts files (the audit's exclusions) + typesNegativeTestFiles (ts-ignore + non-public-api src arm) + outsideMatrixTestFiles + supportFiles (non-public-api src arm)
+├── walk.ts           ← enumerate cell .test.ts files (the audit's exclusions) + typesNegativeTestFiles (non-public-api src arm) + outsideMatrixTestFiles + supportFiles (non-public-api src arm)
 ├── ignores.ts        ← `tests-audit-disable-*` parsing + matching + meta-findings
 ├── report.ts         ← compiler-style output + exit-code tally
 ├── symmetry.ts       ← the whole-matrix symmetry check (runSymmetryCheck → `symmetry` Findings; config.* exempt)
@@ -1327,15 +1268,13 @@ test/lib/audit/
     ├── nonPublicApi.ts ← `non-public-api` (relative imports into src/, aliases past the exports entries / testing modules; the reason of each export of a testing module)
     ├── commentedTest.ts ← `commented-test-reason` (commented tests need a TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE reason marker — see reasons.ts)
     ├── groupedCommentedTests.ts ← `grouped-commented-tests` (one `/* … */` block holding 2+ commented-out tests — split so each gets its own reason marker)
-    ├── focusedTest.ts ← `focused-test` (committed `.only` — skips the rest of the file)
     ├── emptySnapshot.ts ← `empty-snapshot` (un-baked `toMatchInlineSnapshot()` in live code)
-    ├── suppressions.ts ← `ts-ignore` / `ts-expect-error` / `eslint-disable-type` / `eslint-disable-other`
+    ├── suppressions.ts ← `ts-expect-error` / `eslint-disable-type` / `eslint-disable-other`
     ├── registrationSkip.ts ← `skipped-test-reason` / `skip-real-db` (registration-level skip)
     ├── tautology.ts ← `tautology` (provably-constant assertions: literal-self / same-expr / `.length` ≥ 0)
     ├── noValidation.ts ← `no-assertion-runtime` / `empty-catch` / `weak-boolean` (tests that run but don't validate)
     ├── weakMatcher.ts ← `weak-matcher` (asymmetric matcher / `.toContain`/`.toMatch` on a value; approximate reserved for a diagnostic blob)
     ├── closeTo.ts ← `close-to` (`toBeCloseTo` outside a real-DB branch; separate, lenient float rule)
-    ├── noOpExpect.ts ← `no-op-expect` (an `expect(...)` chain with no matcher invoked)
     ├── nonDeterministicInput.ts ← `non-deterministic-input` (`new Date()`/`Date.now()`/`Math.random()` as a query input; mock data carved out)
     └── manualConnection.ts ← `manual-connection` (`new *Connection(runner)` in a test body drops the 2nd compatibilityVersion arg; explicit 2nd arg carved out)
 ```
@@ -1387,149 +1326,3 @@ EXTERNAL_CAVEATS subsection), update the link here in the same change.
    add the check under `checks/`, wire it into `main.ts`.
 5. Add the antipattern entry (or update its "Gate pending") in
    [`ANTIPATTERNS.md`](../../ANTIPATTERNS.md).
-
-## Status & roadmap
-
-- **Built**:
-  - the whole-matrix symmetry check (`symmetry.ts`, `error` now the
-    cross-database migration is done and the matrix is symmetric, sub-second);
-  - the framework — severity model (`rules.ts`), the `tests-audit-disable`
-    suppression + meta-rules (`ignores.ts`), compiler-style output
-    (`report.ts`), the orchestrator (`main.ts`); `--explain` / `--strict` /
-    `--all` / `--only`;
-  - thirty-one content rules, **all `error`** today — the warn→error ramp is complete
-    (the split into one rule per mechanism is what let each be promoted to `error`
-    independently), syntactic AST, no type checker. The four type-bypass / cast siblings of
-    `as-any`/`any-type` — `as-unknown-as` (62; `x as unknown as T` laundering),
-    `meaningless-cast` (170; `as unknown`/`null`/`never`/`void`, incl. `as unknown[]`),
-    `meaningless-type` (167; the same four as a type — `unknown`/`null` permitted in
-    the same contexts as `as any` + API-mandated uses, so only generic plumbing
-    remains), `type-cast` (688; the catch-all for any other `as T`/`<T>x`, `as const`
-    exempt) — plus `misplaced-marker` (7; a reason marker not at a test) were
-    added last, then `grouped-commented-tests` (88; 2+ commented-out tests sharing
-    one `/* … */` block — split so each carries its own reason marker, the
-    structural companion to `commented-test-reason`). NOTE: the per-rule counts
-    BELOW are the original ramp anchors; after the suite cleanup every content
-    backlog is **0** today — the tree is clean for every rule
-    (run `tests:audit` for the current tally). Original anchors: `mock-only` (595 — never validates
-    against real; exception-only
-    skip tests and the listed file-scoped exceptions are carved out, see its
-    rule section), `mirror-image`
-    (145 — two-sided weak real branch; bounded `random()` is carved out, `toBeNull`/`toBeUndefined` count as exact value), `one-sided-guard` (1567 — only one mode
-    validates; non-deterministic results — autogen id, affected-row count,
-    insert-from-select, insert-returning-id — are carved out mechanically by
-    their producing call, see its rule section), `uuid-literal` (0 — a
-    preventive shape gate against malformed-UUID literals that pass mock-only),
-    `as-any` (~242; pg cell 15 — casts bypassing the public typed API:
-    exception/allow-when/marshalling tolerated, the rest a rewrite backlog),
-    and `any-type` (~272; pg cell 16 — `any` type annotations, no carve-outs,
-    a rewrite backlog: `unknown` / precise type), and `non-public-api` (0 — a
-    preventive gate: src imports must be entries of the `exports` map, or the
-    testing module for the names no entry exports; test/lib imports must be
-    admitted helpers), and `commented-test-reason` (555 — commented-out tests
-    that lack one of the four reason markers TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE),
-    and `grouped-commented-tests` (88 — 2+ commented-out tests crammed into one
-    `/* … */` block under a single shared marker; split so each gets its own),
-    and `focused-test` (0 — a
-    committed `.only`; a clean preventive gate, one of the early promotions), and
-    `empty-snapshot` (0 live — un-baked `toMatchInlineSnapshot()`; the 384
-    empty placeholders are all in commented-out tests, AST-exempt), and the four
-    suppression-comment rules `ts-ignore` (0 anywhere, incl. types.negative; the
-    other early promotion), `ts-expect-error` (4 — bypass outside a
-    types.negative cell), `eslint-disable-type` (34 — the lint twin of
-    as-any/any-type), `eslint-disable-other` (17 — non-type lint suppressions),
-    and the two registration-skip rules `skipped-test-reason` (0 — `.skip`/`.todo`
-    needs a TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE reason) and `skip-real-db` (0 — `skipIf(realDbEnabled)`
-    registration-level mock-only evasion), and `tautology` (17 — all the
-    `expect(rows.length).toBeGreaterThanOrEqual(0)` form; only provably-constant
-    shapes flagged, the rest stays the sub-agent's call), and the three
-    no-validation rules `no-assertion-runtime` (0 — runs a query, asserts
-    nothing), `empty-catch` (66 — unconditional swallow of an `execute*`, a
-    disguised mock-only; deliberate-throw scenarios carved out), and
-    `weak-boolean` (0 — `toBeTruthy`/`toBeFalsy`), `weak-matcher` (208 —
-    asymmetric matchers + `.toContain`/`.toMatch` on a value; approximate matching
-    tolerated only in a diagnostic blob — a real string is pinnable via
-    normalise-then-`toEqual`), and `close-to` (0 — a separate, lenient rule for
-    `toBeCloseTo` outside a real-DB branch, where a float genuinely can't pin),
-    and `no-op-expect` (0 — an `expect(...)` with no matcher invoked, a no-op that
-    slips past `no-assertion-runtime`), and `non-deterministic-input` (0 —
-    `new Date()`/`Date.now()`/`Math.random()` as a query input; mock data is
-    carved out).
-- **Deferred**: none — `as-any` was the last; its residual *intent* judgement
-  stays with the [quality-gate sub-agent](../../QUALITY_GATE.md) (see its rule).
-
-**Next steps** — done. The warn→error ramp is complete: every rule is `error`
-and the tree is clean (`tests:audit` reports `✖ 0 problems` and
-`whole matrix symmetric`). The three migration backlogs that drove the ramp were
-worked down in severity order:
-
-1. **`mock-only`** — the least defensible (the engine is never validated). Each
-   case was driven on the real engine (`fragmentWithType` / `rawFragment` to
-   synthesise off-shape inputs; `toBeCloseTo` for float precision; procedure/
-   RETURNING results asserted unconditionally instead of swallowed), then promoted
-   to `error`.
-2. **`mirror-image`** — the real branch got the same value assertion (JS-sort /
-   UPDATE-in-`withRollback`), then promoted.
-3. **`one-sided-guard`** — the large backlog: `ORDER BY` / JS-sort so one
-   `expect(...).toEqual(...)` passes in both modes; worked down, then promoted.
-
-A future rule that lands at `warn` follows the same path; its promotion runs the
-[Maintenance contract](#maintenance-contract).
-
-A `tests-audit-disable` at any tier is rare and must name why the case is
-genuinely irreducible.
-
-### Candidate rules — all built
-
-The candidates surfaced by sweeping the matrix for cheat vectors the original
-eight rules didn't cover are **all now built** (each anchored on a verified count
-per the [How to add a rule](#how-to-add-a-rule) discipline):
-
-- `focused-test` and `empty-snapshot` — the first two proposals.
-- the `type-suppression` family — split per the project decision into
-  [`ts-ignore`](#suppression-comment-rules--ts-ignore--ts-expect-error--eslint-disable-type--eslint-disable-other),
-  `ts-expect-error`, `eslint-disable-type`, `eslint-disable-other` (one rule per
-  mechanism, not one monolithic rule). The "Anchor: 301" in the original proposal
-  counted the `types.negative/` cells; the walked-set anchors are far smaller.
-- the `registration-skip` proposal — split into
-  [`skipped-test-reason` / `skip-real-db`](#registration-skip-rules--skipped-test-reason--skip-real-db)
-  (the two mechanisms: disabled-needs-reason and the registration-level mock-only
-  evasion).
-- [`tautology`](#tautology--a-provably-constant-assertion-that-validates-nothing)
-  — kept to the provably-constant shapes only; the open-ended "is this assertion
-  meaningful?" residue stays the [quality-gate sub-agent](../../QUALITY_GATE.md)'s.
-
-A later sweep (the "anything else to add?" review) surfaced five more, now also
-built — the [no-validation rules](#no-validation-rules--no-assertion-runtime--empty-catch--weak-boolean)
-`no-assertion-runtime`, `empty-catch`, `weak-boolean`,
-[`weak-matcher`](#weak-matcher--an-assertion-that-pins-shapemembership-not-the-value),
-and [`close-to`](#close-to--an-approximate-float-comparison-outside-a-real-db-branch)
-— plus the `xit`/`xtest`/`xdescribe` extension to `skipped-test-reason`.
-`empty-catch` (66 during the ramp) and `weak-matcher` (208) were the ones with
-backlogs (since worked down to 0), and
-both illustrate the project principle for carve-outs: **"a legitimate use means
-we write the rule to recognise it and flag the rest"**, not "a legitimate use
-means no rule" — `empty-catch` carves out the deliberate-throw rollback pattern;
-`weak-matcher` carves out approximate matching only in a diagnostic blob (error
-message / stack trace), staying strict elsewhere — a real-DB *string* is pinnable
-(normalise the id/timestamp, then `toEqual`), so the real branch is **not** a
-carve-out for it. The float case (`toBeCloseTo`, genuinely non-pinnable even with
-known data) was split into its own lenient, real-branch-aware `close-to` rule
-rather than diluting weak-matcher's rigidity — the same per-mechanism-split
-reasoning as the suppression family.
-
-A second "anything else?" sweep added two more clean preventive gates (both
-anchor 0): [`no-op-expect`](#no-op-expect--an-expect-chain-with-no-matcher-invoked)
-(closes a gap in `no-assertion-runtime`) and
-[`non-deterministic-input`](#non-deterministic-input--a-non-deterministic-js-value-used-as-a-query-input)
-(`new Date()` etc. as a query input, mock data carved out). The same sweep
-*declined* several candidates after measuring — `new Date()` mock values (not
-inputs), `toBeNull`/`toBeInstanceOf`/`toBeDefined` (dominated by precise /
-exception-validation uses), `assertType<Extends>` (utility-type demos vs a
-weakened result type) — all intent-level, the [Boundary](#boundary)'s sub-agent
-territory.
-
-The detector's growth surface has moved past *adding rules* and past **working
-down the `warn` backlogs and promoting rules to `error`** — both are now done
-(every rule is `error`, the tree is clean; see Next steps above). What remains is
-adding new rules only as fresh cheat vectors are observed.

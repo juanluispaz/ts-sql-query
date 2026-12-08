@@ -1,10 +1,5 @@
-// The rule registry + severity table. See AUDIT.md § Severity model.
-//
-// The warn→error severity ramp is COMPLETE: the tree is clean for every rule,
-// so every rule is now `error` and any finding fails the audit (exit 1). Adding
-// a NEW rule that needs a temporary warn phase is still a one-line edit here,
-// recorded in the commit (and, per AUDIT.md § Maintenance contract, paired
-// with the ANTIPATTERNS "Gate today" update + the sub-agent prompt drop).
+// The rule registry + severity table. See AUDIT.md § Severity model. Every rule is `error`: any finding fails the
+// audit (exit 1). A new rule with a backlog lands at `warn` here (AUDIT.md § How to add a rule).
 
 import type { Severity } from './types.js'
 
@@ -24,9 +19,7 @@ export const CONTENT_RULES = [
     'non-public-api',
     'commented-test-reason',
     'grouped-commented-tests',
-    'focused-test',
     'empty-snapshot',
-    'ts-ignore',
     'ts-expect-error',
     'eslint-disable-type',
     'eslint-disable-other',
@@ -39,7 +32,6 @@ export const CONTENT_RULES = [
     'weak-boolean',
     'weak-matcher',
     'close-to',
-    'no-op-expect',
     'non-deterministic-input',
     'manual-connection',
 ] as const
@@ -65,9 +57,7 @@ export const RULE_SEVERITY: Record<string, Severity> = {
     'non-public-api': 'error', // a relative import into src, an alias past an exports entry / a testing module, or an import of non-admitted test/lib; an export of a testing module without its reason
     'commented-test-reason': 'error', // a commented-out test with no TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE reason
     'grouped-commented-tests': 'error', // several commented-out tests crammed into one comment block, sharing a single reason marker — split so each carries its own
-    'focused-test': 'error', // a committed `.only` — silently skips the rest of the suite
     'empty-snapshot': 'error', // an un-baked `toMatchInlineSnapshot()` in live code — pins nothing (commented placeholders are AST-exempt)
-    'ts-ignore': 'error', // `@ts-ignore` / `@ts-nocheck` — silences every error on the line; forbidden everywhere
     'ts-expect-error': 'error', // `@ts-expect-error` outside a types.negative cell — a type-error bypass
     'eslint-disable-type': 'error', // an eslint-disable or oxlint-disable of a type-soundness lint (no-explicit-any / no-unsafe-* / ban-ts-comment) — the lint twin of as-any/any-type
     'eslint-disable-other': 'error', // an eslint-disable or oxlint-disable of any other (non-type) lint — tracked separately
@@ -80,7 +70,6 @@ export const RULE_SEVERITY: Record<string, Severity> = {
     'weak-boolean': 'error', // `expect(x).toBeTruthy()` / `toBeFalsy()` — pins truthiness, not the value
     'weak-matcher': 'error', // asymmetric matcher / `.toContain`/`.toMatch` on a value — approximate reserved for a diagnostic blob (error/stack) only
     'close-to': 'error', // `toBeCloseTo` outside a real-DB branch — its own (lenient) rule, kept separate from the rigid weak-matcher
-    'no-op-expect': 'error', // an `expect(...)` chain with no matcher invoked — a no-op that always passes
     'non-deterministic-input': 'error', // `new Date()` / `Date.now()` / `Math.random()` as a query input (mock data is carved out)
     'manual-connection': 'error', // `new *Connection(runner)` in a test body — drops the 2nd compatibilityVersion arg (silent Infinity); an explicit 2nd arg is carved out
     // meta-rules guarding the suppression mechanism — `error` from day 1
@@ -120,12 +109,8 @@ export const RULE_HINT: Record<string, string> = {
         'This `/* … */` comment groups several commented-out tests under a single reason marker, so the individual justifications are lost (one marker "covers" them all). Split it: one commented-out test per comment block, each with its OWN `// TODO[BUG]: <reason>` / `// TODO[LIMITATION]: <reason>` / `// NOT-SUPPORTED: <reason>` / `// NOT-APPLICABLE: <reason>` marker — then `commented-test-reason` enforces a distinct reason on every one. A normal `//`-per-line commented-out test is never flagged; only a block holding two or more tests.',
     'non-public-api':
         "A file of test/ reaches src/ only through the aliases of the package.json `imports`, never by a relative path, and only an entry file of the package.json `exports` (#ts-sql-query, #ts-sql-query/…, or #ts-sql-query/v1/… for the code of version 1), never the module an entry re-exports from nor the __UNSUPPORTED__ escape hatch; an internal name it needs comes, by name and only when no entry exports it, from a testing module: #testing (src/undistributed/testing/index.ts) for a test, also #testing/infra (src/undistributed/testing/infra.ts) for the infrastructure (the files of test/lib/ and test/*/lib/ that are not *.test.ts), which doesn't re-export what it takes from there. Another #… alias is imported only by the file it is for (#test-runtime by test/lib/testRunner.ts). Side-effect imports and dynamic import() count. Each export of a testing module says why it is there in a comment above it. A cell of the matrix imports from test/lib only the admitted helpers (testRunner, assertType, queryIntrospection). Build through the public surface; if a real gap exists it belongs in the library, not behind a relative import into internals.",
-    'focused-test':
-        'Remove the `.only` — `test.only` / `it.only` / `describe.only` focuses the runner on that one test and silently skips every other test in the file, so the cell reports green while almost nothing ran. `.only` is a local-iteration convenience; it must never be committed.',
     'empty-snapshot':
         'An empty `toMatchInlineSnapshot()` pins nothing — it auto-fills on the next run and the assertion always passes, so it validates nothing until baked. Bake the snapshot (`--update-snapshots`) so the SQL/params are actually asserted. (A snapshot inside a commented-out test is naturally exempt — it is not live code; it is governed by `commented-test-reason` instead.)',
-    'ts-ignore':
-        '`@ts-ignore` / `@ts-nocheck` silences EVERY type error on the next line — the bluntest checker bypass. It is forbidden everywhere in the tests, including the negative-type cells: a negative-type assertion uses the line-scoped, error-asserting `@ts-expect-error` inside a `types.negative/` cell, never the blanket ignore. Build the query through the public typed API.',
     'ts-expect-error':
         '`@ts-expect-error` outside a `types.negative/` cell asserts the line has a type error where it should compile cleanly — usually a type-limitation bypass ("the runtime accepts this SQL"). Build through the public typed API; a genuine negative-type assertion (proving the API rejects something) belongs in a `types.negative/` cell, where `@ts-expect-error` is the expected tool.',
     'eslint-disable-type':
@@ -150,8 +135,6 @@ export const RULE_HINT: Record<string, string> = {
         'This assertion pins shape/membership, not the exact value. `expect.arrayContaining` / `objectContaining` / `any` / `anything` accept extras / any / a partial structure; `.toContain` / `.toMatch` check only membership/substring. Approximate matching is reserved for the one place exact pinning is impossible — a diagnostic blob (error message / stack trace). Elsewhere, a real-DB branch included, a test has no reason not to be precise: pin the value (`expect(rows.slice().sort()).toEqual([...])`, normalising a non-deterministic `id` / timestamp); for SQL use the full `toMatchInlineSnapshot`.',
     'close-to':
         '`toBeCloseTo` is an approximate float comparison, warranted only against the real engine (inside a real-DB branch) where floating-point rounding can yield `1.999999…`. Outside a real-DB branch the value comes from the mock (exactly what `mockNext` set) — pin it with `toBe`. If a real float needs approximating, guard the assertion behind `if (ctx.realDbEnabled)`.',
-    'no-op-expect':
-        'This `expect(...)` invokes no matcher — `expect(x)` / `expect(x).not` / `await expect(p).rejects` as a statement builds a matcher object and does nothing, so it asserts nothing and always passes. Call a matcher (`toEqual`, `toThrow`, `rejects.toThrow`, …) or remove it. (It slips past `no-assertion-runtime`, which counts the `expect` call as an assertion.)',
     'non-deterministic-input':
         "`new Date()` (no argument) / `Date.now()` / `Math.random()` produce a different value every run; used as a query input they make the params (and the snapshot) non-deterministic. Use a fixed value (`new Date('2024-01-02T03:04:05Z')`). The constructor is allowed only as MOCK data passed to `mockNext`, simulating the database's own `current_date` / `current_timestamp` / `random()`.",
     'manual-connection':

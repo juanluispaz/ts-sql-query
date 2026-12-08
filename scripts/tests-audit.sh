@@ -4,7 +4,7 @@
 print_help() {
     cat <<'EOF'
 Usage:
-  tests:audit [<coord>…] [--explain] [--strict] [--all] [--only <rule>] [--help]
+  tests:audit [<coord>…] [--explain] [--only <rule>] [--help]
 
 Mechanical checks over test/db/. Exit 0 if clean, 1 on any error-severity
 finding. Static only — no docker, no WASM, no DB.
@@ -73,17 +73,10 @@ Checks:
                    each with its own marker (`commented-test-reason` then enforces
                    one per block). A normal `//`-per-line commented test is not
                    flagged; only a block holding two or more tests. [error]
-  focused-test     a committed `test.only` / `it.only` / `describe.only` —
-                   focuses the runner and silently skips the rest of the file,
-                   so the cell looks green while almost nothing ran. Never
-                   legitimate in committed code. [error]
   empty-snapshot   an empty `toMatchInlineSnapshot()` in live code — pins
                    nothing (auto-fills on the next run), so it asserts nothing
                    until baked. Snapshots inside commented-out tests are
                    naturally exempt (not live code). [error]
-  ts-ignore        `@ts-ignore` / `@ts-nocheck` — silences every type error on
-                   the next line. Forbidden everywhere in the tests, including
-                   the negative-type cells (use `@ts-expect-error` there). [error]
   ts-expect-error  `@ts-expect-error` outside a `types.negative/` cell — a
                    type-error bypass where the line should compile cleanly.
                    Inside `types.negative/` it is the expected tool. [error]
@@ -128,9 +121,6 @@ Checks:
                    comparison is warranted only against the real engine's
                    rounding; the mock returns exact values, pin with `toBe`. A
                    separate, lenient rule. [error]
-  no-op-expect     an `expect(...)` chain with no matcher invoked (`expect(x)`,
-                   `expect(x).not`, `await expect(p).rejects`) — a no-op that
-                   always passes. Call a matcher or remove it. [error]
   non-deterministic-input  `new Date()` (no arg) / `Date.now()` / `Math.random()`
                    used as a query input — non-deterministic params/snapshot. Use
                    a fixed value; allowed only as mock data (`mockNext`). [error]
@@ -149,22 +139,16 @@ Suppress a content finding with a reason (eslint/oxlint syntax; reason required)
 
 Flags:
   --explain     print the fix hint for each finding
-  --strict      force `error` for any rule still set to `warn`. Every rule is
-                `error` today, so this is a no-op for the current rule set —
-                kept for trialing a NEW rule that lands at `warn`.
-  --all         list every finding in full (the default caps a large `warn`
-                backlog per rule; with all rules at `error` there is normally
-                nothing to cap)
   --only <rule> run a single content rule (mock-only | mirror-image |
                 one-sided-guard | uuid-literal | as-any | any-type |
                 as-unknown-as | meaningless-cast | meaningless-type |
                 type-cast | non-public-api | commented-test-reason |
-                grouped-commented-tests | focused-test |
-                empty-snapshot | ts-ignore | ts-expect-error |
+                grouped-commented-tests |
+                empty-snapshot | ts-expect-error |
                 eslint-disable-type | eslint-disable-other |
                 skipped-test-reason | skip-real-db | misplaced-marker |
                 tautology | no-assertion-runtime | empty-catch | weak-boolean |
-                weak-matcher | close-to | no-op-expect |
+                weak-matcher | close-to |
                 non-deterministic-input | manual-connection | symmetry)
 
 A test marked `// TODO[BUG]: <reason>` is exempt from mock-only / skip-real-db

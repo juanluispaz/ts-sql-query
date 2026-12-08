@@ -404,8 +404,9 @@ How the library keeps the work of the TypeScript compiler low, and how to measur
      listed. `as never` is reported even in a bridge: `never` is assignable to every type, the cast of `as any` under
      another name.
    - `ts-sql-query/never-only-as-empty`: `never` is the empty type, never a way to silence the compiler: a parameter
-     `never` only in the top type of a function or a constructor within a constraint, a conditional or an alias
-     (`(...args: never) => unknown`, [`COMPILER.md`](./COMPILER.md)) or in a signature that gives `never`.
+     `never` only as the rest of the top type of a function or a constructor within a constraint, a conditional or an
+     alias (`(...args: never) => unknown`, [`COMPILER.md`](./COMPILER.md)) or in a signature that gives `never`. `as N`
+     of an alias of never is reported as `as never`.
    - `ts-sql-query/overload-implementation-unknown`: the implementation of overloads takes and gives `unknown`, which
      makes its body checked ([`COMPILER.md`](./COMPILER.md#less-branching)).
    - `ts-sql-query/wildcard-alias`: a wildcard with an alias is written with it (`LogicalOperand`, `AnyType`), one name

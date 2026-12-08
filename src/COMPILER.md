@@ -240,21 +240,26 @@ compared by variance and took an arm with an extra column as compatible. The map
 properties, which costs more and is right ([expressions/README.md](./expressions/README.md)).
 
 **The top of a function parameter is `never`.** A type that accepts any function, whatever its parameters, writes them
-`never`: `(rule: never) => R`, `(...args: never) => unknown`. A parameter is contravariant, so a function of any
-parameters is assignable to one that takes `never`, while `unknown` accepts only a function that takes anything, and
-`any` accepts it by not comparing. `DynamicConditionRule<never>` in the conditional that finds the rules of an extension
-of a dynamic condition and the function of `IsColumnsGroupCandidate` are written so; measured, they cost nothing more
+as a rest of `never`: `(...args: never) => unknown`, `abstract new (...args: never) => object`. A parameter is
+contravariant, so a function of any parameters is assignable to one that takes `never`, while `unknown` accepts only a
+function that takes anything, and `any` accepts it by not comparing. `DynamicConditionRule<never>` in the conditional
+that finds the rules of an extension of a dynamic condition and the function of `IsColumnsGroupCandidate` are written so; measured, they cost nothing more
 than `any`. Not in a constraint that gives its type to a function the user writes in place: `DynamicConditionExtension`,
 the constraint of the extension of `dynamicConditionFor`, keeps `DynamicConditionRule<any>`, because a rule written
 there without a type for its parameter takes it from the constraint, and `never` would make it `never` (its value in
 `withValues` would then accept nothing).
 
-That is the one place of a parameter `never`: the top type of a function or a constructor in a constraint, a
-conditional or an alias, which only compares; and a signature that gives `never`, which can't be called. A function,
+That is the one place of a parameter `never`: the rest of the top type of a function or a constructor (`...args:
+never`) in a constraint, a conditional or an alias, which only compares (a call signature of a type literal there too:
+`(...args: never): infer R`); and a signature that gives `never`, which can't be called. A rest of `never[]` takes no
+argument of its own, so a parameter that receives any constructor is written with it, as `rootHiddenFromTypeScript`
+(`nodes/impl.ts`) does: `root: abstract new (...args: never[]) => object`. One parameter `never` that isn't the rest
+(`(rule: never) => R`), an alias of `never` (`type N = never`) as the type of a parameter, an array of `never` that
+isn't the rest and a tuple with a `never` are each a parameter nothing can be passed to. A function,
 a method or an implementation of overloads that is called never declares a parameter `never`, nor a function type
 `(fragment: never) => …` for what it receives: nothing can be passed to it but through a cast, so it hides one (an
-implementation of overloads takes `unknown`). `as never` is not a way to cross either: `never` is assignable to every
-type, the cast of `as any` under another name. The lint checks both (`ts-sql-query/never-only-as-empty`,
+implementation of overloads takes `unknown`). `as never` is not a way to cross either, also through an alias of
+`never` and inside a bridge: `never` is assignable to every type, the cast of `as any` under another name. The lint checks both (`ts-sql-query/never-only-as-empty`,
 `ts-sql-query/casts-only-in-bridges`).
 
 **No `in`/`out` annotations.** An annotation makes TypeScript take the declared variance of a parameter instead of

@@ -45,7 +45,7 @@ type ExposableNamesIn<INSTANCE> = {
  */
 export function exposeFilterOperations<
     CLASS extends { prototype: object },
-    FAMILY extends { [filterOperation]: (operation: never) => unknown } | undefined,
+    FAMILY extends { [filterOperation]: (...args: never) => unknown } | undefined,
     const NAMES extends readonly ExposableNamesIn<CLASS['prototype']>[],
 >(
     _dataType: CLASS,

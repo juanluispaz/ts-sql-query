@@ -44,7 +44,9 @@ leaf; a plain object is entered, whatever it holds.
   ([dynamic/README.md](../dynamic/README.md#what-each-type-answers)). A deep pick built with a conditional on the model
   (`UnionToIntersection`, a deep simplify) loses it.
 - **The run time.** `deepPick` creates the intermediate objects it needs; it keeps an intermediate `null` and skips a
-  path through an `undefined` one. `deepOmit` copies every object it changes and never changes the one it receives.
+  path through an `undefined` one. A path under another of the paths given (`'a.b'` with `'a'`, in either order) adds
+  nothing: the shorter one picks the object whole, by reference. `deepPick` writes only in the objects it creates,
+  never in the one it receives. `deepOmit` copies every object it changes and never changes the one it receives.
   Both walk the paths given, with no limit of depth.
 
 Tested by [`DeepUtilitiesLevels.test.ts`](../../test/runners/general/DeepUtilitiesLevels.test.ts) (the same types

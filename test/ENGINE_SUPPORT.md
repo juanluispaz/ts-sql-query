@@ -604,7 +604,7 @@ string, not a JSON array), so this is deliberately **not** a
 `compatibilityVersion` breakpoint.
 
 **What this means for tests** — the `aggregate-as-array*`,
-`aggregate-nested-object`, `docs:aggregate-as-object-array` and every
+`aggregate-nested-object`, `docs:aggregate-as-object-array`, `docs:metadata/personal-data-out-of-a-logged-column` and every
 inline-aggregated-array test (also
 `distinct: order-by-insensitive-of-a-column-of-the-select-as-aggregated-array` and
 `uuid-asString-ordered-by-its-text-as-aggregated-array`, whose orderings without an

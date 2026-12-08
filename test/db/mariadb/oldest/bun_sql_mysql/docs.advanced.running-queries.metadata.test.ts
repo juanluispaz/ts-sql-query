@@ -142,6 +142,8 @@ describe(ctx.label, () => {
         expect(ctx.lastContext.getResultColumn('id')?.getMetadata(personalData)).toBeUndefined()
     })
 
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — json_arrayagg (aggregateAsArray / JSON array projection) requires MariaDB 10.5+; earlier releases have no json_arrayagg function.
+    /*
     test('docs:metadata/personal-data-out-of-a-logged-column', async () => {
         ctx.mockNext(['Acme Corp'])
         const connection = ctx.withConnection(HidingLoggingConnection)
@@ -186,6 +188,7 @@ describe(ctx.label, () => {
         expect(logs[3]).toEqual(JSON.stringify(['selectManyRows', [{ id: 1, names: '["Acme Corp"]' }]]))
         expect(ctx.lastContext.getResultColumn('names')?.getMetadata(personalData)).toBeUndefined()
     })
+    */
 
     test('docs:metadata/personal-data-out-of-a-logged-function', async () => {
         ctx.mockNext('ACME CORP')

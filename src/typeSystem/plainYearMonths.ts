@@ -36,7 +36,6 @@ import { StringType } from './strings.js'
 import { BooleanConditionType, type BooleanType } from './logical.js'
 import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
-import { ofFamily } from './dataTypeOfName.js'
 import type { WithoutOf } from './dataTypeOfName.js'
 
 /*
@@ -91,7 +90,6 @@ function partOf(valueSource: AnyType, operation: keyof SqlFunction0): NodeValueS
  * `class BillingMonthType extends PlainYearMonthsType<BillingMonth, 'BillingMonth'> { static override readonly type = 'BillingMonth' }`
  */
 export abstract class PlainYearMonthsType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
-    static override readonly [ofFamily] = true
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<PlainYearMonthsType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = localDateSqlDataType
@@ -251,7 +249,6 @@ export const PlainYearMonthsTypeWithoutOf: WithoutOf<typeof PlainYearMonthsType>
  * `class AnniversaryType extends PlainMonthDaysType<Anniversary, 'Anniversary'> { static override readonly type = 'Anniversary' }`
  */
 export abstract class PlainMonthDaysType<VALUE_TYPE, TYPE_NAME extends string> extends EqualableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
-    static override readonly [ofFamily] = true
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<PlainMonthDaysType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = localDateSqlDataType

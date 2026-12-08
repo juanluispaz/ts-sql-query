@@ -25,7 +25,6 @@ import { computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { durationFieldNames, hasDurationFieldOfTheQuery, newDurationOfFieldsValueSource, type DurationFieldName } from '../nodes/durationOfFields.js'
 import type { SqlOperationOptions, SqlOperationValues } from '../sqlBuilders/SqlBuilder.js'
-import { ofFamily } from './dataTypeOfName.js'
 import type { WithoutOf } from './dataTypeOfName.js'
 
 /** A field of a duration: an int */
@@ -129,7 +128,6 @@ const durationSqlDataType: SqlDataType = { family: 'interval' }
  * `class LeadTimeType extends DurationsType<LeadTime, 'LeadTime'> { static override readonly type = 'LeadTime' }`
  */
 export abstract class DurationsType<VALUE_TYPE, TYPE_NAME extends string> extends EqualableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
-    static override readonly [ofFamily] = true
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<DurationsType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = durationSqlDataType

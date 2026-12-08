@@ -7,11 +7,6 @@ import { emptyDictionary, isPlainObject, propertyOf } from '../objects/plainObje
  * a static of the family
  */
 export const ofStatics: unique symbol = Symbol('ts-sql-query.ofStatics')
-/**
- * The mark of a family of the library, a static of the family itself: `of` makes data types only of the class that has
- * it as its own, not of a class that extends a family
- */
-export const ofFamily: unique symbol = Symbol('ts-sql-query.ofFamily')
 /** The classes made on a family, by their type name */
 const typesOfNameKey: unique symbol = Symbol('ts-sql-query.typesOfNameKey')
 
@@ -28,14 +23,13 @@ export type OfStatics = { readonly [name: string]: unknown }
 interface OfFamily {
     readonly name: string
     readonly type: string
-    readonly [ofFamily]: true
     [ofStatics](options: readonly unknown[]): OfStatics | undefined
     [typesOfNameKey]?: { [typeName: string]: Function | undefined }
 }
 
 /** The class of the data type of that type name on that family, made the first time */
 export function dataTypeOfName(family: OfFamily, typeName: unknown, options: readonly unknown[]): Function {
-    if (!Object.hasOwn(family, ofFamily)) {
+    if (Object.hasOwn(family, 'type')) {
         throw new TsSqlProcessingError(
             { reason: 'INVALID_CONFIGURATION', name: 'of', value: family.type },
             'of makes a data type of a family; ' + family.type + ' is already a data type',

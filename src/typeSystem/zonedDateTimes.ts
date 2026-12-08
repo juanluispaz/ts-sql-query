@@ -47,7 +47,6 @@ import { LocalDateTimeType } from './localDates.js'
 import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
 import type { SqlOperationOptions } from '../sqlBuilders/SqlBuilder.js'
-import { ofFamily } from './dataTypeOfName.js'
 import type { WithoutOf } from './dataTypeOfName.js'
 
 /*
@@ -205,7 +204,6 @@ export function zonedOfWallClock(wallClock: AnyType, timeZone: unknown, options:
  * `class MeetingStartType extends ZonedDateTimesType<MeetingStart, 'MeetingStart'> { static override readonly type = 'MeetingStart' }`
  */
 export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> extends ComparableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
-    static override readonly [ofFamily] = true
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<ZonedDateTimesType<VALUE_TYPE, TYPE_NAME>>
     static override readonly sqlDataType: SqlDataType | undefined = zonedDateTimeSqlDataType

@@ -9,7 +9,6 @@ import { newSqlOperation1ValueSourceIfValueOrNoop } from '../nodes/ifValue.js'
 import { getOptionalType2, getOptionalType3 } from '../nodes/operands.js'
 import { newSqlOperation1ValueSource, newSqlOperation2ValueSource } from '../nodes/operations.js'
 import { EqualableTypeWithoutOf } from './equalable.js'
-import { ofFamily } from './dataTypeOfName.js'
 import type { WithoutOf } from './dataTypeOfName.js'
 
 /** What a position that takes a value source of any data type with an order accepts (max, min) */
@@ -23,7 +22,6 @@ export interface ComparableValueSourceLike<SOURCE extends NSource> extends Typed
  * `class VersionType extends ComparableType<Version, 'Version'> { static override readonly type = 'Version' }`
  */
 export abstract class ComparableType<VALUE_TYPE, TYPE_NAME extends string> extends EqualableTypeWithoutOf<VALUE_TYPE, TYPE_NAME> {
-    static override readonly [ofFamily] = true
     /** The data type of a value of a type of yours of this family, of that type name, for a specific use (see EqualableType.of) */
     declare static readonly of: <VALUE_TYPE, TYPE_NAME extends string>(typeName: TYPE_NAME) => DataTypeOfClass<ComparableType<VALUE_TYPE, TYPE_NAME>>
     declare [comparableValueSource]: 'ComparableValueSource'

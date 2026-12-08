@@ -97,9 +97,7 @@ library extends a family through `<Family>WithoutOf` (`EqualableTypeWithoutOf`, 
 `of` (`WithoutOf` of [`dataTypeOfName.ts`](./dataTypeOfName.ts)): so the `of` of a family doesn't have to accept what
 the `of` of the family it extends accepts (any value, or no scale), and a data type of the library has no `of` at all
 (`IntType.of` is "Property 'of' does not exist"). A class of the user extends the family itself and inherits its `of`,
-which rejects it at run time, with or without a type name of its own: `of` makes data types only of a class that has
-the mark of a family (`[ofFamily]`, `true`) as a static of its own, which each family of the library declares and a
-class that extends it only inherits. The one other `of` is `ScaledBigIntType.of(scale)`: the
+which rejects at run time a class with a type name of its own. The one other `of` is `ScaledBigIntType.of(scale)`: the
 data type of the library of a scale (type name `'ScaledBigInt<2>'`), made once for each scale in
 [`scaledBigInts.ts`](./scaledBigInts.ts).
 

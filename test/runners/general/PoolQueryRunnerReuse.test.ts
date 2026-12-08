@@ -8,7 +8,7 @@ import type { Pool as MySql2Pool } from 'mysql2'
 import type { ConnectionPool } from 'mssql'
 import { MySql2PoolQueryRunner } from '#ts-sql-query/mysql/mysql2'
 import { MssqlPoolPromiseQueryRunner } from '#ts-sql-query/sqlserver/mssql'
-import type { TsSqlError } from '#ts-sql-query'
+import type { QueryContext, TsSqlError } from '#ts-sql-query'
 import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 import { ofDatabase } from '../../lib/ofDatabase.js'
 
@@ -193,6 +193,20 @@ describe('PoolQueryRunnerReuse', () => {
         expect(state.statements).toEqual(['select 1 as value', 'begin', 'select 2 as value', 'select 3 as value', 'commit', 'select 4 as value'])
         expect(state.configReads).toBe(readsOfTheFirstQuery)
         expect(state.released).toBe(3)
+    })
+
+    test('MySql2PoolQueryRunner/a-transaction-begun-without-a-context-rejects-its-query-instead-of-running-it-outside', async () => {
+        const { pool, state } = fakeMySql2Pool()
+        const runner = new MySql2PoolQueryRunner(pool)
+        // Only from JavaScript: the types ask for the context
+        await runner.executeBeginTransaction([], undefined as unknown as QueryContext)
+        const error = await runner.executeQuery('selectManyRows', 'select 1 as value', [], queryContextWithoutConnection()).then(
+            () => undefined,
+            (e: TsSqlError) => e,
+        )
+        expect(error?.errorReason).toEqual({ reason: 'INTERNAL', internalErrorType: 'illegal state' })
+        expect(state.statements).toEqual([])
+        expect(state.released).toBe(1)
     })
 
     test('MySql2PoolQueryRunner/runners-of-other-databases-over-the-same-pool-get-a-query-runner-of-their-database', async () => {

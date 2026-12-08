@@ -228,6 +228,14 @@ export abstract class AbstractPoolQueryRunner<CONNECTION = unknown, RUNNER exten
                 'Forbidden concurrent usage of the query runner was detected when it tried to get a database connection from the pool',
             )
         }
+        if (this.transactionLevel > 0 && !this.transactionContext) {
+            // A transaction begun without a context (only from JavaScript): the query never runs outside it
+            this.releaseConnection(connection)
+            throw new TsSqlProcessingError(
+                { reason: 'INTERNAL', internalErrorType: 'illegal state' },
+                'The transaction of the pool has no context of its query: it was begun without one',
+            )
+        }
         let queryRunner
         try {
             queryRunner = this.queryRunnerOf(connection)

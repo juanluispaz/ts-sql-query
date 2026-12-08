@@ -303,7 +303,7 @@ async function walkInvocations(
     ids: Ids,
     out: InvocationRow[],
     resolver: Resolver,
-    sqlBuilderType: Type | undefined,
+    sqlBuilder: SqlBuilderOfIndex | undefined,
     operationNames: ReadonlySet<string>,
 ): Promise<void> {
     interface Scope {
@@ -422,7 +422,7 @@ async function walkInvocations(
     if (isResolveEnabled())
         await Promise.all(
             operations.map(async ({ row, arg, call, index }) => {
-                const member = sqlBuilderType ? await operationMember(resolver, sqlBuilderType, arg, call, index) : null
+                const member = sqlBuilder ? await operationMember(resolver, sqlBuilder, arg, call, index) : null
                 if (member) row.resolved_member_id = member
                 else rejected.add(row)
             }),
@@ -448,10 +448,18 @@ function operationLiterals(arg: ts.Expression, operationNames: ReadonlySet<strin
     return out
 }
 
+// The type of the SqlBuilder in the program of one extractSrc, with what is learned of the types of that
+// program's checker (an id of a type names nothing in another program)
+interface SqlBuilderOfIndex {
+    readonly type: Type
+    // Whether every text of a type (by its id) names a member of the SqlBuilder: once per type
+    readonly onlyMembersByType: Map<number, Promise<boolean>>
+}
+
 // Whether every text of a type (a literal, or a union of literals with undefined or null) names a member
-// of the SqlBuilder, by the type the checker resolves: once per type
-const onlyMembersByType = new Map<number, Promise<boolean>>()
-function namesOnlyMembers(checker: Resolver['checker'], sqlBuilderType: Type, type: Type, parts: readonly Type[]): Promise<boolean> {
+// of the SqlBuilder, by the type the checker resolves
+function namesOnlyMembers(checker: Resolver['checker'], sqlBuilder: SqlBuilderOfIndex, type: Type, parts: readonly Type[]): Promise<boolean> {
+    const { onlyMembersByType } = sqlBuilder
     let known = onlyMembersByType.get(type.id)
     if (!known) {
         known = (async () => {
@@ -459,7 +467,7 @@ function namesOnlyMembers(checker: Resolver['checker'], sqlBuilderType: Type, ty
             for (const part of parts) {
                 if (part.isStringLiteralType()) {
                     texts++
-                    if (!(await checker.getPropertyOfType(sqlBuilderType, part.value))) return false
+                    if (!(await checker.getPropertyOfType(sqlBuilder.type, part.value))) return false
                 } else if (!(part.flags & (TypeFlags.Undefined | TypeFlags.Null))) {
                     return false
                 }
@@ -476,7 +484,7 @@ function namesOnlyMembers(checker: Resolver['checker'], sqlBuilderType: Type, ty
 // possibly the constraint of a type parameter).
 async function operationMember(
     resolver: Resolver,
-    sqlBuilderType: Type,
+    sqlBuilder: SqlBuilderOfIndex,
     arg: ts.StringLiteralLikeNode,
     call: ts.CallExpression | ts.NewExpression,
     index: number,
@@ -491,8 +499,8 @@ async function operationMember(
     // it is one when every text of the type names a member of the SqlBuilder (a keyof of its interfaces,
     // as the checker resolves it) or the parameter receives an operation by its name
     const parameter = (await (await checker.getResolvedSignature(call)).getParameters())[index]
-    if (!/operation/i.test(parameter?.name ?? '') && !(await namesOnlyMembers(checker, sqlBuilderType, type, parts))) return null
-    const prop = await checker.getPropertyOfType(sqlBuilderType, arg.text)
+    if (!/operation/i.test(parameter?.name ?? '') && !(await namesOnlyMembers(checker, sqlBuilder, type, parts))) return null
+    const prop = await checker.getPropertyOfType(sqlBuilder.type, arg.text)
     if (!prop) return null
     return (await resolver.rowOfSymbol(prop))?.member_id ?? null
 }
@@ -690,10 +698,11 @@ export async function extractSrc(ip: IndexProgram, ids: Ids): Promise<SrcExtract
     // so it is excluded to keep the graph to real library code.
     const resolver = new Resolver(ip.checker, declMap, indexedPaths)
     const sqlBuilderType = await interfaceType(ip, declMap, symbols, modules, 'src/sqlBuilders/SqlBuilder.ts', 'SqlBuilder')
+    const sqlBuilder: SqlBuilderOfIndex | undefined = sqlBuilderType && { type: sqlBuilderType, onlyMembersByType: new Map() }
     const operationNames = methodsOfModule(symbols, members, modules, 'src/sqlBuilders/SqlBuilder.ts')
     for (const { sf, area, moduleId } of srcFiles) {
         if (area === 'simplified') continue
-        await walkInvocations(sf, moduleId, ids, invocations, resolver, sqlBuilderType, operationNames)
+        await walkInvocations(sf, moduleId, ids, invocations, resolver, sqlBuilder, operationNames)
     }
 
     // A constant whose type has a construct signature that returns an indexed class constructs it

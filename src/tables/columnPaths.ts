@@ -104,9 +104,12 @@ function computedColumnsInfoOf(table: object): ColumnsInfo {
     return infoFromPaths(paths)
 }
 
-/** The columns info of a shape the query builder already flattened: the groups of the paths of its properties */
-function shapeInfoOf(shape: object): ColumnsInfo {
-    return infoFromPaths(Object.getOwnPropertyNames(shape))
+/**
+ * The columns info of the sets of a table: with a shape (the one the query builder already flattened), the groups of
+ * the paths of its properties; without, the columns of the table
+ */
+export function columnsInfoOfSets(table: object, shape: object | undefined): ColumnsInfo {
+    return shape ? infoFromPaths(Object.getOwnPropertyNames(shape)) : columnsInfoOf(table)
 }
 
 /** The names of the columns of a table, view or values; the ones in a group by its path. */
@@ -152,7 +155,8 @@ function flattenInto(info: ColumnsInfo, values: object, prefix: string, target: 
     }
 }
 
-function flatten<VALUES>(info: ColumnsInfo, values: VALUES): VALUES | Record<string, unknown> {
+/** The values of a set, with the columns in a group by its path. */
+export function flattenSets<VALUES>(info: ColumnsInfo, values: VALUES): VALUES | Record<string, unknown> {
     if (info.groups.size === 0 || !isObjectLike(values) || typeof values === 'function') {
         return values
     }
@@ -172,14 +176,8 @@ function flatten<VALUES>(info: ColumnsInfo, values: VALUES): VALUES | Record<str
     return result
 }
 
-/** The values of a set, with the columns in a group by its path. When there is a shape, it says what is a group. */
-export function flattenSets<VALUES>(table: object, shape: object | undefined, values: VALUES): VALUES | Record<string, unknown> {
-    return flatten(shape ? shapeInfoOf(shape) : columnsInfoOf(table), values)
-}
-
 /** The names received by methods like ignoreIfSet or keepOnly: the name of a group is all of its columns. */
-export function expandColumnNames(table: object, shape: object | undefined, names: readonly string[]): readonly string[] {
-    const info = shape ? shapeInfoOf(shape) : columnsInfoOf(table)
+export function expandColumnNames(info: ColumnsInfo, names: readonly string[]): readonly string[] {
     if (info.groups.size === 0) {
         return names
     }

@@ -4,7 +4,7 @@ import { aliasedCopy, leftJoinCopy, leftJoinCopyWithoutAlias, declaredColumn, vi
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin } from './tableOrViewTypes.js'
 import type { Column } from './Column.js'
-import { flattenSets } from './columnPaths.js'
+import { columnsInfoOfSets, flattenSets } from './columnPaths.js'
 import { asColumn, asOptionalColumn, asDBColumnValueSource } from '../nodes/column.js'
 import { isColumn } from '../nodes/nodeQuestions.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
@@ -228,6 +228,7 @@ export class Values<
         setColumnsName(root, '')
         // The rows, with the columns named by their path
         const rows: object[] = []
+        const columnsInfo = columnsInfoOfSets(result, undefined)
         for (let i = 0, length = values.length; i < length; i++) {
             const row: unknown = values[i]
             if (!isObjectLike(row) || typeof row === 'function' || Array.isArray(row)) {
@@ -237,7 +238,7 @@ export class Values<
                     'Invalid row ' + i + ' of the values ' + name + ', which must be an object with the value of each column: ' + valueForMessage(row),
                 )
             }
-            rows.push(flattenSets(result, undefined, row))
+            rows.push(flattenSets(columnsInfo, row))
         }
         root[impl].values = rows
         return result

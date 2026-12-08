@@ -21,7 +21,7 @@ and a column knows its table ([`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-whe
 | [`TableOrViewLike.ts`](./TableOrViewLike.ts) | `TableOrViewLike` and its kinds by `[sourceKind]` (`TableLike`, `ViewLike`, `ValuesLike`, `WithViewLike`, `TableOrViewAliasLike`, `OldValues`, `ValuesForInsert`, `ForUseInLeftJoin`, `ResolvedShape` with its mark `AnyResolvedShape`), and `ConnectionLike<DB>`, what a table, a view or values reads of its connection (its `[connection]`); what has a source and the constraints of a database are in [`vocabulary/sources.ts`](../vocabulary/sources.ts) |
 | [`Column.ts`](./Column.ts) | The marks of a column (`DBColumn`, `WritableDBColumn`, the primary key and default value marks, `Column`, `PrimaryKeyColumn`, …) and `getColumnOfObject`, a column of a table by its name or its path |
 | [`tableOrViewTypes.ts`](./tableOrViewTypes.ts) | The types that derive a table or a view: aliased (`AliasedTableOrView`), for a left join (`AsForUseInLeftJoin`), the old values (`AsOldValues`), customized (`CustomizedTableOrView`), a `with` (`WithView`), from a reference (`FromRefBySource`), and the required and optional columns of a set, with or without a shape |
-| [`columnPaths.ts`](./columnPaths.ts) | The columns of a table in groups as flat paths (`'coords.lat'`): `columnPathsOf`, `tableWithColumnPaths`, `flattenSets`, `expandColumnNames`, `flattenShape` (see [The columns in a group](#the-columns-in-a-group)) |
+| [`columnPaths.ts`](./columnPaths.ts) | The columns of a table in groups as flat paths (`'coords.lat'`): `columnPathsOf`, `tableWithColumnPaths`, `columnsInfoOfSets`, `flattenSets`, `expandColumnNames`, `flattenShape` (see [The columns in a group](#the-columns-in-a-group)) |
 | [`leftJoinColumns.ts`](./leftJoinColumns.ts) | `setColumnsForLeftJoin`: the required columns of a copy made for a left join become `'originallyRequired'` |
 
 `Table`, `View`, `Values` and `OpaqueValues` are public, exported by `ts-sql-query`; the rest is reachable only through
@@ -125,9 +125,10 @@ inside it.
 ## Invariants and traps
 
 - **The caches of a source are fields of its `[impl]`**: the paths of its columns (`columnPaths.ts`) and the escaped
-  name and alias the SQL builder keeps (never a `WeakMap`). A shape, an object of the user, keeps its paths under a
-  module symbol, not enumerable, read only as an own property; a shape that can't be extended keeps nothing and is
-  computed again. `tableWithColumnPaths` gives a new object without prototype with a key for each column and group,
+  name and alias the SQL builder keeps (never a `WeakMap`). Nothing is written on a shape, an object of the
+  user: the insert keeps the columns info of its shape in a field of its data (`setsInfo`, computed again when the
+  shape changes), so a `values` of many rows computes it once; the update computes it on each `set`.
+  `tableWithColumnPaths` gives a new object without prototype with a key for each column and group,
   never an `Object.create` of the table, which would inherit its `[impl]`.
 - **Nothing of the library is a property of a table.** A walk over the properties of a table, a group or a projection
   (`for…in`) sees only what the user declared, so it needs no filter by name.

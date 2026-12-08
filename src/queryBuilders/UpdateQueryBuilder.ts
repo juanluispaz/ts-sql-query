@@ -33,7 +33,7 @@ import {
     isSets,
     type Sets,
 } from './sets.js'
-import { expandColumnNames, flattenSets, flattenShape, tableWithColumnPaths } from '../tables/columnPaths.js'
+import { columnsInfoOfSets, expandColumnNames, flattenSets, flattenShape, tableWithColumnPaths } from '../tables/columnPaths.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { LogicalOperand } from '../typeSystem/base.js'
 import { andConditionNode } from '../typeSystem/logical.js'
@@ -104,10 +104,10 @@ export class UpdateData extends MutationData {
         return false
     }
     flattenColumns(columns: unknown): unknown {
-        return flattenSets(this.table, this.shape, columns)
+        return flattenSets(columnsInfoOfSets(this.table, this.shape), columns)
     }
     expandColumns(columns: readonly string[]): readonly string[] {
-        return expandColumnNames(this.table, this.shape, columns)
+        return expandColumnNames(columnsInfoOfSets(this.table, this.shape), columns)
     }
     override derive(): this {
         return new UpdateData.Copy(this) as this

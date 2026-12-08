@@ -1787,6 +1787,7 @@ const castsOnlyInBridges: Rule = {
     create(context) {
         const bridges = listedSites(context, (context.options[0] as { bridges?: readonly Bridge[] } | undefined)?.bridges ?? [], 'cast', 'bridges')
         let anyAliases: ReadonlySet<string> = new Set()
+        let neverAliases: ReadonlySet<string> = new Set()
         const reportOutside = (node: Node, what: string): void => {
             context.report({
                 node,
@@ -1810,8 +1811,8 @@ const castsOnlyInBridges: Rule = {
             ) {
                 return
             }
-            // `as never` passes any check, as `as any` does: never empty-handed, it is no bridge
-            if (unwrapTypeParentheses(target).type === 'TSNeverKeyword') {
+            // `as never` (also through an alias of never) passes any check, as `as any` does: never empty-handed, it is no bridge
+            if (isNeverType(target, neverAliases)) {
                 context.report({
                     node,
                     message:
@@ -1828,6 +1829,7 @@ const castsOnlyInBridges: Rule = {
         return {
             Program(program) {
                 anyAliases = anyAliasesOf(program)
+                neverAliases = neverAliasesOf(program)
                 const implementations: Node[] = []
                 overloadImplementationsOf(program.body as readonly Node[], implementations)
                 const returns: Node[] = []
@@ -2136,17 +2138,57 @@ function parameterType(parameter: Node): Node | undefined {
     return annotation ? unwrapTypeParentheses(annotation) : undefined
 }
 
+/** The signatures written in a type: a function or constructor type, and a call or construct signature of a type literal */
+const TYPE_SIGNATURES = new Set(['TSFunctionType', 'TSConstructorType', 'TSCallSignatureDeclaration', 'TSConstructSignatureDeclaration'])
+
+/** The aliases of never of a module, `type N = never`, also of another such alias, at its top level */
+function neverAliasesOf(program: Node): Set<string> {
+    const aliases: Node[] = []
+    const body = program.body as readonly Node[]
+    for (let i = 0, length = body.length; i < length; i++) {
+        let statement = body[i]!
+        if ((statement.type === 'ExportNamedDeclaration' || statement.type === 'ExportDefaultDeclaration') && statement.declaration) {
+            statement = statement.declaration
+        }
+        if (statement.type === 'TSTypeAliasDeclaration' && statement.id?.name && !(statement as { typeParameters?: unknown }).typeParameters) {
+            aliases.push(statement)
+        }
+    }
+    const found = new Set<string>()
+    for (let changed = true; changed;) {
+        changed = false
+        for (let i = 0, length = aliases.length; i < length; i++) {
+            const alias = aliases[i]!
+            if (!found.has(alias.id!.name!) && isNeverType(alias.typeAnnotation!, found)) {
+                found.add(alias.id!.name!)
+                changed = true
+            }
+        }
+    }
+    return found
+}
+
+/** Whether a type is never: the keyword, or an alias of never of the module */
+function isNeverType(type: Node, neverAliases: ReadonlySet<string>): boolean {
+    const current = unwrapTypeParentheses(type)
+    if (current.type === 'TSNeverKeyword') {
+        return true
+    }
+    return current.type === 'TSTypeReference' && current.typeName?.type === 'Identifier' && neverAliases.has(current.typeName.name!) && !current.typeArguments
+}
+
 /**
- * Whether a parameter never is the empty type where it is written: the parameter of the top type of a function or a
- * constructor (`(...args: never) => unknown`), in a constraint, in a conditional or in an alias, which matches any
- * function; or of a signature that gives never, which can't be called
+ * Whether a parameter never is the empty type where it is written: the rest of the top type of a function or a
+ * constructor (`(...args: never) => unknown`, `abstract new (...args: never) => object`), in a constraint, in a
+ * conditional or in an alias, which matches any function; or a parameter of a signature that gives never, which can't
+ * be called
  */
-function neverHasItsMeaning(signature: Node): boolean {
+function neverHasItsMeaning(signature: Node, parameter: Node): boolean {
     const returned = ((signature as { returnType?: Node | null }).returnType ?? undefined)?.typeAnnotation
     if (returned && unwrapTypeParentheses(returned).type === 'TSNeverKeyword') {
         return true
     }
-    if (!signature.type.startsWith('TS') || signature.type === 'TSDeclareFunction' || signature.type === 'TSEmptyBodyFunctionExpression') {
+    if (parameter.type !== 'RestElement' || !TYPE_SIGNATURES.has(signature.type)) {
         return false
     }
     let previous = signature
@@ -2164,24 +2206,59 @@ function neverHasItsMeaning(signature: Node): boolean {
     return false
 }
 
+/**
+ * What a parameter declares of never that nothing can be passed to: never itself (or an alias of it), an array of never
+ * that isn't the rest (`(x: never[])`; `...options: never[]` takes no more arguments), a tuple with a never
+ */
+function neverParameterType(parameter: Node, neverAliases: ReadonlySet<string>): 'never' | 'array' | 'tuple' | undefined {
+    const type = parameterType(parameter)
+    if (!type) {
+        return undefined
+    }
+    if (isNeverType(type, neverAliases)) {
+        return 'never'
+    }
+    if (type.type === 'TSArrayType' && parameter.type !== 'RestElement' && isNeverType((type as { elementType: Node }).elementType, neverAliases)) {
+        return 'array'
+    }
+    if (type.type === 'TSTupleType') {
+        const elements = (type as { elementTypes?: readonly Node[] }).elementTypes ?? []
+        for (let i = 0, length = elements.length; i < length; i++) {
+            if (isNeverType(elements[i]!, neverAliases)) {
+                return 'tuple'
+            }
+        }
+    }
+    return undefined
+}
+
 const neverOnlyAsEmpty: Rule = {
     meta: { type: 'problem', docs: { description: 'A parameter declared never only where never is the empty type' } },
     create(context) {
+        let neverAliases: ReadonlySet<string> = new Set()
         const check = (signature: Node): void => {
             const params = (signature as { params?: readonly Node[] }).params ?? []
             for (let i = 0, length = params.length; i < length; i++) {
-                if (parameterType(params[i]!)?.type === 'TSNeverKeyword' && !neverHasItsMeaning(signature)) {
-                    context.report({
-                        node: params[i]!,
-                        message:
-                            'A parameter declared never in `' +
-                            enclosingFunctionName(params[i]!) +
-                            "`, a signature that is called: nothing can be passed to it, so what is passed only compiles through a cast, and a function type with it accepts any function unchecked. Declare the type it receives, or unknown (an implementation of overloads takes unknown); never is the empty type: the parameter of the top type of a function in a constraint, a conditional or an alias (`(...args: never) => unknown`), or of a signature that gives never and can't be called (src/CONVENTIONS.md §6).",
-                    })
+                const found = neverParameterType(params[i]!, neverAliases)
+                if (found === undefined || (found === 'never' && neverHasItsMeaning(signature, params[i]!))) {
+                    continue
                 }
+                context.report({
+                    node: params[i]!,
+                    message:
+                        'A parameter declared ' +
+                        (found === 'never' ? 'never' : found === 'array' ? 'an array of never' : 'a tuple with a never') +
+                        ' in `' +
+                        enclosingFunctionName(params[i]!) +
+                        '`, a signature that is called: nothing can be passed to it, so what is passed only compiles through a cast, and a function type with it accepts any function unchecked. Declare the type it receives, or unknown (an implementation of overloads takes unknown); never is the empty type: the rest of the top type of a function or a constructor in a constraint, a conditional or an alias (`(...args: never) => unknown`), or a parameter of a signature that gives never and can\'t be called (src/COMPILER.md, "The top of a function parameter is never").',
+                })
             }
         }
-        const visitor: Visitor = {}
+        const visitor: Visitor = {
+            Program(program) {
+                neverAliases = neverAliasesOf(program)
+            },
+        }
         for (const kind of SIGNATURES) {
             visitor[kind] = check
         }

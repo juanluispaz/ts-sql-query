@@ -880,6 +880,13 @@ run('casts-only-in-bridges', {
             options: [{ bridges: [{ file: 'src/nodes/Never.ts', function: 'nodeOf', reason: 'r' }] }],
             errors: 2,
         },
+        {
+            // Also through an alias of never of the module
+            code: `type N = never\nexport function nodeOf(v: object) { return v as N }`,
+            filename: 'src/nodes/NeverAlias.ts',
+            options: [{ bridges: [{ file: 'src/nodes/NeverAlias.ts', function: 'nodeOf', reason: 'r' }] }],
+            errors: 2,
+        },
         // Containers of any and unions with any
         { code: `const x = value as Set<any>` },
         { code: `const x = value as Promise<any>` },
@@ -1030,10 +1037,12 @@ run('overload-implementation-unknown', {
 
 run('never-only-as-empty', {
     valid: [
-        // The top type of a function or a constructor in a constraint, a conditional or an alias
-        `function f<F extends (rule: never) => unknown>(f: F) {}`,
+        // The rest of the top type of a function or a constructor in a constraint, a conditional or an alias
+        `function f<F extends (...args: never) => unknown>(f: F) {}`,
         `type IsFunction<T> = T extends (...args: never) => unknown ? true : false`,
         `type AnyClass = abstract new (...args: never) => object`,
+        // A parameter that takes any constructor: a rest of never[] takes no argument of its own
+        `function hidden(root: abstract new (...args: never[]) => object) {}`,
         // A signature that gives never can't be called
         `interface Of { (typeName: never, ...options: never[]): never }`,
         `function fail(_v: never): never { throw new Error() }`,
@@ -1050,6 +1059,13 @@ run('never-only-as-empty', {
         { code: `declare function f(...v: never): void` },
         { code: `let f: (v: never) => void` },
         { code: `interface I { m(v: never): void }` },
+        // Only the rest is the top type: one parameter never in an alias or a constraint is not
+        { code: `type F = (x: never) => Foo\nfunction g(f: F) {}` },
+        { code: `function f<F extends (rule: never) => unknown>(f: F) {}` },
+        // never under an alias of the module, an array of never and a tuple with a never
+        { code: `type N = never\nfunction f(v: N) {}` },
+        { code: `function f(v: never[]) {}` },
+        { code: `function f(v: [never]) {}` },
     ],
 })
 

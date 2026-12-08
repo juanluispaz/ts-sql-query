@@ -204,7 +204,7 @@ describe('PoolQueryRunnerReuse', () => {
             () => undefined,
             (e: TsSqlError) => e,
         )
-        expect(error?.errorReason).toEqual({ reason: 'INTERNAL', internalErrorType: 'illegal state' })
+        expect(error?.errorReason).toEqual({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: undefined, typeName: 'queryContext' })
         expect(state.statements).toEqual([])
         expect(state.released).toBe(1)
     })

@@ -232,7 +232,7 @@ export abstract class AbstractPoolQueryRunner<CONNECTION = unknown, RUNNER exten
             // A transaction begun without a context (only from JavaScript): the query never runs outside it
             this.releaseConnection(connection)
             throw new TsSqlProcessingError(
-                { reason: 'INTERNAL', internalErrorType: 'illegal state' },
+                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: this.transactionContext, typeName: 'queryContext' },
                 'The transaction of the pool has no context of its query: it was begun without one',
             )
         }

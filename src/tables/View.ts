@@ -37,7 +37,7 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
      * null in them. A left join takes only this copy
      */
     forUseInLeftJoin(): AsForUseInLeftJoin<this> {
-        return this.forUseInLeftJoinAs('') as unknown as AsForUseInLeftJoin<this>
+        return leftJoinCopy(this, newInstanceOf(this), '')
     }
     /**
      * As `forUseInLeftJoin`, with another name in the query (its alias), to use it twice, as in a left join of a table

@@ -37,6 +37,11 @@ class ValuesRoot extends TableOrViewRoot {
     }
 }
 
+/** Values the user holds, as the ValuesRoot they are at run time, which their public type hides (CONVENTIONS §2.8) */
+function valuesRootOf(values: object): ValuesRoot {
+    return values as unknown as ValuesRoot
+}
+
 /** A copy with the same rows, written with the `with` of the values it was made from */
 function copyOfValues(values: ValuesRoot): ValuesRoot {
     const original = values[impl]
@@ -83,21 +88,21 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      * with itself
      */
     as<ALIAS extends string>(as: ALIAS): AliasedTableOrView<this, ALIAS> {
-        return aliasedCopy(this, copyOfValues(this as unknown as ValuesRoot), as)
+        return aliasedCopy(this, copyOfValues(valuesRootOf(this)), as)
     }
     /**
      * A copy of the table or view for a left join, where every column is optional: a row without a matching row gets
      * null in them. A left join takes only this copy
      */
     forUseInLeftJoin(): AsForUseInLeftJoin<this> {
-        return this.forUseInLeftJoinAs('') as unknown as AsForUseInLeftJoin<this>
+        return leftJoinCopy(this, copyOfValues(valuesRootOf(this)), '')
     }
     /**
      * As `forUseInLeftJoin`, with another name in the query (its alias), to use it twice, as in a left join of a table
      * with itself
      */
     forUseInLeftJoinAs<ALIAS extends string>(as: ALIAS): AsAliasedForUseInLeftJoin<this, ALIAS> {
-        return leftJoinCopy(this, copyOfValues(this as unknown as ValuesRoot), as)
+        return leftJoinCopy(this, copyOfValues(valuesRootOf(this)), as)
     }
 
     /**
@@ -203,7 +208,7 @@ export class Values<
     NAME extends string,
 > extends ValuesOf<NValues<CONNECTION[typeof connection], NAME>> {
     constructor(name: NAME, values: OpaqueValues) {
-        super(name, values as unknown as object[])
+        super(name, rowsOfOpaqueValues(values))
     }
 
     /**
@@ -219,8 +224,8 @@ export class Values<
         if (values.length <= 0) {
             throw new TsSqlProcessingError({ reason: 'CONSTANT_VALUES_VIEW_CANNOT_BE_EMPTY' }, 'Values requires at least one element in the list')
         }
-        const result = new type(name, values as unknown as OpaqueValues)
-        const root = result as unknown as ValuesRoot
+        const result = new type(name, opaqueValuesOf(values))
+        const root = valuesRootOf(result)
         setColumnsName(root, '')
         // The rows, with the columns named by their path
         const rows: any[] = []
@@ -238,6 +243,16 @@ export class Values<
         root[impl].values = rows
         return result
     }
+}
+
+/** The rows given to `Values.create`, as the class of the user receives them: its constructor doesn't show their type */
+function opaqueValuesOf(rows: readonly unknown[]): OpaqueValues {
+    return rows as unknown as OpaqueValues
+}
+
+/** The rows the class of the user received from `Values.create`: the array of objects given to it */
+function rowsOfOpaqueValues(values: OpaqueValues): object[] {
+    return values as unknown as object[]
 }
 
 /** The rows of `Values`, which only `Values.create` gives: the constructor isn't called directly */

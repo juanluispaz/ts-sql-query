@@ -28,24 +28,28 @@ export function tableOrViewOfLeftJoin(source: AnyForUseInLeftJoin): AnyTableOrVi
     return source as unknown as AnyTableOrView
 }
 
-/** `as`: the copy, with the alias, and the customization of the table or view it was made from */
-export function aliasedCopy(tableOrView: object, copy: TableOrViewRoot, as: string): any {
+/**
+ * `as`: the copy, with the alias, and the customization of the table or view it was made from, as the type its method
+ * computes from `this` (AliasedTableOrView), which names no class: the copy is of the class of the original
+ */
+export function aliasedCopy<COPY>(tableOrView: object, copy: TableOrViewRoot, as: string): COPY {
     copy[impl].as = as
     tableOrViewImplOf(tableOrView).customizationApply?.(copy)
-    return copy
+    return copy as unknown as COPY
 }
 
 /**
- * `forUseInLeftJoinAs`: the copy, with the alias, every column optional, and the customization of the table or view it
- * was made from
+ * `forUseInLeftJoin` and `forUseInLeftJoinAs`: the copy, with the alias, every column optional, and the customization
+ * of the table or view it was made from, as the type its method computes from `this` (AsForUseInLeftJoin,
+ * AsAliasedForUseInLeftJoin), which names no class: the copy is of the class of the original
  */
-export function leftJoinCopy(tableOrView: object, copy: TableOrViewRoot, as: string): any {
+export function leftJoinCopy<COPY>(tableOrView: object, copy: TableOrViewRoot, as: string): COPY {
     const copyImpl = copy[impl]
     copyImpl.as = as
     copyImpl.forUseInLeftJoin = true
     setColumnsForLeftJoin(copy)
     tableOrViewImplOf(tableOrView).customizationApply?.(copy)
-    return copy
+    return copy as unknown as COPY
 }
 
 /** A column of the table, view or values, of the data type given by its name or its class, with its type adapter */

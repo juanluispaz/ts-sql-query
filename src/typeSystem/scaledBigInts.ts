@@ -9,11 +9,10 @@ import type { NumberOperand, OptionalityOf, SourceOf, DataTypeOf, ValueSource, D
 import type { CombinedOptionality } from './valueSource.js'
 import { arithmeticOperandClass } from './dataTypeClasses.js'
 import { ofStatics } from './dataTypeOfName.js'
-import type { OfStatics } from './dataTypeOfName.js'
+import type { OfStatics, WithoutOf } from './dataTypeOfName.js'
 import { DoubleType, IntType } from './number.js'
 import type { scale } from '../vocabulary/marks.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
-import type { WithoutOf } from './dataTypeOfName.js'
 
 /**
  * A `bigint` with its scale in its type: `ScaledBigInt<2>` keeps cents, and `12345n` is 123.45. At run time it is a

@@ -8,7 +8,6 @@ import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import { classOf } from '../../nodes/adaptedTypeClass.js'
 import { isPlainDateClass, isPlainDateTimeClass } from '../familyQuestions.js'
 import { temporalIfAvailable } from '../../values/temporal/temporal.js'
-import type { TemporalPlainDate } from '../../vocabulary/temporalTypes.js'
 import type { AnyValueSource } from '../valueSource.js'
 import { isObjectLike } from '../../objects/plainObjects.js'
 
@@ -95,6 +94,5 @@ export function durationTotalOf(options: unknown): DurationTotal | undefined {
     if (!temporal || !(relativeTo instanceof temporal.PlainDate || relativeTo instanceof temporal.PlainDateTime)) {
         return undefined
     }
-    const date = relativeTo as TemporalPlainDate
-    return { unit, relativeTo: { year: date.year, month: date.month, day: date.day } }
+    return { unit, relativeTo: { year: relativeTo.year, month: relativeTo.month, day: relativeTo.day } }
 }

@@ -313,7 +313,7 @@ function extensionConditionOf(extensionResult: unknown, value: unknown, path: st
     } else {
         const nodeValueSource = asNodeValueSource(extensionResult)
         if (isBooleanValueSource(nodeValueSource) || isIfValueAlwaysNoop(extensionResult)) {
-            return extensionResult as Condition
+            return asPublicValueSource(nodeValueSource)
         }
         const returnedTypeName = valueSourceTypeNameOf(nodeValueSource)
         error = new TsSqlProcessingError(
@@ -358,7 +358,7 @@ function conditionOf(result: unknown, value: unknown, column: string, key: strin
     if (isValueSource(result)) {
         const nodeValueSource = asNodeValueSource(result)
         if (isBooleanValueSource(nodeValueSource) || isIfValueAlwaysNoop(result)) {
-            return result as Condition
+            return asPublicValueSource(nodeValueSource)
         }
         const returnedTypeName = valueSourceTypeNameOf(nodeValueSource)
         throw new TsSqlProcessingError(

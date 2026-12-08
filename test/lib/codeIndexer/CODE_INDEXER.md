@@ -365,7 +365,9 @@ names: a string argument that is the name of a method of an interface of `SqlBui
 **contextual type** admits that very literal (the parameter is a `keyof` of an interface of
 `SqlBuilder.ts`, a union of operation names, or a type parameter constrained to one) and that names a
 property of `SqlBuilder`. A union of its own counts only for a parameter that receives an operation
-(its name says `operation`): an operation has the name of a field or a unit too (`'day' | 'hour'`). It records an
+(its name says `operation`), or when every text of the union, as the checker resolves it, names a member
+of `SqlBuilder` (a `keyof` of its interfaces, however it is printed): an operation has the name of a
+field or a unit too (`'day' | 'hour'`). It records an
 `invocation.kind='operation'` edge **resolved to that member of the SqlBuilder**
 (`resolved_member_id` → `SqlFunction1.concat`), so the precise chain crosses the keyof —
 `--search concat` climbs to `concat()`/`concatIfValue()`, and `--ref-implements` goes on to

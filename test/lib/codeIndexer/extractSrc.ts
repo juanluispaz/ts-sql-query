@@ -19,7 +19,7 @@
 // invocation callees, and in the test/doc extractors for their refs.
 
 import * as ts from 'typescript/ast'
-import { SignatureKind, SymbolFlags } from 'typescript/async'
+import { SignatureKind, SymbolFlags, TypeFlags } from 'typescript/async'
 import type { Type } from 'typescript/async'
 import { readFileSync } from 'node:fs'
 import { Resolver, isResolveEnabled, sourceFilesOf } from './resolve.js'
@@ -448,6 +448,29 @@ function operationLiterals(arg: ts.Expression, operationNames: ReadonlySet<strin
     return out
 }
 
+// Whether every text of a type (a literal, or a union of literals with undefined or null) names a member
+// of the SqlBuilder, by the type the checker resolves: once per type
+const onlyMembersByType = new Map<number, Promise<boolean>>()
+function namesOnlyMembers(checker: Resolver['checker'], sqlBuilderType: Type, type: Type, parts: readonly Type[]): Promise<boolean> {
+    let known = onlyMembersByType.get(type.id)
+    if (!known) {
+        known = (async () => {
+            let texts = 0
+            for (const part of parts) {
+                if (part.isStringLiteralType()) {
+                    texts++
+                    if (!(await checker.getPropertyOfType(sqlBuilderType, part.value))) return false
+                } else if (!(part.flags & (TypeFlags.Undefined | TypeFlags.Null))) {
+                    return false
+                }
+            }
+            return texts > 0
+        })()
+        onlyMembersByType.set(type.id, known)
+    }
+    return known
+}
+
 // The member of the SqlBuilder an operation name passed as `arg` (argument `index` of `call`) dispatches
 // to, when the contextual type of `arg` admits that very name (a literal, or a union of literals,
 // possibly the constraint of a type parameter).
@@ -465,10 +488,10 @@ async function operationMember(
     const parts = type.isUnionType() ? await type.getTypes() : [type]
     if (!parts.some((t) => t.isStringLiteralType() && t.value === arg.text)) return null
     // A text of a union of its own may name a field or a unit that is also an operation (`'day' | 'hour'`):
-    // it is one when the type is a keyof of the interfaces of the SqlBuilder or the parameter receives
-    // an operation by its name
+    // it is one when every text of the type names a member of the SqlBuilder (a keyof of its interfaces,
+    // as the checker resolves it) or the parameter receives an operation by its name
     const parameter = (await (await checker.getResolvedSignature(call)).getParameters())[index]
-    if (!/operation/i.test(parameter?.name ?? '') && !/\bkeyof\b/.test(await checker.typeToString(type))) return null
+    if (!/operation/i.test(parameter?.name ?? '') && !(await namesOnlyMembers(checker, sqlBuilderType, type, parts))) return null
     const prop = await checker.getPropertyOfType(sqlBuilderType, arg.text)
     if (!prop) return null
     return (await resolver.rowOfSymbol(prop))?.member_id ?? null

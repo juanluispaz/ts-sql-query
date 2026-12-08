@@ -19,7 +19,7 @@
 // docs.extreme-dynamic-queries test instead.)
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { assertType, type Exact } from '../../../../lib/assertType.js'
+import { assertType, type Exact, type IsAny } from '../../../../lib/assertType.js'
 import type { DynamicCondition } from '#ts-sql-query'
 import { tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
@@ -104,7 +104,7 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const condition = connection.dynamicConditionFor(selectFields, {
             priorityAbove: (value) => {
-                assertType<Exact<typeof value, any>>()
+                assertType<IsAny<typeof value>>()
                 return tIssue.priority.greaterThan(value)
             },
         })

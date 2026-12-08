@@ -14,6 +14,9 @@ export type Exact<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T exte
 
 export type Extends<A, B> = A extends B ? true : false
 
+/** `true` iff T is `any`: what TypeScript gives a parameter whose type comes from an `any` in a contextual type */
+export type IsAny<T> = 0 extends 1 & T ? true : false
+
 /**
  * No-op at runtime. The type parameter is the assertion: if `T` is not `true`,
  * the call site fails to compile with "Argument of type 'false' is not

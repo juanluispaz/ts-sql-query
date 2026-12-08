@@ -7,7 +7,7 @@ import { daysInMonth, pad } from '../../../values/calendar.js'
  * number), rounded to a multiple of a step in a rounding mode of Temporal, as its text: the quotient truncated toward
  * zero, moved away from zero as the mode says for its remainder
  */
-export function roundTo(value: unknown, step: unknown, mode: unknown): unknown {
+export function roundTo(value: unknown, step: unknown, mode: unknown): string | null {
     if (value === null || value === undefined || step === null || step === undefined || mode === null || mode === undefined) {
         return null
     }
@@ -58,7 +58,7 @@ export function roundTo(value: unknown, step: unknown, mode: unknown): unknown {
  * tsq_zoned_wall: the date and time of the RFC 9557 text of a zoned date and time (`2024-03-02T12:05:00+01:00[Europe/Madrid]`),
  * the text before its offset (`2024-03-02T12:05:00`): before its `Z`, or before the 6 characters of its offset
  */
-export function zonedWall(zoned: unknown): unknown {
+export function zonedWall(zoned: unknown): string | null {
     if (zoned === null || zoned === undefined) {
         return null
     }
@@ -844,7 +844,7 @@ export function durationRoundOf(
     increment: unknown,
     mode: unknown,
     negation: unknown,
-): unknown {
+): string | null {
     const a = dateTimeParts(one)
     const b = dateTimeParts(two)
     if (!a || !b) {

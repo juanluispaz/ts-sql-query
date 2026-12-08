@@ -8,7 +8,7 @@ import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
 import { getBunSqliteErrorReason, isBunSqliteError } from './errorMappers/BunSqliteErrorMapper.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
-import { sqliteFunctionListQuery, sqliteFunctionsToRegister } from './functions/sqliteFunctions.js'
+import { sqliteFunctionListQuery, sqliteFunctionsToRegister, type SqliteFunctionValue } from './functions/sqliteFunctions.js'
 import type { SqliteFunctionsOptions } from '../../connections/sqlite/SqliteConfiguration.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
@@ -89,7 +89,7 @@ export function registerSqliteFunctions(database: Database, options?: SqliteFunc
             start: null,
             step: sqlFunction.step,
             inverse: sqlFunction.inverse,
-            result: sqlFunction.result as (state: unknown) => BunSqliteFunctionResult,
+            result: sqlFunction.result,
         })
     }
 }
@@ -106,11 +106,8 @@ interface BunSqliteAggregateOptions {
     readonly start: null
     readonly step: (state: unknown, value: unknown) => unknown
     readonly inverse?: ((state: unknown, value: unknown) => unknown) | undefined
-    readonly result: (state: unknown) => BunSqliteFunctionResult
+    readonly result: (state: unknown) => SqliteFunctionValue
 }
-
-/** What a function registered in bun:sqlite gives back */
-type BunSqliteFunctionResult = string | number | bigint | boolean | null | undefined
 
 /**
  * The params as bun:sqlite binds them, as the values its types declare: they are the values the connection hands (a

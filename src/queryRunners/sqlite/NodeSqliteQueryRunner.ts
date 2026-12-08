@@ -91,16 +91,17 @@ export function registerSqliteFunctions(db: DatabaseSync, options?: SqliteFuncti
     const toRegister = sqliteFunctionsToRegister(() => db.prepare(sqliteFunctionListQuery).all(), options)
     for (let i = 0, length = toRegister.scalar.length; i < length; i++) {
         const sqlFunction = toRegister.scalar[i]!
-        db.function(sqlFunction.name, { deterministic: sqlFunction.deterministic }, sqlFunction.fn as (...args: any[]) => any)
+        db.function(sqlFunction.name, { deterministic: sqlFunction.deterministic }, sqlFunction.fn)
     }
     for (let i = 0, length = toRegister.aggregate.length; i < length; i++) {
         const sqlFunction = toRegister.aggregate[i]!
+        // The types of node:sqlite declare the state a value of SQLite, and it keeps any value: each function has its own
         db.aggregate<any>(sqlFunction.name, {
             deterministic: true,
             start: null,
             step: sqlFunction.step,
             inverse: sqlFunction.inverse,
-            result: sqlFunction.result as (state: any) => any,
+            result: sqlFunction.result,
         })
     }
 }

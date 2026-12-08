@@ -97,7 +97,7 @@ export function registerSqliteFunctions(db: Database, options?: SqliteFunctionsO
     }
     for (let i = 0, length = toRegister.aggregate.length; i < length; i++) {
         const sqlFunction = toRegister.aggregate[i]!
-        db.aggregate<any>(sqlFunction.name, {
+        db.aggregate<unknown>(sqlFunction.name, {
             deterministic: true,
             start: null,
             step: sqlFunction.step,

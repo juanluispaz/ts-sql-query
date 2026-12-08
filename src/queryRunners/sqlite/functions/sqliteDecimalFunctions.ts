@@ -185,19 +185,24 @@ export function decimalMod(a: unknown, b: unknown): string | null {
  * where that state would grow with every row of the group.
  */
 interface DecimalChoice {
-    value: unknown
+    value: string | number | bigint
+}
+
+/** Whether a value SQLite gives can be a decimal: a text, a number or an integer */
+function isDecimalOperand(value: unknown): value is string | number | bigint {
+    return typeof value === 'string' || typeof value === 'number' || typeof value === 'bigint'
 }
 
 export function decimalMinStep(chosen: DecimalChoice | null, value: unknown): DecimalChoice | null {
-    if (!parseExactDecimal(value)) return chosen
+    if (!isDecimalOperand(value) || !parseExactDecimal(value)) return chosen
     return !chosen || decimalCmp(value, chosen.value)! < 0 ? { value } : chosen
 }
 
 export function decimalMaxStep(chosen: DecimalChoice | null, value: unknown): DecimalChoice | null {
-    if (!parseExactDecimal(value)) return chosen
+    if (!isDecimalOperand(value) || !parseExactDecimal(value)) return chosen
     return !chosen || decimalCmp(value, chosen.value)! > 0 ? { value } : chosen
 }
 
-export function decimalChoiceResult(chosen: DecimalChoice | null): unknown {
+export function decimalChoiceResult(chosen: DecimalChoice | null): string | number | bigint | null {
     return chosen ? chosen.value : null
 }

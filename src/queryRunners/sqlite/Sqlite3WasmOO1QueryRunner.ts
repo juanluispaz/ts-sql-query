@@ -125,7 +125,7 @@ export function registerSqliteFunctions(db: Database, sqlite3: Sqlite3Static, op
     for (let i = 0, length = toRegister.scalar.length; i < length; i++) {
         const sqlFunction = toRegister.scalar[i]!
         const fn = sqlFunction.fn
-        db.createFunction(sqlFunction.name, (_ctxPtr: number, ...args: SqlValue[]) => fn(...args) as SqlValue, {
+        db.createFunction(sqlFunction.name, (_ctxPtr: number, ...args: SqlValue[]) => fn(...args), {
             arity: sqlFunction.arity,
             deterministic: sqlFunction.deterministic,
             innocuous: sqlFunction.deterministic,
@@ -153,7 +153,7 @@ export function registerSqliteFunctions(db: Database, sqlite3: Sqlite3Static, op
                 const key = stateKey(ctxPtr, false)
                 const state = key ? (states.get(key) ?? null) : null
                 states.delete(key)
-                return result(state) as SqlValue
+                return result(state)
             },
         }
         if (inverse) {
@@ -161,7 +161,7 @@ export function registerSqliteFunctions(db: Database, sqlite3: Sqlite3Static, op
                 ...options,
                 xValue: (ctxPtr: number): SqlValue => {
                     const key = stateKey(ctxPtr, false)
-                    return result(key ? (states.get(key) ?? null) : null) as SqlValue
+                    return result(key ? (states.get(key) ?? null) : null)
                 },
                 xInverse: (ctxPtr: number, value: SqlValue) => {
                     const key = stateKey(ctxPtr, true)

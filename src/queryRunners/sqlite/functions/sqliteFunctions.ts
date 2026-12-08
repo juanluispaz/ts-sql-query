@@ -65,6 +65,7 @@
  */
 
 import type { SqliteFunctionsOptions } from '../../../connections/sqlite/SqliteConfiguration.js'
+import { propertyOf } from '../../../objects/plainObjects.js'
 import {
     decimalAbs,
     decimalAdd,
@@ -104,6 +105,9 @@ import {
     zonedWall,
 } from './sqliteTemporalFunctions.js'
 
+/** What a function of the library gives back to SQLite: a value SQLite keeps (a text, a number, an integer, a blob or null) */
+export type SqliteFunctionValue = string | number | bigint | Uint8Array | null
+
 /** A scalar SQL function */
 interface SqliteScalarFunction {
     readonly name: string
@@ -111,20 +115,26 @@ interface SqliteScalarFunction {
     readonly deterministic: boolean
     /** Registered even when the database already has a function with its name and number of arguments */
     readonly replacesExisting?: boolean | undefined
-    readonly fn: (...args: unknown[]) => unknown
+    readonly fn: (...args: unknown[]) => SqliteFunctionValue
 }
 
 /**
  * An aggregate SQL function, whose state starts as null for each group. With inverse, it is also a window function:
  * inverse takes out of the state a row that leaves the frame, and result gives the value of the current frame too.
  */
-interface SqliteAggregateFunction {
+interface SqliteAggregateFunction<STATE> {
     readonly name: string
     readonly arity: number
-    readonly step: (state: any, value: unknown) => any
-    readonly inverse?: ((state: any, value: unknown) => any) | undefined
-    readonly result: (state: any) => unknown
+    readonly step: (state: STATE | null, value: unknown) => STATE | null
+    readonly inverse?: ((state: STATE | null, value: unknown) => STATE | null) | undefined
+    readonly result: (state: STATE | null) => SqliteFunctionValue
 }
+
+/**
+ * An aggregate SQL function of any state: each one has its own, which only its functions read, and TypeScript can't say
+ * that of a list of them (it has no existential types)
+ */
+type AnySqliteAggregateFunction = SqliteAggregateFunction<any>
 
 // Texts
 
@@ -137,7 +147,7 @@ let ciReplacePattern: RegExp | undefined
  * every position, as String.prototype.replaceAll does, between the characters as the other databases do (a character
  * of two UTF-16 code units isn't split)
  */
-function ciReplace(source: unknown, find: unknown, replacement: unknown): unknown {
+function ciReplace(source: unknown, find: unknown, replacement: unknown): string | null {
     if (source === null || source === undefined || find === null || find === undefined || replacement === null || replacement === undefined) {
         return null
     }
@@ -209,17 +219,11 @@ const sqliteScalarFunctions: readonly SqliteScalarFunction[] = [
     { name: 'tsq_duration_total_of', arity: 5, deterministic: pure, fn: durationTotalOf },
 ]
 
-const sqliteAggregateFunctions: readonly SqliteAggregateFunction[] = [
+const sqliteAggregateFunctions: readonly AnySqliteAggregateFunction[] = [
     { name: 'decimal_sum', arity: 1, step: decimalSumStep, inverse: decimalSumInverse, result: decimalSumResult },
     { name: 'tsq_decimal_min', arity: 1, step: decimalMinStep, result: decimalChoiceResult },
     { name: 'tsq_decimal_max', arity: 1, step: decimalMaxStep, result: decimalChoiceResult },
 ]
-
-/** A function of the database, as pragma function_list gives it */
-interface SqliteFunctionOfTheDatabase {
-    readonly name: unknown
-    readonly narg: unknown
-}
 
 /**
  * The functions to register: the ones of the library that the options don't skip, except the ones the database already
@@ -230,10 +234,12 @@ interface SqliteFunctionOfTheDatabase {
 export function sqliteFunctionsToRegister(
     readFunctions: () => unknown,
     options: SqliteFunctionsOptions | undefined,
-): { scalar: SqliteScalarFunction[]; aggregate: SqliteAggregateFunction[] } {
-    let existing: readonly SqliteFunctionOfTheDatabase[] | undefined
+): { scalar: SqliteScalarFunction[]; aggregate: AnySqliteAggregateFunction[] } {
+    // The functions of the database, as pragma function_list gives them: a row with the name and narg of each one
+    let existing: readonly unknown[] | undefined
     try {
-        existing = readFunctions() as SqliteFunctionOfTheDatabase[]
+        const read = readFunctions()
+        existing = Array.isArray(read) ? read : undefined
     } catch {
         existing = undefined
     }
@@ -249,7 +255,7 @@ export function sqliteFunctionsToRegister(
             scalar.push(fn)
         }
     }
-    const aggregate: SqliteAggregateFunction[] = []
+    const aggregate: AnySqliteAggregateFunction[] = []
     for (let i = 0, length = sqliteAggregateFunctions.length; i < length; i++) {
         const fn = sqliteAggregateFunctions[i]!
         if (!isSkippedOrInTheDatabase(skip, existing, fn.name, fn.arity)) {
@@ -259,19 +265,15 @@ export function sqliteFunctionsToRegister(
     return { scalar, aggregate }
 }
 
-function isSkippedOrInTheDatabase(
-    skip: ReadonlySet<string>,
-    existing: readonly SqliteFunctionOfTheDatabase[] | undefined,
-    name: string,
-    arity: number,
-): boolean {
+function isSkippedOrInTheDatabase(skip: ReadonlySet<string>, existing: readonly unknown[] | undefined, name: string, arity: number): boolean {
     if (skip.has(name)) {
         return true
     }
     if (existing) {
         for (let i = 0, length = existing.length; i < length; i++) {
-            const fn = existing[i]!
-            if (String(fn.name).toLowerCase() === name && (Number(fn.narg) === arity || Number(fn.narg) === -1)) {
+            const fn = existing[i]
+            const narg = Number(propertyOf(fn, 'narg'))
+            if (String(propertyOf(fn, 'name')).toLowerCase() === name && (narg === arity || narg === -1)) {
                 return true
             }
         }

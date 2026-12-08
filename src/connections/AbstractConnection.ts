@@ -912,14 +912,14 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             const queryParams: unknown[] = []
             const buildContext = new SqlBuildContext(queryParams)
             query = sqlBuilder._buildCallFunction(buildContext, functionCall)
-            const executionContext = executionContextOf(source, buildContext.queryContext, sqlBuilder, unnamedResultColumn(functionCall, sqlBuilder))
+            const resultColumns = unnamedResultColumn(functionCall, sqlBuilder)
+            const executionContext = executionContextOf(source, buildContext.queryContext, sqlBuilder, resultColumns)
             return sqlBuilder.queryRunner
                 .executeQuery('executeFunction', query, queryParams, executionContext)
                 .then((value) => {
                     let result
                     try {
-                        const adapterContext = sqlBuilder._prepareTypeAdapterReadContext(functionCall, 'resultColumn')
-                        result = sqlBuilder.nextTypeAdapter.transformValueFromDB(value, adapterContext)
+                        result = sqlBuilder._transformValueFromDB(value, functionCall, 'resultColumn', resultColumns[0])
                     } catch (e) {
                         if (e instanceof TsSqlError) {
                             throw e

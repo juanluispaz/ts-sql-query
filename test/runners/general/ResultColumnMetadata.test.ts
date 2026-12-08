@@ -3,7 +3,9 @@
 // (getMetadata(key)); a value inside an aggregated array isn't a column of the result, and keeps nothing. A value read
 // takes what its column resolved when the query was built: reading the rows calls no transformProjection. Each value
 // reads its own column, after a nested object or an aggregated array, and also when a transformValueFromDB executes and
-// reads another query in the middle of a row, which a query runner with synchronous promises does right away.
+// reads another query in the middle of a row, which a query runner with synchronous promises does right away, before
+// or after converting its value: the value is converted with its own context. With asynchronous promises the other
+// query is read after the row, and the rows of two queries executed at the same time are never read interleaved.
 
 import { SynchronousPromise } from 'synchronous-promise'
 import { describe, expect, test } from '../../lib/testRunner.js'
@@ -27,7 +29,11 @@ const personalData: TypeAdapter = {
     },
 }
 
-class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
+class DBConnection extends PostgreSqlConnection<'DBConnection'> {
+    customerName(id: number) {
+        return this.executeFunction('customer_name', [this.const(id, 'int')], 'string', 'required', personalData)
+    }
+}
 
 const tCustomer = new (class TCustomer extends Table<DBConnection, 'TCustomer'> {
     id = this.primaryKey('id', 'int')
@@ -57,6 +63,17 @@ const reentrant: TypeAdapter = {
     },
 }
 
+// A transformValueFromDB that executes another query and reads it before converting its value, as innerRead says; it
+// keeps what its context says of the value after that reading
+const readFirst: unknown[] = []
+const reentrantFirst: TypeAdapter = {
+    transformValueFromDB(value, context, next) {
+        innerRead?.()
+        readFirst.push(context.getMetadata(personal))
+        return next.transformValueFromDB(value, context)
+    },
+}
+
 class SyncConnection extends SqliteConnection<'SyncConnection'> {}
 
 const tSyncCustomer = new (class TSyncCustomer extends Table<SyncConnection, 'TSyncCustomer'> {
@@ -64,6 +81,7 @@ const tSyncCustomer = new (class TSyncCustomer extends Table<SyncConnection, 'TS
     firstName = this.column('first_name', 'string', personalData)
     lastName = this.column('last_name', 'string', observer)
     company = this.column('company', 'string', reentrant)
+    visits = this.column('visits', 'int', reentrantFirst)
     constructor() {
         super('customer')
     }
@@ -106,6 +124,21 @@ describe('ResultColumnMetadata', () => {
             .returning({ id: tCustomer.id, name: tCustomer.firstName })
             .executeInsertOne()
         expect(personalColumns(contexts[1]!)).toEqual(['name'])
+        expect(readMetadata).toEqual([true])
+    })
+
+    test('the-value-of-a-function-reads-the-metadata-of-its-column', async () => {
+        let context: QueryContext | undefined
+        const conn = new DBConnection(
+            new MockQueryRunner((_type, _query, _params, _index, received) => {
+                context = received
+                return 'Ann'
+            }),
+        )
+        readMetadata.length = 0
+        const name = await conn.customerName(1)
+        expect(name).toBe('Ann')
+        expect(personalColumns(context!)).toEqual([''])
         expect(readMetadata).toEqual([true])
     })
 
@@ -251,5 +284,126 @@ describe('ResultColumnMetadata', () => {
         expect(rows).toEqual([{ id: 1, company: 'Acme', last: 'Lee' }])
         // The outer last reads its own column, not the marked name of the inner query
         expect(observed).toEqual([undefined])
+    })
+
+    test('a-value-is-converted-with-its-context-when-another-query-is-read-before-it-is-converted', () => {
+        const conn = new SyncConnection(
+            new MockQueryRunner(
+                (_type, query) => {
+                    if (query.includes('visits')) {
+                        return [{ id: 1, visits: 5, last: 'Lee' }]
+                    }
+                    return [{ id: 2, name: 'Bob' }]
+                },
+                { database: 'sqlite', promise: SynchronousPromise },
+            ),
+        )
+        let innerRows: unknown
+        innerRead = () => {
+            innerRows = sync(conn.selectFrom(tSyncCustomer).select({ id: tSyncCustomer.id, name: tSyncCustomer.firstName }).executeSelectMany())
+        }
+        readMetadata.length = 0
+        readFirst.length = 0
+        observed.length = 0
+        const rows = sync(
+            conn.selectFrom(tSyncCustomer).select({ id: tSyncCustomer.id, visits: tSyncCustomer.visits, last: tSyncCustomer.lastName }).executeSelectMany(),
+        )
+        innerRead = undefined
+        expect(innerRows).toEqual([{ id: 2, name: 'Bob' }])
+        expect(rows).toEqual([{ id: 1, visits: 5, last: 'Lee' }])
+        // The outer visits reads its own column, not the marked name the inner query read last
+        expect(readFirst).toEqual([undefined])
+        // Only the inner name goes through the adapter of the names: the outer visits keeps the chain of its own type
+        expect(readMetadata).toEqual([true])
+        expect(observed).toEqual([undefined])
+    })
+
+    test('with-asynchronous-promises-another-query-is-read-after-the-row', async () => {
+        const conn = new DBConnection(
+            new MockQueryRunner((_type, query) => {
+                if (query.includes('last_name')) {
+                    return [{ id: 1, last: 'Lee' }]
+                }
+                return [{ id: 2, name: 'Bob' }]
+            }),
+        )
+        const order: string[] = []
+        let inner: Promise<unknown> | undefined
+        const startsAnother: TypeAdapter = {
+            transformValueFromDB(value, context, next) {
+                inner = conn
+                    .selectFrom(tCustomer)
+                    .select({ id: tCustomer.id, name: tCustomer.firstName })
+                    .executeSelectMany()
+                    .then((innerRows) => {
+                        order.push('inner read')
+                        return innerRows
+                    })
+                order.push('outer converted')
+                return next.transformValueFromDB(value, context)
+            },
+        }
+        const tStarts = new (class TStarts extends Table<DBConnection, 'TStarts'> {
+            id = this.primaryKey('id', 'int', startsAnother)
+            lastName = this.column('last_name', 'string', observer)
+            constructor() {
+                super('customer')
+            }
+        })()
+        readMetadata.length = 0
+        observed.length = 0
+        const rows = await conn.selectFrom(tStarts).select({ id: tStarts.id, last: tStarts.lastName }).executeSelectMany()
+        order.push('outer read')
+        expect(await inner).toEqual([{ id: 2, name: 'Bob' }])
+        expect(rows).toEqual([{ id: 1, last: 'Lee' }])
+        expect(order).toEqual(['outer converted', 'outer read', 'inner read'])
+        expect(observed).toEqual([undefined])
+        expect(readMetadata).toEqual([true])
+    })
+
+    test('the-rows-of-two-queries-executed-at-the-same-time-are-read-one-query-after-the-other', async () => {
+        const log: string[] = []
+        const logged = (name: string): TypeAdapter => ({
+            transformValueFromDB(value, context, next) {
+                log.push(name + ' ' + String(value))
+                return next.transformValueFromDB(value, context)
+            },
+        })
+        const tLogged = new (class TLogged extends Table<DBConnection, 'TLogged'> {
+            id = this.primaryKey('id', 'int')
+            firstName = this.column('first_name', 'string', logged('first'))
+            lastName = this.column('last_name', 'string', logged('last'))
+            constructor() {
+                super('customer')
+            }
+        })()
+        const conn = new DBConnection(
+            new MockQueryRunner((_type, query) => {
+                if (query.includes('last_name')) {
+                    return [
+                        { id: 1, last: 'Lee' },
+                        { id: 2, last: 'Ray' },
+                    ]
+                }
+                return [
+                    { id: 3, name: 'Ann' },
+                    { id: 4, name: 'Bob' },
+                ]
+            }),
+        )
+        const [names, lasts] = await Promise.all([
+            conn.selectFrom(tLogged).select({ id: tLogged.id, name: tLogged.firstName }).executeSelectMany(),
+            conn.selectFrom(tLogged).select({ id: tLogged.id, last: tLogged.lastName }).executeSelectMany(),
+        ])
+        expect(names).toEqual([
+            { id: 3, name: 'Ann' },
+            { id: 4, name: 'Bob' },
+        ])
+        expect(lasts).toEqual([
+            { id: 1, last: 'Lee' },
+            { id: 2, last: 'Ray' },
+        ])
+        // Every row of the first query, then every row of the second one
+        expect(log).toEqual(['first Ann', 'first Bob', 'last Lee', 'last Ray'])
     })
 })

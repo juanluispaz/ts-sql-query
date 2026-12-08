@@ -10,7 +10,6 @@ import type { DeleteCustomization } from '../expressions/delete.js'
 import type { InsertCustomization } from '../expressions/insert.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { QueryResultColumnImpl, QueryValueImpl } from '../queryRunners/QueryContextImpl.js'
-import type { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { Discovery, SqlPart } from '../nodes/queryPart.js'
 import type { AggregateValueAsArrayNode } from '../nodes/aggregatedArrays.js'
@@ -183,10 +182,11 @@ export interface SqlBuilder extends SqlOperation {
      */
     _resolveResultColumn(value: AnyValueSource, column: QueryResultColumnImpl): void
     /**
-     * Prepares the context for the transformValueFromDB of the value, read where it leaves the database in output, or
-     * as it is without output; read with what its column of the result, when given, already resolved
+     * The value read from the database, converted by the transformValueFromDB of its type adapter or of the connection:
+     * read where it leaves the database in output, or as it is without output; read with what its column of the
+     * result, when given, already resolved
      */
-    _prepareTypeAdapterReadContext(value: AnyValueSource, output: ProjectionOutput | undefined, column?: QueryResultColumnImpl): TypeAdapterContextImpl
+    _transformValueFromDB(value: unknown, valueSource: AnyValueSource, output: ProjectionOutput | undefined, column?: QueryResultColumnImpl): unknown
     queryRunner: QueryRunner
     connectionConfiguration: ConnectionConfiguration
     /** The small id of the class of the connection, the index of what is kept per class of connection */

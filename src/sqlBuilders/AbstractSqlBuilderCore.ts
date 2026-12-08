@@ -62,8 +62,10 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     readonly discoveryOutsideAggregates: Discovery
     /** The context of the type adapters for what is not part of a construction (see _typeAdapterContextOf) */
     private typeAdapterContext: TypeAdapterContextImpl | undefined
-    /** The context of the type adapters for a value read from the database (see _typeAdapterReadContextOf) */
+    /** The context of the type adapters for a value read from the database (see _transformValueFromDB) */
     private typeAdapterReadContext: TypeAdapterContextImpl | undefined
+    /** A value is being read with typeAdapterReadContext */
+    private readingValue: boolean
 
     constructor() {
         this.discovery = new Discovery(this, false, false)
@@ -71,6 +73,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         this.discoveryOutsideAggregates = new Discovery(this, false, true)
         this.typeAdapterContext = undefined
         this.typeAdapterReadContext = undefined
+        this.readingValue = false
     }
     protected _operationsThatNeedParenthesis(): OperationsThatNeedParenthesis {
         return operationsThatNeedParenthesis
@@ -613,34 +616,37 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         return result
     }
     /**
-     * The context of the type adapters for a value read from the database: its requested type is resolved with a
-     * projection, which uses the other context of the SQL builder
+     * The value read from the database, converted by the transformValueFromDB of its type adapter or of the connection:
+     * read where it leaves the database in output (its requested type is the one its transformProjection requests), or,
+     * without output, as it is (its requested type is the original one); read with what its column of the result, when
+     * given, already resolved. See README.md, "The context of the type adapters", for the context of the reading
      */
-    private _typeAdapterReadContextOf(): TypeAdapterContextImpl {
-        let result = this.typeAdapterReadContext
-        if (!result) {
-            result = new TypeAdapterContextImpl(this.connectionConfiguration)
-            this.typeAdapterReadContext = result
+    _transformValueFromDB(value: unknown, valueSource: AnyValueSource, output: ProjectionOutput | undefined, column?: QueryResultColumnImpl): unknown {
+        if (this.readingValue) {
+            return this._transformValueFromDBWith(new TypeAdapterContextImpl(this.connectionConfiguration), value, valueSource, output, column)
         }
-        return result
+        let context = this.typeAdapterReadContext
+        if (!context) {
+            context = new TypeAdapterContextImpl(this.connectionConfiguration)
+            this.typeAdapterReadContext = context
+        }
+        this.readingValue = true
+        try {
+            return this._transformValueFromDBWith(context, value, valueSource, output, column)
+        } finally {
+            this.readingValue = false
+        }
     }
-    /**
-     * Prepares the read context for the transformValueFromDB of the value, read where it leaves the database in output
-     * (its requested type is the one its transformProjection requests), or, without output, read as it is (its
-     * requested type is the original one)
-     */
-    _prepareTypeAdapterReadContext(value: AnyValueSource, output: ProjectionOutput | undefined, column?: QueryResultColumnImpl): TypeAdapterContextImpl {
-        const nodeValueSource = asNodeValueSource(value)
-        const result = this._typeAdapterReadContextOf()
-        result.prepareRead(
-            classOf(nodeValueSource),
-            sqlDataTypeOf(classOf(nodeValueSource)),
-            output ? this : undefined,
-            value,
-            output ?? 'resultColumn',
-            column,
-        )
-        return result
+    private _transformValueFromDBWith(
+        context: TypeAdapterContextImpl,
+        value: unknown,
+        valueSource: AnyValueSource,
+        output: ProjectionOutput | undefined,
+        column: QueryResultColumnImpl | undefined,
+    ): unknown {
+        const typeClass = classOf(asNodeValueSource(valueSource))
+        context.prepareRead(typeClass, sqlDataTypeOf(typeClass), output ? this : undefined, valueSource, output ?? 'resultColumn', column)
+        return this.nextTypeAdapter.transformValueFromDB(value, context)
     }
     protected _appendParam(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         // What the library knows of the parameter, for the query runner. Its value was transformed with the context of

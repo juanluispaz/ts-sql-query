@@ -158,9 +158,15 @@ before each transform, instead of being created for it: `prepareParam` (a parame
 only to look at it), `prepareProjection` (the SQL of a value that leaves the database), `prepareRead` (a value read),
 `startPlaceholder` (the placeholder of the parameter just converted, which goes through the chain again) and
 `clearParam`. The SQL builder does it: `_typeAdapterContextOf(context)` gives the one of the construction (kept in
-`context.typeAdapterContext`), or without a construction the one of the SQL builder; `_typeAdapterReadContextOf()` the
-one for the values read, apart because the requested type of a value read is resolved with a projection, which uses
-the other.
+`context.typeAdapterContext`), or without a construction the one of the SQL builder; `_transformValueFromDB` uses
+the one for the values read, apart because the requested type of a value read is resolved with a projection, which
+uses the other.
+
+- **A reading inside a reading.** A `transformValueFromDB` may execute and read another query before it returns,
+  before or after it calls `next`: a query runner with synchronous promises reads it right away. The context of the
+  value being read must stay pointed at it, so `_transformValueFromDB` uses the read context of the SQL builder only
+  when no value is being read with it (`readingValue`), and gives a reading inside it a context of its own: an object
+  only for that rare reading, none for each value or row. A context is valid only during the call that receives it.
 
 - **Where its state lives.** Pointed at a parameter, the types and `forceTypeCast` it gives and changes
   (`setRequestedType`, `setRequestedSqlDataType`, ...) are those of the `QueryParamImpl` of the parameter, so

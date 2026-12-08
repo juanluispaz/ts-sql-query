@@ -77,7 +77,7 @@ export function facadeConstructorOf<DATA extends QueryData, QUERY extends Abstra
  * inserted row). Its value is converted (transformProjection) when the SQL builder that writes it is given: the value
  * of a function, not the id of an inserted row.
  */
-export function unnamedResultColumn(valueSource: AnyValueSource, projectedBy?: SqlBuilder): QueryResultColumn[] {
+export function unnamedResultColumn(valueSource: AnyValueSource, projectedBy?: SqlBuilder): QueryResultColumnImpl[] {
     const valueClass = classOf(asNodeValueSource(valueSource))
     const result = new QueryResultColumnImpl('', unadaptedClassOf(valueClass))
     if (projectedBy) {
@@ -287,8 +287,7 @@ export function transformValueFromDB(
     }
     let result
     try {
-        const adapterContext = data.sqlBuilder._prepareTypeAdapterReadContext(valueSource, output, resultColumn)
-        result = data.sqlBuilder.nextTypeAdapter.transformValueFromDB(value, adapterContext)
+        result = data.sqlBuilder._transformValueFromDB(value, valueSource, output, resultColumn)
     } catch (e) {
         if (e instanceof TsSqlError) {
             if (

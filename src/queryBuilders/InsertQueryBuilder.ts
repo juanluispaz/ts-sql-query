@@ -128,8 +128,7 @@ export class InsertData extends MutationData {
     }
     readInsertedId(idColumn: DBColumn, value: any, rowIndex: number | undefined): any {
         try {
-            const adapterContext = this.sqlBuilder._prepareTypeAdapterReadContext(idColumn, undefined)
-            return this.sqlBuilder.nextTypeAdapter.transformValueFromDB(value, adapterContext)
+            return this.sqlBuilder._transformValueFromDB(value, idColumn, undefined)
         } catch (e) {
             if (e instanceof TsSqlError) {
                 if (rowIndex !== undefined) {

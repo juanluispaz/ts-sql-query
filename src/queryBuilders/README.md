@@ -295,8 +295,8 @@ The insert counts what it got: the length of the rows or ids, 1 or 0 for one id,
   `columns` (only the usable ones: `isUsableValue` skips what isn't an object, and an
   object that is neither a group nor a nested object of the projection), reads each value by its name or by its `_resultColumnKey`, and converts it.
 - `transformValueFromDB` converts one value: the text of a uuid in lower case when the SQL builder asks for it
-  (`_lowerCaseUuidTextReceived`), then the `transformValueFromDB` of the type adapter chain, with the context prepared by the SQL builder
-  (`_prepareTypeAdapterReadContext`). A null for a required value throws `MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE`;
+  (`_lowerCaseUuidTextReceived`), then the `transformValueFromDB` of the type adapter chain, through the SQL builder
+  (`_transformValueFromDB`, which points its context at the value). A null for a required value throws `MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE`;
   an error of the conversion gets the index of the row and the path of the column.
 - **Each value with its column.** A value of a column of the result is read with the `QueryResultColumnImpl` its
   construction declared: its requested type, its SQL data type and its metadata are already resolved, so the reading
@@ -305,9 +305,14 @@ The insert counts what it got: the length of the rows or ids, 1 or 0 for one id,
   properties, a nested object in place). The index of each column is passed down, never kept in the module:
   `transformRootObject` counts its columns, a nested object adds its `columnCount`, and `transformProjectedObject`
   receives the index of its first column and finds each property's with `firstColumns` (both in the analysis of the
-  nested object, below); a query of one column reads column 0. So a `transformValueFromDB` that executes and reads
-  another query in the middle of a row (a query runner with synchronous promises does it right away), or catches the
-  error of that reading, leaves the columns of the row it is in as they were
+  nested object, below); a query of one column reads column 0 (and so does the value of `executeFunction`, with the
+  column of its result). So a `transformValueFromDB` that executes and reads another query in the middle of a row (a
+  query runner with synchronous promises does it right away), or catches the error of that reading, leaves the
+  columns of the row it is in as they were, and the value it converts keeps its context, also when it reads the other
+  query before it calls `next` (the SQL builder gives that reading a context of its own: see
+  [sqlBuilders, "The context of the type adapters"](../sqlBuilders/README.md#the-context-of-the-type-adapters)). With
+  asynchronous promises the other query is read after the row, and two queries executed at the same time on the same
+  connection read their rows one after the other, never interleaved: a row is read synchronously
   ([`ResultColumnMetadata.test.ts`](../../test/runners/general/ResultColumnMetadata.test.ts)). A value inside an
   aggregated array has no column: its requested type is resolved by its projection when an adapter asks for it.
 - `transformProjectedObject` reads a nested object of the projection and decides whether the object exists, by the

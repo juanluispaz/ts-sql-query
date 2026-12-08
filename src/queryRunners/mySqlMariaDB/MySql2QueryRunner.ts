@@ -67,13 +67,13 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
         return fn(this.connection)
     }
 
-    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]> {
+    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown[]> {
         return this.query(query, params, context, this.typeCastAlways || hasDoubleResultColumn(context), rowsOf)
     }
     protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
         return this.query(query, params, context, this.typeCastAlways, affectedRowsOf)
     }
-    protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
+    protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
         if (this.containsInsertReturningClause(query, context)) {
             return super.executeInsertReturningLastInsertedId(query, params, context)
         }

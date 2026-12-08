@@ -1,5 +1,5 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, QueryResultColumn, RollbackOpts } from '../QueryRunner.js'
-import oracleDb, { type Connection, type DbType, type ExecuteOptions, type FetchTypeResponse, type Metadata, type Result } from 'oracledb'
+import oracleDb, { type Connection, type DbType, type ExecuteOptions, type FetchTypeResponse, type Metadata, type Result, type BindParameters } from 'oracledb'
 import { DelegatedSetTransactionQueryRunner } from '../DelegatedSetTransactionQueryRunner.js'
 import { nothing } from '../ManagedTransactionQueryRunner.js'
 import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
@@ -96,7 +96,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         return fn(this.connection)
     }
 
-    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]> {
+    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown[]> {
         const rejected = rejectSessionNotInDatabaseZone(this.sessionTimeZone, context)
         if (rejected) {
             return rejected
@@ -108,8 +108,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
             maxRows: 0,
             fetchTypeHandler: this.fetchTypeHandlerFor(context),
         }
-        const binds = this.bindParams(params, context)
-        return this.connection.execute(withBindsComment(query, binds, params.length), binds, options).then(rowsOf)
+        return this.executeWithBinds(query, params.length, this.bindParams(params, context), options).then(rowsOf)
     }
     /**
      * The fetch type handler of an execution of the library, which replaces the global one of oracledb
@@ -129,7 +128,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
      */
     protected fetchTypeHandlerFor(
         context: QueryContext,
-    ): (metadata: Metadata<any>, rowsetMetaData: ReadonlyArray<Metadata<any>>) => FetchTypeResponse | undefined {
+    ): (metadata: Metadata<unknown>, rowsetMetaData: ReadonlyArray<Metadata<unknown>>) => FetchTypeResponse | undefined {
         const columns = context.resultColumns
         let unnamed = false
         let unnamedDecimals: number | undefined
@@ -168,8 +167,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         if (rejected) {
             return rejected
         }
-        const binds = this.bindParams(params, context)
-        const executed = this.connection.execute(withBindsComment(query, binds, params.length), binds, { autoCommit: this.autoCommit() })
+        const executed = this.executeWithBinds(query, params.length, this.bindParams(params, context), { autoCommit: this.autoCommit() })
         // A multi-row INSERT is executed as an anonymous PL/SQL block, for
         // which Oracle doesn't populate rowsAffected; the SqlBuilder recorded
         // the affected-row count instead (see OracleSqlBuilder._buildInsertMultiple).
@@ -179,13 +177,13 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         }
         return executed.then(rowsAffectedOf)
     }
-    protected override executeMutationReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]> {
+    protected override executeMutationReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown[]> {
         const rejected = rejectSessionNotInDatabaseZone(this.sessionTimeZone, context)
         if (rejected) {
             return rejected
         }
         const binds = this.bindParams(params, context, true)
-        return this.connection.execute(withBindsComment(query, binds, params.length), binds, { autoCommit: this.autoCommit() }).then((result) => {
+        return this.executeWithBinds(query, params.length, binds, { autoCommit: this.autoCommit() }).then((result) => {
             const outBinds = result.outBinds
             if (!hasLobs(outBinds)) {
                 // The usual case: nothing to read, no promise nor copy of the OUT binds
@@ -204,8 +202,14 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         if (rejected) {
             return rejected
         }
-        const binds = this.bindParams(params, context, false, true)
-        return this.connection.execute(withBindsComment(query, binds, params.length), binds, { autoCommit: this.autoCommit() }).then(nothing)
+        return this.executeWithBinds(query, params.length, this.bindParams(params, context, false, true), { autoCommit: this.autoCommit() }).then(nothing)
+    }
+    /**
+     * Executes the query with the binds of its params (bindParams), with the comment of their types at its end (see
+     * withBindsComment). The binds are the values the library made for oracledb, which its types declare one by one
+     */
+    private executeWithBinds(query: string, length: number, binds: Record<string, unknown>, options: ExecuteOptions): Promise<Result<unknown>> {
+        return this.connection.execute(withBindsComment(query, binds, length), binds as BindParameters, options)
     }
     /**
      * The params as oracledb binds them by name: the placeholders this runner emits are named after the index of their
@@ -217,7 +221,12 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
      * descriptor (isOracleObjectValueParam); any other parameter, like one of SQL written by hand, goes as it is, also a
      * descriptor of oracledb. The params of the query are not changed.
      */
-    protected bindParams(params: readonly unknown[], context: QueryContext, resolveOutBinds: boolean = false, procedure: boolean = false): Record<string, any> {
+    protected bindParams(
+        params: readonly unknown[],
+        context: QueryContext,
+        resolveOutBinds: boolean = false,
+        procedure: boolean = false,
+    ): Record<string, unknown> {
         const driverTypeOf = this.config?.driverTypeOf
         // With booleanStorage 'boolean' (Oracle 23ai) a boolean is bound as a BOOLEAN, as in a procedure
         const nativeBoolean = context.connectionConfiguration?.booleanStorage === 'boolean'
@@ -397,7 +406,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
      * The rows of a returning from the OUT binds oracledb gives, keyed by the index of each param; no rows without OUT
      * binds
      */
-    protected processOutBinds(params: readonly unknown[], context: QueryContext, outBinds: unknown): any[] {
+    protected processOutBinds(params: readonly unknown[], context: QueryContext, outBinds: unknown): Record<string, unknown>[] {
         if (!outBinds) {
             return []
         }

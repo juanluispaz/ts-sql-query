@@ -71,11 +71,11 @@ export interface SqliteRunResult {
  */
 export abstract class AbstractSqliteStatementQueryRunner<CONNECTION extends SqliteExecConnection> extends AbstractSqliteQueryRunner<CONNECTION> {
     /** The rows of the query, with its params */
-    protected abstract queryRows(query: string, params: readonly unknown[]): any[]
+    protected abstract queryRows(query: string, params: readonly unknown[]): unknown[]
     /** Runs the statement with its params */
     protected abstract runStatement(query: string, params: readonly unknown[]): SqliteRunResult
 
-    protected executeQueryReturning(query: string, params: readonly unknown[], _context: QueryContext): Promise<any[]> {
+    protected executeQueryReturning(query: string, params: readonly unknown[], _context: QueryContext): Promise<unknown[]> {
         const rejected = this.rejectWhenRolledBackByTheDatabase()
         if (rejected) {
             return rejected
@@ -115,7 +115,7 @@ export abstract class AbstractSqliteStatementQueryRunner<CONNECTION extends Sqli
             return this.statementOfTheTransactionFailed(e)
         }
     }
-    protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
+    protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
         if (this.containsInsertReturningClause(query, context)) {
             return super.executeInsertReturningLastInsertedId(query, params, context)
         }

@@ -5,6 +5,7 @@ import { TransactionOutcome } from './transactionOutcome.js'
 import { libraryQueryContextOf } from './QueryContextImpl.js'
 import type { QueryContext } from './QueryContext.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
+import { isObjectLike } from '../objects/plainObjects.js'
 
 /**
  * The base of a query runner over one connection of a driver. It executes each type of query with three primitives a
@@ -84,7 +85,7 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
     }
 
     /** The rows a query gives */
-    protected abstract executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]>
+    protected abstract executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown[]>
     /** The number of rows a statement changed */
     protected abstract executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number>
     /**
@@ -93,7 +94,7 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
      * path that reads rows fails on a statement without data on some drivers (better-sqlite3), and gives the header
      * of the result instead of rows on others (mysql2, mariadb).
      */
-    protected executeMutationReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]> {
+    protected executeMutationReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown[]> {
         if (libraryQueryContextOf(context)?.containsMutationReturningClause === false) {
             return this.executeWithoutCount(query, params, context).then(noRows)
         }
@@ -301,8 +302,13 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
 /** A row as the driver gives it: an object with a property for each column */
 type Row = Readonly<Record<string, unknown>>
 
+/** Whether what the driver gives as a row is an object, whose columns are read by their name */
+function isRow(row: unknown): row is Row {
+    return isObjectLike(row)
+}
+
 /** The only row of the rows, or undefined without one; MORE_THAN_ONE_ROW with more */
-function oneRowOf(rows: readonly Row[]): Row | undefined {
+function oneRowOf(rows: readonly unknown[]): unknown {
     if (rows.length > 1) {
         throw new TsSqlProcessingError({ reason: 'MORE_THAN_ONE_ROW', count: rows.length }, 'Too many rows, expected only zero or one row')
     }
@@ -310,9 +316,9 @@ function oneRowOf(rows: readonly Row[]): Row | undefined {
 }
 
 /** The value of the only column of the only row, whatever its name, or undefined without a row */
-function oneColumnOfOneRowOf(rows: readonly Row[]): unknown {
+function oneColumnOfOneRowOf(rows: readonly unknown[]): unknown {
     const row = oneRowOf(rows)
-    if (!row) {
+    if (!isRow(row)) {
         return undefined
     }
     const column = onlyColumnOf(row)
@@ -320,11 +326,15 @@ function oneColumnOfOneRowOf(rows: readonly Row[]): unknown {
 }
 
 /** The value of the only column of each row, whatever its name */
-function oneColumnOfEachRowOf(rows: readonly Row[]): unknown[] {
+function oneColumnOfEachRowOf(rows: readonly unknown[]): unknown[] {
     const length = rows.length
     const output: unknown[] = new Array(length)
     for (let i = 0; i < length; i++) {
-        const row = rows[i]!
+        const row = rows[i]
+        if (!isRow(row)) {
+            output[i] = undefined
+            continue
+        }
         const column = onlyColumnOf(row)
         output[i] = column === undefined ? undefined : row[column]
     }

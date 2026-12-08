@@ -69,7 +69,7 @@ export class PgQueryRunner extends SqlTransactionQueryRunner {
         return fn(this.connection)
     }
 
-    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]> {
+    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown[]> {
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
             rejectSessionNotInDatabaseZone(this.sessionTimeZone, context) ||

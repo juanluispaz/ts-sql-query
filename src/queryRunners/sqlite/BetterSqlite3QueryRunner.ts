@@ -29,7 +29,7 @@ export class BetterSqlite3QueryRunner extends AbstractSqliteStatementQueryRunner
         assertDatabase(database, 'sqlite', 'BetterSqlite3QueryRunner')
     }
 
-    protected queryRows(query: string, params: readonly unknown[]): any[] {
+    protected queryRows(query: string, params: readonly unknown[]): unknown[] {
         return this.connection.prepare(query).all(this.bindParams(params))
     }
     protected runStatement(query: string, params: readonly unknown[]): SqliteRunResult {

@@ -128,7 +128,7 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql | T
         // then is called to ensure the query is executed
         return sql.unsafe(query, driverParams).then(getResult, this.statementOfTheTransactionFailed)
     }
-    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]> {
+    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown[]> {
         return rejectSessionNotInDatabaseZone(this.sessionTimeZone, context) || this.executeUnsafe(query, params, context, resultItself)
     }
     protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {

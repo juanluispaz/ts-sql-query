@@ -29,7 +29,7 @@ export class NodeSqliteQueryRunner extends AbstractSqliteStatementQueryRunner<Da
         assertDatabase(database, 'sqlite', 'NodeSqliteQueryRunner')
     }
 
-    protected queryRows(query: string, params: readonly unknown[]): any[] {
+    protected queryRows(query: string, params: readonly unknown[]): unknown[] {
         const statement = this.connection.prepare(query)
         // A database opened with returnArrays gives each row as an array: the library reads each column by its name.
         // Per statement, so the database keeps it for its own (setReturnArrays exists since Node 22.16 and 24)

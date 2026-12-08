@@ -50,7 +50,7 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
     protected override executeRollbackQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
         return this.connection.unsafe(query, params).then(countOf)
     }
-    protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
+    protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
         if (this.containsInsertReturningClause(query, context)) {
             return super.executeInsertReturningLastInsertedId(query, params, context)
         }

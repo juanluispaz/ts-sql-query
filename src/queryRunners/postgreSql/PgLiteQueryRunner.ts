@@ -97,7 +97,7 @@ export class PgLiteQueryRunner extends SqlTransactionQueryRunner {
         const parsers = plainTemporalResultColumns(context) ? pgLitePlainTemporalParsers : pgLiteParsers
         return paramTypes ? { parsers, paramTypes } : parsers === pgLiteParsers ? pgLiteQueryOptions : pgLitePlainTemporalQueryOptions
     }
-    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]> {
+    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown[]> {
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
             this.connection

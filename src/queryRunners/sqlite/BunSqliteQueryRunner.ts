@@ -29,7 +29,7 @@ export class BunSqliteQueryRunner extends AbstractSqliteStatementQueryRunner<Dat
         assertDatabase(database, 'sqlite', 'BunSqliteQueryRunner')
     }
 
-    protected queryRows(query: string, params: readonly unknown[]): any[] {
+    protected queryRows(query: string, params: readonly unknown[]): unknown[] {
         return this.connection.prepare(query).all(...bunSqliteParams(params))
     }
     protected runStatement(query: string, params: readonly unknown[]): SqliteRunResult {

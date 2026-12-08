@@ -110,7 +110,7 @@ export class MariaDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         return fn(this.connection)
     }
 
-    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]> {
+    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown[]> {
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
             this.connection.query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params, context)).catch(this.statementOfTheTransactionFailed)
@@ -124,7 +124,7 @@ export class MariaDBQueryRunner extends DelegatedSetTransactionQueryRunner {
                 .then(affectedRowsOf, this.statementOfTheTransactionFailed)
         )
     }
-    protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
+    protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
         if (this.containsInsertReturningClause(query, context)) {
             return super.executeInsertReturningLastInsertedId(query, params, context)
         }

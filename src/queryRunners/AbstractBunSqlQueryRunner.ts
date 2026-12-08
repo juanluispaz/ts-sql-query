@@ -52,7 +52,7 @@ export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQuer
     protected driverParams(params: readonly unknown[], _context: QueryContext): readonly unknown[] {
         return params
     }
-    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]> {
+    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown[]> {
         // then is called to ensure the query is executed
         return (
             this.rejectWhenRolledBackByTheDatabase() ||

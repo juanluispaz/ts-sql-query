@@ -108,7 +108,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         return fn(this.transaction || this.pool)
     }
 
-    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<any[]> {
+    protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown[]> {
         const rejected = this.rejectWhenRolledBackByTheDatabase()
         if (rejected) {
             return rejected
@@ -457,7 +457,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
      * The type of mssql of a value of a type of the user whose meaning only the user knows: a text as an NVarChar,
      * otherwise inferred from the value
      */
-    protected inferCustomType(value: any): ISqlTypeFactory {
+    protected inferCustomType(value: unknown): ISqlTypeFactory {
         if (typeof value === 'string' || (Array.isArray(value) && typeof value[0] === 'string')) {
             return TYPES.NVarChar
         }
@@ -468,7 +468,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
      * The type of mssql for a value without a requested type, like a parameter of a query written by hand, inferred
      * from the value
      */
-    protected inferType(value: any): ISqlTypeFactory {
+    protected inferType(value: unknown): ISqlTypeFactory {
         // Inspired by: https://github.com/Hypermediaisobar-admin/node-any-db-mssql/blob/master/index.js
         if (value === null || value === undefined) {
             // A typed NULL: mssql has no TYPES.Null, and tedious can't send a Variant

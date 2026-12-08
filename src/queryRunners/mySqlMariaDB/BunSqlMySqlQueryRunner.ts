@@ -57,7 +57,7 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
             sql.unsafe(query, this.driverParams(params, context)).then(affectedRowsOf, this.statementOfTheTransactionFailed)
         )
     }
-    protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<any> {
+    protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
         if (this.containsInsertReturningClause(query, context)) {
             return super.executeInsertReturningLastInsertedId(query, params, context)
         }

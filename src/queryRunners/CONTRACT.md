@@ -584,7 +584,7 @@ word, a name the database wouldn't keep as it is, a name PostgreSQL or Oracle wo
 the name always quoted the way its database quotes a name, its closing quote doubled inside. Either way the key of the
 column in the row is `name`. A name the database wouldn't keep as that key is rejected with `UNSUPPORTED_RESULT_COLUMN_NAME` before
 anything is sent: on PostgreSQL one longer than 63 bytes (PostgreSQL keeps the first 63 without an error), on MariaDB
-and MySQL one that starts with a space (they remove it with a warning; measured on MySQL 26.10 and MariaDB 13). Oracle
+and MySQL one that starts with whitespace, a space, a tab or a line break (they remove it with a warning; measured on MySQL 26.10 and MariaDB 13). Oracle
 doesn't accept a `"` inside a quoted name: the database rejects the statement, which the runner doesn't anticipate.
 With an undefined type, or a context the user implemented, it only returns the alias. The runner then reads the column
 as one of that type of a query the library builds: Oracle a decimal or a bigint as text, pg, PGlite and postgres.js a

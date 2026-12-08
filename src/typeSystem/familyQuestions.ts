@@ -1,3 +1,4 @@
+import type { AnyType } from './base.js'
 import type { DataTypeClass } from './dataTypeClass.js'
 import { fitsInANumberSql } from './sqlFamilyQuestions.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
@@ -29,7 +30,7 @@ const AGGREGATED_ARRAYS = 1 << 22
 const BOOLEAN_CONDITIONS = 1 << 23
 const UUID_TEXTS = 1 << 24
 
-type FamilyClass = abstract new (...args: never) => unknown
+type FamilyClass = abstract new (...args: never) => AnyType
 
 /** The class of each family, the one a class of it extends */
 export interface FamilyClasses {

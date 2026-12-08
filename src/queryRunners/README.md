@@ -561,7 +561,7 @@ type of query (`checkedResult`, `INVALID_MOCKED_VALUE`), and then the library re
 `queryRunner` option it imitates the `addParam` of that runner, from `queryRunnerParamBindings`, and only accepts the
 databases of `queryRunnerDatabases`; without it, it uses `databaseParamBinding` of its database. Its `isSqlError` is
 true only for a `TsSqlError`, so an error of the application comes out as it is. The cells of the test matrix use it
-this way: [`test/lib/mockRunners/README.md`](../../test/lib/mockRunners/README.md).
+this way: [`test/TEST_LIB.md`](../../test/TEST_LIB.md#how-the-mock-of-a-cell-imitates-its-runner).
 
 **`NoopQueryRunner`** is a mock without a function and without nested transactions by default.
 **`NoExecutionQueryRunner`** rejects every query, every statement of a transaction and `execute` with

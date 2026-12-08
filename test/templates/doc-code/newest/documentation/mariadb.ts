@@ -32,7 +32,7 @@ void (null as unknown as [
 ])
 import { MockQueryRunner } from '#ts-sql-query'
 import { MariaDBConnection } from '#ts-sql-query/mariadb'
-import { DocCodeMockRunner } from '../../../../lib/mockRunners/DocCodeMockRunner.js'
+import { DocCodeMockRunner } from '../../../../lib/docCodeExtractor/DocCodeMockRunner.js'
 import { Table } from '#ts-sql-query'
 import { CustomBooleanTypeAdapter, withSqlDataType } from '#ts-sql-query'
 import { View } from '#ts-sql-query'

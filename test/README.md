@@ -196,7 +196,7 @@ the agent consuming them.
 | The mutation safety contract (`withRollback` / `withCommit` / `withReseed`) | [`TEST_LIB.md` § Mutation safety contract](./TEST_LIB.md#testcontextts--mutation-safety-contract) |
 | How the code index is built / how to modify the indexer or searcher (schema, extractors, queries) | [`lib/codeIndexer/CODE_INDEXER.md`](./lib/codeIndexer/CODE_INDEXER.md), [`lib/codeSearcher/CODE_SEARCHER.md`](./lib/codeSearcher/CODE_SEARCHER.md) |
 | The `tests:audit` tool — symmetry check + anti-cheat content rules, the severity model, the `tests-audit-disable-*` suppression | [`lib/audit/AUDIT.md`](./lib/audit/AUDIT.md) |
-| How the mock of a cell imitates its real runner | [`lib/mockRunners/README.md`](./lib/mockRunners/README.md) |
+| How the mock of a cell imitates its real runner | [`TEST_LIB.md`](./TEST_LIB.md#how-the-mock-of-a-cell-imitates-its-runner) |
 | The linter (`bun run lint`, `lint:types`) — its profiles, the rules of the project's plugin, the exceptions, how to add a rule | [`lib/lint/README.md`](./lib/lint/README.md) |
 | Docker container reuse, schema/seed revalidation, per-worker DBs | [`ENGINE_LIFECYCLE.md`](./ENGINE_LIFECYCLE.md) |
 | The WASM lifecycle (pglite, sqlite-wasm-OO1) | [`ENGINE_LIFECYCLE.md` § WASM lifecycle](./ENGINE_LIFECYCLE.md#wasm-lifecycle) |
@@ -226,10 +226,9 @@ test/
 │   ├── setupTemporal.ts, temporalReference.ts ← Temporal on Node 22/24 (polyfill); is the runtime's Temporal exact
 │   ├── canonical-cell-review-prompt.md   ← validation sub-agent prompt asset
 │   ├── coverage/                         ← bun lcov → html / monocart
-│   ├── docCodeExtractor/                 ← doc snippet → matrix test cell: type-check + mock SQL (DOC_CODE_EXTRACTOR.md)
+│   ├── docCodeExtractor/                 ← doc snippet → matrix test cell: type-check + mock SQL, and DocCodeMockRunner.ts (DOC_CODE_EXTRACTOR.md)
 │   ├── codeIndexer/                      ← builds the queryable SQLite code map (tests:index, CODE_INDEXER.md)
-│   ├── codeSearcher/                     ← searches that map: where-is a symbol (tests:where-is, CODE_SEARCHER.md)
-│   └── mockRunners/                      ← DocCodeMockRunner.ts (the doc SQL tests' mock)
+│   └── codeSearcher/                     ← searches that map: where-is a symbol (tests:where-is, CODE_SEARCHER.md)
 ├── runners/                              ← query-runner tests, outside the matrix (RUNNER_TESTS.md)
 ├── templates/                            ← doc-code templates (DOC_CODE_EXTRACTOR.md)
 └── db/<database>/<compatibilityVersion>/<connector>/

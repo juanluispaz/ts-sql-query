@@ -20,7 +20,7 @@ that is an **additional benefit layered on top**, not the primary goal.
 The **extractor** is standalone, self-contained code under
 [`lib/docCodeExtractor/`](./lib/docCodeExtractor/) (its own `walk.ts`, no
 dependency on the rest of `test/lib/`). The **runtime mock** the SQL tests use is
-[`lib/mockRunners/DocCodeMockRunner.ts`](./lib/mockRunners/DocCodeMockRunner.ts) (imports the test-runner shim + `src`).
+[`lib/docCodeExtractor/DocCodeMockRunner.ts`](./lib/docCodeExtractor/DocCodeMockRunner.ts) (imports the test-runner shim + `src`).
 For the navigation map see [`README.md`](./README.md); for `test/lib/` see
 [`TEST_LIB.md`](./TEST_LIB.md).
 
@@ -66,7 +66,7 @@ bun run tests postgres/newest/documentation/doc-code.generated.test.ts   # one f
 ```
 
 See [`CLI.md` § Documentation tests are ordinary matrix cells](./CLI.md#documentation-tests-are-ordinary-matrix-cells).
-These tests never touch a real DB — they use [`DocCodeMockRunner`](./lib/mockRunners/DocCodeMockRunner.ts)
+These tests never touch a real DB — they use [`DocCodeMockRunner`](./lib/docCodeExtractor/DocCodeMockRunner.ts)
 (self-contained), so `--docker`/`--wasm` don't apply even though they live in the
 matrix. The synthetic `general` db and the `documentation` connector are excluded
 from the symmetry audit ([`audit/symmetry.ts`](./lib/audit/symmetry.ts)).
@@ -134,7 +134,7 @@ After a ```ts, the extractor collects the **dialect SQL fences** that follow it
 - **SQL-only assertion** — only the SQL string is checked, not params, not result
   types/values.
 - **Whitespace normalisation** — docs pretty-print SQL across lines, the builder
-  emits one line. `normalizeSql` (in [`DocCodeMockRunner.ts`](./lib/mockRunners/DocCodeMockRunner.ts),
+  emits one line. `normalizeSql` (in [`DocCodeMockRunner.ts`](./lib/docCodeExtractor/DocCodeMockRunner.ts),
   mirrored by `collapseWs` at gen time) collapses whitespace runs and drops the
   spaces right after `(` / right before `)`. Both sides go through it at runtime.
 - **The mock result is a heuristic** (`DocCodeMockRunner` returns `[]` for
@@ -280,7 +280,7 @@ keeps them compiling.** Each template:
 
 - imports `{ describe, test }` from `../../../../lib/testRunner.js`, the connection +
   tables + helpers, and (for db templates) `{ DocCodeMockRunner }` from
-  `../../../../lib/mockRunners/DocCodeMockRunner.js` and `{ MockQueryRunner }` from `#ts-sql-query`;
+  `../../../../lib/docCodeExtractor/DocCodeMockRunner.js` and `{ MockQueryRunner }` from `#ts-sql-query`;
 - builds `const docCodeMock = new DocCodeMockRunner()` and
   `const connection = new DBConnection(docCodeMock)` (the SQL tests read
   `docCodeMock`);
@@ -342,7 +342,7 @@ Recurring failure patterns:
 |---|---|
 | [`lib/docCodeExtractor/docCodeExtractor.ts`](./lib/docCodeExtractor/docCodeExtractor.ts) | the extractor + standalone entry point |
 | [`lib/docCodeExtractor/walk.ts`](./lib/docCodeExtractor/walk.ts) | self-contained recursive file walk |
-| [`lib/mockRunners/DocCodeMockRunner.ts`](./lib/mockRunners/DocCodeMockRunner.ts) | `DocCodeMockRunner` (capture + history + heuristic + `next()` + `assertSql`/`assertSqls`) + `normalizeSql` |
+| [`lib/docCodeExtractor/DocCodeMockRunner.ts`](./lib/docCodeExtractor/DocCodeMockRunner.ts) | `DocCodeMockRunner` (capture + history + heuristic + `next()` + `assertSql`/`assertSqls`) + `normalizeSql` |
 | [`scripts/codegen-doc-code.sh`](../scripts/codegen-doc-code.sh) | `codegen:doc-code` wrapper |
 | [`templates/doc-code/newest/documentation/`](./templates/doc-code/newest/documentation/) | the per-target templates (db named by db folder; general by name) |
 | [`lib/audit/symmetry.ts`](./lib/audit/symmetry.ts) → `NON_CELL_CONNECTORS` / `NON_CELL_DATABASES` | excludes the `documentation` connector + `general` db from the symmetry audit |

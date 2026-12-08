@@ -11,7 +11,7 @@ For docker / WASM lifecycle (which lives in `containerLifecycle.ts` but is its
 own topic) see [`ENGINE_LIFECYCLE.md`](./ENGINE_LIFECYCLE.md). For the
 per-database tree convention see [`PER_DATABASE_LAYOUT.md`](./PER_DATABASE_LAYOUT.md).
 For the documentation code extractor (`lib/docCodeExtractor/` + the
-`DocCodeMockRunner` in `lib/mockRunners/DocCodeMockRunner.ts`, which turn the doc snippets into matrix
+`DocCodeMockRunner` in `lib/docCodeExtractor/DocCodeMockRunner.ts`, which turn the doc snippets into matrix
 test cells that type-check the examples and assert their SQL via mock) see
 [`DOC_CODE_EXTRACTOR.md`](./DOC_CODE_EXTRACTOR.md).
 
@@ -32,7 +32,7 @@ test cells that type-check the examples and assert their SQL via mock) see
 - [`dockerImages.ts`, `dockerPreflight.ts`, `dockerVersionGuard.ts` — docker images and guards](#dockerimagests-dockerpreflightts-dockerversionguardts--docker-images-and-guards)
 - [`coords.ts` — matrix coordinates](#coordsts--matrix-coordinates)
 - [`coverage/` — bun coverage post-processors](#coverage--bun-coverage-post-processors)
-- [`mockRunners/` — the mock of the doc SQL tests](#mockrunners--the-mock-of-the-doc-sql-tests)
+- [How the mock of a cell imitates its runner](#how-the-mock-of-a-cell-imitates-its-runner)
 - [The tools with their own document](#the-tools-with-their-own-document)
 
 ## `testContext.ts` — `ctx` API surface
@@ -460,7 +460,7 @@ Both are invoked by `scripts/tests.sh` when bun is the runner. Under vitest
 the V8 byte-range coverage path replaces all of this; see
 [`CLI.md` § Coverage](./CLI.md#coverage) for which reporter to pick.
 
-## `mockRunners/` — the mock of the doc SQL tests
+## How the mock of a cell imitates its runner
 
 The cells don't subclass `MockQueryRunner` any more: each factory in `test/db/<db>/runners.ts` passes the name of its
 real runner in the `mockQueryRunner` option of `createTestContext`, so the
@@ -475,8 +475,11 @@ createTestContext({
 })
 ```
 
-The folder keeps only `DocCodeMockRunner.ts`, the mock the documentation SQL tests use; see
-[`mockRunners/README.md`](./lib/mockRunners/README.md).
+A new connector adds its runner to `QueryRunnerName` and to `queryRunnerParamBindings`; nothing is copied in `test/`.
+The mock the documentation SQL tests build their connection from, `DocCodeMockRunner`, records and asserts the SQL
+instead (it doesn't imitate a runner): it lives with the extractor, in
+[`docCodeExtractor/DocCodeMockRunner.ts`](./lib/docCodeExtractor/DocCodeMockRunner.ts) (see
+[`DOC_CODE_EXTRACTOR.md`](./DOC_CODE_EXTRACTOR.md)).
 
 ## The tools with their own document
 

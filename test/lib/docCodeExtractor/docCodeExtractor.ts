@@ -273,7 +273,7 @@ const CODE_LANGS = new Set(['ts', 'tsx', 'typescript', 'typescriptreact'])
 
 // Collapse the readability whitespace the docs add so the documented SQL compares
 // equal to the single-line SQL the builder emits (mirror of normalizeSql in
-// test/lib/mockRunners/DocCodeMockRunner.ts — the runtime assertion normalises both sides again).
+// test/lib/docCodeExtractor/DocCodeMockRunner.ts — the runtime assertion normalises both sides again).
 function collapseWs(sql: string): string {
     return sql.replace(/\s+/g, ' ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim()
 }

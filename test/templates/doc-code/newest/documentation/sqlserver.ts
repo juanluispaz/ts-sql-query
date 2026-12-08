@@ -22,7 +22,7 @@ void (null as unknown as [
 ])
 import { MockQueryRunner } from '#ts-sql-query'
 import { SqlServerConnection } from '#ts-sql-query/sqlserver'
-import { DocCodeMockRunner } from '../../../../lib/mockRunners/DocCodeMockRunner.js'
+import { DocCodeMockRunner } from '../../../../lib/docCodeExtractor/DocCodeMockRunner.js'
 import { Table } from '#ts-sql-query'
 import {
     CustomBooleanTypeAdapter,

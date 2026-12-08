@@ -4,7 +4,7 @@ import { ComparableType } from '#ts-sql-query'
 void (null as unknown as [typeof ComparableType])
 import { MockQueryRunner } from '#ts-sql-query'
 import { PostgreSqlConnection } from '#ts-sql-query/postgresql'
-import { DocCodeMockRunner } from '../../../../lib/mockRunners/DocCodeMockRunner.js'
+import { DocCodeMockRunner } from '../../../../lib/docCodeExtractor/DocCodeMockRunner.js'
 import { Table } from '#ts-sql-query'
 import {
     CustomBooleanTypeAdapter,

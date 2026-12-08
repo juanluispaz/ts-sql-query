@@ -166,7 +166,7 @@ above:
    factory: the mock adds parameters exactly as that runner does. A new runner adds its name to `QueryRunnerName`
    (`src/queryRunners/MockQueryRunner.ts`) and its binding to `queryRunnerParamBindings`
    (`src/queryRunners/queryRunnerParams.ts`), which its own `addParam` calls. See
-   [`test/lib/mockRunners/README.md`](./lib/mockRunners/README.md).
+   [`TEST_LIB.md`](./TEST_LIB.md#how-the-mock-of-a-cell-imitates-its-runner).
 
 8. **Runner tests.** Add `test/runners/<database>/<Runner>.test.ts` — see
    [`RUNNER_TESTS.md` § Adding a runner](./RUNNER_TESTS.md#adding-a-runner).

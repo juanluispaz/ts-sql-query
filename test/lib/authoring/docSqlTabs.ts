@@ -29,7 +29,7 @@ named). executeSelectPage gets the data query and the count query. Blocks with
 
 How: a placeholder fence goes after each block, \`codegen:doc-code\` regenerates the
 doc-code cells, their tests run (mock) with DOC_CODE_SQL_TABS_LOG set so the
-placeholder tests record the SQL and the parameters (test/lib/mockRunners/
+placeholder tests record the SQL and the parameters (test/lib/docCodeExtractor/
 DocCodeMockRunner.ts) instead of asserting, the pages are put back, and the tabs are
 written. Then codegen runs again and, unless --no-verify, the doc-code tests of
 the pages, which now assert the new tabs.

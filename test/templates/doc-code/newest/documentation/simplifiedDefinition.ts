@@ -1,7 +1,7 @@
 import { describe, test } from '../../../../lib/testRunner.js'
 import type { DynamicCondition, DynamicConditionForModel, DynamicDefinitionForModel } from '#ts-sql-query'
 import type { OrderByForModel, OrderByMode } from '#ts-sql-query'
-import type { ConnectionConfiguration } from '#ts-sql-query'
+import type { ConnectionConfiguration, QueryContext } from '#ts-sql-query'
 // The data types the API of `of` names
 import type { DataTypeOfClass, EnumType, IntegersType, ScaledBigInt, ScaledBigIntsType, ScaledBigIntTypeClass } from '#ts-sql-query'
 void function (
@@ -14,6 +14,8 @@ void function (
 ) {}
 // The configuration of a connection, which the API of the type adapters names
 void function (_configuration: ConnectionConfiguration) {}
+// The context of SQL written by hand, which the API of the connection names
+void function (_context: QueryContext) {}
 
 /********************
  * Generated code

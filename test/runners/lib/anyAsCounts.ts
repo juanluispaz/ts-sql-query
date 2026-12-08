@@ -85,13 +85,19 @@ export function returnOnlyTypeParameters(node: ts.Node): string[] {
     }
     const inParameters = new Set<string>()
     for (const parameter of node.parameters) {
-        typeNamesIn(parameter.type, inParameters)
+        if (ts.isParameterDeclaration(parameter)) {
+            typeNamesIn(parameter.type, inParameters)
+        }
     }
     const inReturn = new Set<string>()
     typeNamesIn(node.type, inReturn)
-    return node.typeParameters
-        .filter((parameter) => !inParameters.has(parameter.name.text) && inReturn.has(parameter.name.text))
-        .map((parameter) => parameter.name.text)
+    const result: string[] = []
+    for (const parameter of node.typeParameters) {
+        if (ts.isTypeParameterDeclaration(parameter) && !inParameters.has(parameter.name.text) && inReturn.has(parameter.name.text)) {
+            result.push(parameter.name.text)
+        }
+    }
+    return result
 }
 
 /** The name a signature is called by: its own, or the one of the declaration whose type it is (`static of: <T>(…) => …`) */

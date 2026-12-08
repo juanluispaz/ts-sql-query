@@ -104,7 +104,7 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
      * of the result instead of rows on others (mysql2, mariadb).
      */
     protected executeMutationReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown[]> {
-        if (libraryQueryContextOf(context)?.containsMutationReturningClause === false) {
+        if (libraryQueryContextOf(context).containsMutationReturningClause === false) {
             return this.executeWithoutCount(query, params, context).then(noRows)
         }
         return this.executeQueryReturning(query, params, context)
@@ -135,7 +135,7 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
      * context (written by hand and run through the query runner), whether its text has one
      */
     protected containsInsertReturningClause(query: string, context: QueryContext): boolean {
-        const containsInsertReturningClause = libraryQueryContextOf(context)?.containsInsertReturningClause
+        const containsInsertReturningClause = libraryQueryContextOf(context).containsInsertReturningClause
         if (containsInsertReturningClause === true) {
             return true
         } else if (containsInsertReturningClause === false) {
@@ -149,7 +149,7 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
      * of PL/SQL), as the SQL builder recorded it; undefined when the driver's own count is the one
      */
     protected getForcedAffectedRowCount(context: QueryContext): number | undefined {
-        return libraryQueryContextOf(context)?.forcedAffectedRowCount
+        return libraryQueryContextOf(context).forcedAffectedRowCount
     }
 
     executeBeginTransaction(opts: BeginTransactionOpts = [], context: QueryContext): Promise<void> {

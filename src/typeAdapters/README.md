@@ -30,6 +30,11 @@ and what reaches the query runner in [CONTRACT §1](../queryRunners/CONTRACT.md#
 - **What reads or changes a context is a method of its class**, never a new method of `TypeAdapter`: what is added
   later doesn't break the adapters of the users ([sqlBuilders, "Rules of the contexts"](../sqlBuilders/README.md#rules-of-the-contexts)).
 - **The JSDoc here is the documentation of the user**: the hover of each member shows it.
+- **Only the library makes a context.** `TypeAdapterContext`, and the four contexts that extend it, carry the mark
+  `madeByTheLibrary` (`vocabulary/marks.ts`), which `TypeAdapterContextImpl` declares and no object or class of the
+  user has; `NextTypeAdapter` rejects a context that isn't of the library (from JavaScript, or through a cast) with
+  `INVALID_VALUE_TO_SEND_TO_DATABASE`. A type adapter, then, is tested through a query, with a `MockQueryRunner`: the
+  SQL, the params and the rows it gives show what the adapter did.
 
 ## How it is tested
 

@@ -32,11 +32,9 @@ export function addResultColumnOf(database: DatabaseType, name: string, type: Da
         throw unsupportedName(name, 'PostgreSQL keeps only the first 63 bytes of an alias')
     }
     const libraryContext = libraryQueryContextOf(context)
-    const writer = libraryContext?.resultColumnAliasWriter
+    const writer = libraryContext.resultColumnAliasWriter
     const alias = writer ? writer.resultColumnAlias(name) : quotedName(quote, name)
-    if (libraryContext) {
-        libraryContext.addResultColumn(name, type === undefined ? undefined : dataTypeClassFrom(type))
-    }
+    libraryContext.addResultColumn(name, type === undefined ? undefined : dataTypeClassFrom(type))
     return alias
 }
 

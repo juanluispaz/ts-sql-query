@@ -58,10 +58,9 @@ export interface MarkableParam {
 
 /**
  * The context of the parameter at that index, as the query runner reads it: the one the library wrote before adding
- * it, or, for a parameter added by hand (SQL written by the user, with a context of createQueryContext), one with the
- * type given as its original and requested type, so the query runner treats it as a value of that type; none without a
- * type (the query runner works the type out from the value), nor in a context the user implemented, which the library
- * only reads
+ * it, or, for a parameter added by hand (SQL written by the user, with the context of createQueryContext of the
+ * connection), one with the type given as its original and requested type, so the query runner treats it as a value of
+ * that type; none without a type (the query runner works the type out from the value)
  */
 function paramContextWithType(
     context: QueryContext,
@@ -73,11 +72,7 @@ function paramContextWithType(
     if (existing || type === undefined) {
         return existing
     }
-    const libraryContext = libraryQueryContextOf(context)
-    if (!libraryContext) {
-        return undefined
-    }
-    const result = libraryContext.paramAt(index)
+    const result = libraryQueryContextOf(context).paramAt(index)
     result.setOriginalType(dataTypeClassFrom(type))
     if (mark) {
         mark(result, context.connectionConfiguration)
@@ -207,7 +202,7 @@ const oracle: ParamBinding = (params, value, type, context) => {
 export function oracleOutParam(params: unknown[], name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
     const index = params.length
     paramContextWithType(context, index, type)
-    libraryQueryContextOf(context)?.paramAt(index).setMetadata(oracleOutBindParam, true)
+    libraryQueryContextOf(context).paramAt(index).setMetadata(oracleOutBindParam, true)
     if (name) {
         params.push({ dir: 3003 /*oracledb.BIND_OUT*/, as: name })
     } else {

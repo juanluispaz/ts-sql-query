@@ -3,6 +3,9 @@ import type { QueryExecutionSource } from '../errors/TsSqlError.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { ConnectionConfiguration, FunctionExecutingQueryInformation, QueryResultColumn } from './QueryRunner.js'
+import type { madeByTheLibrary } from '../vocabulary/marks.js'
+import { TsSqlProcessingError } from '../errors/TsSqlError.js'
+import { valueForMessage } from '../errors/valueForMessage.js'
 
 /**
  * The types of a value a type adapter converts: of a parameter, which the query runner reads, or the own state of the
@@ -49,6 +52,7 @@ export class QueryValueImpl {
 
 /** What the library knows of a parameter; what the library writes for its own query runners has a key of its own */
 export class QueryParamImpl extends QueryValueImpl implements QueryParam {
+    declare readonly [madeByTheLibrary]: true
     forceTypeCast: boolean | undefined
     isValueForColumn: boolean
 
@@ -65,6 +69,7 @@ export class QueryParamImpl extends QueryValueImpl implements QueryParam {
  * it
  */
 export class QueryResultColumnImpl implements QueryResultColumn {
+    declare readonly [madeByTheLibrary]: true
     name: string
     path: string
     originalType: DataTypeClass
@@ -102,18 +107,6 @@ export class QueryResultColumnImpl implements QueryResultColumn {
     }
 }
 
-/** The column itself when the library made it; a copy of a column of a context the user implemented */
-function copyOfResultColumn(column: QueryResultColumn): QueryResultColumnImpl {
-    if (column instanceof QueryResultColumnImpl) {
-        return column
-    }
-    const result = new QueryResultColumnImpl(column.path, column.originalType)
-    result.name = column.name
-    result.requestedType = column.requestedType
-    result.setSqlDataTypes(column.originalSqlDataType, column.requestedSqlDataType)
-    return result
-}
-
 /**
  * What writes the alias of a column of the result as the library writes it in a query it builds: the SQL builder of the
  * connection, for the queries it builds and the contexts of SQL written by hand that the connection creates
@@ -127,11 +120,12 @@ export interface ResultColumnAliasWriter {
  * runners (the fields below it)
  */
 export class QueryContextImpl implements QueryContext {
+    declare readonly [madeByTheLibrary]: true
     executionName: string | undefined
     executionMetadata: unknown
     executionSource: QueryExecutionSource | undefined
     isSelectPageCount: boolean
-    resultColumns: readonly QueryResultColumn[] | undefined
+    resultColumns: readonly QueryResultColumnImpl[] | undefined
     connectionConfiguration: ConnectionConfiguration | undefined
     private readonly params: (QueryParamImpl | undefined)[]
 
@@ -190,7 +184,7 @@ export class QueryContextImpl implements QueryContext {
     get functionExecutingQuery(): FunctionExecutingQueryInformation | undefined {
         return functionExecutingQueryOf(this.executionStack)
     }
-    getResultColumn(name: string): QueryResultColumn | undefined {
+    getResultColumn(name: string): QueryResultColumnImpl | undefined {
         const resultColumns = this.resultColumns
         if (resultColumns) {
             for (let i = 0, length = resultColumns.length; i < length; i++) {
@@ -252,12 +246,7 @@ export class QueryContextImpl implements QueryContext {
             if (!columns) {
                 // The columns of a context that has some it doesn't own (an execution of a query of the library) go on its own array
                 const existing = this.resultColumns
-                columns = []
-                if (existing) {
-                    for (let i = 0, length = existing.length; i < length; i++) {
-                        columns.push(copyOfResultColumn(existing[i]!))
-                    }
-                }
+                columns = existing ? existing.slice() : []
                 this.declaredColumns = columns
                 this.resultColumns = columns
             }
@@ -284,10 +273,22 @@ export class QueryContextImpl implements QueryContext {
 
 /**
  * The context of the library behind a context a query runner received, to read what the library writes only for its
- * own query runners, or to write the type of a parameter added by hand; undefined for a context the user implemented
+ * own query runners, or to write the type of a parameter added by hand. Only the library makes a context: anything
+ * else (from JavaScript, or through a cast) is rejected
  */
-export function libraryQueryContextOf(context: QueryContext): QueryContextImpl | undefined {
-    return context instanceof QueryContextImpl ? context : undefined
+export function libraryQueryContextOf(context: QueryContext): QueryContextImpl {
+    if (!(context instanceof QueryContextImpl)) {
+        throw contextNotOfTheLibrary(context, 'queryContext')
+    }
+    return context
+}
+
+/** The error of a context the library didn't make, where it receives one of its own */
+export function contextNotOfTheLibrary(context: unknown, typeName: string): TsSqlProcessingError {
+    return new TsSqlProcessingError(
+        { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: context, typeName },
+        'Invalid context, which only the library makes: ' + valueForMessage(context),
+    )
 }
 
 /** In a stack, the function and the place of the first frame below the library (the third line) */

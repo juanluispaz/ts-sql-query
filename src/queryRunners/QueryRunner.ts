@@ -3,6 +3,7 @@ import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 import type { QueryContext } from './QueryContext.js'
+import type { madeByTheLibrary } from '../vocabulary/marks.js'
 
 /**
  * What a connection uses to reach the database: it executes the SQL the connection writes, through a driver, and gives
@@ -81,9 +82,9 @@ export interface QueryRunner {
      * also has the original type, the SQL data types, whether it is the value of a column, and forceTypeCast, which
      * tells the database must receive the type of the parameter, because the position where it is written in the SQL
      * gives it none: the query runner writes a cast in the placeholder, or sends the parameter with its type when the
-     * driver can. A parameter added to SQL written by hand, with a context made by `createQueryContext()`, has none:
-     * the query runner gives it one with the type given, as original and requested, so it is sent as a value of that
-     * type.
+     * driver can. A parameter added to SQL written by hand, with the context made by `createQueryContext()` of the
+     * connection, has none: the query runner gives it one with the type given, as original and requested, so it is
+     * sent as a value of that type.
      */
     addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string
     /** Adds an out parameter (only on Oracle), of the type given, as addParam */
@@ -97,8 +98,7 @@ export interface QueryRunner {
      * database returns for the column: its class, or the name of a built-in or registered data type; the query runner
      * reads the column as the library reads a column of that type in a query it builds (an exact decimal as its text on
      * Oracle, a Temporal value without zone as its text with pg, PGlite, postgres.js and mssql). Undefined when it isn't
-     * known: the column goes as the driver gives it, and only the alias is written. A context the user implemented gets
-     * nothing written.
+     * known: the column goes as the driver gives it, and only the alias is written.
      */
     addResultColumn(name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string
     /**
@@ -293,9 +293,10 @@ export interface ConnectionConfiguration {
  * A column of the result of the query, as the query builder will read it: the key of the column in a row the database
  * returns, the property path in the result object, and its two types: the original one, declared in the library, and
  * the one requested for the value the database returns (by default the original one; a type adapter can request another
- * in its `transformProjection`, like the text of a date).
+ * in its `transformProjection`, like the text of a date). Only the library makes one.
  */
 export interface QueryResultColumn {
+    readonly [madeByTheLibrary]: true
     /** The key of the column in a row returned by the database; '' when the SQL gives the column no alias */
     readonly name: string
     /** The property path in the result object (`customer.name`), `result` for a single value, '' without one */
@@ -310,8 +311,7 @@ export interface QueryResultColumn {
     readonly requestedSqlDataType?: SqlDataType | undefined
     /**
      * What the type adapter of the value kept for the column under that key, in its `transformProjection`
-     * (`setMetadata`), or undefined. Every column the library gives has it; a column of a context the user implemented
-     * may not
+     * (`setMetadata`), or undefined
      */
     getMetadata?(key: symbol): unknown
 }

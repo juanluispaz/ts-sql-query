@@ -38,7 +38,9 @@ run time. They are imported with `import type`; an import of a value would fail 
 can't be read by mistake. Users read the marks in the errors of the compiler, so each has one role and a name that says
 it: `[sourceKind]` says what a source is (`'table'`, `'view'`, `'values'`, `'with'`, `'column'`, `'default'`, …),
 `[queryState]` the state of a statement (`'ExecutableSelectQuery'`, `'InsertQueryNotReady'`, …), and `[valueSource]`
-and `[tableOrView]` that it is one (`Property '[valueSource]' is missing in type …`). A key that the code reads at run
+and `[tableOrView]` that it is one (`Property '[valueSource]' is missing in type …`), and `[madeByTheLibrary]` that
+only the library makes the object: the contexts it gives the user (of a query, of its parameters and columns, of the
+type adapters), which an object literal or a class of the user can't be. A key that the code reads at run
 time is a real `Symbol`, declared in the module of the protocol that reads it ([`src/CONVENTIONS.md`
 §4](../CONVENTIONS.md#4-marks-and-symbols)): the statics of the classes of the data types (`computedType` in
 `nodes/dataTypeClassOf.ts`, `unadaptedClass` in `nodes/adaptedTypeClass.ts`, `valueOperandClass` and

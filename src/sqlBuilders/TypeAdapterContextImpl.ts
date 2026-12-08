@@ -11,7 +11,14 @@ import type {
 } from '../typeAdapters/TypeAdapter.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
-import { QueryParamImpl, type QueryContextImpl, type QueryResultColumnImpl, type QueryValueImpl } from '../queryRunners/QueryContextImpl.js'
+import {
+    contextNotOfTheLibrary,
+    QueryParamImpl,
+    type QueryContextImpl,
+    type QueryResultColumnImpl,
+    type QueryValueImpl,
+} from '../queryRunners/QueryContextImpl.js'
+import type { madeByTheLibrary } from '../vocabulary/marks.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 import { dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
@@ -27,6 +34,7 @@ interface RequestedTypeOfProjection {
 export class TypeAdapterContextImpl
     implements TypeAdapterValueToDBContext, TypeAdapterPlaceholderContext, TypeAdapterProjectionContext, TypeAdapterValueFromDBContext
 {
+    declare readonly [madeByTheLibrary]: true
     readonly connectionConfiguration: ConnectionConfiguration
 
     /** The types and forceTypeCast of what is processed when it isn't a parameter nor a column of the result */
@@ -275,7 +283,7 @@ export class NextTypeAdapter implements DefaultTypeAdapter {
 
     transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext): unknown {
         if (!(context instanceof TypeAdapterContextImpl)) {
-            return this.connection.transformValueFromDB(value, context)
+            throw contextNotOfTheLibrary(context, 'typeAdapterContext')
         }
         const step = context.conversionStep
         let result
@@ -298,7 +306,7 @@ export class NextTypeAdapter implements DefaultTypeAdapter {
     }
     transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext): unknown {
         if (!(context instanceof TypeAdapterContextImpl)) {
-            return this.connection.transformValueToDB(value, context)
+            throw contextNotOfTheLibrary(context, 'typeAdapterContext')
         }
         const step = context.conversionStep
         let result
@@ -321,7 +329,7 @@ export class NextTypeAdapter implements DefaultTypeAdapter {
     }
     transformPlaceholder(placeholder: string, context: TypeAdapterPlaceholderContext): string {
         if (!(context instanceof TypeAdapterContextImpl)) {
-            return this.connection.transformPlaceholder(placeholder, context)
+            throw contextNotOfTheLibrary(context, 'typeAdapterContext')
         }
         const step = context.conversionStep
         let result
@@ -344,7 +352,7 @@ export class NextTypeAdapter implements DefaultTypeAdapter {
     }
     transformProjection(sql: string, context: TypeAdapterProjectionContext): string {
         if (!(context instanceof TypeAdapterContextImpl)) {
-            return this.connection.transformProjection(sql, context)
+            throw contextNotOfTheLibrary(context, 'typeAdapterContext')
         }
         const step = context.conversionStep
         let result

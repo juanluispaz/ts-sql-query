@@ -1,19 +1,20 @@
 /*
  * The context of a query: what the library knows of a query it built, for whoever executes it (a query runner, an
  * interceptor, a logger, a mock). It is the last argument of each method of a query runner that executes or adds to a
- * query, next to the params: it is never sent to the database. A query the library didn't build, like a statement run
- * through the query runner by hand, has the context made by createQueryContext of the connection, or by the one of this
- * module, empty.
+ * query, next to the params: it is never sent to the database. Only the library makes one: a query it built has its
+ * own, and SQL written by hand, run through the query runner of a connection, the one createQueryContext of the
+ * connection makes.
  */
 
 import type { QueryExecutionSource } from '../errors/TsSqlError.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
+import type { madeByTheLibrary } from '../vocabulary/marks.js'
 import type { ConnectionConfiguration, FunctionExecutingQueryInformation, QueryResultColumn } from './QueryRunner.js'
-import { QueryContextImpl } from './QueryContextImpl.js'
 
-/** What the library knows of a query it built */
+/** What the library knows of a query it built; only the library makes one */
 export interface QueryContext {
+    readonly [madeByTheLibrary]: true
     /** The name given to the query with `customizeQuery({ queryExecutionName })`, or undefined */
     readonly executionName: string | undefined
     /** The data given to the query with `customizeQuery({ queryExecutionMetadata })`, or undefined */
@@ -36,10 +37,7 @@ export interface QueryContext {
     readonly resultColumns: readonly QueryResultColumn[] | undefined
     /** The column of the result with that key in a row returned by the database, or undefined */
     getResultColumn(name: string): QueryResultColumn | undefined
-    /**
-     * The configuration of the connection that executes the query, or undefined when the library didn't build it and its
-     * context wasn't made by createQueryContext of the connection
-     */
+    /** The configuration of the connection that executes the query */
     readonly connectionConfiguration: ConnectionConfiguration | undefined
     /** What the library knows of the parameter at that index of the params, or undefined */
     getParam(index: number): QueryParam | undefined
@@ -50,9 +48,10 @@ export interface QueryContext {
 /**
  * What the library knows of a parameter of a query it built. It has two types: the original one, declared in the
  * library, and the one requested for it, the type the query runner sends it with (by default the original one; a type
- * adapter can request another in its `transformValueToDB`).
+ * adapter can request another in its `transformValueToDB`). Only the library makes one.
  */
 export interface QueryParam {
+    readonly [madeByTheLibrary]: true
     /** The original type of the parameter, its class (`IntType`, or the class of a type of the user) */
     readonly originalType: DataTypeClass | undefined
     /** The type the parameter is sent with, its class */
@@ -73,14 +72,4 @@ export interface QueryParam {
     readonly requestedSqlDataType: SqlDataType | undefined
     /** What a type adapter kept for the parameter under that key, or undefined */
     getMetadata(key: symbol): unknown
-}
-
-/**
- * An empty context, for SQL written by hand and run through a query runner used without a connection: give the same one
- * to each addParam and addResultColumn of the query and to its executeQuery, so the query runner sends each parameter
- * with the type given to addParam and reads each column with the type given to addResultColumn. With a connection, its
- * `createQueryContext()` gives one with the configuration of the connection, which the query runner reads too.
- */
-export function createQueryContext(): QueryContext {
-    return new QueryContextImpl()
 }

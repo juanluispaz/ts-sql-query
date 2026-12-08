@@ -209,7 +209,7 @@ sent as it is, except that no runner lets the driver read a value of a data type
 a query the library builds, as something else than a value: on MySQL and MariaDB an array or a plain object goes as its
 JSON text, and on Oracle an object inside a bind descriptor of its own (§2.4). Such a value is a parameter whose context
 has a requested type of a family the connection converts nothing of. A parameter without that context (one of SQL
-written by hand with the query runner, or of a context the user implemented) goes as it always went,
+written by hand with the query runner) goes as it always went,
 as the driver reads it: an array of mysql2 or mariadb is still the list of an `in (?)`, and an object with `dir` an OUT
 bind of oracledb.
 
@@ -641,10 +641,11 @@ receive the context of its begin), of `addParam`, `addOutParam` and `addResultCo
 and a mock. A wrapper passes it on as it received it. It is never sent, and a copy of the params changes nothing of it.
 Each execution gets a context of its own and the same params, which no execution changes: what the construction wrote
 is the same, where it was executed is its own, so a query executed again before an execution ends doesn't change what
-the first reads. The type is read-only, and all of it is optional information, so a runner must still work with SQL
-written by hand: its context is the one of `createQueryContext()` of the connection, with its configuration, or of the
-loose `createQueryContext()`, empty; either has only the type of each parameter added with one and the columns declared
-with `addResultColumn`. Or one the user implemented, which the library only reads.
+the first reads. The type is read-only, and only the library makes one: the interfaces carry a mark of the library
+that no object or class of the user has, and a context that isn't one of the library (from JavaScript, or through a
+cast) is rejected with `INVALID_VALUE_TO_SEND_TO_DATABASE` where the library reads it. A runner must still work with SQL
+written by hand: its context is the one of `createQueryContext()` of the connection, with its configuration, which has
+only the type of each parameter added with one and the columns declared with `addResultColumn`.
 
 `addResultColumn(name, type, context)` is the `addParam` of the result. The library declares through it each column of
 the result of a query it builds, once when the query is built, in the order of the select list: it keeps in the context
@@ -655,13 +656,14 @@ writes wherever the SQL names that column (the arms of a compound select, the or
 a returning). For SQL written by hand, the runner adds the column, with the type given as its original and requested
 type and `name` as its `path`. The alias has one rule: when the context knows the connection (a context the library
 builds, or `createQueryContext()` of the connection), the one of the library, quoted only where it must be (a reserved
-word, a name the database wouldn't keep as it is, a name PostgreSQL or Oracle would write in another case); otherwise
-the name always quoted the way its database quotes a name, its closing quote doubled inside. Either way the key of the
+word, a name the database wouldn't keep as it is, a name PostgreSQL or Oracle would write in another case); with a
+context the library makes without a connection (a query runner used alone, as its tests use it), the name always
+quoted the way its database quotes a name, its closing quote doubled inside. Either way the key of the
 column in the row is `name`. A name the database wouldn't keep as that key is rejected with `UNSUPPORTED_RESULT_COLUMN_NAME` before
 anything is sent: on PostgreSQL one longer than 63 bytes (PostgreSQL keeps the first 63 without an error), on MariaDB
 and MySQL one that starts with whitespace, a space, a tab or a line break (they remove it with a warning; measured on MySQL 26.10 and MariaDB 13). Oracle
 doesn't accept a `"` inside a quoted name: the database rejects the statement, which the runner doesn't anticipate.
-With an undefined type, or a context the user implemented, it only returns the alias. The runner then reads the column
+With an undefined type, it only returns the alias. The runner then reads the column
 as one of that type of a query the library builds: Oracle a decimal or a bigint as text, pg, PGlite and postgres.js a
 `plain…`, `duration` or `instant` as text, mssql a `plain…` or `instant` as text, mysql2 a double from its text. Bun SQL
 (PostgreSQL and MySQL) reads nothing of it: it can't give a value as its text for one query

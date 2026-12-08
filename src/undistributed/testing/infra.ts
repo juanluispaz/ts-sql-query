@@ -12,8 +12,10 @@ import '../../typeSystem/registerDataTypes.js'
 // allowed, whether it has an aggregation, the pseudo-tables it discovers), which have no public API yet
 export { impl } from '../../nodes/impl.js'
 
-// The context of a query and of its parameters: the runner tests send SQL written by hand, without a SQL builder that
-// fills the context a query runner reads, so test/runners/lib creates it and fills it as the SQL builder does
+// The context of a query and of its parameters: the runner tests use a query runner alone, without a connection or a SQL
+// builder that fills the context it reads, so test/runners/lib and test/environments/lib create an empty one, and fill
+// it as the SQL builder does; test/lib starts the context a test reads before its first query with one. Only the
+// library makes a context, and the user has only the one of a connection
 export { QueryContextImpl } from '../../queryRunners/QueryContextImpl.js'
 
 // The class registered with a type name: test/runners/lib/params.ts gives the query runner the class of a type named

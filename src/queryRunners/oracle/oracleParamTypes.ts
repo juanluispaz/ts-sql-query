@@ -130,8 +130,7 @@ export function oracleTemporalBind(
 /**
  * Whether the parameter at that index is an OUT bind: one of a RETURNING that the library added (oracleOutBindParam),
  * or, for a parameter that isn't a value of a data type of the user without a conversion (isUnconvertedValueOfUser), a
- * bind descriptor of oracledb with `dir: BIND_OUT` (3003), as oracledb reads it: one written by hand, or one of the
- * library in a context the user implemented, which the library can't mark
+ * bind descriptor of oracledb with `dir: BIND_OUT` (3003), as oracledb reads it: one written by hand
  */
 export function isOracleOutBindParam(params: readonly unknown[], context: QueryContext, index: number): boolean {
     if (context.getParam(index)?.getMetadata(oracleOutBindParam) === true) {

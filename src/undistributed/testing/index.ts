@@ -8,9 +8,10 @@
 // of its data in the same order, the shape the hot path relies on, which no result of a query shows
 export { impl } from '../../nodes/impl.js'
 
-// The context of a query and of its parameters: the runner tests that send SQL written by hand (QueryRunnerFunctions,
-// the Oracle binds and result types) create it and set what a SQL builder would set, as no query built by a connection
-// gives that SQL
+// The context of a query and of its parameters: the runner tests use a query runner alone, without a connection, and
+// send it SQL written by hand and the statements of a transaction with an empty one, or set in it what a SQL builder
+// would set (QueryRunnerFunctions, the Oracle binds and result types); only the library makes a context, and the user
+// has only the one of a connection
 export { QueryContextImpl } from '../../queryRunners/QueryContextImpl.js'
 
 // The mapping of the SQLite engine every SQLite driver shares: SqliteDatabaseErrorMapper.synthetic.test.ts covers the

@@ -36,3 +36,6 @@ export declare const dontCallConstructor: unique symbol
 export declare const notCallable: unique symbol
 
 export declare const transactionIsolationLevel: unique symbol
+
+/** Only the library makes the object: a context it gives the user, which an object or a class of the user can't be */
+export declare const madeByTheLibrary: unique symbol

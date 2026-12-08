@@ -104,7 +104,7 @@ export { EnumType, type EnumTypeClass } from '../../typeSystem/enum.js'
 
 export { filterOperation, exposeFilterOperations } from '../../typeSystem/filterOperations.js'
 
-export { createQueryContext, type QueryContext, type QueryParam } from '../../queryRunners/QueryContext.js'
+export { type QueryContext, type QueryParam } from '../../queryRunners/QueryContext.js'
 
 export { Values, type OpaqueValues } from '../../tables/Values.js'
 

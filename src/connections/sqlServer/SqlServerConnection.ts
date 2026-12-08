@@ -11,6 +11,7 @@ import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
 import type { TypeAdapterProjectionContext, TypeAdapter } from '../../typeAdapters/TypeAdapter.js'
 import { sqlDataTypeDescribes, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { TypeAdapterContextImpl } from '../../sqlBuilders/TypeAdapterContextImpl.js'
+import { contextNotOfTheLibrary } from '../../queryRunners/QueryContextImpl.js'
 import type { AnyTypeClass, TypeClass, ValueSource } from '../../typeSystem/base.js'
 import type { Sequence } from '../../expressions/sequence.js'
 import type { DataTypeName, DataTypeValueSourceOfName } from '../../typeSystem/dataTypeNames.js'
@@ -63,9 +64,10 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractC
             // real and a float of the same value give different text
             context.comparison = 'columnEquality'
             const result = 'convert(nvarchar(41), ' + sql + ', 3)'
-            if (context instanceof TypeAdapterContextImpl) {
-                context.jsonNumberProjection = result
+            if (!(context instanceof TypeAdapterContextImpl)) {
+                throw contextNotOfTheLibrary(context, 'typeAdapterContext')
             }
+            context.jsonNumberProjection = result
             return result
         }
         return super.transformProjection(sql, context)

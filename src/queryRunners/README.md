@@ -68,7 +68,7 @@ config or to a member offered for override is a change of the public surface.
 | [`NoopQueryRunner.ts`](./NoopQueryRunner.ts) | A mock that answers as a database without rows |
 | [`NoExecutionQueryRunner.ts`](./NoExecutionQueryRunner.ts) | A mock that rejects every query with `QUERY_NOT_ALLOWED` |
 | [`errorMappers/errorReasonUtils.ts`](./errorMappers/errorReasonUtils.ts) | Helpers to read a property of an error only when it has the expected type, and to add `databaseErrorNumber` to a reason (used by the mappers of PostgreSQL, MySQL and MariaDB, and the engine mapper of SQLite) |
-| [`QueryContext.ts`](./QueryContext.ts) | The public types `QueryContext` and `QueryParam`, and `createQueryContext` (the empty context of SQL written by hand): what a runner receives besides the SQL and the params |
+| [`QueryContext.ts`](./QueryContext.ts) | The public types `QueryContext` and `QueryParam`, which only the library makes (the mark `madeByTheLibrary`): what a runner receives besides the SQL and the params |
 | [`QueryContextImpl.ts`](./QueryContextImpl.ts) | `QueryContextImpl` and `QueryParamImpl`, their implementation, and `libraryQueryContextOf`, the context of the library behind a `QueryContext` (see [The context of the query](#the-context-of-the-query)) |
 | [`queryRunnerParams.ts`](./queryRunnerParams.ts) | `ParamBinding`, the `addParam` of each runner (`queryRunnerParamBindings`), the databases of each one (`queryRunnerDatabases`), the binding of a database without a driver (`databaseParamBinding`), `oracleOutParam`, and whether a parameter is a value of a data type of the user without a conversion (`isUnconvertedValueOfUser`, which decides what MySQL, MariaDB and Oracle send as its JSON or inside a bind descriptor) |
 | [`queryRunnerResultColumns.ts`](./queryRunnerResultColumns.ts) | `addResultColumnOf`, the `addResultColumn` of every runner of the library: the name of a column of the result in the context, and its alias (see [The columns of the result](#the-columns-of-the-result)) |
@@ -247,7 +247,7 @@ contract](./CONTRACT.md#4-the-context-of-the-query), and the query builder's sid
    requestedType, context)`. The runner pushes the value and returns the placeholder, with the cast when it writes one. Every
    runner of the library delegates to its entry of `queryRunnerParamBindings`, the same function `MockQueryRunner`
    calls when it imitates it, so a mock writes the same SQL and params. A parameter added to SQL the user writes has
-   none in its context (`createQueryContext()`): the binding gives it one with the type given (`paramContextWithType`). Oracle's out parameters go
+   none in its context (`createQueryContext()` of the connection): the binding gives it one with the type given (`paramContextWithType`). Oracle's out parameters go
    through `addOutParam` and `oracleOutParam` the same way.
 2. **The query builder** makes the context of the execution (`executionContextOf`) and calls
    `executeQuery(queryType, query, params, context)` with the params of the query, which every execution shares and
@@ -331,7 +331,7 @@ nothing of what the runner reads.
   metadata the type adapters keep for the query, the configuration of the connection (`typeAdapterContextOf`,
   which the binding of a parameter reads), and the columns of the result (below). A parameter added by hand to SQL the user writes gets its context from its
   binding in [`queryRunnerParams.ts`](./queryRunnerParams.ts), with the type given, if any, in the context of
-  `createQueryContext()`; a `QueryContext` the user implemented is only read, so its parameters go without one.
+  `createQueryContext()` of the connection.
 - **One for each execution.** `executionContextOf` of the query builders creates it from the context of the
   construction: a context that shares what the construction wrote (the returning flags, the forced count, the metadata
   of the query, the contexts of the parameters and the columns of the result, the same objects) and then receives what
@@ -341,11 +341,14 @@ nothing of what the runner reads.
   again before an execution ends doesn't change what the first one reads.
 - **A query the library didn't build** has the context the caller gives, for SQL written by hand: the one of
   `createQueryContext()` of the connection, with its configuration (`connectionConfiguration`, after the check of
-  `checkConnectionConfiguration` a query of the connection passes), or the one of the loose `createQueryContext()`,
-  empty, for a query runner used without a connection.
+  `checkConnectionConfiguration` a query of the connection passes). The tests of a query runner used alone, without a
+  connection, make an empty `QueryContextImpl` (through `#testing`); the user has no way to make one.
 - **Who reads it.** The user's runner reads the public part. The library's query runners and the per-database modules
-  of parameters read also the fields the public type doesn't have, through `libraryQueryContextOf(context)`, which gives
-  `undefined` for a context the user implemented.
+  of parameters read also the fields the public type doesn't have, through `libraryQueryContextOf(context)`. Only the
+  library makes a context: each public interface of a context, and of a parameter or a column of one, carries the mark
+  `madeByTheLibrary` (`vocabulary/marks.ts`), so an object or a class of the user isn't one, and a value that isn't one
+  (from JavaScript, or through a cast) is rejected there with `INVALID_VALUE_TO_SEND_TO_DATABASE`
+  (`contextNotOfTheLibrary`), as `NextTypeAdapter` rejects a context of a type adapter that isn't of the library.
 
 ### The columns of the result
 
@@ -366,7 +369,7 @@ context, for a query of the library and for SQL written by hand:
 - **The alias** is the one of the library when the context knows the connection: the contexts the library builds and
   `createQueryContext()` of the connection carry its SQL builder (`resultColumnAliasWriter`, a contract of this layer
   that the SQL builder implements with `resultColumnAlias`, so the runner never imports the layer above). Without it
-  (the loose `createQueryContext()`, a context the user implemented) the name is always quoted the way every SQL builder
+  (a context the library makes without a connection, for a query runner used alone, as its tests do) the name is always quoted the way every SQL builder
   quotes a name that must keep its case: `"` on Oracle, PostgreSQL and SQLite, a backtick on MariaDB and MySQL, `[` and
   `]` on SQL Server, with the closing one doubled inside the name. Either way the key of the column in the row is the
   name given.
@@ -660,7 +663,7 @@ themselves, and the tables per database that the documentation shows, are in `do
   `ProcessTimeZone.test.ts` and `DatabaseTimeZone.test.ts` in `test/runners/general/`. The functions of SQLite:
   `test/runners/sqlite/` (`RegisterSqliteFunctions`, `SqliteDecimalFunctions`, `SqliteUuidFunctions`).
 - **The context of the query**: `QueryRunnerFunctions.test.ts` (what the query builders record, the metadata of the
-  type adapters, the result columns, where it was executed, `createQueryContext`) and `SqlDataType.test.ts`, in
+  type adapters, the result columns, where it was executed, `createQueryContext` of the connection) and `SqlDataType.test.ts`, in
   `test/runners/general/`.
 - **Coverage**: `bun run coverage:runners` measures the runners and `bun run coverage:mappers` the error mappers
   ([CLAUDE.md](../../CLAUDE.md#commands), [`test/CLI.md`](../../test/CLI.md#coverage-of-the-query-runners)).

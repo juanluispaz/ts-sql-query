@@ -2,7 +2,7 @@ import type { QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { isUsableValue, isUsableValueSource } from '../tables/queryColumns.js'
 import { libraryQueryContextOf, QueryContextImpl, QueryResultColumnImpl } from '../queryRunners/QueryContextImpl.js'
 import type { QueryContext } from '../queryRunners/QueryContext.js'
-import type { QueryResultColumn, QueryRunner } from '../queryRunners/QueryRunner.js'
+import type { QueryRunner } from '../queryRunners/QueryRunner.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { classOf, unadaptedClassOf, sqlDataTypeOf, typeAdapterOf } from '../nodes/adaptedTypeClass.js'
 import { asNodeValueSource, type AggregatedArrayShape, type NodeValueSource } from '../nodes/ValueSourceNode.js'
@@ -100,7 +100,7 @@ export function executionContextOf(
     source: Error,
     built: QueryContext | undefined,
     sqlBuilder: SqlBuilder,
-    resultColumns: readonly QueryResultColumn[] | undefined,
+    resultColumns: readonly QueryResultColumnImpl[] | undefined,
     queryMetadata?: { queryExecutionName?: string; queryExecutionMetadata?: unknown },
     isSelectPageCountQuery?: boolean,
 ): QueryContextImpl {
@@ -364,7 +364,7 @@ function transformOneColumnValue(data: QueryData, valueSource: AnyValueSource, v
         return transformAggregatedArray(data, !!nodeValueSource[impl].aggregatedArray?.projectingOptionalValuesAsNullable, '', valueSource, value, read, index)
     }
     const queryContext = data.queryContext
-    const column = queryContext ? libraryQueryContextOf(queryContext)?.declaredResultColumn(0) : undefined
+    const column = queryContext ? libraryQueryContextOf(queryContext).declaredResultColumn(0) : undefined
     return transformValueFromDB(data, valueSource, value, 'resultColumn', '', undefined, index, undefined, column)
 }
 

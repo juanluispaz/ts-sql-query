@@ -229,8 +229,9 @@ and what reaches the query runner in [CONTRACT §1](../queryRunners/CONTRACT.md#
   context is a method of its class"): a new piece of metadata or a new decision point is a field or a method of
   `QueryContextImpl`, `QueryParamImpl` or `TypeAdapterContextImpl` (and of its public interface when the user
   reads it), never a loose function nor a new method of `TypeAdapter`. Nothing hangs from the params: the context
-  travels apart. `libraryQueryContextOf`, the one function `QueryContextImpl.ts` exports, only gives the
-  `QueryContextImpl` behind a `QueryContext`; what is read or written goes through the class (`paramAt`, `getParam`,
+  travels apart. `libraryQueryContextOf`, one of the two functions `QueryContextImpl.ts` exports, only gives the
+  `QueryContextImpl` behind a `QueryContext` (the other, `contextNotOfTheLibrary`, is the error of a context the
+  library didn't make); what is read or written goes through the class (`paramAt`, `getParam`,
   the constructor that takes the context of the construction, `built`). A transform receives only what it transforms;
   the original type stays read-only next to the requested one.
 - **An execution writes only what is its own.** The contexts of the parameters and the metadata of the query are

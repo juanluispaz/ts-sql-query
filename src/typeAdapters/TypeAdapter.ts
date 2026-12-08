@@ -3,6 +3,7 @@ import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
+import type { madeByTheLibrary } from '../vocabulary/marks.js'
 
 /**
  * Where a value leaves the database, given to `transformProjection`: `'resultColumn'` is a column of the result of the
@@ -32,8 +33,11 @@ export type ProjectionComparison = 'value' | 'equality' | 'columnEquality' | 'no
  * - the requested type, the one the value is communicated to the query runner and the database with: by default the
  *   original one. A type adapter can request another (`setRequestedType`), and the next one in the chain, and the
  *   conversion of the library, decide by the type requested.
+ *
+ * Only the library makes a context, so an adapter is tested through a query, with a `MockQueryRunner`.
  */
 export interface TypeAdapterContext {
+    readonly [madeByTheLibrary]: true
     /** The configuration of the connection of the query */
     readonly connectionConfiguration: ConnectionConfiguration
     /** The original type of the value, its class (`IntType`, `ReleaseDayType`), as declared in its column; it never changes */

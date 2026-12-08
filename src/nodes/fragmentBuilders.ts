@@ -7,7 +7,7 @@ import { asNodeValueSource, copyOfNode, newValueSourceLike } from './ValueSource
 import { isValueSource } from './valueSourceRoot.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { type AnyValueSource, type OptionalType, mergeOptional } from '../typeSystem/valueSource.js'
-import type { Argument } from '../typeSystem/arguments.js'
+import type { AnyArgument } from '../typeSystem/arguments.js'
 import { adaptedTypeClassOf } from './adaptedTypeClass.js'
 import { impl } from './impl.js'
 
@@ -30,10 +30,10 @@ export class FragmentQueryBuilder {
 }
 
 export class FragmentFunctionBuilder {
-    definitions: Argument<any, any, any>[]
+    definitions: AnyArgument[]
     isAggregate: boolean
 
-    constructor(definitions: Argument<any, any, any>[], isAggregate: boolean = false) {
+    constructor(definitions: AnyArgument[], isAggregate: boolean = false) {
         this.definitions = definitions
         this.isAggregate = isAggregate
     }
@@ -62,11 +62,11 @@ export class FragmentFunctionBuilder {
 }
 
 export class FragmentFunctionBuilderIfValue {
-    definitions: Argument<any, any, any>[]
+    definitions: AnyArgument[]
     sqlBuilder: SqlBuilder
     isAggregate: boolean
 
-    constructor(sqlBuilder: SqlBuilder, definitions: Argument<any, any, any>[], isAggregate: boolean = false) {
+    constructor(sqlBuilder: SqlBuilder, definitions: AnyArgument[], isAggregate: boolean = false) {
         this.sqlBuilder = sqlBuilder
         this.definitions = definitions
         this.isAggregate = isAggregate
@@ -111,11 +111,11 @@ export class FragmentFunctionBuilderIfValue {
 }
 
 export class FragmentFunctionBuilderMaybeOptional {
-    definitions: Argument<any, any, any>[]
+    definitions: AnyArgument[]
     sqlBuilder: SqlBuilder
     isAggregate: boolean
 
-    constructor(sqlBuilder: SqlBuilder, definitions: Argument<any, any, any>[], isAggregate: boolean = false) {
+    constructor(sqlBuilder: SqlBuilder, definitions: AnyArgument[], isAggregate: boolean = false) {
         this.sqlBuilder = sqlBuilder
         this.definitions = definitions
         this.isAggregate = isAggregate

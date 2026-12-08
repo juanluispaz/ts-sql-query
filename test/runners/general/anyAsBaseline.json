@@ -36,7 +36,6 @@
     "nodes/dataTypeClassOf.ts": { "any": 0, "as": 1, "instanceof": 1 },
     "nodes/dateOfCalendarValue.ts": { "any": 0, "as": 0, "instanceof": 2 },
     "nodes/durationOfFields.ts": { "any": 0, "as": 0, "instanceof": 3 },
-    "nodes/fragmentBuilders.ts": { "any": 18, "as": 0, "instanceof": 0 },
     "nodes/impl.ts": { "any": 0, "as": 2, "instanceof": 0 },
     "nodes/inlineSelect.ts": { "any": 0, "as": 2, "instanceof": 1 },
     "nodes/nodeQuestions.ts": { "any": 0, "as": 0, "instanceof": 8 },

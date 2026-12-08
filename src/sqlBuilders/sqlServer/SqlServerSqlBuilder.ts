@@ -50,6 +50,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     protected override parenthesisedOperations() {
         return sqlServerOperationsThatNeedParenthesis
     }
+    protected override supportConstantInGroupBy(): boolean {
+        // "Each GROUP BY expression must contain at least one column that is not an outer reference"
+        return false
+    }
     protected override appendGroupBySelectColumn(
         _entry: AnyValueSource,
         selectColumn: SelectColumnSql,

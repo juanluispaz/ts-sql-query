@@ -438,12 +438,15 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         if (groupBy.length <= 0) {
             return ''
         }
-        let result = ' group by '
+        const constantsAllowed = this.supportConstantInGroupBy()
+        let result = ''
         for (let i = 0, length = groupBy.length; i < length; i++) {
-            if (i > 0) {
-                result += ', '
-            }
             const entry = groupBy[i]!
+            if (!constantsAllowed && nodeOf(entry).isConstValue()) {
+                // A constant doesn't change the groups
+                continue
+            }
+            result += result ? ', ' : ' group by '
             // Only an entry the user named by its select column refers to that column; an expression is written as is
             const selectColumn = query.groupByColumnNames?.has(entry) ? selectColumnsSql?.get(entry) : undefined
             if (selectColumn) {
@@ -452,7 +455,8 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 result += this.appendSelectColumn(entry, context, undefined, isOutermostQuery)
             }
         }
-        return result
+        // Grouped only by constants: one group of every row, and none without rows, as the group by of a constant
+        return result || ' group by ()'
     }
     /** The two queries of a compound query joined by its operator, without its order by and its limit */
     protected buildCompoundCore(
@@ -1419,6 +1423,10 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         }
     }
     /** The database takes an alias of the select inside an expression of the order by (see README.md, "The order by and its wrappers") */
+    /** Whether a constant can be a term of the group by; without it, it is left out (see README.md, "A plain select") */
+    protected supportConstantInGroupBy(): boolean {
+        return true
+    }
     protected supportOrderByColumnAliasInExpression(): boolean {
         return true
     }

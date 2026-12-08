@@ -77,6 +77,66 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
+    test('group-by-alias-of-a-constant-and-a-column', async () => {
+        // A constant doesn't change the groups: one per project, with its issues
+        const expected = [
+            { kind: 'issue', projectId: 1, issues: 2 },
+            { kind: 'issue', projectId: 2, issues: 1 },
+            { kind: 'issue', projectId: 3, issues: 1 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const rows = await connection
+            .selectFrom(tIssue)
+            .select({
+                kind: connection.const('issue', 'string'),
+                projectId: tIssue.projectId,
+                issues: connection.countAll(),
+            })
+            .groupBy('kind', 'projectId')
+            .orderBy('projectId')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select $1::text as kind, project_id as "projectId", count(*) as issues from issue group by $1::text, project_id order by "projectId""`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "issue",
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ kind: string; projectId: number; issues: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('group-by-alias-of-a-constant-alone', async () => {
+        // Grouped only by a constant: one group of every issue, and no group without issues
+        ctx.mockNext([{ kind: 'issue', issues: 4 }])
+        ctx.mockNext([])
+        const connection = ctx.conn
+        const byKind = (minimumPriority: number) =>
+            connection
+                .selectFrom(tIssue)
+                .where(tIssue.priority.greaterOrEqual(minimumPriority))
+                .select({
+                    kind: connection.const('issue', 'string'),
+                    issues: connection.countAll(),
+                })
+                .groupBy('kind')
+                .executeSelectMany()
+        const rows = await byKind(0)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select $1::text as kind, count(*) as issues from issue where priority >= $2 group by $1::text"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "issue",
+            0,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ kind: string; issues: number }>>>()
+        expect(rows).toEqual([{ kind: 'issue', issues: 4 }])
+        const none = await byKind(100)
+        expect(none).toEqual([])
+    })
+
     test('group-by-alias-named-like-a-column-groups-by-the-expression', async () => {
         // The alias is also the name of a column of the table (`priority`): the
         // grouping is still the selected expression, priority modulo 2 —

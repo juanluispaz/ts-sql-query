@@ -373,7 +373,10 @@ resolved against the columns of the from first. When the column's SQL has parame
 (each placeholder is a different parameter), which is what MariaDB and MySQL get; PostgreSQL, Oracle, SQL Server and
 SQLite repeat the SQL (`appendGroupBySelectColumn`: their placeholders are numbered or named, and can be repeated).
 MariaDB and MySQL write a column of the select as its expression in the having when a group by column with the same
-name would shadow its alias (`buildSelectGroupBy` of `AbstractMySqlMariaDBSqlBuilder`).
+name would shadow its alias (`buildSelectGroupBy` of `AbstractMySqlMariaDBSqlBuilder`). SQL Server rejects a term of the
+group by without a column, so a constant (a `const` of the select too) is left out there
+(`supportConstantInGroupBy`): it doesn't change the groups. Grouped only by constants, it writes `group by ()`, which
+like a constant gives one group of every row and none without rows.
 
 ### The order by and its wrappers
 

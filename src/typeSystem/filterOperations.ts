@@ -1,4 +1,5 @@
 import type { typeName } from '../vocabulary/marks.js'
+import { hiddenOf } from '../objects/hiddenProperties.js'
 
 /**
  * The operations a class of a data type exposes to a dynamic filter: a static of the class, created with
@@ -53,7 +54,7 @@ export function exposeFilterOperations<
     aliases?: { readonly [alias: string]: FilterOperationNamesOf<FAMILY> | NAMES[number] },
 ): (operation: FilterOperationNamesOf<FAMILY> | NAMES[number]) => string | undefined {
     const methods = new Map<string, string>(
-        family === undefined ? undefined : (family[filterOperation] as unknown as FilterOperationsOfClass)[filterOperationMethodsKey],
+        family === undefined ? undefined : hiddenOf<ReadonlyMap<string, string>>(family[filterOperation], filterOperationMethodsKey),
     )
     for (let i = 0, length = names.length; i < length; i++) {
         const name = names[i]!
@@ -74,8 +75,3 @@ export function exposeFilterOperations<
 
 /** The method each name of a filter calls, of a class and its family: kept on the function exposeFilterOperations gives */
 const filterOperationMethodsKey: unique symbol = Symbol('ts-sql-query.filterOperationMethodsKey')
-
-/** The function exposeFilterOperations gives, as a class that extends the class asks it for its names */
-interface FilterOperationsOfClass {
-    [filterOperationMethodsKey]: ReadonlyMap<string, string>
-}

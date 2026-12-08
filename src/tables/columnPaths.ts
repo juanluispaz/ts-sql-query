@@ -4,6 +4,7 @@ import { isColumn } from '../nodes/nodeQuestions.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { isTemporalValue } from '../values/temporal/temporal.js'
 import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
+import { hiddenOf } from '../objects/hiddenProperties.js'
 
 /*
  * The columns of a table, view or values can be grouped in objects:
@@ -62,7 +63,7 @@ const columnsInfoOfShapeKey: unique symbol = Symbol('ts-sql-query.columnsInfoOfS
 
 /** The columns info kept in the object under that key, not inherited */
 function keptColumnsInfo(object: object, key: symbol): ColumnsInfo | undefined {
-    return Object.hasOwn(object, key) ? (object as { [key: symbol]: ColumnsInfo })[key] : undefined
+    return Object.hasOwn(object, key) ? hiddenOf<ColumnsInfo>(object, key) : undefined
 }
 
 /** Keeps the columns info in the object under that key; an object that can't be extended (frozen) keeps nothing */

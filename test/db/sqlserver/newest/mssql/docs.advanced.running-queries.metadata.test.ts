@@ -28,14 +28,14 @@ const personalDataAdapter: TypeAdapter = {
 }
 
 // The row, with the values of the columns marked as personal data hidden; in a query of one column, its value
-function hidden<ROW>(row: ROW, queryType: QueryType, context: QueryContext): ROW | '***' | { [key: string]: string | number } {
+function hidden(row: unknown, queryType: QueryType, context: QueryContext): unknown {
     if (queryType.includes('OneColumn') || queryType === 'executeFunction') {
         return context.resultColumns?.[0]?.getMetadata?.(personalData) ? '***' : row
     }
     if (typeof row !== 'object' || row === null) {
         return row
     }
-    const shown: { [key: string]: string | number } = {}
+    const shown: { [key: string]: unknown } = {}
     for (const [key, value] of Object.entries(row)) {
         shown[key] = context.getResultColumn(key)?.getMetadata?.(personalData) ? '***' : value
     }
@@ -72,6 +72,13 @@ class HidingLoggingQueryRunner extends InterceptorQueryRunner<boolean> {
 class HidingLoggingConnection extends DBConnection {
     constructor(queryRunner: QueryRunner, compatibilityVersion?: number) {
         super(new HidingLoggingQueryRunner(queryRunner), compatibilityVersion)
+    }
+}
+
+// A function whose result is marked as personal data
+class HidingLoggingFunctionConnection extends HidingLoggingConnection {
+    upperName(name: string): Promise<string> {
+        return this.executeFunction('upper', [this.const(name, 'string')], 'string', 'required', personalDataAdapter)
     }
 }
 
@@ -178,6 +185,22 @@ describe(ctx.label, () => {
         // Logged as it comes, with the personal data in it
         expect(logs[3]).toEqual(JSON.stringify(['selectManyRows', [{ id: 1, names: '["Acme Corp"]' }]]))
         expect(ctx.lastContext.getResultColumn('names')?.getMetadata?.(personalData)).toBeUndefined()
+    })
+
+    test('docs:metadata/personal-data-out-of-a-logged-function', async () => {
+        ctx.mockNext('ACME CORP')
+        const name = await ctx.withConnection(HidingLoggingFunctionConnection).upperName('Acme Corp')
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select upper(@0)"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "Acme Corp",
+          ]
+        `)
+        assertType<Exact<typeof name, string>>()
+        expect(name).toBe('ACME CORP')
+        expect(ctx.lastType).toBe('executeFunction')
+        // The value of the function is marked, the parameter isn't
+        expect(logs).toEqual([JSON.stringify(['executeFunction', ctx.lastSql, ['Acme Corp'], '']), JSON.stringify(['executeFunction', '***'])])
     })
 
     test('docs:metadata/a-query-without-the-column-has-no-mark', async () => {

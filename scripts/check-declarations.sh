@@ -22,7 +22,9 @@ In four projects:
                   the package, from the package npm packs of the folder with
                   the package.json that is published, installed in its
                   node_modules next to the drivers of the repository: the
-                  map of exports, its types and the files of the package
+                  map of exports, its types and the files of the package;
+                  and an object of the user with every member of a context
+                  but the mark of the library isn't one
   only bun-types  the same package with bun-types installed and not
                   @types/bun, importing the paths of Bun: their
                   declarations must load the types of Bun, and, also
@@ -151,6 +153,24 @@ done
 cp -R "$work/installed/package" "$work/consumer/node_modules/ts-sql-query"
 # shellcheck disable=SC2086
 write_imports "$work/consumer/index.ts" $paths
+# Only the library makes a context: the published declarations keep its mark, so an object of the user with every other
+# member of a context isn't one (each @ts-expect-error unused would be an error)
+cat >> "$work/consumer/index.ts" <<'TS'
+import type { QueryContext, QueryParam, QueryResultColumn, TypeAdapterContext } from 'ts-sql-query'
+type MadeByTheUser<T> = { [K in keyof T as K extends string ? K : never]: T[K] }
+declare const query: MadeByTheUser<QueryContext>
+declare const param: MadeByTheUser<QueryParam>
+declare const column: MadeByTheUser<QueryResultColumn>
+declare const adapter: MadeByTheUser<TypeAdapterContext>
+// @ts-expect-error only the library makes the context of a query
+export const queryContext: QueryContext = query
+// @ts-expect-error nor the context of a parameter
+export const queryParam: QueryParam = param
+// @ts-expect-error nor a column of the result
+export const resultColumn: QueryResultColumn = column
+// @ts-expect-error nor the context of a type adapter
+export const adapterContext: TypeAdapterContext = adapter
+TS
 check "$work/consumer" "consumer of every public path" '["index.ts"]'
 
 # A consumer of the paths of Bun with bun-types installed and not @types/bun: the reference of their declarations loads

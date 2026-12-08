@@ -1,7 +1,7 @@
 import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, JoinData } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
-import type { AnyTableOrView, ForUseInLeftJoin, TableLike, WithViewLike } from '../tables/TableOrViewLike.js'
+import type { AnyTableOrView, ForUseInLeftJoin, TableLike } from '../tables/TableOrViewLike.js'
 import { tableOrViewOfLeftJoin } from '../tables/tableOrViewMembers.js'
 import type { DeleteCustomization } from '../expressions/delete.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource } from '../errors/TsSqlError.js'
@@ -29,7 +29,7 @@ export class DeleteData extends MutationData {
     table: TableLike<any>
     where?: ValueSourceNode | undefined
     allowNoWhere: boolean
-    withs: Array<WithViewLike<any>>
+    withs: Array<AnyTableOrView>
     customization?: DeleteCustomization<any, any> | undefined
     using?: Array<AnyTableOrView> | undefined
     joins?: Array<JoinData> | undefined

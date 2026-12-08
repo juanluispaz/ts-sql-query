@@ -1,7 +1,7 @@
 import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SelectData } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns, getValuesForInsertOfColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
-import type { AnyTableOrView, TableLike, WithViewLike } from '../tables/TableOrViewLike.js'
+import type { AnyTableOrView, TableLike } from '../tables/TableOrViewLike.js'
 import type { InsertCustomization } from '../expressions/insert.js'
 import { type DBColumn, getColumnOfObject } from '../tables/Column.js'
 import { columnPathsOf, expandColumnNames, flattenSets, flattenShape, tableWithColumnPaths } from '../tables/columnPaths.js'
@@ -56,7 +56,7 @@ export class InsertData extends MutationData {
     isMultiple: boolean
     idColumn?: DBColumn | undefined
     from?: SelectData | undefined
-    withs: Array<WithViewLike<any>>
+    withs: Array<AnyTableOrView>
     customization?: InsertCustomization<any, any> | undefined
     onConflictOnConstraint?: RawFragment<any> | undefined
     onConflictOnColumns?: AnyValueSource[] | undefined

@@ -2,7 +2,7 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, WithViewLike } from '../tables/TableOrViewLike.js'
+import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { mergeOptional, type OptionalType } from '../typeSystem/valueSource.js'
@@ -60,7 +60,7 @@ class DurationOfFieldsNode extends ValueSourceNode {
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder._durationOfFields(context, this)
     }
-    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
         const fields = this.durationFields as Record<string, unknown>
         const names = this.fieldNames
         for (let i = 0, length = names.length; i < length; i++) {

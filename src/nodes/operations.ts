@@ -9,7 +9,7 @@ import type {
     SqlComparator0,
     SqlBoolean0,
 } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, WithViewLike } from '../tables/TableOrViewLike.js'
+import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
@@ -163,7 +163,7 @@ export abstract class SqlOperation1BaseNode extends ReceiverNode {
     override operationName(): keyof SqlOperation {
         return this.operation
     }
-    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
         this.receiver.addWiths(discovery, withs)
         this.valuePart?.addWiths(discovery, withs)
     }
@@ -225,7 +225,7 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
     override operationName(): keyof SqlOperation {
         return this.operation
     }
-    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
         this.receiver.addWiths(discovery, withs)
         const values = this.value
         if (Array.isArray(values)) {
@@ -358,7 +358,7 @@ abstract class TwoOperandsNode extends ReceiverNode {
         this.valuePart = valuePart
         this.value2Part = value2Part
     }
-    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
         this.receiver.addWiths(discovery, withs)
         this.valuePart?.addWiths(discovery, withs)
         this.value2Part?.addWiths(discovery, withs)

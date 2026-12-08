@@ -1,5 +1,5 @@
 import type { JoinData } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, WithViewLike } from '../tables/TableOrViewLike.js'
+import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { LogicalValueSourceLike } from '../typeSystem/base.js'
 import { andConditionNode } from '../typeSystem/logical.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
@@ -77,7 +77,7 @@ export function joinsHaveAggregation(joins: Array<JoinData> | undefined, discove
     return false
 }
 
-export function addWithsOfJoins(joins: Array<JoinData> | undefined, discovery: Discovery, withs: Array<WithViewLike<any>>): void {
+export function addWithsOfJoins(joins: Array<JoinData> | undefined, discovery: Discovery, withs: Array<AnyTableOrView>): void {
     if (!joins) {
         return
     }

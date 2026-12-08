@@ -1,4 +1,4 @@
-import type { AnyTableOrView, WithViewLike } from './TableOrViewLike.js'
+import type { AnyTableOrView } from './TableOrViewLike.js'
 import type { DBColumn } from './Column.js'
 import type { TableOrViewRoot } from './TableOrViewRoot.js'
 import type { ColumnsInfo } from './columnPaths.js'
@@ -54,7 +54,7 @@ export class TableOrViewImpl extends QueryPart {
         this.columnsInfo = undefined
     }
 
-    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
         addWithsOf(this.template, discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
@@ -99,19 +99,19 @@ export class WithSelectImpl extends TableOrViewImpl implements WithSelectData {
         }
     }
 
-    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
         if (this.ignoreWith) {
             return
         }
 
         if (this.originalWith) {
             this.originalWith.addWiths(discovery, withs)
-        } else if (!withs.includes(this.tableOrView as unknown as WithViewLike<any>)) {
+        } else if (!withs.includes(this.tableOrView)) {
             const withViews = this.selectData.withs
             for (let i = 0, length = withViews.length; i < length; i++) {
                 tableOrViewImplOf(withViews[i]!).addWiths(discovery, withs)
             }
-            withs.push(this.tableOrView as unknown as WithViewLike<any>)
+            withs.push(this.tableOrView)
         }
         super.addWiths(discovery, withs)
     }
@@ -138,10 +138,10 @@ export class ValuesImpl extends TableOrViewImpl implements WithValuesData {
         this.source = undefined
     }
 
-    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
         // The values are one `with`, the one of the values a copy was made from: written once, however many copies of them
         // the query uses (a self-join of the values with a copy of them)
-        const target = (this.source || this).tableOrView as unknown as WithViewLike<any>
+        const target = (this.source || this).tableOrView
         if (!withs.includes(target)) {
             withs.push(target)
         }

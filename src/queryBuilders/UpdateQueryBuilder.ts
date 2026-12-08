@@ -2,7 +2,7 @@ import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import { getColumnOfObject, type DBColumn } from '../tables/Column.js'
 import type { JoinData, QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import { hasAggregationQueryColumns, isAllowedQueryColumns, getOldValueOfColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
-import type { AnyTableOrView, ForUseInLeftJoin, TableLike, WithViewLike } from '../tables/TableOrViewLike.js'
+import type { AnyTableOrView, ForUseInLeftJoin, TableLike } from '../tables/TableOrViewLike.js'
 import { tableOrViewOfLeftJoin } from '../tables/tableOrViewMembers.js'
 import type { UpdateCustomization, UpdateReturningColumns } from '../expressions/update.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../errors/TsSqlError.js'
@@ -49,7 +49,7 @@ export class UpdateData extends MutationData {
     sets: { [property: string]: any }
     where?: ValueSourceNode | undefined
     allowNoWhere: boolean
-    withs: Array<WithViewLike<any>>
+    withs: Array<AnyTableOrView>
     customization?: UpdateCustomization<any, any> | undefined
     oldValues?: AnyTableOrView | undefined
     froms?: Array<AnyTableOrView> | undefined

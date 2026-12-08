@@ -1,7 +1,7 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { DBColumn } from '../tables/Column.js'
-import type { AnyTableOrView, WithViewLike } from '../tables/TableOrViewLike.js'
+import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { RawFragment } from './RawFragment.js'
 import type { source, sourceKind } from '../vocabulary/marks.js'
 import type {
@@ -58,7 +58,7 @@ export class RawFragmentPart extends SqlPart {
         return sqlBuilder._rawFragment(context, this.template, this.params)
     }
 
-    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
         const params = this.params
         for (let i = 0, length = params.length; i < length; i++) {
             params[i]!.addWiths(discovery, withs)

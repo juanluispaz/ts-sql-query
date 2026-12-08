@@ -6,7 +6,7 @@ import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { impl } from '../nodes/impl.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { FlatQueryColumns, QueryColumns } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, WithViewLike } from './TableOrViewLike.js'
+import type { AnyTableOrView } from './TableOrViewLike.js'
 import type { DBColumn } from './Column.js'
 import type { Discovery } from '../nodes/queryPart.js'
 import { isPlainObject } from '../objects/plainObjects.js'
@@ -189,7 +189,7 @@ export function registerTableOrViewOfColumns(discovery: Discovery, columns: Quer
     }
 }
 
-export function registerTableOrViewWithOfColumns(discovery: Discovery, columns: QueryColumns | undefined, withs: WithViewLike<any>[]) {
+export function registerTableOrViewWithOfColumns(discovery: Discovery, columns: QueryColumns | undefined, withs: AnyTableOrView[]) {
     for (const property in columns) {
         const column = columns[property]!
         if (isUsableValueSource(column)) {

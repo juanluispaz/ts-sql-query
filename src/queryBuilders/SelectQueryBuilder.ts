@@ -11,7 +11,7 @@ import {
     registerTableOrViewWithOfColumns,
 } from '../tables/queryColumns.js'
 import type { SelectColumns, OrderByMode, CompoundableSelectLike, SelectCustomization } from '../expressions/select.js'
-import type { AnyTableOrView, ForUseInLeftJoin, WithViewLike } from '../tables/TableOrViewLike.js'
+import type { AnyTableOrView, ForUseInLeftJoin } from '../tables/TableOrViewLike.js'
 import { tableOrViewOfLeftJoin } from '../tables/tableOrViewMembers.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { newAggregateFunctions0ValueSource } from '../nodes/aggregateFunctions.js'
@@ -69,7 +69,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
     orderingSiblingsOnly?: boolean | undefined // Oracle
     limit?: number | SqlPart | undefined
     offset?: number | SqlPart | undefined
-    withs: Array<WithViewLike<any>>
+    withs: Array<AnyTableOrView>
     customization?: SelectCustomization<any> | undefined
 
     oneColumn: boolean
@@ -292,7 +292,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
         return result
     }
 
-    override addWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
+    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
         const data = this.asSelectData()
         const withViews = data.withs
         for (let i = 0, length = withViews.length; i < length; i++) {
@@ -729,7 +729,7 @@ export class PlainSelectData extends AbstractSelectData {
             this.dropPaginationForCount(data)
 
             const withView = new WithViewImpl(this.sqlBuilder, 'result_for_count', data)
-            const withs: Array<WithViewLike<any>> = []
+            const withs: Array<AnyTableOrView> = []
             withView[impl].addWiths(this.sqlBuilder.discovery, withs)
 
             const selectCountData = new PlainSelectData(this.sqlBuilder, [withView], false)
@@ -976,7 +976,7 @@ export class PlainSelectData extends AbstractSelectData {
 
         return requiredTableOrView
     }
-    generateWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
+    generateWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
         const tablesOrViews = this.tablesOrViews
         for (let i = 0, length = tablesOrViews.length; i < length; i++) {
             addWithsOf(tablesOrViews[i], discovery, withs)
@@ -1601,7 +1601,7 @@ export class CompoundSelectData extends AbstractSelectData {
         this.dropPaginationForCount(data)
 
         const withView = new WithViewImpl(this.sqlBuilder, 'result_for_count', data)
-        const withs: Array<WithViewLike<any>> = []
+        const withs: Array<AnyTableOrView> = []
         withView[impl].addWiths(this.sqlBuilder.discovery, withs)
 
         const selectCountData = new PlainSelectData(this.sqlBuilder, [withView], false)
@@ -1619,7 +1619,7 @@ export class CompoundSelectData extends AbstractSelectData {
         }
         return this
     }
-    generateWiths(discovery: Discovery, withs: Array<WithViewLike<any>>): void {
+    generateWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
         const firstQueryWiths = this.firstQuery.withs
         for (let i = 0, length = firstQueryWiths.length; i < length; i++) {
             addWithsOf(firstQueryWiths[i], discovery, withs)

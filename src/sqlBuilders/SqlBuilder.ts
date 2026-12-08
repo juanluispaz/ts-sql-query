@@ -1,5 +1,5 @@
 import type { SqlBuildContext } from './SqlBuildContext.js'
-import type { TableLike, WithViewLike, AnyTableOrView } from '../tables/TableOrViewLike.js'
+import type { TableLike, AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DefaultTypeAdapter, ProjectionOutput } from '../typeAdapters/TypeAdapter.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { OrderByMode, SelectCustomization } from '../expressions/select.js'
@@ -69,7 +69,7 @@ export interface JoinData {
 }
 
 export interface WithQueryData {
-    withs: Array<WithViewLike<NSource>>
+    withs: Array<AnyTableOrView>
     customization?: SelectCustomization<HasSource<NSource>> | undefined
     subSelectUsing?: Array<AnyTableOrView> | undefined
 }

@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
-import type { AnyTableOrView, WithViewLike } from '../tables/TableOrViewLike.js'
+import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { AnyValueSource, OptionalType, AggregatedArrayColumnsObject, AggregatedArrayMode } from '../typeSystem/valueSource.js'
@@ -98,7 +98,7 @@ class AggregateSelectNode extends AggregatedArrayBaseNode {
     override operationName(): keyof SqlOperation {
         return '_inlineSelectAsValue'
     }
-    override addWiths(discovery: Discovery, withs: WithViewLike<any>[]): void {
+    override addWiths(discovery: Discovery, withs: AnyTableOrView[]): void {
         addInlineQueryWiths(discovery, withs, this.selectData)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
@@ -141,7 +141,7 @@ export function newAggregateSelectValueSource(
 /** What the aggregated columns of an aggregate function reach, each of them */
 function aggregatedColumnsAddWiths(
     discovery: Discovery,
-    withs: WithViewLike<any>[],
+    withs: AnyTableOrView[],
     aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource | null | undefined,
 ): void {
     if (!aggregatedArrayColumns) {
@@ -266,7 +266,7 @@ export class AggregateValueAsArrayNode extends AggregatedArrayBaseNode {
     override operationName(): keyof SqlOperation {
         return '_aggregateValueAsArray' as keyof SqlOperation
     }
-    override addWiths(discovery: Discovery, withs: WithViewLike<any>[]): void {
+    override addWiths(discovery: Discovery, withs: AnyTableOrView[]): void {
         aggregatedColumnsAddWiths(discovery, withs, this.aggregatedArray.columns)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {

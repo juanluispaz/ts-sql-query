@@ -30,7 +30,7 @@ export class DeleteData extends MutationData {
     where?: ValueSourceNode | undefined
     allowNoWhere: boolean
     withs: Array<AnyTableOrView>
-    customization?: DeleteCustomization<any, any> | undefined
+    customization?: DeleteCustomization<any> | undefined
     using?: Array<AnyTableOrView> | undefined
     joins?: Array<JoinData> | undefined
 

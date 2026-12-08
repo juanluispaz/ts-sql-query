@@ -1,4 +1,4 @@
-import type { ValuesLike, NoTableOrViewRequiredOfSameDB, ConnectionLike } from './TableOrViewLike.js'
+import type { ValuesLike, ConnectionLike } from './TableOrViewLike.js'
 import { TableOrViewRoot } from './TableOrViewRoot.js'
 import { aliasedCopy, leftJoinCopy, leftJoinCopyWithoutAlias, declaredColumn, virtualColumnOfFragment } from './tableOrViewMembers.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
@@ -218,7 +218,7 @@ export class Values<
     static create<T extends ValuesLike<any>>(
         type: new (name: NGetNameFrom<T[typeof source]>, values: OpaqueValues) => T,
         name: NGetNameFrom<T[typeof source]>,
-        values: ReadonlyArray<MandatoryInsertSets<T, NoTableOrViewRequiredOfSameDB<T> | T, undefined>>,
+        values: ReadonlyArray<MandatoryInsertSets<T, undefined>>,
     ): T {
         if (values.length <= 0) {
             throw new TsSqlProcessingError({ reason: 'CONSTANT_VALUES_VIEW_CANNOT_BE_EMPTY' }, 'Values requires at least one element in the list')

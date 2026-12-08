@@ -1,5 +1,5 @@
 import type { DataToProjectOfAny } from '../complexProjections/dataToProject.js'
-import type { PickablePaths, PickWitOthersAsOptionals, PickingAsBooleanObjectMap, PickMandatoryOnly } from '../complexProjections/picking.js'
+import type { PickablePaths, PickWithOthersAsOptionals, PickingAsBooleanObjectMap, PickMandatoryOnly } from '../complexProjections/picking.js'
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ResultObjectValuesProjectedAsNullable } from '../complexProjections/resultWithOptionalsAsNull.js'
 import type { Expand } from '../vocabulary/objectTypes.js'
@@ -36,7 +36,7 @@ export type PickValuesPath<COLUMNS extends Pickable, PICKED extends DynamicPickP
  * `PickValuesPathWithAllPropertiesProjectedAsNullable`
  */
 export type PickValuesPathWithAllProperties<COLUMNS extends Pickable, PICKED extends DynamicPickPaths<COLUMNS>> = Expand<
-    ResultObjectValues<PickWitOthersAsOptionals<COLUMNS, PICKED>>
+    ResultObjectValues<PickWithOthersAsOptionals<COLUMNS, PICKED>>
 >
 
 /**
@@ -51,7 +51,7 @@ export type PickValuesPathProjectedAsNullable<COLUMNS extends Pickable, PICKED e
  * that was picked is a required property that can be `null`; what wasn't picked stays optional
  */
 export type PickValuesPathWithAllPropertiesProjectedAsNullable<COLUMNS extends Pickable, PICKED extends DynamicPickPaths<COLUMNS>> = Expand<
-    ResultObjectValuesProjectedAsNullable<PickWitOthersAsOptionals<COLUMNS, PICKED>>
+    ResultObjectValuesProjectedAsNullable<PickWithOthersAsOptionals<COLUMNS, PICKED>>
 >
 
 // The bridges of the result of expandTypeFromDynamicPickPaths: see README.md, "The bridges of expandTypeFromDynamicPickPaths"
@@ -71,7 +71,7 @@ export function dynamicPick<TYPE extends Pickable, MANDATORY extends PickablePat
     obj: TYPE,
     pick: DynamicPick<TYPE>,
     mandatory?: readonly MANDATORY[],
-): PickWitOthersAsOptionals<TYPE, MANDATORY> {
+): PickWithOthersAsOptionals<TYPE, MANDATORY> {
     const required: Record<string, true> = emptyDictionary()
 
     if (mandatory) {
@@ -144,7 +144,7 @@ export function dynamicPickPaths<TYPE extends Pickable, MANDATORY extends Pickab
     obj: TYPE,
     pick: readonly DynamicPickPaths<TYPE>[],
     mandatory?: readonly MANDATORY[],
-): PickWitOthersAsOptionals<TYPE, MANDATORY> {
+): PickWithOthersAsOptionals<TYPE, MANDATORY> {
     const required: Record<string, true> = emptyDictionary()
 
     if (mandatory) {

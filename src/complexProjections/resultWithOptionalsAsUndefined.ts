@@ -26,13 +26,6 @@ export type ResultObjectValuesForAggregatedArray<COLUMNS> = TransformOptionalPro
                 ? ValueSourceValueTypeForOptionalObjectResultSameOuterJoin<NonNullable<COLUMNS[P]>>
                 : ResultObjectValues2<NonNullable<COLUMNS[P]>>
         }
-    : ContainsRequired<COLUMNS> extends true ? 
-        {
-            [P in UsableKeyOf<COLUMNS>]: 
-                COLUMNS[P] extends AnyValueSource | undefined
-                ? ValueSourceValueTypeForObjectResult<NonNullable<COLUMNS[P]>>
-                : ResultObjectValues2<NonNullable<COLUMNS[P]>>
-        }
     : {
         [P in UsableKeyOf<COLUMNS>]: 
             COLUMNS[P] extends AnyValueSource | undefined

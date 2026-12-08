@@ -27,7 +27,7 @@ see [The run-time twins](#the-run-time-twins). For the rest of the library see t
 | [`asLeftJoin.ts`](./asLeftJoin.ts) | `ColumnsForLeftJoin`: the columns of a table, view or with view prepared for a left join (`forUseInLeftJoin`, `forUseInLeftJoinAs`) |
 | [`tableAlias.ts`](./tableAlias.ts) | `ColumnsForAlias`: the columns of a table or view under another alias (`as`) |
 | [`columnGroups.ts`](./columnGroups.ts) | The columns a table, view or values groups in plain objects: which keys are groups, the paths and names of their columns, and what an insert, an update or a set receives for a group |
-| [`picking.ts`](./picking.ts) | The dynamic picks: the paths that can be picked (`PickablePaths`), the object of booleans of `dynamicPick` (`PickingAsBooleanObjectMap`), and the projection after a pick (`PickWitOthersAsOptionals`, `PickMandatoryOnly`) |
+| [`picking.ts`](./picking.ts) | The dynamic picks: the paths that can be picked (`PickablePaths`), the object of booleans of `dynamicPick` (`PickingAsBooleanObjectMap`), and the projection after a pick (`PickWithOthersAsOptionals`, `PickMandatoryOnly`) |
 
 Who uses them: [`expressions/select.ts`](../expressions/select.ts), `insert.ts`, `update.ts` and `delete.ts` (the
 `select` and the `returning`), [`AbstractConnection.ts`](../connections/AbstractConnection.ts),
@@ -187,7 +187,7 @@ the same structure level by level; the differences are only the value-type helpe
 `…ForNullableObjectResult`, and so on), `| undefined` against `| null`, and `TransformOptionalProperties`, which only
 the first has.
 
-**Picks.** After a pick, a projection may have optional properties (`PickWitOthersAsOptionals` makes the non-mandatory
+**Picks.** After a pick, a projection may have optional properties (`PickWithOthersAsOptionals` makes the non-mandatory
 ones `?:`). That is why every leaf check is `COLUMNS[P] extends AnyValueSource | undefined` and maps
 `NonNullable<COLUMNS[P]>`: an optional property is still a leaf. `PickMandatoryOnly` keeps only the picked paths. A
 nested object is kept when one of its inner paths is picked, so that a required object never has everything in it
@@ -206,7 +206,7 @@ folder that walks a projection is written as numbered levels (`ResultObjectValue
 | `ContainsRequired` … `ContainsRequired5` | 5: the object it judges and 4 levels of inner objects | an inner object one level deeper is taken as required unless rule 1 or 2 matches it |
 | `ColumnsForCompound`, `ColumnsForWithView`, `ColumnsForLeftJoin`, `ColumnsForAlias` | 5 | keeps a deeper object as it is, without remapping it |
 | The groups of a table (`HasWritableColumnAt…`, `HasRequiredColumnAt…`, `InsertInputOfGroupAt…`, `PartialInputOfGroupAt…`, `InsertValuesOfGroupAt…`, `UpdateValuesOfGroupAt…`, `SelectForInsertOfGroupAt…`) | 4 levels of groups | accepts only columns |
-| The paths and names of a table's columns (`ColumnPathsAt…`, `ColumnNamesAt…`, `RequiredColumnPathsAt…`, `ColumnAtPath…`, `ShapeValuesAt…`, `ResolveShapeContentAt…`, `ShapeOfColumns`) | 5 segments: up to 4 groups and the column | enters no group (`ColumnNamesAt5` still names a group, without its columns) |
+| The paths and names of a table's columns (`ColumnPathsAt…`, `ColumnNamesAt…`, `RequiredColumnPathsAt…`, `ColumnAtPath…`, `ShapeValuesAt…`, `ResolveShapeContentAt…`; `ShapeOfColumns` is `DataToProjectOf`) | 5 segments: up to 4 groups and the column | enters no group (`ColumnNamesAt5` still names a group, without its columns) |
 | `SelectColumnsKinds` … `SelectColumnsKinds5` and `SelectColumnsKindOfValue` ([`expressions/select.ts`](../expressions/select.ts): whether a select has aggregates and columns that aren't, for the group by and the recursive part) | 5, as a projection | reads only values |
 | The fields of a dynamic filter (`DynamicDefinition` … `5`, `DynamicConditionFields` … `5`, `DynamicFilterFields` … `5`, `DynamicConditionColumnExtension` … `5`, in [`expressions/dynamicConditionUsingFilters.ts`](../expressions/dynamicConditionUsingFilters.ts)) | 5 | has only columns (only rules, in `DynamicConditionColumnExtension5`) |
 | `not`, `and` and `or` of a dynamic filter (`LogicalFilter1` … `LogicalFilter9`) | 10 filters: the filter and 9 nested in it; the filter of a group starts the count again | `MaxNestingOf10FiltersReached`: the fields only |
@@ -302,7 +302,8 @@ two queries are compared with; the result type of the compound select is the one
 - **`asOptional()` takes a value out of rules 2 and 3**, since it is no longer `originallyRequired` or `required`.
 - **The decision tree is written many times:** at levels 2 to 5 of each projector, and at the first level of each
   `ForAggregatedArray` variant (which goes on with level 2 of its projector). A change to one branch is a change to all
-  of them.
+  of them. At the first level of an element, rules 3 and 4 give the same type (no `| undefined` is added there), so
+  that level asks rules 1 and 2 only.
 
 ## How it is tested
 

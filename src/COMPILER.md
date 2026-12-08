@@ -185,7 +185,11 @@ permissive, `'optional'`, where it merges several).
 
 **Don't repeat a check the next one already makes.** `OptionalPropertiesOf` is evaluated for every key of every
 result; dropping a `null | undefined extends` branch that the next branch already covered saved **0.5 % of
-instantiations** (e3f6a56c9, `postgres/newest/pg` 7 528 751 → 7 489 580).
+instantiations** (e3f6a56c9, `postgres/newest/pg` 7 528 751 → 7 489 580). Not every check that looks repeated is: the
+`null extends RESULT` and `undefined extends RESULT` of `TransformOptionalProperties` (resultWithOptionalsAsUndefined.ts)
+never match the mapped type it receives, but without them `postgres/types.negative` measured +5.5 % types and +6.3 %
+instantiations and `src` +2.1 % and +3.7 %, against −0.36 % instantiations and +0.32 % types in each `newest` cell
+(December 2026, one checker): they stay.
 
 **A position asks only for what it compares.** The rule of the light shapes, applied inside a type too: a gate
 compares the NType, not the payload; a constraint compares a mark, not the methods. A conditional that reads one member

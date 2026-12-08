@@ -59,7 +59,7 @@ export class InsertData extends MutationData {
     idColumn?: DBColumn | undefined
     from?: SelectData | undefined
     withs: Array<AnyTableOrView>
-    customization?: InsertCustomization<any, any> | undefined
+    customization?: InsertCustomization<any> | undefined
     onConflictOnConstraint?: RawFragment<any> | undefined
     onConflictOnColumns?: AnyValueSource[] | undefined
     onConflictOnColumnsWhere?: ValueSourceNode | undefined

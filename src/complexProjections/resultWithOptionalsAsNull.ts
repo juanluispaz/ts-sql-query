@@ -26,13 +26,6 @@ export type ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS> =
                 ? ValueSourceValueTypeForOptionalNullableObjectResultSameOuterJoin<NonNullable<COLUMNS[P]>>
                 : ResultObjectValuesProjectedAsNullable2<NonNullable<COLUMNS[P]>>
         }
-    : ContainsRequired<COLUMNS> extends true ? 
-        {
-            [P in UsableKeyOf<COLUMNS>]: 
-                COLUMNS[P] extends AnyValueSource | undefined
-                ? ValueSourceValueTypeForNullableObjectResult<NonNullable<COLUMNS[P]>>
-                : ResultObjectValuesProjectedAsNullable2<NonNullable<COLUMNS[P]>>
-        }
     : {
         [P in UsableKeyOf<COLUMNS>]: 
             COLUMNS[P] extends AnyValueSource | undefined

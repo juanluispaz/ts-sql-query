@@ -52,7 +52,7 @@ export class UpdateData extends MutationData {
     where?: ValueSourceNode | undefined
     allowNoWhere: boolean
     withs: Array<AnyTableOrView>
-    customization?: UpdateCustomization<any, any> | undefined
+    customization?: UpdateCustomization<any> | undefined
     oldValues?: AnyTableOrView | undefined
     froms?: Array<AnyTableOrView> | undefined
     joins?: Array<JoinData> | undefined

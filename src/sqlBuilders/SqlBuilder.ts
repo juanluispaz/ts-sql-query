@@ -129,7 +129,7 @@ export interface InsertData extends WithQueryData {
     multiple?: { [property: string]: unknown }[] | undefined
     idColumn?: DBColumn | undefined
     from?: SelectData | undefined
-    customization?: InsertCustomization<HasSource<NSource>, HasSource<NSource>> | undefined
+    customization?: InsertCustomization<HasSource<NSource>> | undefined
     columns?: QueryColumns | undefined
     onConflictOnConstraint?: RawFragment<NSource> | undefined
     onConflictOnColumns?: AnyValueSource[] | undefined
@@ -148,7 +148,7 @@ export interface UpdateData extends WithQueryData {
     sets: { [property: string]: unknown }
     where?: ValueSourceNode | undefined
     allowNoWhere: boolean
-    customization?: UpdateCustomization<HasSource<NSource>, HasSource<NSource>> | undefined
+    customization?: UpdateCustomization<HasSource<NSource>> | undefined
     columns?: QueryColumns | undefined
     // The `oldValues()` table the update reads: never one of the other tables of its from
     oldValues?: AnyTableOrView | undefined
@@ -160,7 +160,7 @@ export interface DeleteData extends WithQueryData {
     table: TableLike<NSource>
     where?: ValueSourceNode | undefined
     allowNoWhere: boolean
-    customization?: DeleteCustomization<HasSource<NSource>, HasSource<NSource>> | undefined
+    customization?: DeleteCustomization<HasSource<NSource>> | undefined
     columns?: QueryColumns | undefined
     using?: Array<AnyTableOrView> | undefined
     joins?: Array<JoinData> | undefined

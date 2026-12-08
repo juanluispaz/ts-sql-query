@@ -80,62 +80,62 @@ type PickingAsBooleanObjectMap5<TYPE, EXCLUDE extends string> =
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-export type PickWitOthersAsOptionals<TYPE, MANDATORY extends string> = PickWitOthersAsOptionals1<TYPE, MANDATORY, false>
+export type PickWithOthersAsOptionals<TYPE, MANDATORY extends string> = PickWithOthersAsOptionals1<TYPE, MANDATORY, false>
 
-type PickWitOthersAsOptionals1<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PARENT> = Expand<{ 
-        [K in MadatoriyValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
+type PickWithOthersAsOptionals1<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PARENT> = Expand<{ 
+        [K in MandatoryValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
     } & {
         [K in MandatoryNonValueKeysForResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: 
-            PickWitOthersAsOptionals2<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
+            PickWithOthersAsOptionals2<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
     } & {
         [K in OptionalValueKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]?: TYPE[K]
     } & {
         [K in OptionalNonValueKeysForResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]?: 
-            PickWitOthersAsOptionals2<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
+            PickWithOthersAsOptionals2<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
     }
 >
 
-type PickWitOthersAsOptionals2<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PARENT> = Expand<{ 
-        [K in MadatoriyValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
+type PickWithOthersAsOptionals2<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PARENT> = Expand<{ 
+        [K in MandatoryValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
     } & {
         [K in MandatoryNonValueKeysForResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: 
-            PickWitOthersAsOptionals3<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
+            PickWithOthersAsOptionals3<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
     } & {
         [K in OptionalValueKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]?: TYPE[K]
     } & {
         [K in OptionalNonValueKeysForResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]?: 
-            PickWitOthersAsOptionals3<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
+            PickWithOthersAsOptionals3<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
     }
 >
 
-type PickWitOthersAsOptionals3<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PARENT> = Expand<{ 
-        [K in MadatoriyValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
+type PickWithOthersAsOptionals3<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PARENT> = Expand<{ 
+        [K in MandatoryValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
     } & {
         [K in MandatoryNonValueKeysForResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: 
-            PickWitOthersAsOptionals4<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
+            PickWithOthersAsOptionals4<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
     } & {
         [K in OptionalValueKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]?: TYPE[K]
     } & {
         [K in OptionalNonValueKeysForResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]?: 
-            PickWitOthersAsOptionals4<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
+            PickWithOthersAsOptionals4<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
     }
 >
 
-type PickWitOthersAsOptionals4<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PARENT> = Expand<{ 
-        [K in MadatoriyValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
+type PickWithOthersAsOptionals4<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PARENT> = Expand<{ 
+        [K in MandatoryValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
     } & {
         [K in MandatoryNonValueKeysForResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: 
-            PickWitOthersAsOptionals5<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
+            PickWithOthersAsOptionals5<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
     } & {
         [K in OptionalValueKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]?: TYPE[K]
     } & {
         [K in OptionalNonValueKeysForResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]?: 
-            PickWitOthersAsOptionals5<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
+            PickWithOthersAsOptionals5<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
     }
 >
 
-type PickWitOthersAsOptionals5<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PARENT> = Expand<{ 
-        [K in MadatoriyValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
+type PickWithOthersAsOptionals5<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PARENT> = Expand<{ 
+        [K in MandatoryValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
     } & {
         [K in MandatoryNonValueKeysForResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K]
     } & {
@@ -150,7 +150,7 @@ type PickWitOthersAsOptionals5<TYPE, MANDATORY_AT_LEVEL extends string, MANDATOR
 export type PickMandatoryOnly<TYPE, MANDATORY extends string> = PickMandatoryOnly1<TYPE, MANDATORY, false>
 
 type PickMandatoryOnly1<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PARENT> = Expand<{ 
-        [K in MadatoriyValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
+        [K in MandatoryValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
     } & {
         [K in MandatoryNonValueKeysForResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: 
             PickMandatoryOnly2<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
@@ -158,7 +158,7 @@ type PickMandatoryOnly1<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PAREN
 >
 
 type PickMandatoryOnly2<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PARENT> = Expand<{ 
-        [K in MadatoriyValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
+        [K in MandatoryValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
     } & {
         [K in MandatoryNonValueKeysForResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: 
             PickMandatoryOnly3<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
@@ -166,7 +166,7 @@ type PickMandatoryOnly2<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PAREN
 >
 
 type PickMandatoryOnly3<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PARENT> = Expand<{ 
-        [K in MadatoriyValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
+        [K in MandatoryValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
     } & {
         [K in MandatoryNonValueKeysForResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: 
             PickMandatoryOnly4<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
@@ -174,7 +174,7 @@ type PickMandatoryOnly3<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PAREN
 >
 
 type PickMandatoryOnly4<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PARENT> = Expand<{ 
-        [K in MadatoriyValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
+        [K in MandatoryValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
     } & {
         [K in MandatoryNonValueKeysForResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: 
             PickMandatoryOnly5<TYPE[K], UnprefixPath<MANDATORY_AT_LEVEL, K>, InMandatory<K, MANDATORY_AT_LEVEL, MANDATORY_PARENT>>
@@ -182,7 +182,7 @@ type PickMandatoryOnly4<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PAREN
 >
 
 type PickMandatoryOnly5<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PARENT> = Expand<{ 
-        [K in MadatoriyValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
+        [K in MandatoryValuesKeysForPickResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K] 
     } & {
         [K in MandatoryNonValueKeysForResult<TYPE, MANDATORY_AT_LEVEL, MANDATORY_PARENT>]: TYPE[K]
     }
@@ -190,7 +190,7 @@ type PickMandatoryOnly5<TYPE, MANDATORY_AT_LEVEL extends string, MANDATORY_PAREN
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-type MadatoriyValuesKeysForPickResult<TYPE, MANDATORY extends string, MANDATORY_PARENT> =
+type MandatoryValuesKeysForPickResult<TYPE, MANDATORY extends string, MANDATORY_PARENT> =
     { [K in UsableKeyOf<TYPE>]-?: 
         TYPE[K] extends AnyValueSource | undefined ? (
             MANDATORY_PARENT extends true ? K : K extends MANDATORY ? K : never

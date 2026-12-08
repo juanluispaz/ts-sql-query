@@ -52,7 +52,6 @@ import type {
     OnConflictDoSimpleInsert,
     OnConflictDoUpdateWhere,
     OnConflictOnColumnWhere,
-    ShapedInsertOnConflictSetsExpression,
 } from '../expressions/insert.js'
 import type { CompoundSelectExpression, ConnectByExpression, SelectExpression, SubSelectExpression } from '../expressions/select.js'
 import type {
@@ -388,8 +387,8 @@ export function statementsServeTheirStates(): void {
         servesState<ServesState<ExecutableInsertReturning<any, any, any, any>, InsertQueryBuilder>>()
         servesState<ServesState<CustomizableExecutableInsert<any, any>, InsertQueryBuilder>>()
         servesState<ServesState<OnConflictDoMultipleInsert<any, any, any>, InsertQueryBuilder>>()
-        servesState<ServesState<InsertOnConflictSetsExpression<any, any, any, any>, InsertQueryBuilder>>()
-        servesState<ServesState<ShapedInsertOnConflictSetsExpression<any, any, any, any, any>, InsertQueryBuilder>>()
+        servesState<ServesState<InsertOnConflictSetsExpression<any, any, undefined, any, any>, InsertQueryBuilder>>()
+        servesState<ServesState<InsertOnConflictSetsExpression<any, any, any, any, any>, InsertQueryBuilder>>()
         servesState<ServesState<OnConflictOnColumnWhere<any, any, any>, InsertQueryBuilder>>()
         servesState<ServesState<CustomizableExecutableInsertFromSelectOnConflict<any, any>, InsertQueryBuilder>>()
         servesState<ServesState<CustomizableExecutableSimpleInsertOnConflict<any, any>, InsertQueryBuilder>>()

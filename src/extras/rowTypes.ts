@@ -1,12 +1,6 @@
 import type { IsColumnsGroupCandidate } from '../complexProjections/columnGroups.js'
 import type { FromRefBySource, FromRefBySourceLeftJoin, ResolveShape } from '../tables/tableOrViewTypes.js'
-import type {
-    InsertShapeContent,
-    MandatoryInsertSetsContent,
-    MandatoryInsertValues,
-    OnConflictUpdateSetsContent,
-    OnConflictUpdateValues,
-} from '../expressions/insert.js'
+import type { InsertShape, MandatoryInsertSetsContent, MandatoryInsertValues } from '../expressions/insert.js'
 import type { UpdateValues, UpdateShape, UpdateSetsContent } from '../expressions/update.js'
 import type { ForUseInLeftJoin, TableLike, TableOrViewLike } from '../tables/TableOrViewLike.js'
 import type { HasSource } from '../vocabulary/sources.js'
@@ -92,28 +86,26 @@ export type InsertableValues<TABLE> = MakeTypeVisible<MandatoryInsertValues<TABL
  */
 export type UpdatableOnInsertConflictRow<TABLE> =
     TABLE extends TableLike<any>
-        ? MakeTypeVisible<
-              OnConflictUpdateSetsContent<TABLE, AllowsNoTableOrViewRequired<TABLE[typeof source]> | NValuesForInsertFrom<TABLE[typeof source]>, undefined>
-          >
-        : MakeTypeVisible<OnConflictUpdateSetsContent<TABLE, AllowsNoTableOrViewRequired<InferSourceFrom<TABLE>>, undefined>>
+        ? MakeTypeVisible<UpdateSetsContent<TABLE, AllowsNoTableOrViewRequired<TABLE[typeof source]> | NValuesForInsertFrom<TABLE[typeof source]>, undefined>>
+        : MakeTypeVisible<UpdateSetsContent<TABLE, AllowsNoTableOrViewRequired<InferSourceFrom<TABLE>>, undefined>>
 /**
  * The values of `onConflictDoUpdateSet` of an insert into the table, as your code has them, every property optional.
  * Only values, not expressions: `UpdatableOnInsertConflictRow` accepts both
  */
-export type UpdatableOnInsertConflictValues<TABLE> = MakeTypeVisible<OnConflictUpdateValues<TABLE, undefined>>
+export type UpdatableOnInsertConflictValues<TABLE> = MakeTypeVisible<UpdateValues<TABLE, undefined>>
 
 /**
  * Like `InsertableRow`, after `shapedAs(shape)`: the properties are those of the shape, which maps each one to its
  * column, like `{ newFirstName: 'firstName' }`
  */
-export type InsertableRowShapedAs<TABLE extends TableLike<any>, SHAPE extends InsertShapeContent<TABLE>> = MakeTypeVisible<
+export type InsertableRowShapedAs<TABLE extends TableLike<any>, SHAPE extends InsertShape<TABLE>> = MakeTypeVisible<
     MandatoryInsertSetsContent<TABLE, NNoTableOrViewRequiredFrom<TABLE[typeof source]>, ResolveShape<TABLE, SHAPE>>
 >
 /**
  * Like `InsertableValues`, after `shapedAs(shape)`: the properties are those of the shape, which maps each one to its
  * column, like `{ newFirstName: 'firstName' }`
  */
-export type InsertableValuesShapedAs<TABLE extends TableLike<any>, SHAPE extends InsertShapeContent<TABLE>> = MakeTypeVisible<
+export type InsertableValuesShapedAs<TABLE extends TableLike<any>, SHAPE extends InsertShape<TABLE>> = MakeTypeVisible<
     MandatoryInsertValues<TABLE, ResolveShape<TABLE, SHAPE>>
 >
 
@@ -121,19 +113,15 @@ export type InsertableValuesShapedAs<TABLE extends TableLike<any>, SHAPE extends
  * Like `UpdatableOnInsertConflictRow`, with a shape: the properties are those of the shape, which maps each one to its
  * column, like `{ newFirstName: 'firstName' }`
  */
-export type UpdatableOnInsertConflictRowShapedAs<TABLE extends TableLike<any>, SHAPE extends InsertShapeContent<TABLE>> = MakeTypeVisible<
-    OnConflictUpdateSetsContent<
-        TABLE,
-        AllowsNoTableOrViewRequired<TABLE[typeof source]> | NValuesForInsertFrom<TABLE[typeof source]>,
-        ResolveShape<TABLE, SHAPE>
-    >
+export type UpdatableOnInsertConflictRowShapedAs<TABLE extends TableLike<any>, SHAPE extends InsertShape<TABLE>> = MakeTypeVisible<
+    UpdateSetsContent<TABLE, AllowsNoTableOrViewRequired<TABLE[typeof source]> | NValuesForInsertFrom<TABLE[typeof source]>, ResolveShape<TABLE, SHAPE>>
 >
 /**
  * Like `UpdatableOnInsertConflictValues`, with a shape: the properties are those of the shape, which maps each one to
  * its column, like `{ newFirstName: 'firstName' }`
  */
-export type UpdatableOnInsertConflictValuesShapedAs<TABLE extends TableLike<any>, SHAPE extends InsertShapeContent<TABLE>> = MakeTypeVisible<
-    OnConflictUpdateValues<TABLE, ResolveShape<TABLE, SHAPE>>
+export type UpdatableOnInsertConflictValuesShapedAs<TABLE extends TableLike<any>, SHAPE extends InsertShape<TABLE>> = MakeTypeVisible<
+    UpdateValues<TABLE, ResolveShape<TABLE, SHAPE>>
 >
 
 /**

@@ -4,6 +4,7 @@ import type { WritableDBColumn, WritableDBColumnWithDefaultValue, WritableDBColu
 import type { NSource } from '../vocabulary/sourceName.js'
 import type { AnyValueSource, ValueSourceValueType, ValueSourceOfOptionality } from '../typeSystem/valueSource.js'
 import type { RemapValueSourceLikeType, RemapValueSourceLikeTypeWithOptionalType } from '../typeSystem/base.js'
+import type { DataToProjectOf } from './dataToProject.js'
 
 export type IsColumnsGroupCandidate<V> =
     unknown extends V ? false
@@ -207,8 +208,5 @@ type SelectForInsertOfGroupAt4<GROUP> = {
     [P in OptionalColumnsForSetOf<GROUP>]?: GROUP[P] extends AnyValueSource ? RemapValueSourceLikeTypeWithOptionalType<any, GROUP[P], any> : never
 }
 
-export type ShapeOfColumns<VALUE> = { [key: string]: VALUE | ShapeOfColumns2<VALUE> }
-type ShapeOfColumns2<VALUE> = { [key: string]: VALUE | ShapeOfColumns3<VALUE> }
-type ShapeOfColumns3<VALUE> = { [key: string]: VALUE | ShapeOfColumns4<VALUE> }
-type ShapeOfColumns4<VALUE> = { [key: string]: VALUE | ShapeOfColumns5<VALUE> }
-type ShapeOfColumns5<VALUE> = { [key: string]: VALUE }
+/** The shape of an insert or an update: an object of the values given, nested 5 levels, as the data to project */
+export type ShapeOfColumns<VALUE> = DataToProjectOf<VALUE>

@@ -29,7 +29,7 @@ import type {
 import type { LogicalValueSourceLike } from '../typeSystem/base.js'
 import type { CompileError, CompileErrorInThisState, NotOnThisDatabase } from '../vocabulary/compileErrors.js'
 
-export interface UpdateCustomization<_TABLE extends HasSource<any>, USING extends HasSource<any>> {
+export interface UpdateCustomization<USING extends HasSource<any>> {
     /** Raw SQL right after the `update` keyword, for a hint or a modifier of your database */
     afterUpdateKeyword?: RawFragment<USING[typeof source]>
     /** Raw SQL at the beginning of the query */
@@ -425,7 +425,7 @@ export interface UpdateExpression<
      * Raw SQL in fixed positions of the update (hooks), and a name and data for its execution: for what has no method,
      * like a hint. Called once, with all the hooks in the same object
      */
-    customizeQuery: Ready<TABLE, WHERE, SETS, 'customizeQuery', (customization: UpdateCustomization<TABLE, USING>) => ExecutableUpdate<TABLE, USING>>
+    customizeQuery: Ready<TABLE, WHERE, SETS, 'customizeQuery', (customization: UpdateCustomization<USING>) => ExecutableUpdate<TABLE, USING>>
     /**
      * The values of the updated rows to return, `returning ...`: an object whose properties are the values, as in a
      * select. The update is executed then with `executeUpdateNoneOrOne`, `executeUpdateOne` or `executeUpdateMany` With
@@ -559,7 +559,7 @@ export type OptionalUpdateSets<TABLE extends HasSource<any>, USING extends HasSo
     USING[typeof source],
     SHAPE
 >
-type OptionalUpdateSetsContent<TABLE, ALLOWING extends NSource, SHAPE> = SHAPE extends AnyResolvedShape
+export type OptionalUpdateSetsContent<TABLE, ALLOWING extends NSource, SHAPE> = SHAPE extends AnyResolvedShape
     ? {
           [P in RequiredColumnsForSetOf<SHAPE>]?: InputTypeOfColumnAllowing<SHAPE, P, ALLOWING, 'ifValue'> | null | undefined
       } & {
@@ -619,7 +619,7 @@ export interface CustomizableExecutableUpdateReturning<
      * Raw SQL in fixed positions of the update (hooks), and a name and data for its execution: for what has no method,
      * like a hint. Called once, with all the hooks in the same object
      */
-    customizeQuery(customization: UpdateCustomization<TABLE, USING>): ExecutableUpdateReturning<TABLE, USING, COLUMNS, RESULT>
+    customizeQuery(customization: UpdateCustomization<USING>): ExecutableUpdateReturning<TABLE, USING, COLUMNS, RESULT>
 }
 
 export interface CustomizableExecutableUpdateProjectableAsNullable<

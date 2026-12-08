@@ -10,7 +10,7 @@ import type { AnyValueSource, ExecutableDeleteQueryLike, ValueSourceOf, ValueSou
 import type { LogicalValueSourceLike } from '../typeSystem/base.js'
 import type { CompileError, NeedsWhere, NotOnThisDatabase } from '../vocabulary/compileErrors.js'
 
-export interface DeleteCustomization<_TABLE extends HasSource<any>, USING extends HasSource<any>> {
+export interface DeleteCustomization<USING extends HasSource<any>> {
     /** Raw SQL right after the `delete` keyword, for a hint or a modifier of your database */
     afterDeleteKeyword?: RawFragment<USING[typeof source]>
     /** Raw SQL at the beginning of the query */
@@ -130,7 +130,7 @@ export interface DeleteExpression<
      * Raw SQL in fixed positions of the delete (hooks), and a name and data for its execution: for what has no method,
      * like a hint. Called once, with all the hooks in the same object
      */
-    customizeQuery: WhereFirst<TABLE, WHERE, 'customizeQuery', (customization: DeleteCustomization<TABLE, USING>) => ExecutableDelete<TABLE, USING>>
+    customizeQuery: WhereFirst<TABLE, WHERE, 'customizeQuery', (customization: DeleteCustomization<USING>) => ExecutableDelete<TABLE, USING>>
     /**
      * The values of the deleted rows to return, `returning ...`: an object whose properties are the values, as in a
      * select. The delete is executed then with `executeDeleteNoneOrOne`, `executeDeleteOne` or `executeDeleteMany`
@@ -245,7 +245,7 @@ export interface ComposableCustomizableExecutableDelete<
      * Raw SQL in fixed positions of the delete (hooks), and a name and data for its execution: for what has no method,
      * like a hint. Called once, with all the hooks in the same object
      */
-    customizeQuery(customization: DeleteCustomization<TABLE, USING>): ExecutableDeleteReturning<TABLE, USING, COLUMNS, RESULT>
+    customizeQuery(customization: DeleteCustomization<USING>): ExecutableDeleteReturning<TABLE, USING, COLUMNS, RESULT>
 }
 
 export interface CustomizableExecutableDeleteProjectableAsNullable<

@@ -7,7 +7,6 @@ import { defineConfig } from 'vitest/config'
 // of src/ and checks the four.
 const LIBRARY_FILES_OF_THE_RUNNERS = [
     'src/queryRunners/postgreSql/postgreSqlParamTypes.ts',
-    'src/queryRunners/postgreSql/postgreSqlParamMetadata.ts',
     'src/queryRunners/postgreSql/postgreSqlDateTimeText.ts',
     'src/queryRunners/postgreSql/postgreSqlIdentifiers.ts',
     'src/queryRunners/mySqlMariaDB/mySqlMariaDBParamTypes.ts',

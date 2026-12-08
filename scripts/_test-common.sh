@@ -43,7 +43,7 @@ write_scoped_bunfig() {
             for entry in src/queryRunners/*.ts; do
                 case "$entry" in *QueryRunner.ts) ;; *) patterns="$patterns, \"$entry\"" ;; esac
             done
-            patterns="$patterns, \"src/queryRunners/postgreSql/postgreSqlParamTypes.ts\", \"src/queryRunners/postgreSql/postgreSqlParamMetadata.ts\", \"src/queryRunners/postgreSql/postgreSqlDateTimeText.ts\", \"src/queryRunners/postgreSql/postgreSqlIdentifiers.ts\", \"src/queryRunners/mySqlMariaDB/mySqlMariaDBParamTypes.ts\", \"src/queryRunners/mySqlMariaDB/mySqlMariaDBIdentifiers.ts\", \"src/queryRunners/sqlServer/sqlServerParamTypes.ts\", \"src/queryRunners/oracle/oracleParamTypes.ts\", \"src/queryRunners/oracle/oracleParamMetadata.ts\"" ;;
+            patterns="$patterns, \"src/queryRunners/postgreSql/postgreSqlParamTypes.ts\", \"src/queryRunners/postgreSql/postgreSqlDateTimeText.ts\", \"src/queryRunners/postgreSql/postgreSqlIdentifiers.ts\", \"src/queryRunners/mySqlMariaDB/mySqlMariaDBParamTypes.ts\", \"src/queryRunners/mySqlMariaDB/mySqlMariaDBIdentifiers.ts\", \"src/queryRunners/sqlServer/sqlServerParamTypes.ts\", \"src/queryRunners/oracle/oracleParamTypes.ts\", \"src/queryRunners/oracle/oracleParamMetadata.ts\"" ;;
         mappers)
             patterns='"test/**", "src/queryRunners/*.ts"'
             for entry in src/*; do

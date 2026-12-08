@@ -26,7 +26,6 @@ const scope = process.env['TS_SQL_QUERY_COVERAGE_SCOPE'] ?? 'library'
 // (test/runners/general/CoveragePartition.test.ts derives the lists from the imports of src/ and checks them).
 const libraryFilesOfTheRunners = [
     'src/queryRunners/postgreSql/postgreSqlParamTypes.ts',
-    'src/queryRunners/postgreSql/postgreSqlParamMetadata.ts',
     'src/queryRunners/postgreSql/postgreSqlDateTimeText.ts',
     'src/queryRunners/postgreSql/postgreSqlIdentifiers.ts',
     'src/queryRunners/mySqlMariaDB/mySqlMariaDBParamTypes.ts',

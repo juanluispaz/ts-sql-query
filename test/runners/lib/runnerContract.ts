@@ -82,6 +82,11 @@ export interface RunnerContractOptions {
      * runs only the first one, or gives the sum of all), before anything changes
      */
     readonly severalStatements?: 'refused by the driver' | 'refused by the library'
+    /**
+     * A query that reads rows, of SQL whose only select is followed by a statement without rows, gives the rows of the
+     * select: the driver gives a set of rows only for each select, and doesn't tell that another statement ran (mssql)
+     */
+    readonly readsTheOnlySetOfRows?: boolean
     /** Runs a statement with the driver's own API on the connection execute(fn) / getCurrentNativeConnection() give */
     readonly nativeExecute: (connection: any, sql: string) => Promise<unknown>
 }
@@ -457,6 +462,53 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             } else {
                 expect(outcome).toBe(2)
                 expect(names).toEqual(['one', 'several', 'several'])
+            }
+        })
+
+        test('select-of-several-statements-is-rejected', async () => {
+            const error = await rejectionOf(
+                r().executeQuery(
+                    'selectManyRows',
+                    `select ${col('name')} from rt_probe where id = 1; select ${col('name')} from rt_probe where id = 2`,
+                    [],
+                    createQueryContext(),
+                ),
+            )
+            if (opts.severalStatements === 'refused by the driver') {
+                expect(reasonOf(error)).not.toBe('UNSUPPORTED_QUERY')
+            } else {
+                expect(reasonOf(error)).toBe('UNSUPPORTED_QUERY')
+            }
+        })
+
+        test('select-of-a-select-and-an-update-is-rejected', async () => {
+            const outcome = await r()
+                .executeQuery(
+                    'selectManyRows',
+                    `select ${col('name')} from rt_probe where id = 1; update rt_probe set ${col('name')} = 'several'`,
+                    [],
+                    createQueryContext(),
+                )
+                .then(
+                    (rows: unknown) => rows,
+                    (e: unknown) => e,
+                )
+            const names = await r().executeQuery('selectOneColumnManyRows', `select ${col('name')} from rt_probe order by id`, [], createQueryContext())
+            if (dialect.database === 'sqlite') {
+                // Refused before anything is sent
+                expect(reasonOf(outcome)).toBe('UNSUPPORTED_QUERY')
+                expect(names).toEqual(['one', 'two', 'three'])
+            } else if (opts.severalStatements === 'refused by the driver') {
+                expect(outcome).toBeInstanceOf(Error)
+                expect(reasonOf(outcome)).not.toBe('UNSUPPORTED_QUERY')
+                expect(names).toEqual(['one', 'two', 'three'])
+            } else if (opts.readsTheOnlySetOfRows) {
+                expect(outcome).toEqual([{ name: 'one' }])
+                expect(names).toEqual(['several', 'several', 'several'])
+            } else {
+                // Refused once it ran
+                expect(reasonOf(outcome)).toBe('UNSUPPORTED_QUERY')
+                expect(names).toEqual(['several', 'several', 'several'])
             }
         })
 

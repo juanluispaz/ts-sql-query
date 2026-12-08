@@ -10,6 +10,7 @@ import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { sqliteFunctionListQuery, sqliteFunctionsToRegister } from './functions/sqliteFunctions.js'
 import type { SqliteFunctionsOptions } from '../../connections/sqlite/SqliteConfiguration.js'
 import { sqliteDriverParams } from './sqliteParamTypes.js'
+import { hasSeveralSqliteStatements, severalSqliteStatementsReadError } from './sqliteStatements.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
@@ -31,6 +32,10 @@ export class Sqlite3WasmOO1QueryRunner extends AbstractSqliteQueryRunner<Databas
     }
 
     protected executeQueryReturning(query: string, params: readonly unknown[], _context: QueryContext): Promise<unknown[]> {
+        // selectObjects runs every statement and gives the rows of the first one
+        if (hasSeveralSqliteStatements(query)) {
+            return this.createRejectedPromise(severalSqliteStatementsReadError('Sqlite3WasmOO1QueryRunner'))
+        }
         const rejected = this.rejectWhenRolledBackByTheDatabase()
         if (rejected) {
             return rejected

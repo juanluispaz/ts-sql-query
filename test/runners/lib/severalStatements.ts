@@ -40,6 +40,14 @@ export function describeSeveralStatements(label: string, realEnabled: boolean, c
             expect(changed).toBe(2)
         })
 
+        test('several-statements-as-a-select-are-rejected-after-they-ran', async () => {
+            const error = await rejectionOf(
+                r().executeQuery('selectManyRows', "update rt_several set name = 'first' where id = 1; select * from rt_several", [], createQueryContext()),
+            )
+            expect(reasonOf(error)).toBe('UNSUPPORTED_QUERY')
+            expect(await r().executeQuery('selectOneColumnOneRow', 'select name from rt_several where id = 1', [], createQueryContext())).toBe('first')
+        })
+
         test('several-statements-whose-last-is-a-select-are-rejected-after-they-ran', async () => {
             const error = await rejectionOf(
                 r().executeQuery('update', "update rt_several set name = 'first' where id = 1; select * from rt_several", [], createQueryContext()),

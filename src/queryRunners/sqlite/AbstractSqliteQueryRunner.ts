@@ -2,7 +2,7 @@ import type { DatabaseType, PromiseProvider } from '../QueryRunner.js'
 import type { QueryContext } from '../QueryContext.js'
 import { SqlTransactionQueryRunner } from '../SqlTransactionQueryRunner.js'
 import { nothing } from '../ManagedTransactionQueryRunner.js'
-import { hasSeveralSqliteStatements, severalSqliteStatementsError } from './sqliteStatements.js'
+import { hasSeveralSqliteStatements, severalSqliteStatementsError, severalSqliteStatementsReadError } from './sqliteStatements.js'
 
 /** The options every query runner of a synchronous SQLite driver has */
 export interface SqliteQueryRunnerOptions {
@@ -78,6 +78,11 @@ export abstract class AbstractSqliteStatementQueryRunner<CONNECTION extends Sqli
     protected abstract runStatement(query: string, params: readonly unknown[]): SqliteRunResult
 
     protected executeQueryReturning(query: string, params: readonly unknown[], _context: QueryContext): Promise<unknown[]> {
+        // A prepared statement rejects more than one (better-sqlite3), or runs only the first one and ignores the rest
+        // without an error (node:sqlite, bun:sqlite)
+        if (hasSeveralSqliteStatements(query)) {
+            return this.createRejectedPromise(severalSqliteStatementsReadError(this.constructor.name))
+        }
         const rejected = this.rejectWhenRolledBackByTheDatabase()
         if (rejected) {
             return rejected
@@ -131,6 +136,9 @@ export abstract class AbstractSqliteStatementQueryRunner<CONNECTION extends Sqli
     protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
         if (this.containsInsertReturningClause(query, context)) {
             return super.executeInsertReturningLastInsertedId(query, params, context)
+        }
+        if (hasSeveralSqliteStatements(query)) {
+            return this.createRejectedPromise(severalSqliteStatementsError(this.constructor.name))
         }
 
         const rejected = this.rejectWhenRolledBackByTheDatabase()

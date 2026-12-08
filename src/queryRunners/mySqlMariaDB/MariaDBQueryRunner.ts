@@ -9,7 +9,7 @@ import { getMariaDBErrorReason, isMariaDBError } from './errorMappers/MariaDBErr
 import { isTransactionOpenAfterMySqlMariaDBError } from './mySqlMariaDBTransactionRollback.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { mySqlMariaDBDriverParams } from './mySqlMariaDBParamTypes.js'
-import { mySqlMariaDBAffectedRowsOf } from './mySqlMariaDBAffectedRows.js'
+import { mySqlMariaDBAffectedRowsOf, mySqlMariaDBRowsOf } from './mySqlMariaDBResults.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
@@ -109,7 +109,9 @@ export class MariaDBQueryRunner extends DelegatedSetTransactionQueryRunner {
     protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown[]> {
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
-            this.connection.query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params, context)).catch(this.statementOfTheTransactionFailed)
+            this.connection
+                .query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params, context))
+                .then(mySqlMariaDBRowsOf<unknown[]>, this.statementOfTheTransactionFailed)
         )
     }
     protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {

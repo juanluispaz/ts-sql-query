@@ -1,5 +1,17 @@
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
-import { propertyOf } from '../../objects/plainObjects.js'
+import { isPlainObject, propertyOf } from '../../objects/plainObjects.js'
+import { severalStatementsReadError } from '../ManagedTransactionQueryRunner.js'
+
+/**
+ * The rows of a query, as mysql2 and mariadb give them: an object per row. SQL of several statements (written by hand,
+ * with `multipleStatements`) gives the result of each one: it rejects, once it ran
+ */
+export function mySqlMariaDBRowsOf<RESULT>(result: RESULT): RESULT {
+    if (hasSeveralResults(result)) {
+        throw severalStatementsReadError()
+    }
+    return result
+}
 
 /**
  * The number of rows a statement changed, as mysql2, mariadb and Bun SQL give it (`affectedRows`). SQL of several
@@ -20,4 +32,14 @@ export function mySqlMariaDBAffectedRowsOf(result: unknown): number {
         )
     }
     return affectedRows
+}
+
+/**
+ * Whether the driver gave the result of several statements: an array of the result of each one, the rows of a select
+ * (an array) or what a statement without rows gives (an object of a class of the driver; for Bun SQL an array with its
+ * count), where the result of one select is an array of plain objects (mysql2 and mariadb) or an array with its count
+ * (Bun SQL)
+ */
+function hasSeveralResults(result: unknown): result is readonly unknown[] {
+    return Array.isArray(result) && result.length > 0 && propertyOf(result, 'affectedRows') === undefined && !isPlainObject(result[0])
 }

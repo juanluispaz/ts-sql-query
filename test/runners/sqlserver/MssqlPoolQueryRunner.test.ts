@@ -15,6 +15,7 @@ for (const promisePool of [false, true]) {
     describeRunnerContract({
         label: promisePool ? 'MssqlPoolPromiseQueryRunner' : 'MssqlPoolQueryRunner',
         pool: promisePool,
+        readsTheOnlySetOfRows: true,
         dialect: sqlServerDialect,
         nativeExecute: (connection, sql) => connection.request().query(sql),
         runnerClass: promisePool ? MssqlPoolPromiseQueryRunner : MssqlPoolQueryRunner,

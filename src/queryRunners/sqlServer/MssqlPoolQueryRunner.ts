@@ -1,7 +1,7 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, RollbackOpts } from '../QueryRunner.js'
 import type { QueryContext } from '../QueryContext.js'
 import mssql, { type ConnectionPool, type IResult, type ISqlType, type ISqlTypeFactory, type Request, type Transaction } from 'mssql'
-import { ManagedTransactionQueryRunner, nothing } from '../ManagedTransactionQueryRunner.js'
+import { ManagedTransactionQueryRunner, nothing, severalStatementsReadError } from '../ManagedTransactionQueryRunner.js'
 import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
@@ -121,10 +121,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         const plainTemporalColumns = plainTemporalResultColumns(context)
         if (plainTemporalColumns) {
             return req.query(query).then((result: IResult<Record<string, unknown>>) => {
-                const recordset = result.recordset
-                if (!recordset) {
-                    return []
-                }
+                const recordset = recordsetOf(result)
                 // A Temporal value without zone is read as its text, with the digits below the millisecond that
                 // tedious keeps apart
                 for (let i = 0, length = recordset.length; i < length; i++) {
@@ -544,8 +541,15 @@ function isSqlTypeWithArguments(declared: ISqlTypeFactory | ISqlType): declared 
     return isObjectLike(declared) && 'type' in declared && typeof declared.type === 'function'
 }
 
-/** The rows of the result of a query */
-function recordsetOf(result: IResult<unknown>): unknown[] {
+/**
+ * The rows of the result of a query. SQL of several statements gives a set of rows for each select: it rejects, once it
+ * ran (a statement without rows gives no set, so it can't be told after or before the select)
+ */
+function recordsetOf<ROW>(result: IResult<ROW>): ROW[] {
+    const recordsets: unknown = result.recordsets
+    if (Array.isArray(recordsets) && recordsets.length > 1) {
+        throw severalStatementsReadError()
+    }
     return result.recordset || []
 }
 

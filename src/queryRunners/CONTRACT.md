@@ -480,9 +480,23 @@ driver executes it and gives that count:
   `;` outside a text, a quoted name, a comment and the body of a `create trigger` (whose statements end with `;`
   too), followed by another statement, as SQLite separates them. A change of the schema without params still runs whole (`exec`, or Bun SQL itself).
 
-Tests: `update-of-several-statements-gives-the-count-of-the-last` and
-`update-with-a-semicolon-in-a-text-a-name-or-a-comment-is-one-statement` of `test/runners/lib/runnerContract.ts` (every
-runner), and `test/runners/lib/severalStatements.ts` (mysql2 and mariadb with `multipleStatements`).
+SQL of several statements executed as a query that reads rows (a select, or a statement with `returning`) is
+rejected with `UNSUPPORTED_QUERY`, never read as the rows of one of them:
+
+- By the library before anything is sent, on every runner of SQLite, with the same reading of the statements as
+  above: bun:sqlite and node:sqlite run only the first one, sqlite-wasm and Bun SQL SQLite run all and give the rows of
+  the first, and better-sqlite3 rejects more than one.
+- Once it ran, where the driver gives the result of each statement: pg, postgres.js and Bun SQL PostgreSQL, mysql2 and
+  mariadb with `multipleStatements`, and Bun SQL MySQL/MariaDB. mssql gives a set of rows only for each statement that
+  gives rows: it rejects when there are several sets, and a select with statements without rows around it gives the
+  rows of the select (the driver doesn't tell that the others ran).
+- Refused by the driver, nothing executed: PGlite, oracledb, and mysql2 and mariadb without `multipleStatements`.
+
+Tests: `update-of-several-statements-gives-the-count-of-the-last`,
+`update-with-a-semicolon-in-a-text-a-name-or-a-comment-is-one-statement`,
+`update-of-a-create-trigger-with-its-body-is-one-statement`, `select-of-several-statements-is-rejected` and
+`select-of-a-select-and-an-update-is-rejected` of `test/runners/lib/runnerContract.ts` (every runner), and
+`test/runners/lib/severalStatements.ts` (mysql2 and mariadb with `multipleStatements`).
 
 ### 3.2 Per data type: what may arrive
 

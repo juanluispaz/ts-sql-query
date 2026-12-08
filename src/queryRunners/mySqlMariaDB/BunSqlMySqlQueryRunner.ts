@@ -10,7 +10,7 @@ import { getBunSqlMySqlErrorReason, isBunSqlMySqlAnyError } from './errorMappers
 import { isTransactionOpenAfterMySqlMariaDBError } from './mySqlMariaDBTransactionRollback.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { bunSqlMySqlDriverParams } from './mySqlMariaDBParamTypes.js'
-import { mySqlMariaDBAffectedRowsOf } from './mySqlMariaDBAffectedRows.js'
+import { mySqlMariaDBAffectedRowsOf } from './mySqlMariaDBResults.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import { propertyOf } from '../../objects/plainObjects.js'

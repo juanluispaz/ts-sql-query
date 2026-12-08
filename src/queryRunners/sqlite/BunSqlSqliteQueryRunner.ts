@@ -11,7 +11,7 @@ import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import { propertyOf } from '../../objects/plainObjects.js'
 import { nothing } from '../ManagedTransactionQueryRunner.js'
-import { hasSeveralSqliteStatements, severalSqliteStatementsError } from './sqliteStatements.js'
+import { hasSeveralSqliteStatements, severalSqliteStatementsError, severalSqliteStatementsReadError } from './sqliteStatements.js'
 
 /**
  * The query runner of SQLite through Bun SQL, over a `SQL` created with the `sqlite` adapter.
@@ -34,6 +34,13 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
     }
     override execute<RESULT>(fn: (connection: unknown) => Promise<RESULT>): Promise<RESULT> {
         return fn(this.transaction || this.connection)
+    }
+    protected override executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown[]> {
+        // Bun SQL gives the rows of the first statement, also when another one ran after it
+        if (hasSeveralSqliteStatements(query)) {
+            return this.createRejectedPromise(severalSqliteStatementsReadError('BunSqlSqliteQueryRunner'))
+        }
+        return super.executeQueryReturning(query, params, context)
     }
     protected override executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
         // Bun SQL runs every statement and gives the sum of the rows they changed
@@ -65,6 +72,10 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
     protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
         if (this.containsInsertReturningClause(query, context)) {
             return super.executeInsertReturningLastInsertedId(query, params, context)
+        }
+        // Bun SQL gives the sum of the rows the statements changed
+        if (hasSeveralSqliteStatements(query)) {
+            return this.createRejectedPromise(severalSqliteStatementsError('BunSqlSqliteQueryRunner'))
         }
 
         return (

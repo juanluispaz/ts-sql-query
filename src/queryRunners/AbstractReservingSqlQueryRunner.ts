@@ -2,6 +2,7 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { propertyOf } from '../objects/plainObjects.js'
 import type { QueryContext } from './QueryContext.js'
 import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
+import { severalStatementsReadError } from './ManagedTransactionQueryRunner.js'
 import type { GivenSqlConnection } from './givenSqlConnection.js'
 import type { BeginTransactionOpts, QueryRunner } from './QueryRunner.js'
 
@@ -278,8 +279,15 @@ function transactionInsideGivenTransactionError(queryRunnerName: string, driverN
     )
 }
 
-/** The result of a query as it is: the rows the driver gives */
-export function resultItself<RESULT>(result: RESULT): RESULT {
+/**
+ * The rows of the result of a query, as the driver gives them: an array with its count. SQL of several statements
+ * without params (written by hand) gives an array with the result of each one, without a count of its own: it rejects,
+ * once it ran
+ */
+export function rowsOfOneStatement<RESULT>(result: RESULT): RESULT {
+    if (Array.isArray(result) && propertyOf(result, 'count') === undefined && Array.isArray(result[0])) {
+        throw severalStatementsReadError()
+    }
     return result
 }
 

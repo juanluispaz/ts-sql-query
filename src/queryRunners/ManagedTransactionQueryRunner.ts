@@ -386,3 +386,25 @@ function noRows(): unknown[] {
 export function nothing(): undefined {
     return undefined
 }
+
+/**
+ * The error of SQL of several statements executed as a query that reads rows, once it ran: the driver gave the result
+ * of each statement, and the query reads the rows of one
+ */
+export function severalStatementsReadError(): TsSqlProcessingError {
+    return new TsSqlProcessingError(
+        { reason: 'UNSUPPORTED_QUERY' },
+        'The SQL was executed, but it has several statements and the driver gave the result of each one: execute as a query that reads rows only SQL of one statement',
+    )
+}
+
+/**
+ * The error of SQL executed as an insert, an update or a delete whose last statement is a select, once it ran: a select
+ * gives rows, not a number of changed rows
+ */
+export function lastStatementIsASelectError(): TsSqlProcessingError {
+    return new TsSqlProcessingError(
+        { reason: 'UNSUPPORTED_QUERY' },
+        'The SQL was executed, but the driver gave no number of changed rows for its last statement (a select gives rows, not a count): execute as an insert, an update or a delete only SQL whose last statement changes rows',
+    )
+}

@@ -2,6 +2,7 @@ import type { DatabaseType } from '../QueryRunner.js'
 import type { QueryContext } from '../QueryContext.js'
 import type { ClientBase, CustomTypesConfig, QueryResult } from 'pg'
 import { SqlTransactionQueryRunner } from '../SqlTransactionQueryRunner.js'
+import { severalStatementsReadError } from '../ManagedTransactionQueryRunner.js'
 import { PostgresTransactionOutcome, checkPostgresCommit } from './postgresTransactionOutcome.js'
 import { TsSqlError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
@@ -151,8 +152,14 @@ function keepText(text: string): string {
     return text
 }
 
-/** The rows of the result of a query */
-function rowsOf(result: QueryResult): unknown[] {
+/**
+ * The rows of the result of a query. SQL of several statements without params (written by hand) goes by the simple
+ * protocol, which gives the result of each one: it rejects, once it ran
+ */
+function rowsOf(result: QueryResult | QueryResult[]): unknown[] {
+    if (Array.isArray(result)) {
+        throw severalStatementsReadError()
+    }
     return result.rows
 }
 

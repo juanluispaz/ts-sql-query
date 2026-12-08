@@ -2,7 +2,7 @@ import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { QueryContext, QueryParam } from '../QueryContext.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
-import { AbstractReservingSqlQueryRunner, countOf, resultItself } from '../AbstractReservingSqlQueryRunner.js'
+import { AbstractReservingSqlQueryRunner, countOf, rowsOfOneStatement } from '../AbstractReservingSqlQueryRunner.js'
 import { PostgresTransactionOutcome, checkPostgresCommit } from './postgresTransactionOutcome.js'
 import type { BeginTransactionOpts, DatabaseType } from '../QueryRunner.js'
 import type postgres from 'postgres'
@@ -127,13 +127,13 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql | T
             return sql
                 .unsafe(query, driverParams)
                 .raw()
-                .then((result) => getResult(rowsOfRawResult(result, plainTemporalColumns)), this.statementOfTheTransactionFailed)
+                .then((result) => getResult(rowsOfRawResult(rowsOfOneStatement(result), plainTemporalColumns)), this.statementOfTheTransactionFailed)
         }
         // then is called to ensure the query is executed
         return sql.unsafe(query, driverParams).then(getResult, this.statementOfTheTransactionFailed)
     }
     protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown[]> {
-        return rejectSessionNotInDatabaseZone(this.sessionTimeZone, context) || this.executeUnsafe(query, params, context, resultItself)
+        return rejectSessionNotInDatabaseZone(this.sessionTimeZone, context) || this.executeUnsafe(query, params, context, rowsOfOneStatement)
     }
     protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
         return rejectSessionNotInDatabaseZone(this.sessionTimeZone, context) || this.executeUnsafe(query, params, context, countOf)

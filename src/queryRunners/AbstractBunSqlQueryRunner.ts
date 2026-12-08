@@ -3,7 +3,7 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { QueryContext } from './QueryContext.js'
 import { assertDatabase } from './AbstractQueryRunner.js'
 import { ignoreReleaseFailure } from './AbstractPoolQueryRunner.js'
-import { AbstractReservingSqlQueryRunner, countOf, resultItself } from './AbstractReservingSqlQueryRunner.js'
+import { AbstractReservingSqlQueryRunner, countOf, rowsOfOneStatement } from './AbstractReservingSqlQueryRunner.js'
 import type { BeginTransactionOpts, DatabaseType } from './QueryRunner.js'
 import type { SQL, TransactionSQL, ReservedSQL } from 'bun'
 import { isObjectLike } from '../objects/plainObjects.js'
@@ -55,7 +55,7 @@ export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQuer
         // then is called to ensure the query is executed
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
-            this.getSql().unsafe(query, this.driverParams(params, context)).then(resultItself, this.statementOfTheTransactionFailed)
+            this.getSql().unsafe(query, this.driverParams(params, context)).then(rowsOfOneStatement, this.statementOfTheTransactionFailed)
         )
     }
     protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {

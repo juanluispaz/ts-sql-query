@@ -171,3 +171,15 @@ export function severalSqliteStatementsError(queryRunnerName: string): TsSqlProc
             " can't execute SQL of several statements as an insert, an update or a delete: its driver doesn't give the number of rows the last one changed. Nothing was executed: run each statement apart",
     )
 }
+
+/**
+ * The error of SQL of several statements executed as a query that reads rows with a driver of SQLite, before anything
+ * is executed: the driver runs only the first one, or gives only its rows
+ */
+export function severalSqliteStatementsReadError(queryRunnerName: string): TsSqlProcessingError {
+    return new TsSqlProcessingError(
+        { reason: 'UNSUPPORTED_QUERY' },
+        queryRunnerName +
+            " can't execute SQL of several statements as a query that reads rows: its driver runs only the first one or gives only its rows. Nothing was executed: run each statement apart",
+    )
+}

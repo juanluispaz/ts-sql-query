@@ -41,7 +41,7 @@ const runnerOnlyFiles = [
     'src/queryRunners/postgreSql/postgresJsSettings.ts',
     'src/queryRunners/postgreSql/postgresTransactionOutcome.ts',
     'src/queryRunners/mySqlMariaDB/mySqlMariaDBTransactionRollback.ts',
-    'src/queryRunners/mySqlMariaDB/mySqlMariaDBAffectedRows.ts',
+    'src/queryRunners/mySqlMariaDB/mySqlMariaDBResults.ts',
     'src/queryRunners/oracle/oracleSessionTimeZone.ts',
     'src/queryRunners/sqlite/sqliteParamTypes.ts',
     'src/queryRunners/sqlite/sqliteStatements.ts',

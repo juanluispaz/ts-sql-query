@@ -9,7 +9,7 @@ import { getMySql2ErrorReason, isMySql2Error } from './errorMappers/MySql2ErrorM
 import { isTransactionOpenAfterMySqlMariaDBError } from './mySqlMariaDBTransactionRollback.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { mySqlMariaDBDriverParams } from './mySqlMariaDBParamTypes.js'
-import { mySqlMariaDBAffectedRowsOf } from './mySqlMariaDBAffectedRows.js'
+import { mySqlMariaDBAffectedRowsOf, mySqlMariaDBRowsOf } from './mySqlMariaDBResults.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { isDoubleClass } from '../../typeSystem/familyQuestions.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
@@ -69,7 +69,7 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
     }
 
     protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown[]> {
-        return this.query(query, params, context, this.typeCastAlways || hasDoubleResultColumn(context), rowsOf)
+        return this.query(query, params, context, this.typeCastAlways || hasDoubleResultColumn(context), mySqlMariaDBRowsOf<RowDataPacket[]>)
     }
     protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
         return this.query(query, params, context, this.typeCastAlways, mySqlMariaDBAffectedRowsOf)
@@ -139,10 +139,6 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
     static isSqlError(error: unknown): boolean {
         return error instanceof TsSqlError || isMySql2Error(error)
     }
-}
-
-function rowsOf(results: RowDataPacket[]): RowDataPacket[] {
-    return results
 }
 
 function insertIdOf(results: ResultSetHeader): number | null {

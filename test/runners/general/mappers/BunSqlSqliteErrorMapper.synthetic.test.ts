@@ -7,6 +7,7 @@
 import type { SyntheticErrorMapper } from './syntheticErrors.js'
 import { TEST_RUNTIME } from '../../../lib/testRunner.js'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
+import { getBunSqlSqliteErrorReason, isBunSqlSqliteError } from '#testing'
 
 const adapter = 'Bun SQL sqlite adapter (Bun 1.4)'
 
@@ -18,10 +19,9 @@ interface BunSqlErrorClasses {
 let classes: BunSqlErrorClasses | undefined
 
 async function loadMapper(): Promise<SyntheticErrorMapper> {
-    const { BunSqlSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sql')
     const { SQL } = await import('bun')
     classes = SQL as unknown as BunSqlErrorClasses
-    return { getErrorReason: (error) => BunSqlSqliteQueryRunner.getErrorReason(error), isError: (error) => BunSqlSqliteQueryRunner.isSqlError(error) }
+    return { getErrorReason: (error) => getBunSqlSqliteErrorReason(error), isError: (error) => isBunSqlSqliteError(error) }
 }
 
 function sqliteError(message: string, code: string, errno: number): Error {

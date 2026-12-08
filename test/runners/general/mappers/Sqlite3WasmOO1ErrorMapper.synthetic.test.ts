@@ -5,8 +5,8 @@
 // enables extended result codes); one the API raises by itself carries
 // SQLITE_ERROR (1) and just its message.
 
-import { Sqlite3WasmOO1QueryRunner } from '#ts-sql-query/sqlite/sqlite-wasm'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
+import { getSqlite3WasmOO1ErrorReason, isSqlite3WasmOO1Error } from '#testing'
 
 const wasm = '@sqlite.org/sqlite-wasm dist/index.mjs'
 
@@ -22,7 +22,7 @@ function apiError(message: string): Error {
 
 describeSyntheticErrors(
     'sqlite-wasm OO1',
-    () => ({ getErrorReason: (error) => Sqlite3WasmOO1QueryRunner.getErrorReason(error), isError: (error) => Sqlite3WasmOO1QueryRunner.isSqlError(error) }),
+    () => ({ getErrorReason: (error) => getSqlite3WasmOO1ErrorReason(error), isError: (error) => isSqlite3WasmOO1Error(error) }),
     [
         {
             name: 'write-io-error',

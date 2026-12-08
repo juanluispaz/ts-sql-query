@@ -7,12 +7,12 @@
 import type { SyntheticErrorMapper } from './syntheticErrors.js'
 import { TEST_RUNTIME } from '../../../lib/testRunner.js'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
+import { getBunSqliteErrorReason, isBunSqliteError } from '#testing'
 
 const bunSqlite = 'bun:sqlite (Bun 1.4)'
 
 async function loadMapper(): Promise<SyntheticErrorMapper> {
-    const { BunSqliteQueryRunner } = await import('#ts-sql-query/sqlite/bun-sqlite')
-    return { getErrorReason: (error) => BunSqliteQueryRunner.getErrorReason(error), isError: (error) => BunSqliteQueryRunner.isSqlError(error) }
+    return { getErrorReason: (error) => getBunSqliteErrorReason(error), isError: (error) => isBunSqliteError(error) }
 }
 
 /** An engine error: bun:sqlite enables extended result codes; errno is the extended number. */

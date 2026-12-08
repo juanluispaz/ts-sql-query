@@ -3,8 +3,8 @@
 // (the SQLSTATE, the symbol, the message), and the numbers both engines reuse.
 
 import type { DatabaseType } from '#ts-sql-query'
-import { MySql2QueryRunner } from '#ts-sql-query/mysql/mysql2'
 import { describeSyntheticErrors, driverError, type SyntheticErrorMapper } from './syntheticErrors.js'
+import { getMySql2ErrorReason, isMySql2Error } from '#testing'
 
 // SIGNAL SQLSTATE '...' SET MYSQL_ERRNO = 9999: a number outside both catalogs
 const signal = 'MySQL / MariaDB SIGNAL ... SET MYSQL_ERRNO'
@@ -16,8 +16,8 @@ const mariadbMessages = 'MariaDB sql/share/errmsg-utf8.txt'
 
 function engineMapper(database: DatabaseType | undefined): SyntheticErrorMapper {
     return {
-        getErrorReason: (error) => MySql2QueryRunner.getErrorReason(error, database),
-        isError: (error) => MySql2QueryRunner.isSqlError(error),
+        getErrorReason: (error) => getMySql2ErrorReason(error, database),
+        isError: (error) => isMySql2Error(error),
     }
 }
 

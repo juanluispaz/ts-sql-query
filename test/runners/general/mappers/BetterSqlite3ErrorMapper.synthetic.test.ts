@@ -3,8 +3,8 @@
 // the plain Error / TypeError / RangeError the addon throws on its own.
 
 import BetterSqlite3 from 'better-sqlite3'
-import { BetterSqlite3QueryRunner } from '#ts-sql-query/sqlite/better-sqlite3'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
+import { getBetterSqlite3ErrorReason, isBetterSqlite3Error } from '#testing'
 
 const sqliteErrorClass = 'better-sqlite3/lib/sqlite-error.js'
 const database = 'better-sqlite3/lib/database.js'
@@ -36,7 +36,7 @@ const betterSqlite3Stack =
 
 describeSyntheticErrors(
     'better-sqlite3',
-    () => ({ getErrorReason: (error) => BetterSqlite3QueryRunner.getErrorReason(error), isError: (error) => BetterSqlite3QueryRunner.isSqlError(error) }),
+    () => ({ getErrorReason: (error) => getBetterSqlite3ErrorReason(error), isError: (error) => isBetterSqlite3Error(error) }),
     [
         {
             name: 'write-io-error',

@@ -5,6 +5,7 @@
 import type { SyntheticErrorMapper } from './syntheticErrors.js'
 import { TEST_RUNTIME } from '../../../lib/testRunner.js'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
+import { getBunSqlPostgresErrorReason, isBunSqlPostgresError } from '#testing'
 
 const bunDocs = 'Bun SQL docs (bun-types/docs/runtime/sql.mdx, error codes)'
 const bunBinary = 'Bun SQL postgres adapter (message in the bun binary)'
@@ -13,8 +14,7 @@ let SQL: typeof import('bun').SQL
 
 async function loadMapper(): Promise<SyntheticErrorMapper> {
     SQL = (await import('bun')).SQL
-    const { BunSqlPostgresQueryRunner } = await import('#ts-sql-query/postgresql/bun-sql')
-    return { getErrorReason: (error) => BunSqlPostgresQueryRunner.getErrorReason(error), isError: (error) => BunSqlPostgresQueryRunner.isSqlError(error) }
+    return { getErrorReason: (error) => getBunSqlPostgresErrorReason(error), isError: (error) => isBunSqlPostgresError(error) }
 }
 
 // The errors Bun raises itself carry its code and no errno.

@@ -16,7 +16,7 @@ You read it in a query runner of your own, typically an [`InterceptorQueryRunner
 | The columns of the result, with the type of each one | `resultColumns` | An array of `QueryResultColumn`, or `undefined` |
 | One column of the result, by its name in the row | `getResultColumn(name)` | A `QueryResultColumn`, or `undefined` |
 | What a type adapter kept of the query, under its key | `getMetadata(key)` | What it kept, or `undefined` |
-| The configuration of the connection that executes the query | `connectionConfiguration` | The connection, as a `ConnectionConfiguration`, or `undefined` |
+| The configuration of the connection that executes the query | `connectionConfiguration` | The connection, as a `ConnectionConfiguration` |
 
 Each execution of a query has its own context, also when the same query is executed again before the first execution ends. The context is read-only.
 
@@ -452,11 +452,9 @@ import type { QueryContext, QueryType, ConnectionConfiguration } from "ts-sql-qu
 
 class MetadataLoggingQueryRunner extends InterceptorQueryRunner<void> {
     onQuery(queryType: QueryType, _query: string, _params: readonly unknown[], context: QueryContext): void {
-        const configuration: ConnectionConfiguration | undefined = context.connectionConfiguration
-        if (configuration) {
-            console.log('connection', this.database, configuration.compatibilityVersion, configuration.uuidStrategy)
-            console.log('date-time format', configuration.getDateTimeFormat?.('dateTime'))
-        }
+        const configuration: ConnectionConfiguration = context.connectionConfiguration
+        console.log('connection', this.database, configuration.compatibilityVersion, configuration.uuidStrategy)
+        console.log('date-time format', configuration.getDateTimeFormat?.('dateTime'))
         // Additional information
         console.log('query type', queryType)
     }

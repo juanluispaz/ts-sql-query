@@ -410,9 +410,9 @@ How the library keeps the work of the TypeScript compiler low, and how to measur
      of an alias of never is reported as `as never`.
    - `ts-sql-query/overload-implementation-unknown`: the implementation of overloads takes and gives `unknown`, which
      makes its body checked ([`COMPILER.md`](./COMPILER.md#less-branching)).
-   - `ts-sql-query/wildcard-alias`: a wildcard with an alias is written with it (`LogicalOperand`, `AnyType`), one name
-     the errors show and a search finds; the rule finds the type by its name (also imported under another name or read
-     from a namespace), and `WildcardAliases.test.ts` by its symbol.
+   - `test/runners/general/WildcardAliases.test.ts`: a wildcard with an alias is written with it (`LogicalOperand`,
+     `AnyType`), one name the errors show and a search finds; it finds the aliases in `src/` and the type of each one
+     by its symbol, however it arrives.
    - `test/runners/general/OverrideParameters.test.ts`: an override declares the parameters of its base; TypeScript
      accepts a narrower one or `any` (methods are bivariant), a cast nobody sees.
    - With types (`lint:types`): `no-unsafe-*` (no `any` that flows on) in the whole library; and `no-explicit-any` (no `any` at all) in `objects/`, `sqlBuilders/`, `sqlDataTypes/`, `typeAdapters/` and `values/`.

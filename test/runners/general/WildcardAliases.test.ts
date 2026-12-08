@@ -1,14 +1,10 @@
-// The lint rule wildcard-alias (test/lib/lint/plugin.ts) asks for the alias of a wildcard (`LogicalOperand` for
-// `LogicalValueSourceLike<any, any>`) where the wildcard is written as it is, from the list of the aliases in
-// .oxlintrc.json: the rule reads one file at a time and can't find the aliases of the other modules. This test reads
-// every module of src/ (but src/undistributed/, not distributed) and checks that the list is the one of src/: every
-// alias without type parameters whose type is a reference with only `any` as its type arguments (`type AnyType =
-// BaseType<any>`), with the module that declares it and whether it exports it, and nothing else. The rule finds the
-// type by its name in the module (also imported under another name or read from a namespace); with the checker, this
-// test finds it by its symbol, however it arrives (a re-export, an alias of the module): no reference with only `any`
-// as its arguments to the type of an alias is written outside the alias (one that isn't exported, outside its module).
+// A wildcard that has an alias (`LogicalOperand` for `LogicalValueSourceLike<any, any>`) is written with its alias. This
+// test reads every module of src/ (but src/undistributed/, not distributed) and finds the aliases: every alias without
+// type parameters whose type is a reference with only `any` as its type arguments (`type AnyType = BaseType<any>`), with
+// the module that declares it and whether it exports it. With the checker it finds the type of each one by its symbol,
+// however it arrives (imported under another name, read from a namespace, a re-export): no reference with only `any` as
+// its arguments to the type of an alias is written outside the alias (one that isn't exported, outside its module).
 
-import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as ts from 'typescript/ast'
 import { type Checker, type Program, type Symbol, SymbolFlags } from 'typescript/async'
@@ -42,22 +38,6 @@ function aliasesOf(source: ts.SourceFile, file: string): WildcardAlias[] {
         })
     }
     return result
-}
-
-/** The aliases of the rule in .oxlintrc.json (its comments are whole lines) */
-function configuredAliases(): WildcardAlias[] {
-    const text = readFileSync(join(ROOT, '.oxlintrc.json'), 'utf8')
-        .split('\n')
-        .filter((line) => !line.trim().startsWith('//'))
-        .join('\n')
-    const config = JSON.parse(text) as { overrides: { rules?: Record<string, unknown> }[] }
-    for (const override of config.overrides) {
-        const rule = override.rules?.['ts-sql-query/wildcard-alias']
-        if (Array.isArray(rule)) {
-            return (rule[1] as { aliases: WildcardAlias[] }).aliases
-        }
-    }
-    return []
 }
 
 /** The references with only any as their arguments: `X<any, any>` */
@@ -148,8 +128,9 @@ describe('WildcardAliases', () => {
         }
     }, 60_000)
 
-    test('the-list-of-the-rule-is-the-one-of-src', () => {
-        expect(sorted(configuredAliases())).toEqual(sorted(found))
+    test('the-aliases-of-src-are-found', () => {
+        // The detection would pass on nothing if the reading of the aliases broke
+        expect(sorted(found).map((alias) => alias.alias)).toEqual(['AnyType', 'LogicalOperand', 'AnySqliteAggregateFunction'])
     })
 
     test('every-wildcard-with-an-alias-is-written-with-it', async () => {
@@ -157,7 +138,7 @@ describe('WildcardAliases', () => {
         try {
             const { program, checker } = await openProgram(api, join(ROOT, 'tsconfig.json'))
             const files = modulesIn(SRC).filter((file) => !file.includes(join('src', 'undistributed')))
-            expect(await wildcardsWithoutTheirAlias(program, checker, configuredAliases(), files)).toEqual([])
+            expect(await wildcardsWithoutTheirAlias(program, checker, found, files)).toEqual([])
         } finally {
             await api.close()
         }

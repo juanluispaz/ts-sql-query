@@ -290,13 +290,6 @@
                 ] }],
                 // never only as the empty type: no parameter declared never in a signature that is called
                 "ts-sql-query/never-only-as-empty": "error",
-                // A wildcard that has an alias (type X = Y<any…>) is written with its alias; the list is the one of the
-                // aliases of src/, which test/runners/general/WildcardAliases.test.ts checks complete
-                "ts-sql-query/wildcard-alias": ["error", { "aliases": [
-                    { "type": "BaseType<any>", "alias": "AnyType", "file": "src/typeSystem/base.ts", "exported": true },
-                    { "type": "LogicalValueSourceLike<any, any>", "alias": "LogicalOperand", "file": "src/typeSystem/base.ts", "exported": true },
-                    { "type": "SqliteAggregateFunction<any>", "alias": "AnySqliteAggregateFunction", "file": "src/queryRunners/sqlite/functions/sqliteFunctions.ts", "exported": false }
-                ] }],
                 // A ! only where the code proves it (the element of an indexed loop over the same array, the property
                 // of a for…in over the same object); each one that stays, by its file, the function and the expression, with its reason
                 "ts-sql-query/non-null-where-proven": ["error", { "allow": [

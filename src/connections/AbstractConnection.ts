@@ -16,7 +16,7 @@ import type {
     TypeAdapterValueToDBContext,
 } from '../typeAdapters/TypeAdapter.js'
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
-import type { QueryRunner } from '../queryRunners/QueryRunner.js'
+import type { ConnectionConfiguration, QueryRunner } from '../queryRunners/QueryRunner.js'
 import type { QueryContext } from '../queryRunners/QueryContext.js'
 import { QueryContextImpl } from '../queryRunners/QueryContextImpl.js'
 import type {
@@ -150,7 +150,7 @@ import '../typeSystem/registerDataTypes.js'
 import { adaptedTypeClassOf, keptClassOf } from '../nodes/adaptedTypeClass.js'
 import { NextTypeAdapter } from '../sqlBuilders/TypeAdapterContextImpl.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { type ConnectionImplClass, connectionImplOf } from './ConnectionImpl.js'
+import { type ConnectionImplClass, type ConnectionOfTheImpl, connectionImplOf } from './ConnectionImpl.js'
 import { impl } from '../nodes/impl.js'
 import {
     bigintFromDB,
@@ -293,14 +293,14 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
      * an instance of the class of impl given (see README.md, "The state of a connection")
      */
     constructor(queryRunner: QueryRunner, sqlBuilder: SqlBuilder, implClass: ConnectionImplClass) {
-        this.defaultTypeAdapter = this as never
+        this.defaultTypeAdapter = this as unknown as DefaultTypeAdapter
         sqlBuilder.defaultTypeAdapter = this.defaultTypeAdapter
         sqlBuilder.nextTypeAdapter = new NextTypeAdapter(this.defaultTypeAdapter)
         // Not enumerable: a connection of the user shows only its own properties
-        Object.defineProperty(this, impl, { value: new implClass(this as never, queryRunner, sqlBuilder) })
+        Object.defineProperty(this, impl, { value: new implClass(this as unknown as ConnectionOfTheImpl, queryRunner, sqlBuilder) })
         this.queryRunner = queryRunner
         sqlBuilder.queryRunner = queryRunner
-        sqlBuilder.connectionConfiguration = this as never
+        sqlBuilder.connectionConfiguration = this as unknown as ConnectionConfiguration
         sqlBuilder.connectionClassId = connectionClassIdOf(this)
         // An override of these can depend on the instance: see src/sqlBuilders/README.md, "The escaped names, kept"
         sqlBuilder.keepsEscapedNames =

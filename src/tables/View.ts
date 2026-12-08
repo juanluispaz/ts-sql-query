@@ -6,7 +6,6 @@ import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin 
 import { asOptionalViewColumn } from '../nodes/column.js'
 import type { connection, tableOrView, source, sourceKind } from '../vocabulary/marks.js'
 import type { NNoTableOrViewRequiredFrom, NSourceAllowingNoTableOrViewRequired, NView } from '../vocabulary/sourceName.js'
-import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { DataTypeName, DataTypeValueSourceOfName, DataTypeInputOfName, DataTypeFragmentOfName } from '../typeSystem/dataTypeNames.js'
 import type { AnyTypeClass, ValueSourceLike, TypeClass, ValueSource } from '../typeSystem/base.js'
 import type { AnyNullableType } from '../typeSystem/nullable.js'
@@ -101,7 +100,7 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
         ) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'required'>,
         adapter?: TypeAdapter,
     ): ValueSource<SOURCE, TYPE, 'required'>
-    protected virtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: never) => AnyValueSource, adapter?: TypeAdapter): unknown {
+    protected virtualColumnFromFragment(type: string | AnyTypeClass, fn: unknown, adapter?: TypeAdapter): unknown {
         // Returns unknown: the type of the signature reaches TS2589 (excessively deep instantiation)
         return virtualColumnOfFragment(type, fn, 'required', adapter)
     }
@@ -130,7 +129,7 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
         ) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'optional'>,
         adapter?: TypeAdapter,
     ): ValueSource<SOURCE, TYPE, 'optional'>
-    protected optionalVirtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: never) => AnyValueSource, adapter?: TypeAdapter): unknown {
+    protected optionalVirtualColumnFromFragment(type: string | AnyTypeClass, fn: unknown, adapter?: TypeAdapter): unknown {
         // Returns unknown: the type of the signature reaches TS2589 (excessively deep instantiation)
         return virtualColumnOfFragment(type, fn, 'optional', adapter)
     }

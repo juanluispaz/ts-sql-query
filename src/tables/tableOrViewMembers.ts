@@ -69,7 +69,7 @@ export function declaredColumn(tableOrView: AnyTableOrView, name: string, type: 
 /** `virtualColumnFromFragment` and `optionalVirtualColumnFromFragment` */
 export function virtualColumnOfFragment(
     type: string | AnyTypeClass,
-    fn: (fragment: never) => AnyValueSource,
+    fn: unknown,
     optionalType: OptionalType,
     adapter: TypeAdapter | undefined,
 ): NodeValueSource {
@@ -81,6 +81,6 @@ export function virtualColumnOfFragment(
  * The function of a virtual column as it is called: the user writes it against the public fragment expression of its
  * overload, which at run time is a FragmentQueryBuilder
  */
-function fragmentFunctionOf(fn: (fragment: never) => AnyValueSource): (fragment: FragmentQueryBuilder) => AnyValueSource {
+function fragmentFunctionOf(fn: unknown): (fragment: FragmentQueryBuilder) => AnyValueSource {
     return fn as (fragment: FragmentQueryBuilder) => AnyValueSource
 }

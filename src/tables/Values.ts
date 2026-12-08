@@ -15,7 +15,6 @@ import { isUsableValue, type ColumnsObject } from './queryColumns.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
 import { isObjectLike } from '../objects/plainObjects.js'
-import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { DataTypeName, DataTypeValueSourceOfName, DataTypeInputOfName, DataTypeFragmentOfName } from '../typeSystem/dataTypeNames.js'
 import type { AnyTypeClass, ValueSourceLike, TypeClass, ValueSource } from '../typeSystem/base.js'
 import type { AnyNullableType } from '../typeSystem/nullable.js'
@@ -163,7 +162,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
         ) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'required'>,
         adapter?: TypeAdapter,
     ): ValueSource<SOURCE, TYPE, 'required'>
-    protected virtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: never) => AnyValueSource, adapter?: TypeAdapter): unknown {
+    protected virtualColumnFromFragment(type: string | AnyTypeClass, fn: unknown, adapter?: TypeAdapter): unknown {
         // Returns unknown: the type of the signature reaches TS2589 (excessively deep instantiation)
         return virtualColumnOfFragment(type, fn, 'required', adapter)
     }
@@ -192,7 +191,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
         ) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'optional'>,
         adapter?: TypeAdapter,
     ): ValueSource<SOURCE, TYPE, 'optional'>
-    protected optionalVirtualColumnFromFragment(type: string | AnyTypeClass, fn: (fragment: never) => AnyValueSource, adapter?: TypeAdapter): unknown {
+    protected optionalVirtualColumnFromFragment(type: string | AnyTypeClass, fn: unknown, adapter?: TypeAdapter): unknown {
         // Returns unknown: the type of the signature reaches TS2589 (excessively deep instantiation)
         return virtualColumnOfFragment(type, fn, 'optional', adapter)
     }

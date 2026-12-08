@@ -42,7 +42,12 @@ export class TsSqlQueryExecutionError extends TsSqlError {
     constructor(source: QueryExecutionSource, errorReason: TsSqlErrorReason, message: string, cause: unknown)
     constructor(source: QueryExecutionSource, errorReason: TsSqlErrorReason, messageOrCause: unknown)
     constructor(source: QueryExecutionSource, errorReason: TsSqlErrorReason, message: unknown, cause?: unknown) {
-        super(errorReason, message as never, cause)
+        // A cause comes only after a message (the overloads); without a string, the message is the cause
+        if (typeof message === 'string') {
+            super(errorReason, message, cause)
+        } else {
+            super(errorReason, message)
+        }
 
         defineHiddenProperty(this, 'source', source)
         this.stack = this.stack + '\nSource: ' + source.stack
@@ -120,7 +125,12 @@ export class TsSqlProcessingError extends TsSqlError {
     constructor(errorReason: TsSqlErrorReason, message: string, cause: unknown)
     constructor(errorReason: TsSqlErrorReason, messageOrCause: unknown)
     constructor(errorReason: TsSqlErrorReason, message: unknown, cause?: unknown) {
-        super(errorReason, message as never, cause)
+        // A cause comes only after a message (the overloads); without a string, the message is the cause
+        if (typeof message === 'string') {
+            super(errorReason, message, cause)
+        } else {
+            super(errorReason, message)
+        }
         this.name = 'TsSqlProcessingError'
     }
 }

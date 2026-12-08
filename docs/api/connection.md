@@ -2,7 +2,7 @@
 
 This interface exposes all the methods required to interact with the database via `ts-sql-query`. It allows creating, executing and customizing SQL expressions, managing transactions, using constants, aggregates and sequences, and composing raw or typed SQL fragments.
 
-To learn how to create and configure a connection and declare its tables, see [Connection](../configuration/connection.md) and [Mapping](../configuration/mapping.md); for transactions, [Transaction](../queries/transaction.md); for constants and fragments, [Basic query structure](../queries/basic-query-structure.md) and [SQL Fragments](../queries/sql-fragments.md); for the conversion of the values, [Type adapters](../advanced/data-types/type-adapters.md); for a duration of fields of the query, [Durations](../configuration/durations.md#a-duration-of-fields-of-the-query); and for the types of the database, the [SQL data types API](sql-data-types.md#the-types-of-the-database-of-a-connection).
+To learn how to create and configure a connection and declare its tables, see [Connection](../configuration/connection.md) and [Mapping](../configuration/mapping.md); for transactions, [Transaction](../queries/transaction.md); for constants and fragments, [Basic query structure](../queries/basic-query-structure.md) and [SQL Fragments](../queries/sql-fragments.md); for the conversion of the values, [Type adapters](../advanced/data-types/type-adapters.md); for a duration of fields of the query, [Durations](../configuration/durations.md#a-duration-of-fields-of-the-query); for SQL written by hand and its `createQueryContext()`, [SQL written by hand](../advanced/running-queries/query-execution-metadata.md#sql-written-by-hand); and for the types of the database, the [SQL data types API](sql-data-types.md#the-types-of-the-database-of-a-connection).
 
 A method that takes a type takes it by its class (`DataTypeClass`): the class of a built-in type, like `IntType`, or a class of yours that extends a family, like `UnitsType`, which extends `IntegersType<Units, 'Units'>`. It takes it by its name too (`DataTypeName`): the name of a built-in type (`'boolean'`, `'int'`, `'bigint'`, `'double'`, `'string'`, `'uuid'`, `'stringDecimal'`, `'localDate'`, `'localTime'` or `'localDateTime'`), or the type name of a class of yours [registered](../advanced/data-types/own-data-types.md#giving-your-type-by-its-name), like `'Units'`. The value source it gives has the methods of that type, and `T` is the type of its values: see [Data types](../configuration/data-types.md) and [Value expressions](value-expressions.md).
 
@@ -65,6 +65,12 @@ interface Connection {
     sqlDataTypeFrom(nativeName: string): SqlDataType
     /** The type of this database for a SQL data type, as this connection stores it; undefined when it can't hold it */
     nativeSqlDataTypeOf(sqlDataType: SqlDataType): string | undefined
+
+    /**
+     * The context of SQL you write by hand and run through queryRunner, with the configuration of the connection:
+     * give the same one to each addParam and addResultColumn of the query and to its executeQuery
+     */
+    createQueryContext(): QueryContext
 
     // Default value of a column, for inserts and updates. Not available on SQLite
     default(): Default

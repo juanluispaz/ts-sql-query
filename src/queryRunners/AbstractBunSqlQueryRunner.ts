@@ -8,7 +8,7 @@ import { nothing } from './ManagedTransactionQueryRunner.js'
 import type { BeginTransactionOpts, DatabaseType } from './QueryRunner.js'
 import type { SQL, TransactionSQL, ReservedSQL } from 'bun'
 import { isObjectLike } from '../objects/plainObjects.js'
-import { isPoolSql, isReservedSql } from './givenSqlConnection.js'
+import { getGivenSqlConnection } from './givenSqlConnection.js'
 
 /**
  * The base of the query runners of Bun SQL (`SQL` of `bun`), over a pool, a reserved connection or a transaction of
@@ -21,7 +21,7 @@ export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQuer
     protected currentDatabase: DatabaseType
 
     constructor(connection: SQL, database: DatabaseType) {
-        super(connection, isPoolSql<SQL, SQL>(connection) ? connection : undefined, isReservedSql<SQL, ReservedSQL>(connection) ? connection : undefined)
+        super(connection, getGivenSqlConnection(connection) === 'pool' ? connection : undefined, isBunReservedSql(connection) ? connection : undefined)
         // The library reads each column of a row by its name: a transform that renames the columns of the results
         // (`transform: SQL.camel`, `SQL.toCamel`, a function, or `column.from`) can't be undone per query. The names it
         // sends (`column.to`, used only by the helpers of sql``) and `undefined` don't change what the library reads.
@@ -91,6 +91,11 @@ export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQuer
             return connection.begin(callback)
         }
     }
+}
+
+/** Whether the `SQL` of Bun is a connection the caller reserved (getGivenSqlConnection): it has `release` */
+function isBunReservedSql(sql: SQL): sql is ReservedSQL {
+    return getGivenSqlConnection(sql) === 'reserved'
 }
 
 /** The begin of a `SQL` of Bun, whose types give the result of the callback through a conditional type */

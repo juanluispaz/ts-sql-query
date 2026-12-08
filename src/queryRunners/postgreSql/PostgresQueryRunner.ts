@@ -18,7 +18,7 @@ import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import { isObjectLike } from '../../objects/plainObjects.js'
 import { postgresJsSettingSent } from './postgresJsSettings.js'
-import { isPoolSql, isReservedSql } from '../givenSqlConnection.js'
+import { getGivenSqlConnection } from '../givenSqlConnection.js'
 
 /** The options of PostgresQueryRunner */
 export interface PostgresQueryRunnerConfig {
@@ -44,11 +44,7 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql | T
 
     /** connection: the client of a pool, a connection reserved from it, or a transaction begun with it */
     constructor(connection: Sql | TransactionSql | ReservedSql, config?: PostgresQueryRunnerConfig) {
-        super(
-            connection,
-            isPoolSql<Sql | TransactionSql | ReservedSql, Sql>(connection) ? connection : undefined,
-            isReservedSql<Sql | TransactionSql | ReservedSql, ReservedSql>(connection) ? connection : undefined,
-        )
+        super(connection, isPostgresJsPoolSql(connection) ? connection : undefined, isPostgresJsReservedSql(connection) ? connection : undefined)
         requirePostgresJsOptions(connection)
         this.sessionTimeZone = postgresJsSessionTimeZone(connection)
         this.database = 'postgreSql'
@@ -214,6 +210,16 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql | T
 }
 
 const transformDirections = ['column', 'value', 'row'] as const
+
+/** Whether the `Sql` of postgres.js is the client of a pool (getGivenSqlConnection): neither reserved nor a transaction */
+function isPostgresJsPoolSql(sql: Sql | TransactionSql | ReservedSql): sql is Sql {
+    return getGivenSqlConnection(sql) === 'pool'
+}
+
+/** Whether the `Sql` of postgres.js is a connection the caller reserved (getGivenSqlConnection): it has `release` */
+function isPostgresJsReservedSql(sql: Sql | TransactionSql | ReservedSql): sql is ReservedSql {
+    return getGivenSqlConnection(sql) === 'reserved'
+}
 
 /**
  * What postgres.js must not do with the values of the library, which can't be undone per query; read from the options

@@ -30,45 +30,60 @@ const AGGREGATED_ARRAYS = 1 << 22
 const BOOLEAN_CONDITIONS = 1 << 23
 const UUID_TEXTS = 1 << 24
 
+// The bit of each family by its name, the one registerFamilyClasses receives its class with
+const familyBits = {
+    boolean: BOOLEAN,
+    int: INT,
+    integers: INTEGERS,
+    double: DOUBLE,
+    reals: REALS,
+    decimals: DECIMALS,
+    scaledBigInts: SCALED_BIG_INTS,
+    enum: ENUM,
+    dnumDecimals: DNUM_DECIMALS,
+    string: STRING,
+    uuids: UUIDS,
+    localDates: LOCAL_DATES,
+    localTimes: LOCAL_TIMES,
+    localDateTimes: LOCAL_DATE_TIMES,
+    plainDates: PLAIN_DATES,
+    plainTimes: PLAIN_TIMES,
+    plainDateTimes: PLAIN_DATE_TIMES,
+    plainYearMonths: PLAIN_YEAR_MONTHS,
+    plainMonthDays: PLAIN_MONTH_DAYS,
+    durations: DURATIONS,
+    instants: INSTANTS,
+    zonedDateTimes: ZONED_DATE_TIMES,
+    aggregatedArrays: AGGREGATED_ARRAYS,
+    booleanConditions: BOOLEAN_CONDITIONS,
+    uuidTexts: UUID_TEXTS,
+} as const
+
 type FamilyClass = abstract new (...args: never) => AnyType
 
 /** The class of each family, the one a class of it extends */
-export interface FamilyClasses {
-    readonly boolean: FamilyClass
-    readonly int: FamilyClass
-    readonly integers: FamilyClass
-    readonly double: FamilyClass
-    readonly reals: FamilyClass
-    readonly decimals: FamilyClass
-    readonly scaledBigInts: FamilyClass
-    readonly enum: FamilyClass
-    readonly dnumDecimals: FamilyClass
-    readonly string: FamilyClass
-    readonly uuids: FamilyClass
-    readonly localDates: FamilyClass
-    readonly localTimes: FamilyClass
-    readonly localDateTimes: FamilyClass
-    readonly plainDates: FamilyClass
-    readonly plainTimes: FamilyClass
-    readonly plainDateTimes: FamilyClass
-    readonly plainYearMonths: FamilyClass
-    readonly plainMonthDays: FamilyClass
-    readonly durations: FamilyClass
-    readonly instants: FamilyClass
-    readonly zonedDateTimes: FamilyClass
-    readonly aggregatedArrays: FamilyClass
-    readonly booleanConditions: FamilyClass
-    readonly uuidTexts: FamilyClass
+export type FamilyClasses = { readonly [FAMILY in keyof typeof familyBits]: FamilyClass }
+
+interface RegisteredFamily {
+    readonly familyClass: FamilyClass
+    readonly bit: number
 }
 
-let familyClasses: FamilyClasses | undefined
+let familyClasses: RegisteredFamily[] | undefined
 
 /**
  * Gives the class of each family; registerDataTypes.ts calls it once, when it is loaded. The classes import this module,
  * so it can't import them
  */
 export function registerFamilyClasses(classes: FamilyClasses): void {
-    familyClasses = classes
+    const bitOfFamily = new Map<string, number>(Object.entries(familyBits))
+    const entries = Object.entries(classes)
+    const registered: RegisteredFamily[] = []
+    for (let i = 0, length = entries.length; i < length; i++) {
+        const [family, familyClass] = entries[i]!
+        registered.push({ familyClass, bit: bitOfFamily.get(family) ?? 0 })
+    }
+    familyClasses = registered
 }
 
 /** Where a class keeps its families; the class it was computed for, since a class inherits the statics of the class it extends */
@@ -84,82 +99,13 @@ function extendsClass(typeClass: DataTypeClass, base: FamilyClass): boolean {
     return typeClass === (base as unknown as DataTypeClass) || (typeClass as unknown as { prototype: unknown }).prototype instanceof base
 }
 
-function computeFamilies(typeClass: DataTypeClass, classes: FamilyClasses): number {
+function computeFamilies(typeClass: DataTypeClass, classes: RegisteredFamily[]): number {
     let families = 0
-    if (extendsClass(typeClass, classes.boolean)) {
-        families |= BOOLEAN
-    }
-    if (extendsClass(typeClass, classes.int)) {
-        families |= INT
-    }
-    if (extendsClass(typeClass, classes.integers)) {
-        families |= INTEGERS
-    }
-    if (extendsClass(typeClass, classes.double)) {
-        families |= DOUBLE
-    }
-    if (extendsClass(typeClass, classes.reals)) {
-        families |= REALS
-    }
-    if (extendsClass(typeClass, classes.decimals)) {
-        families |= DECIMALS
-    }
-    if (extendsClass(typeClass, classes.scaledBigInts)) {
-        families |= SCALED_BIG_INTS
-    }
-    if (extendsClass(typeClass, classes.enum)) {
-        families |= ENUM
-    }
-    if (extendsClass(typeClass, classes.dnumDecimals)) {
-        families |= DNUM_DECIMALS
-    }
-    if (extendsClass(typeClass, classes.string)) {
-        families |= STRING
-    }
-    if (extendsClass(typeClass, classes.uuids)) {
-        families |= UUIDS
-    }
-    if (extendsClass(typeClass, classes.localDates)) {
-        families |= LOCAL_DATES
-    }
-    if (extendsClass(typeClass, classes.localTimes)) {
-        families |= LOCAL_TIMES
-    }
-    if (extendsClass(typeClass, classes.localDateTimes)) {
-        families |= LOCAL_DATE_TIMES
-    }
-    if (extendsClass(typeClass, classes.plainDates)) {
-        families |= PLAIN_DATES
-    }
-    if (extendsClass(typeClass, classes.plainTimes)) {
-        families |= PLAIN_TIMES
-    }
-    if (extendsClass(typeClass, classes.plainDateTimes)) {
-        families |= PLAIN_DATE_TIMES
-    }
-    if (extendsClass(typeClass, classes.plainYearMonths)) {
-        families |= PLAIN_YEAR_MONTHS
-    }
-    if (extendsClass(typeClass, classes.plainMonthDays)) {
-        families |= PLAIN_MONTH_DAYS
-    }
-    if (extendsClass(typeClass, classes.durations)) {
-        families |= DURATIONS
-    }
-    if (extendsClass(typeClass, classes.instants)) {
-        families |= INSTANTS
-    }
-    if (extendsClass(typeClass, classes.zonedDateTimes)) {
-        families |= ZONED_DATE_TIMES
-    }
-    if (extendsClass(typeClass, classes.aggregatedArrays)) {
-        families |= AGGREGATED_ARRAYS
-    }
-    if (extendsClass(typeClass, classes.booleanConditions)) {
-        families |= BOOLEAN_CONDITIONS
-    }
-    if (extendsClass(typeClass, classes.uuidTexts)) {
-        families |= UUID_TEXTS
+    for (let i = 0, length = classes.length; i < length; i++) {
+        const { familyClass, bit } = classes[i]!
+        if (extendsClass(typeClass, familyClass)) {
+            families |= bit
+        }
     }
     return families
 }

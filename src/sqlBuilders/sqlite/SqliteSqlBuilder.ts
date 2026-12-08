@@ -145,11 +145,11 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
      * With the decimal strategies 'text' and 'canonical text', SQLite computes with a text in floating point, so no
      * arithmetic of an exact decimal is exact: the query is rejected instead of writing a result that has lost digits
      */
-    private rejectDecimalArithmeticAsText(operation: string): never {
+    private rejectDecimalArithmeticAsText(computation: string): never {
         throw new TsSqlProcessingError(
             { reason: 'UNSUPPORTED_QUERY' },
             'The ' +
-                operation +
+                computation +
                 " of a decimal is not exact with the decimal strategy '" +
                 this.getDecimalStrategy() +
                 "' of SQLite: use a decimal strategy with functions, like 'decimal-extension and tsq-functions with canonical text'",
@@ -934,11 +934,11 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
      * of the library (tsq_), which the decimal extension doesn't have; abs, without functions of the library, without
      * the minus sign of the text; with 'text' and 'canonical text' no other emission is exact
      */
-    private decimalOperationNotExact(operation: string): never {
+    private decimalOperationNotExact(computation: string): never {
         throw new TsSqlProcessingError(
             { reason: 'UNSUPPORTED_QUERY' },
             'The ' +
-                operation +
+                computation +
                 " of a decimal is not exact with the decimal strategy '" +
                 this.getDecimalStrategy() +
                 "' of SQLite: use a decimal strategy with functions, like 'decimal-extension and tsq-functions with canonical text'",

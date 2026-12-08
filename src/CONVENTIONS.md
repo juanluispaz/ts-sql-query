@@ -195,12 +195,13 @@ the library go to its `[impl]`.
 
 ## 3. Naming
 
-1. **No prefixes.** No `__`, nor any other prefix that says "internal", on a function, constant, type, field or method
-   (the only `_` are those of rules 4 and 5; lint: `ts-sql-query/no-dunder-names`). What is public is what `src/exports/` re-exports (checked by
-   `PackageExports.test.ts`); a prefix would repeat it.
+1. **No prefixes.** No `_` nor `__`, nor any other prefix that says "internal", on a function, constant, type, class,
+   field or method (the only `_` is the one of rule 5; lint: `ts-sql-query/no-prefixed-names`). What is public is what
+   `src/exports/` re-exports (checked by `PackageExports.test.ts`), and who calls a member is said by `private` and
+   `protected`: a prefix would repeat it.
 
    ```ts
-   export function isIntClass(type: DataTypeClass): boolean      // not: __isIntClass
+   export function isIntClass(type: DataTypeClass): boolean      // not: __isIntClass, nor _isIntClass
    ```
 
 2. **What is private to a class is marked with `private` or `protected`, never with `#`** (lint:
@@ -218,14 +219,31 @@ the library go to its `[impl]`.
    export function registerDataTypeNamed(…)    // behind the public registerDataType; not __registerDataType
    ```
 
-4. **`_` starts only the methods of the SQL builder,** and their visibility says which is which: public when it is in
-   the `SqlBuilder` interface or another module calls it (the operations the nodes name), `protected` when only a
-   dialect overrides it (a hook), `private` when only its file uses it. The fields of the SQL builder have no `_`.
-   The `_` exists because the operations are named as strings (`keyof SqlBuilder`).
+4. **The SQL builder names its members like any other class: no prefix.** Its visibility says who calls it: public is
+   a member of the interface `SqlBuilder` (what other folders call, in a group named by its consumer:
+   `SqlOperation`, `SqlBuilderForQueryBuilders`, `SqlBuilderForNodes`, `SqlBuilderForConnections`,
+   `SqlBuilderWiring`, `SqlBuilderForItsParts`), `protected` a hook a dialect overrides or another link of the chain
+   calls, `private` a helper of its file (checked by `SqlBuilderBoundary.test.ts`). The verb says the role:
+
+   | Form | Role | Example |
+   |---|---|---|
+   | the name of the operation | a member of `SqlOperation`: what a node writes, named also as a string (`keyof SqlOperation`) | `equals`, `concat`, `addDuration` |
+   | `build…` | a whole query or clause | `buildSelect`, `buildUpdateFrom` |
+   | `append…` | a piece inside a clause, returned as text | `appendParam`, `appendColumnAlias` |
+   | `support…` | a capability of the database, yes or no | `supportTableAliasWithAs` |
+   | `needs…` | a decision for one query | `needsParenthesis` |
+   | `uses…` | a choice of the dialect between two correct emissions | `usesUpdateOldValueInFrom` |
+   | `is…`, `has…` | a question about a value or a query | `isReservedKeyword`, `hasOrderBy` |
+   | a noun (`…Keyword`, `…Function`, `…Value`) | a fixed piece of SQL of the dialect | `exceptKeyword`, `trueValue` |
+
+   An operation whose name would be a reserved word, and a method that would take the name of a function or constant
+   of its module, gets a name of its own (`inList`, `defaultKeyword`, `trueLiteral`; `parenthesisedOperations`,
+   `appendCollationName`). A literal that names an operation is typed `keyof SqlOperation` (or `OperationName`), never
+   cast (lint: `ts-sql-query/typed-operation-names`), so the compiler catches a rename.
 
    ```ts
    equals(context: SqlBuildContext, receiver: SqlPart, value: unknown, typeClass: DataTypeClass): string
-                                                     // an operation: in the SqlBuilder interface, the nodes call it
+                                                    // an operation: in SqlOperation, the nodes call it
    protected supportTableAliasWithAs(): boolean     // a hook: a dialect overrides it
    private appendCompoundOperator(…): string        // a helper of its file
    ```

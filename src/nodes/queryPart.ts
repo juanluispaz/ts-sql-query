@@ -1,5 +1,5 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, SqlBuilderForNodes, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import { impl, type HasImpl } from './impl.js'
@@ -63,7 +63,7 @@ export abstract class SqlPart extends QueryPart {
  * The name of the operation a part writes: an operation of the SQL builder, or one of the methods it writes the parts
  * with that aren't operations (the aggregated array of a value, the name and the alias of a table in a raw fragment)
  */
-export type OperationName = keyof SqlOperation | 'aggregateValueAsArray' | 'rawFragmentTableName' | 'rawFragmentTableAlias'
+export type OperationName = keyof SqlOperation | keyof Pick<SqlBuilderForNodes, 'aggregateValueAsArray' | 'rawFragmentTableName' | 'rawFragmentTableAlias'>
 
 /**
  * The root of every object of the library the user holds, recognised with `instanceof`, its part under `[impl]`. It

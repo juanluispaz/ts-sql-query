@@ -12,7 +12,7 @@ import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { newNoopValueSource } from './operations.js'
 import { keptClassOf } from './adaptedTypeClass.js'
 import { LibraryObject } from './queryPart.js'
-import { newTableOrViewRawFragment } from './tableOrViewRawFragment.js'
+import { newTableOrViewRawFragment, type TableOrViewRawFragmentOperation } from './tableOrViewRawFragment.js'
 
 /** What every value source has at run time: see README.md, "The root: `ValueSourceRoot`" */
 export class ValueSourceRoot extends LibraryObject implements NodeValueSource {
@@ -82,6 +82,6 @@ export function ignoreWhenAsNullOf(valueSource: AnyType, when: boolean): NodeVal
 }
 
 /** The name or the alias of a table or a view in a raw fragment: a value source without a data type, an instance of ValueSourceRoot itself */
-export function createTableOrViewRawFragment(tableOrView: AnyTableOrView, operation: 'rawFragmentTableName' | 'rawFragmentTableAlias'): NodeValueSource {
+export function createTableOrViewRawFragment(tableOrView: AnyTableOrView, operation: TableOrViewRawFragmentOperation): NodeValueSource {
     return newTableOrViewRawFragment(ValueSourceRoot as unknown as DataTypeClass, tableOrView, operation)
 }

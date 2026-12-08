@@ -1,9 +1,12 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, SqlBuilderForNodes } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { ValueSourceNode, type NodeValueSource, newValueSource, newValueSourceLike } from './ValueSourceNode.js'
 import type { Discovery, OperationName } from './queryPart.js'
+
+/** The operation of the SQL builder that writes the name or the alias of a table or view in a raw fragment */
+export type TableOrViewRawFragmentOperation = keyof Pick<SqlBuilderForNodes, 'rawFragmentTableName' | 'rawFragmentTableAlias'>
 
 /**
  * The name or the alias of a table or view in a raw fragment: the only value source without a data type, an instance
@@ -12,11 +15,11 @@ import type { Discovery, OperationName } from './queryPart.js'
  */
 export class TableOrViewRawFragmentNode extends ValueSourceNode {
     readonly tableOrView: AnyTableOrView
-    readonly operation: 'rawFragmentTableName' | 'rawFragmentTableAlias'
+    readonly operation: TableOrViewRawFragmentOperation
     /** The error of `allowWhen` / `disallowWhen` when it doesn't allow it; undefined when it is allowed */
     readonly notAllowedError: Error | undefined
 
-    constructor(tableOrView: AnyTableOrView, operation: 'rawFragmentTableName' | 'rawFragmentTableAlias', notAllowedError: Error | undefined) {
+    constructor(tableOrView: AnyTableOrView, operation: TableOrViewRawFragmentOperation, notAllowedError: Error | undefined) {
         super('required')
         this.tableOrView = tableOrView
         this.operation = operation
@@ -40,10 +43,6 @@ export class TableOrViewRawFragmentNode extends ValueSourceNode {
 }
 
 /** The name or the alias of a table or view; `rootClass` is ValueSourceRoot, which the factory gives */
-export function newTableOrViewRawFragment(
-    rootClass: DataTypeClass,
-    tableOrView: AnyTableOrView,
-    operation: 'rawFragmentTableName' | 'rawFragmentTableAlias',
-): NodeValueSource {
+export function newTableOrViewRawFragment(rootClass: DataTypeClass, tableOrView: AnyTableOrView, operation: TableOrViewRawFragmentOperation): NodeValueSource {
     return newValueSource(rootClass, new TableOrViewRawFragmentNode(tableOrView, operation, undefined))
 }

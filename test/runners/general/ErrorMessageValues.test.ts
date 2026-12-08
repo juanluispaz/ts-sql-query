@@ -238,4 +238,18 @@ describe('ErrorMessageValues', () => {
         Object.defineProperty(cause, 'message', { value: { a: 1 } })
         expect(new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, cause).message).toBe('UNSUPPORTED_QUERY: {"a":1}')
     })
+
+    test('a-cause-given-after-a-message-that-is-not-a-text-is-kept', () => {
+        // Only from JavaScript: the types ask for a text before a cause
+        const message = { a: 1 } as unknown as string
+        const cause = new Error('The cause')
+        const processing = new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, message, cause)
+        expect(processing.cause).toBe(cause)
+        expect(processing.message).toBe('UNSUPPORTED_QUERY')
+        const execution = new TsSqlQueryExecutionError(new QueryExecutionSource('The source'), { reason: 'UNSUPPORTED_QUERY' }, message, cause)
+        expect(execution.cause).toBe(cause)
+        expect(execution.message).toBe('UNSUPPORTED_QUERY')
+        // Without a cause, the value is the cause, as before
+        expect(new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, cause).cause).toBe(cause)
+    })
 })

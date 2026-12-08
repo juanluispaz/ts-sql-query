@@ -47,6 +47,7 @@ export class TsSqlQueryExecutionError extends TsSqlError {
             super(errorReason, message, cause)
         } else {
             super(errorReason, message)
+            keepGivenCause(this, cause)
         }
 
         defineHiddenProperty(this, 'source', source)
@@ -130,8 +131,16 @@ export class TsSqlProcessingError extends TsSqlError {
             super(errorReason, message, cause)
         } else {
             super(errorReason, message)
+            keepGivenCause(this, cause)
         }
         this.name = 'TsSqlProcessingError'
+    }
+}
+
+/** A cause given after a message that isn't a text (only from JavaScript) is the cause, as with a text */
+function keepGivenCause(error: Error, cause: unknown): void {
+    if (cause !== undefined) {
+        defineHiddenProperty(error, 'cause', cause)
     }
 }
 

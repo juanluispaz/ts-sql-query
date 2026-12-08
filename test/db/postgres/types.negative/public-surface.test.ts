@@ -207,6 +207,54 @@ function _typeNegatives() {
     upsert.doUpdateSet({ name: row.name })
 }
 
+// Never called: the contexts of a query and of the type adapters are received, read and passed on, and SQL written by
+// hand takes the context of its connection
+function _contextsTheUserReceives(connection: DBConnection, runner: root.QueryRunner) {
+    const context: root.QueryContext = connection.createQueryContext()
+    const placeholder: string = runner.addParam([], 1, 'int', context)
+    const alias: string = runner.addResultColumn('id', 'int', context)
+    void runner.executeQuery('selectManyRows', 'select ' + placeholder + ' as ' + alias, [], context)
+    const param: root.QueryParam | undefined = context.getParam(0)
+    const column: root.QueryResultColumn | undefined = context.getResultColumn('id')
+    void [param?.requestedType, column?.requestedType, context.resultColumns?.length, context.connectionConfiguration?.compatibilityVersion]
+    new root.MockQueryRunner((_queryType, _query, _params, _index, received) => {
+        const kept: root.QueryContext = received
+        return kept.executionName
+    })
+    class PassingInterceptor extends root.InterceptorQueryRunner<undefined> {
+        override onQuery(_queryType: root.QueryType, query: string, params: readonly unknown[], received: root.QueryContext): undefined {
+            void runner.executeQuery('selectManyRows', query, [...params], received)
+            return undefined
+        }
+        override onQueryResult(_queryType: root.QueryType, _query: string, _params: readonly unknown[], _result: unknown, _payload: undefined, received: root.QueryContext): void {
+            void received.getParam(0)?.originalType
+        }
+        override onQueryError(_queryType: root.QueryType, _query: string, _params: readonly unknown[], _error: unknown, _payload: undefined, received: root.QueryContext): void {
+            void runner.executeRollback([], received)
+        }
+    }
+    void new PassingInterceptor(runner)
+    new root.LoggingQueryRunner(
+        {
+            onQuery(_queryType, query, params, _timestamps, received) {
+                void runner.executeQuery('selectManyRows', query, [...params], received)
+            },
+        },
+        runner,
+    )
+    void ({
+        transformValueToDB(value, received, next) {
+            const kept: root.TypeAdapterValueToDBContext = received
+            return next.transformValueToDB(value, kept)
+        },
+        transformProjection(sql, received, next) {
+            const kept: root.TypeAdapterProjectionContext = received
+            return next.transformProjection(sql, kept)
+        },
+    } satisfies root.TypeAdapter)
+}
+
 test('public-surface-negative-types', () => {
     expect(typeof _typeNegatives).toBe('function')
+    expect(typeof _contextsTheUserReceives).toBe('function')
 })

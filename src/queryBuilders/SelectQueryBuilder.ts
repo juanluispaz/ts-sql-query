@@ -60,7 +60,7 @@ import {
 } from '../nodes/queryPart.js'
 import { newSelectColumnReference } from '../nodes/selectColumnReference.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
-import { isObjectLike } from '../objects/plainObjects.js'
+import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
 
 /** The data of a select and of a compound select */
 export abstract class AbstractSelectData extends SelectQueryData {
@@ -184,9 +184,9 @@ export abstract class AbstractSelectData extends SelectQueryData {
         return getQueryColumn(this.columns, prop)
     }
 
-    getColumnNameFromColumnsObjectLowerCase(prop: string | number | symbol): string | undefined {
+    getColumnNameFromColumnsObjectLowerCase(prop: string): string | undefined {
         const columns = this.columns
-        const propName = (prop as string).toLowerCase()
+        const propName = prop.toLowerCase()
 
         let realProp = usablePropertyInLowerCase(columns, propName)
         if (realProp) {
@@ -760,17 +760,17 @@ export class PlainSelectData extends AbstractSelectData {
         selectCountData.requiredTablesOrViews = this.requiredTablesOrViews
         return this.sqlBuilder._buildSelect(selectCountData, context)
     }
-    join(joinType: JoinData['joinType'], tableOrView: AnyTableOrView, optional: boolean): any {
+    join(joinType: JoinData['joinType'], tableOrView: AnyTableOrView, optional: boolean): this {
         const result = addJoin(this, joinType, tableOrView, optional)
         if (optional) {
             result.hasOptionalJoin = true
         }
         return result
     }
-    createSelectColumnReferences(columns: QueryColumns): any {
+    createSelectColumnReferences(columns: QueryColumns): QueryColumns {
         // Each column of the select, referred to as a column of the select when it is written in the having (the
         // same SQL with the same parameters, or its alias where the database requires it)
-        const result: any = {}
+        const result: QueryColumns = {}
         for (const property in columns) {
             const column = columns[property]
             if (isValueSource(column)) {
@@ -787,7 +787,7 @@ export class PlainSelectData extends AbstractSelectData {
     }
 
     /** The recursive part of recursiveUnionOn: the first part joined with the recursive view on the condition */
-    static recursivePartOn(anchor: PlainSelectData, view: WithViewImpl, on: ValueSourceLike<any, BooleanType, any>): any {
+    static recursivePartOn(anchor: PlainSelectData, view: WithViewImpl, on: ValueSourceLike<any, BooleanType, any>): PlainSelectData {
         const result = new PlainSelectData(anchor.sqlBuilder, anchor.tablesOrViews, false)
         result.columns = anchor.columns
         result.joins = anchor.joins.concat({
@@ -799,7 +799,7 @@ export class PlainSelectData extends AbstractSelectData {
         result.projectOptionalValuesAsNullable = anchor.projectOptionalValuesAsNullable
         return result
     }
-    recursive(fn: (view: any) => any, on: boolean, unionAll: boolean): any {
+    recursive(fn: (view: any) => any, on: boolean, unionAll: boolean): this {
         const result = this.derive()
         result.recursiveAnchor = this
         result.recursiveFn = fn
@@ -1804,10 +1804,10 @@ export class CompoundSelectQueryBuilder extends AbstractSelect<CompoundSelectDat
 const CompoundSelectQueryBuilderOf = facadeConstructorOf<CompoundSelectData, CompoundSelectQueryBuilder>(CompoundSelectQueryBuilder)
 
 /** The usable property of the object with the given name in lower case; with several, the last one */
-function usablePropertyInLowerCase(object: any, nameInLowerCase: string): string | undefined {
+function usablePropertyInLowerCase(object: object, nameInLowerCase: string): string | undefined {
     let result: string | undefined
     for (const property in object) {
-        if (isUsableValue(object[property], object) && property.toLowerCase() === nameInLowerCase) {
+        if (isUsableValue(propertyOf(object, property), object) && property.toLowerCase() === nameInLowerCase) {
             result = property
         }
     }

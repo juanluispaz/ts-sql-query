@@ -1,6 +1,6 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
-import { isPlainObject } from '../objects/plainObjects.js'
+import { isPlainObject, propertyOf } from '../objects/plainObjects.js'
 
 /**
  * The statics a family gives the class `of` makes for its options (the values of an enum, the scale of a scaled bigint):
@@ -71,7 +71,7 @@ function sameStatics(made: Function, statics: OfStatics | undefined): boolean {
         return true
     }
     for (const name in statics) {
-        if (!sameValue((made as unknown as OfStatics)[name], statics[name])) {
+        if (!sameValue(propertyOf(made, name), statics[name])) {
             return false
         }
     }
@@ -101,7 +101,7 @@ function sameValue(a: unknown, b: unknown): boolean {
         }
         for (let i = 0, length = keysOfA.length; i < length; i++) {
             const key = keysOfA[i]!
-            if ((a as OfStatics)[key] !== (b as OfStatics)[key]) {
+            if (propertyOf(a, key) !== propertyOf(b, key)) {
                 return false
             }
         }

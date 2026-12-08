@@ -1,7 +1,7 @@
 // SQL of several statements executed as an update on a driver of MySQL or MariaDB configured to accept it
 // (multipleStatements): the count is the one of the last statement, and a last statement without a count rejects.
 
-import { type QueryRunner } from '#ts-sql-query'
+import type { QueryRunner } from '#ts-sql-query'
 import { QueryContextImpl } from '#testing/infra'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../lib/testRunner.js'
 import { reasonOf, rejectionOf } from './runnerContract.js'

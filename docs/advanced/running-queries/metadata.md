@@ -110,16 +110,16 @@ const personalDataAdapter: TypeAdapter = {
 }
 
 // The row, with the values of the columns marked as personal data hidden; in a query of one column, its value
-function hidden<ROW>(row: ROW, queryType: QueryType, context: QueryContext): ROW | '***' | { [key: string]: string | number } {
+function hidden<ROW>(row: ROW, queryType: QueryType, context: QueryContext): ROW | '***' | { [key: string]: ROW[keyof ROW] | '***' } {
     if (queryType.includes('OneColumn') || queryType === 'executeFunction') {
         return context.resultColumns?.[0]?.getMetadata(personalData) ? '***' : row
     }
     if (typeof row !== 'object' || row === null) {
         return row
     }
-    const shown: { [key: string]: string | number } = {}
-    for (const [key, value] of Object.entries(row)) {
-        shown[key] = context.getResultColumn(key)?.getMetadata(personalData) ? '***' : value
+    const shown: { [key: string]: ROW[keyof ROW] | '***' } = {}
+    for (const key in row) {
+        shown[key] = context.getResultColumn(key)?.getMetadata(personalData) ? '***' : row[key]
     }
     return shown
 }

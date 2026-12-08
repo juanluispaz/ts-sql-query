@@ -41,12 +41,20 @@ export interface Statement {
 }
 
 const STATEMENT = /^(import|export)\s+(type\s+)?(?:(\*\s+as\s+\w+|\*|\w+)\s*,?\s*)?(?:\{([^}]*)\})?\s*(?:from\s+)?['"]([^'"]+)['"]/gm
+const LOCAL_EXPORT = /^export\s+(type\s+)?\{([^}]*)\}\s*;?\s*$/gm
 const DYNAMIC_IMPORT = /\bimport\(\s*['"]([^'"]+)['"]\s*\)|\brequire\(\s*['"]([^'"]+)['"]\s*\)/g
+
+/** The name a module gives to what it imports: `b` in `a as b`, without a `type` */
+function localNameOf(name: string): string {
+    const parts = name.replace(/^type\s+/, '').split(/\s+as\s+/)
+    return parts[parts.length - 1]!.trim()
+}
 
 /** The import and export statements of the module; with `packages`, also those of packages and the dynamic imports */
 export function statementsOf(path: string, packages = false): Statement[] {
     const text = readFileSync(path, 'utf8')
     const result: Statement[] = []
+    const imported = new Map<string, Statement>()
     for (const match of text.matchAll(STATEMENT)) {
         const specifier = match[5]!
         const isPackage = !specifier.startsWith('.')
@@ -60,7 +68,32 @@ export function statementsOf(path: string, packages = false): Statement[] {
         const ofAValue = !match[2] && (match[3] !== undefined || names.length === 0 || names.some((name) => !name.startsWith('type ')))
         const to = isPackage ? specifier : srcPath(normalize(join(dirname(path), specifier.replace(/\.js$/, '.ts'))))
         const unassigned = match[1] === 'import' && !match[2] && match[3] === undefined && match[4] === undefined
-        result.push({ from: srcPath(path), to, isPackage, reExport: match[1] === 'export', ofAValue, unassigned })
+        const statement: Statement = { from: srcPath(path), to, isPackage, reExport: match[1] === 'export', ofAValue, unassigned }
+        result.push(statement)
+        if (match[1] === 'import') {
+            if (match[3] !== undefined && !match[3].startsWith('*')) {
+                imported.set(match[3], statement)
+            }
+            for (const name of names) {
+                imported.set(localNameOf(name), statement)
+            }
+        }
+    }
+    // `export { name }` of a name the module imports re-exports it as an `export … from` does
+    for (const match of text.matchAll(LOCAL_EXPORT)) {
+        const names = match[2]!.split(',').map(
+            (name) =>
+                name
+                    .trim()
+                    .replace(/^type\s+/, '')
+                    .split(/\s+as\s+/)[0]!,
+        )
+        for (const name of names) {
+            const source = imported.get(name)
+            if (source) {
+                result.push({ ...source, reExport: true, ofAValue: source.ofAValue && !match[1], unassigned: false })
+            }
+        }
     }
     if (packages) {
         for (const match of text.matchAll(DYNAMIC_IMPORT)) {

@@ -161,6 +161,7 @@ import {
     exactDecimalFromDB,
     instantFromDB,
     intFromDB,
+    invalidValueReceived,
     localDateFromDB,
     localDateTimeFromDB,
     localTimeFromDB,
@@ -182,6 +183,7 @@ import {
     exactDecimalToDB,
     instantToDB,
     intToDB,
+    invalidValueToSend,
     localDateTimeToDB,
     localDateToDB,
     localTimeToDB,
@@ -1989,10 +1991,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             if (typeof value === 'string') {
                 return connectionImplOf(this).normalizeUuidText(value)
             }
-            throw new TsSqlProcessingError(
-                { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-                'Invalid uuid value received from the db: ' + valueForMessage(value),
-            )
+            throw invalidValueReceived(value, type, 'uuid')
         }
         if (isLocalDateClass(requestedType)) {
             return localDateFromDB(value, type)
@@ -2080,10 +2079,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             if (typeof value === 'string') {
                 return connectionImplOf(this).normalizeUuidText(value)
             }
-            throw new TsSqlProcessingError(
-                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-                'Invalid uuid value to send to the db: ' + valueForMessage(value),
-            )
+            throw invalidValueToSend(value, type, 'uuid')
         }
         if (isLocalDateClass(requestedType)) {
             return localDateToDB(value, type)
@@ -2114,10 +2110,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         }
         if (isDurationClass(requestedType)) {
             if (!isDurationValue(value)) {
-                throw new TsSqlProcessingError(
-                    { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: type },
-                    'Invalid duration value to send to the db: ' + valueForMessage(value),
-                )
+                throw invalidValueToSend(value, type, 'duration')
             }
             if (!connectionImplOf(this).isDurationKeptAsInterval(durationSqlDataTypeOf(context.requestedSqlDataType, requestedType))) {
                 return durationIsoText(value, checkedDurationFractionDigits(this.getDurationFractionDigits()))

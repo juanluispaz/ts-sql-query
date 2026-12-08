@@ -27,7 +27,6 @@ import {
 } from '../../typeSystem/familyQuestions.js'
 import { durationSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { isDurationValue } from '../../values/temporal/durationValues.js'
-import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import { markOracleZonedParam } from '../../queryRunners/oracle/oracleParamTypes.js'
 import type { AnyValueSource, TypedValueSource } from '../../typeSystem/valueSource.js'
 import type { ValueSourceLike, RemapValueSourceTypeWithOptionalType, ValueSource, AnyTypeClass, TypeClass } from '../../typeSystem/base.js'
@@ -35,7 +34,7 @@ import type { StringType } from '../../typeSystem/strings.js'
 import type { Sequence } from '../../expressions/sequence.js'
 import type { DataTypeName, DataTypeValueSourceOfName } from '../../typeSystem/dataTypeNames.js'
 import type { AnyNullableType } from '../../typeSystem/nullable.js'
-import { valueForMessage } from '../../errors/valueForMessage.js'
+import { invalidValueToSend } from '../valuesToDB.js'
 
 export abstract class OracleConnection<NAME extends string> extends AbstractConnection<NConnection<'oracle', NAME>> {
     /**
@@ -310,12 +309,11 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
                   value.nanoseconds === 0
                 : value.years === 0 && value.months === 0
             if (!fits) {
-                throw new TsSqlProcessingError(
-                    { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type },
-                    'Invalid duration value to send to the db: ' +
-                        valueForMessage(value) +
-                        " doesn't fit an interval " +
-                        (yearToMonth ? 'year to month' : 'day to second'),
+                throw invalidValueToSend(
+                    value,
+                    context.requestedType.type,
+                    'duration',
+                    " doesn't fit an interval " + (yearToMonth ? 'year to month' : 'day to second'),
                 )
             }
         }

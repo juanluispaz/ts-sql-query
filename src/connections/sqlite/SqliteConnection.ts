@@ -33,7 +33,8 @@ import {
     isPlainTimeClass,
     isPlainYearMonthClass,
 } from '../../typeSystem/familyQuestions.js'
-import { instantToDB, plainDateTimeToDB, plainDateToDB, plainTimeToDB, plainYearMonthOrMonthDayToDB } from '../valuesToDB.js'
+import { instantToDB, invalidValueToSend, plainDateTimeToDB, plainDateToDB, plainTimeToDB, plainYearMonthOrMonthDayToDB } from '../valuesToDB.js'
+import { invalidValueReceived } from '../valuesFromDB.js'
 import { isKeptInADateClass, isPlainTemporalClass } from '../../queryRunners/plainTemporalValues.js'
 import { parseInstantText, plainDateText } from '../../values/temporal/plainDateTimeText.js'
 import { temporalFor } from '../../values/temporal/temporal.js'
@@ -349,10 +350,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                     return received
                 }
             }
-            throw new TsSqlProcessingError(
-                { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: context.requestedType.type },
-                'Invalid instant value received from the db: ' + valueForMessage(value),
-            )
+            throw invalidValueReceived(value, context.requestedType.type, 'instant')
         }
         if (isLocalDateClass(context.requestedType)) {
             const result = connectionImplOf<SqliteConnectionImpl>(this).dateOfReceived(
@@ -399,10 +397,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
             if (typeof value === 'bigint') {
                 return value.toString()
             }
-            throw new TsSqlProcessingError(
-                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type },
-                'Invalid bigint value to send to the db: ' + valueForMessage(value),
-            )
+            throw invalidValueToSend(value, context.requestedType.type, 'bigint')
         }
         const requestedType = context.requestedType
         const type = requestedType.type
@@ -443,10 +438,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                         return sqliteDateTimeText(value, 'date', sqliteFormatFlagsOf(dateTimeFormat))
                 }
             }
-            throw new TsSqlProcessingError(
-                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type },
-                `Invalid localDate value to send to the db: ${valueForMessage(value)} (type ${typeof value})`,
-            )
+            throw invalidValueToSend(value, context.requestedType.type, 'localDate', ' (type ' + typeof value + ')')
         }
         if (isLocalTimeClass(context.requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
@@ -466,10 +458,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                         return sqliteDateTimeText(value, 'time', sqliteFormatFlagsOf(dateTimeFormat))
                 }
             }
-            throw new TsSqlProcessingError(
-                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type },
-                `Invalid localTime value to send to the db: ${valueForMessage(value)} (type ${typeof value})`,
-            )
+            throw invalidValueToSend(value, context.requestedType.type, 'localTime', ' (type ' + typeof value + ')')
         }
         if (isLocalDateTimeClass(context.requestedType)) {
             if (value instanceof Date && !isNaN(value.getTime())) {
@@ -485,10 +474,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                         return sqliteDateTimeText(value, 'dateTime', sqliteFormatFlagsOf(dateTimeFormat))
                 }
             }
-            throw new TsSqlProcessingError(
-                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value, typeName: context.requestedType.type },
-                `Invalid localDateTime value to send to the db: ${valueForMessage(value)} (type ${typeof value})`,
-            )
+            throw invalidValueToSend(value, context.requestedType.type, 'localDateTime', ' (type ' + typeof value + ')')
         }
         return super.transformValueToDB(value, context)
     }
@@ -530,10 +516,7 @@ class SqliteConnectionImpl extends ConnectionImpl {
             }
         } else if (typeof value === 'string') {
             if (isDateTimeTextOutOfCalendar(value)) {
-                throw new TsSqlProcessingError(
-                    { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName },
-                    `Invalid ${localTypeNameOf(kind)} value received from the db: ${valueForMessage(value)} (out of the calendar)`,
-                )
+                throw invalidValueReceived(value, typeName, localTypeNameOf(kind), ' (out of the calendar)')
             }
             const text = kind === 'time' && value.trim() !== '' && !containsDate(value) ? '1970-01-01 ' + value : value
             const match = sqliteDateTextPattern.exec(text.trim())
@@ -563,16 +546,10 @@ class SqliteConnectionImpl extends ConnectionImpl {
                 result.setUTCHours(0, 0, 0, 0)
             }
         } else {
-            throw new TsSqlProcessingError(
-                { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName },
-                `Invalid ${localTypeNameOf(kind)} value received from the db: ${valueForMessage(value)} (type ${typeof value})`,
-            )
+            throw invalidValueReceived(value, typeName, localTypeNameOf(kind), ' (type ' + typeof value + ')')
         }
         if (isNaN(result.getTime())) {
-            throw new TsSqlProcessingError(
-                { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName },
-                `Invalid ${localTypeNameOf(kind)} value received from the db: ${valueForMessage(value)} (.getTime() returns NaN)`,
-            )
+            throw invalidValueReceived(value, typeName, localTypeNameOf(kind), ' (.getTime() returns NaN)')
         }
         return result
     }
@@ -867,10 +844,7 @@ function sqlitePlainTemporalValue(
             (date ? utcDayOf(date.year, date.month - 1, date.day) : 0) +
             (time ? ((time.hour * 60 + time.minute) * 60 + time.second) * 1000 + time.millisecond : 0)
         if (!(milliseconds >= -8.64e15 && milliseconds <= 8.64e15)) {
-            throw new TsSqlProcessingError(
-                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: date ?? time, typeName },
-                `Invalid ${typeName} value to send to the db: ${valueForMessage(date ?? time)} (no instant in UTC to keep as ${dateTimeFormat})`,
-            )
+            throw invalidValueToSend(date ?? time, typeName, typeName, ' (no instant in UTC to keep as ' + dateTimeFormat + ')')
         }
         if (dateTimeFormat === 'Julian day as real number') {
             return date ? millisecondsToJulian(milliseconds) : millisecondsToJulian(milliseconds) - 2440587.5 /* 1970-01-01 */

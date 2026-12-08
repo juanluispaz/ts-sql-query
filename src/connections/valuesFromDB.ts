@@ -21,6 +21,13 @@ import { valueForMessage } from '../errors/valueForMessage.js'
 // The conversion of each family of data types received from the database, called by transformValueFromDB of
 // AbstractConnection: see README.md, "The conversion of the values"
 
+export function invalidValueReceived(value: unknown, typeName: string, what: string, detail?: string): TsSqlProcessingError {
+    return new TsSqlProcessingError(
+        { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName },
+        'Invalid ' + what + ' value received from the db: ' + valueForMessage(value) + (detail ?? ''),
+    )
+}
+
 // The texts of a number read from or sent to the database
 const integerText = /^(-?\d+)$/
 const integerTextWithZeroFraction = /^-?\d+(\.0+)?$/
@@ -110,19 +117,13 @@ export function booleanFromDB(value: unknown, type: string): boolean {
             return false
         }
     }
-    throw new TsSqlProcessingError(
-        { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-        'Invalid boolean value received from the db: ' + valueForMessage(value),
-    )
+    throw invalidValueReceived(value, type, 'boolean')
 }
 
 export function intFromDB(value: unknown, type: string): number {
     if (typeof value === 'number') {
         if (!Number.isInteger(value)) {
-            throw new TsSqlProcessingError(
-                { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-                'Invalid int value received from the db: ' + valueForMessage(value),
-            )
+            throw invalidValueReceived(value, type, 'int')
         }
         // An integer beyond the safe range arrived as a rounded JavaScript number:
         // the exact value is already gone. Refuse it the same way the string/bigint
@@ -143,10 +144,7 @@ export function intFromDB(value: unknown, type: string): number {
         // that as the string `"3.0"`, and the `number` arm above already treats an
         // integral float as an int via `Number.isInteger`, so the string arm matches).
         if (!integerTextWithZeroFraction.test(value)) {
-            throw new TsSqlProcessingError(
-                { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-                'Invalid int value received from the db: ' + valueForMessage(value),
-            )
+            throw invalidValueReceived(value, type, 'int')
         }
         const result = +value
         if (!Number.isSafeInteger(result)) {
@@ -171,19 +169,13 @@ export function intFromDB(value: unknown, type: string): number {
         }
         return result
     }
-    throw new TsSqlProcessingError(
-        { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-        'Invalid int value received from the db: ' + valueForMessage(value),
-    )
+    throw invalidValueReceived(value, type, 'int')
 }
 
 export function bigintFromDB(value: unknown, type: string): bigint {
     if (typeof value === 'number') {
         if (!Number.isInteger(value)) {
-            throw new TsSqlProcessingError(
-                { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-                'Invalid bigint value received from the db: ' + valueForMessage(value),
-            )
+            throw invalidValueReceived(value, type, 'bigint')
         }
         // A number that is an integer but not a SAFE integer has already lost
         // precision before it reached here: the driver handed the value over as a
@@ -212,19 +204,13 @@ export function bigintFromDB(value: unknown, type: string): bigint {
         try {
             return BigInt(value.replace(zeroFraction, ''))
         } catch {
-            throw new TsSqlProcessingError(
-                { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-                'Invalid bigint value received from the db: ' + valueForMessage(value),
-            )
+            throw invalidValueReceived(value, type, 'bigint')
         }
     }
     if (typeof value === 'bigint') {
         return value
     }
-    throw new TsSqlProcessingError(
-        { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-        'Invalid bigint value received from the db: ' + valueForMessage(value),
-    )
+    throw invalidValueReceived(value, type, 'bigint')
 }
 
 export function doubleFromDB(value: unknown, type: string): number {
@@ -236,20 +222,14 @@ export function doubleFromDB(value: unknown, type: string): number {
         // style 3, `1.2345678900000000e+002`); the leading dot (`.5`), a number a driver may write without its leading
         // zero. `+value` reads each of them as the exact double
         if (!doubleText.test(value)) {
-            throw new TsSqlProcessingError(
-                { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-                'Invalid double value received from the db: ' + valueForMessage(value),
-            )
+            throw invalidValueReceived(value, type, 'double')
         }
         return +value
     }
     if (typeof value === 'bigint') {
         return Number(value)
     }
-    throw new TsSqlProcessingError(
-        { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-        'Invalid double value received from the db: ' + valueForMessage(value),
-    )
+    throw invalidValueReceived(value, type, 'double')
 }
 
 export function scaledBigIntFromDB(value: unknown, type: string, scale: number): bigint {
@@ -268,10 +248,7 @@ export function scaledBigIntFromDB(value: unknown, type: string, scale: number):
             'Precision lost reading a decimal value from the db: the driver returned ' + value + ' as a JavaScript number',
         )
     } else {
-        throw new TsSqlProcessingError(
-            { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-            'Invalid decimal value received from the db: ' + valueForMessage(value),
-        )
+        throw invalidValueReceived(value, type, 'decimal')
     }
     const digits = scaledDigitsOfText(text, scale)
     if (digits === undefined) {
@@ -296,10 +273,7 @@ export function exactDecimalFromDB(
         // the query runner adds the zeros at its end when the driver says the decimals and the text doesn't
         // have them (Oracle). A number without the zero before the point (`.5`, as Oracle writes it) gets it
         if (!decimalText.test(value)) {
-            throw new TsSqlProcessingError(
-                { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-                'Invalid decimal value received from the db: ' + valueForMessage(value),
-            )
+            throw invalidValueReceived(value, type, 'decimal')
         }
         text = withZeroBeforeThePoint(value)
     } else if (typeof value === 'number') {
@@ -314,10 +288,7 @@ export function exactDecimalFromDB(
     } else if (isDnumValue(value)) {
         text = textOfDnum(value)
     } else {
-        throw new TsSqlProcessingError(
-            { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-            'Invalid decimal value received from the db: ' + valueForMessage(value),
-        )
+        throw invalidValueReceived(value, type, 'decimal')
     }
     // The decimals of the value are the ones the database gives; where it doesn't give them, the ones the SQL
     // data type says (the scale of a `numeric(18, 4)`), and without them, the ones of the value received. A
@@ -338,10 +309,7 @@ export function stringFromDB(value: unknown, type: string): string {
     if (typeof value === 'string') {
         return value
     }
-    throw new TsSqlProcessingError(
-        { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-        'Invalid string value received from the db: ' + valueForMessage(value),
-    )
+    throw invalidValueReceived(value, type, 'string')
 }
 
 export function localDateFromDB(value: unknown, type: string): Date {
@@ -352,10 +320,7 @@ export function localDateFromDB(value: unknown, type: string): Date {
     // day, needs no such hour.
     const received = receivedDate(value)
     if (!received) {
-        throw new TsSqlProcessingError(
-            { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-            'Invalid localDate value received from the db: ' + valueForMessage(value),
-        )
+        throw invalidValueReceived(value, type, 'localDate')
     }
     const result = new Date(0)
     result.setUTCFullYear(received.getUTCFullYear(), received.getUTCMonth(), received.getUTCDate())
@@ -369,10 +334,7 @@ export function localTimeFromDB(value: unknown, type: string, databaseOutsideUtc
     // JSON aggregate is "1970-01-01T09:15:00"): only its time is kept, on 1970-01-01.
     const received = receivedDate(value)
     if (!received) {
-        throw new TsSqlProcessingError(
-            { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-            'Invalid localTime value received from the db: ' + valueForMessage(value),
-        )
+        throw invalidValueReceived(value, type, 'localTime')
     }
     // With a databaseTimeZone other than UTC the database gives the instant of the time on the day of the
     // dateToConvertTimesBetweenZones: that day gives it its offset, and the Date keeps it
@@ -386,10 +348,7 @@ export function localDateTimeFromDB(value: unknown, type: string): Date {
     // getters, and the instant of a zoned one. A text is read as UTC, or as its instant when it has an offset.
     const received = receivedDate(value)
     if (!received) {
-        throw new TsSqlProcessingError(
-            { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-            'Invalid localDateTime value received from the db: ' + valueForMessage(value),
-        )
+        throw invalidValueReceived(value, type, 'localDateTime')
     }
     return received
 }
@@ -403,10 +362,7 @@ export function plainDateFromDB(value: unknown, type: string, databaseTimeZone: 
     }
     const received = value instanceof temporal.PlainDateTime ? value : receivedPlainDateTime(value, type, databaseTimeZone)
     if (!received) {
-        throw new TsSqlProcessingError(
-            { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-            'Invalid plainDate value received from the db: ' + valueForMessage(value),
-        )
+        throw invalidValueReceived(value, type, 'plainDate')
     }
     return received.toPlainDate()
 }
@@ -426,10 +382,7 @@ export function plainYearMonthOrMonthDayFromDB(value: unknown, requestedType: Da
               ? value.toPlainDate()
               : receivedPlainDateTime(value, type, databaseTimeZone)?.toPlainDate()
     if (!date) {
-        throw new TsSqlProcessingError(
-            { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-            'Invalid ' + type + ' value received from the db: ' + valueForMessage(value),
-        )
+        throw invalidValueReceived(value, type, type)
     }
     return yearMonth ? date.toPlainYearMonth() : date.toPlainMonthDay()
 }
@@ -443,10 +396,7 @@ export function plainTimeFromDB(value: unknown, type: string, databaseTimeZone: 
     }
     const received = value instanceof temporal.PlainDateTime ? value : receivedPlainDateTime(value, type, databaseTimeZone)
     if (!received) {
-        throw new TsSqlProcessingError(
-            { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-            'Invalid plainTime value received from the db: ' + valueForMessage(value),
-        )
+        throw invalidValueReceived(value, type, 'plainTime')
     }
     return received.toPlainTime()
 }
@@ -458,10 +408,7 @@ export function plainDateTimeFromDB(value: unknown, type: string, databaseTimeZo
     }
     const received = value instanceof temporal.PlainDate ? value.toPlainDateTime() : receivedPlainDateTime(value, type, databaseTimeZone)
     if (!received) {
-        throw new TsSqlProcessingError(
-            { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-            'Invalid plainDateTime value received from the db: ' + valueForMessage(value),
-        )
+        throw invalidValueReceived(value, type, 'plainDateTime')
     }
     return received
 }
@@ -482,10 +429,7 @@ export function instantFromDB(value: unknown, type: string, databaseTimeZone: st
               ? parseInstantText(value, databaseTimeZone, type)
               : undefined
     if (!received) {
-        throw new TsSqlProcessingError(
-            { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-            'Invalid instant value received from the db: ' + valueForMessage(value),
-        )
+        throw invalidValueReceived(value, type, 'instant')
     }
     return received
 }
@@ -499,10 +443,7 @@ export function zonedDateTimeFromDB(value: unknown, type: string, sqlBuilder: Sq
     const received =
         typeof value !== 'string' ? undefined : sqlBuilder.zonedKeptAsText() ? parseStoredZonedDateTimeText(value, type) : parseZonedDateTimeText(value, type)
     if (!received) {
-        throw new TsSqlProcessingError(
-            { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-            'Invalid zonedDateTime value received from the db: ' + valueForMessage(value),
-        )
+        throw invalidValueReceived(value, type, 'zonedDateTime')
     }
     return received
 }
@@ -513,10 +454,7 @@ export function durationFromDB(value: unknown, type: string): unknown {
     // can't be a Temporal.Duration
     const received = durationOfReceivedValue(value, type)
     if (!received) {
-        throw new TsSqlProcessingError(
-            { reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type },
-            'Invalid duration value received from the db: ' + valueForMessage(value),
-        )
+        throw invalidValueReceived(value, type, 'duration')
     }
     return received
 }

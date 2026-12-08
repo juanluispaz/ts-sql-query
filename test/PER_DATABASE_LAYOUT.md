@@ -292,7 +292,7 @@ test('postgres-negative-types', () => {
   canonical message — exactly the regression signal we want.
 - The `types.negative/` folder is **not** part of the cell matrix. `tests:audit`
   skips it; `@ts-ignore` and `@ts-nocheck` are rejected by the lint
-  (`typescript/ban-ts-comment`) in every file of the repository, these cells included.
+  (`typescript/ban-ts-comment`) in every committed file, these cells included.
 
 For which command to run and where to place `@ts-expect-error` directives see
 [`WRITING_TESTS.md` § Type-checking the test matrix](./WRITING_TESTS.md#type-checking-the-test-matrix).

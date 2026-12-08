@@ -14,19 +14,13 @@ import { mySqlMariaDBAffectedRowsOf, mySqlMariaDBInsertIdOf } from './mySqlMaria
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
-/** The options of BunSqlMySqlQueryRunner */
-export interface BunSqlMySqlQueryRunnerConfig {
-    /** The database: 'mySql' by default */
-    database?: 'mariaDB' | 'mySql' | undefined
-}
-
 /**
  * The query runner of MySQL and MariaDB through Bun SQL, over a `SQL` created with the `mysql` or `mariadb` adapter
  * and `foundRows: true`.
  */
 export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
-    constructor(connection: SQL, config: BunSqlMySqlQueryRunnerConfig = {}) {
-        super(connection, config.database || 'mySql')
+    constructor(connection: SQL) {
+        super(connection, 'mySql')
         const adapter = connection.options.adapter
         if (!(adapter === 'mysql' || adapter === 'mariadb')) {
             throw new TsSqlProcessingError(

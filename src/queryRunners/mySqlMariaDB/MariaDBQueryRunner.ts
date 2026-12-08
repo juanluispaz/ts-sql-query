@@ -50,8 +50,6 @@ function mariaDBInsertIdOf(result: unknown): unknown {
 
 /** The options of MariaDBQueryRunner */
 export interface MariaDBQueryRunnerConfig {
-    /** The database: 'mariaDB' by default; the connection sets its own when it receives the query runner */
-    database?: 'mariaDB' | 'mySql' | undefined
     /** The connection is in a transaction that something else began, and that something else ends: none begins on it */
     forUseInTransaction?: boolean | undefined
 }
@@ -70,7 +68,7 @@ export class MariaDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         super()
         this.connection = connection
         this.config = config
-        this.currentDatabase = config.database || 'mariaDB'
+        this.currentDatabase = 'mariaDB'
     }
 
     /** The database the SQL is written for: MySQL or MariaDB, the one of the connection */

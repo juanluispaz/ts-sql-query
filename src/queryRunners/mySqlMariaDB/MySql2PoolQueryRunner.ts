@@ -1,7 +1,7 @@
 import type { DatabaseType } from '../QueryRunner.js'
 import type { QueryContext } from '../QueryContext.js'
 import type { Pool, PoolConnection } from 'mysql2'
-import { MySql2QueryRunner, type MySql2QueryRunnerConfig } from './MySql2QueryRunner.js'
+import { MySql2QueryRunner } from './MySql2QueryRunner.js'
 import { AbstractPoolQueryRunner, keepQueryRunnerOn, queryRunnerKeptOn } from '../AbstractPoolQueryRunner.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
@@ -9,28 +9,19 @@ import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
-/** The options of MySql2PoolQueryRunner */
-export interface MySql2PoolQueryRunnerConfig {
-    /** The database: 'mySql' by default */
-    database?: 'mariaDB' | 'mySql' | undefined
-}
-
 /**
  * The query runner of MySQL and MariaDB through `mysql2`, over a `Pool`: each query takes a connection of the pool,
  * and a transaction keeps one until it ends.
  */
 export class MySql2PoolQueryRunner extends AbstractPoolQueryRunner<PoolConnection, MySql2QueryRunner> {
     private currentDatabase: 'mariaDB' | 'mySql'
-    /** The options of the MySql2QueryRunner of each connection taken from the pool: the database of this query runner */
-    private queryRunnerConfig: MySql2QueryRunnerConfig
     /** The `Pool` of mysql2 the query runner was created with */
     readonly pool: Pool
 
-    constructor(pool: Pool, config: MySql2PoolQueryRunnerConfig = {}) {
+    constructor(pool: Pool) {
         super()
         this.pool = pool
-        this.currentDatabase = config.database || 'mySql'
-        this.queryRunnerConfig = { database: this.currentDatabase }
+        this.currentDatabase = 'mySql'
     }
 
     /** The database the SQL is written for: MySQL or MariaDB, the one of the connection */
@@ -43,7 +34,6 @@ export class MySql2PoolQueryRunner extends AbstractPoolQueryRunner<PoolConnectio
             throw unsupportedDatabaseError(database, 'MySql2PoolQueryRunner', 'mySql or mariaDB')
         } else {
             this.currentDatabase = database
-            this.queryRunnerConfig = { database }
         }
     }
     getNativeRunner(): unknown {
@@ -75,7 +65,8 @@ export class MySql2PoolQueryRunner extends AbstractPoolQueryRunner<PoolConnectio
         if (kept instanceof MySql2QueryRunner && !kept.isTransactionActive() && kept.database === this.currentDatabase) {
             return kept
         }
-        const queryRunner = new MySql2QueryRunner(connection, this.queryRunnerConfig)
+        const queryRunner = new MySql2QueryRunner(connection)
+        queryRunner.useDatabase(this.currentDatabase)
         keepQueryRunnerOn(connection, queryRunner)
         return queryRunner
     }

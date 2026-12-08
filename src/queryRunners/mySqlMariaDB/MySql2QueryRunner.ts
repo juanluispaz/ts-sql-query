@@ -18,8 +18,6 @@ import { isObjectLike } from '../../objects/plainObjects.js'
 
 /** The options of MySql2QueryRunner */
 export interface MySql2QueryRunnerConfig {
-    /** The database: 'mySql' by default; the connection sets its own when it receives the query runner */
-    database?: 'mariaDB' | 'mySql' | undefined
     /** The connection is in a transaction that something else began, and that something else ends: none begins on it */
     forUseInTransaction?: boolean | undefined
 }
@@ -41,7 +39,7 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
         this.connection = connection
         this.typeCastAlways = isTypeCastAlwaysNeeded(connection)
         this.config = config
-        this.currentDatabase = config.database || 'mySql'
+        this.currentDatabase = 'mySql'
     }
 
     /** The database the SQL is written for: MySQL or MariaDB, the one of the connection */

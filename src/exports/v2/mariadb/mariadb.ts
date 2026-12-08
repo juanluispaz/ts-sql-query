@@ -2,4 +2,4 @@
 
 export { type MariaDBQueryRunnerConfig, MariaDBQueryRunner } from '../../../queryRunners/mySqlMariaDB/MariaDBQueryRunner.js'
 
-export { type MariaDBPoolQueryRunnerConfig, MariaDBPoolQueryRunner } from '../../../queryRunners/mySqlMariaDB/MariaDBPoolQueryRunner.js'
+export { MariaDBPoolQueryRunner } from '../../../queryRunners/mySqlMariaDB/MariaDBPoolQueryRunner.js'

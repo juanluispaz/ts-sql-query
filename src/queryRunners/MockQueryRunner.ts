@@ -67,11 +67,6 @@ export function noopQueryExecutor(type: QueryType, _query: string, _params: read
 /** The options of MockQueryRunner */
 export interface MockQueryRunnerConfig {
     /**
-     * The database; with queryRunner, the default one of that query runner when omitted. Without either, the connection
-     * that receives the mock tells it
-     */
-    database?: DatabaseType | undefined
-    /**
      * The query runner of the library whose parameters the mock imitates: it adds each parameter as that query runner
      * does (the placeholder, the cast in it and the value sent), so your function receives the SQL and the params the
      * real query runner would send. Without it, the mock writes the placeholders of the database.
@@ -135,7 +130,7 @@ export class MockQueryRunner extends AbstractQueryRunner {
         this.count = 0
         this.transactionDepth = 0
         const queryRunner = config.queryRunner
-        let currentDatabase = config.database
+        let currentDatabase: DatabaseType | undefined = undefined
         // Without a query runner, the placeholders of the database are found when a parameter is added: an unknown
         // database fails there
         let binding: ParamBinding | undefined = undefined
@@ -144,14 +139,8 @@ export class MockQueryRunner extends AbstractQueryRunner {
             if (!binding) {
                 throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'Unknown query runner to imitate: ' + valueForMessage(queryRunner))
             }
-            const databases = queryRunnerDatabases[queryRunner]
-            currentDatabase = config.database || databases[0]
-            if (!databases.includes(currentDatabase)) {
-                throw new TsSqlProcessingError(
-                    { reason: 'UNSUPPORTED_DATABASE', database: currentDatabase },
-                    queryRunner + " doesn't support the database " + valueForMessage(currentDatabase),
-                )
-            }
+            // The default database of that query runner, until a connection tells its own
+            currentDatabase = queryRunnerDatabases[queryRunner][0]
         }
         this.currentDatabase = currentDatabase
         this.allowNestedTransactions = config.allowNestedTransactions ?? true
@@ -167,7 +156,7 @@ export class MockQueryRunner extends AbstractQueryRunner {
         if (!database) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_CONFIGURATION', name: 'database', value: database },
-                'The mock has no database: give it to a connection, or set database in its configuration',
+                'The mock has no database: give it to a connection',
             )
         }
         return database

@@ -1,10 +1,8 @@
-import type { DatabaseType, PromiseProvider } from './QueryRunner.js'
+import type { PromiseProvider } from './QueryRunner.js'
 import { MockQueryRunner } from './MockQueryRunner.js'
 
 /** The options of NoopQueryRunner */
 export interface NoopQueryRunnerConfig {
-    /** The database whose SQL is written; the connection tells it when omitted */
-    database?: DatabaseType | undefined
     /** The provider of the promises, like `SynchronousPromise`; the global `Promise` by default */
     promise?: PromiseProvider | undefined
     /** Whether a transaction can begin inside another one; false by default */
@@ -18,6 +16,6 @@ export interface NoopQueryRunnerConfig {
  */
 export class NoopQueryRunner extends MockQueryRunner {
     constructor(config: NoopQueryRunnerConfig = {}) {
-        super({ database: config.database, promise: config.promise, allowNestedTransactions: config.allowNestedTransactions ?? false })
+        super({ promise: config.promise, allowNestedTransactions: config.allowNestedTransactions ?? false })
     }
 }

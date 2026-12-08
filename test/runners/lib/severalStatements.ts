@@ -48,6 +48,47 @@ export function describeSeveralStatements(label: string, realEnabled: boolean, c
             expect(await r().executeQuery('selectOneColumnOneRow', 'select name from rt_several where id = 1', [], createQueryContext())).toBe('first')
         })
 
+        test('a-select-with-a-column-named-affected-rows-is-not-a-count', async () => {
+            const error = await rejectionOf(r().executeQuery('update', 'select id as affectedRows from rt_several where id = 3', [], createQueryContext()))
+            expect(reasonOf(error)).toBe('UNSUPPORTED_QUERY')
+        })
+
+        test('a-configuration-whose-last-statement-is-a-select-runs', async () => {
+            expect(
+                await r().executeQuery('executeConnectionConfiguration', 'set @rt_several = 1; select @rt_several', [], createQueryContext()),
+            ).toBeUndefined()
+            expect(Number(await r().executeQuery('selectOneColumnOneRow', 'select @rt_several', [], createQueryContext()))).toBe(1)
+        })
+
+        test('an-insert-of-several-statements-gives-the-id-of-the-last', async () => {
+            await r().executeQuery(
+                'executeDatabaseSchemaModification',
+                'create temporary table rt_several_auto (id int auto_increment primary key, name varchar(20))',
+                [],
+                createQueryContext(),
+            )
+            try {
+                const id = await r().executeQuery(
+                    'insertReturningLastInsertedId',
+                    "insert into rt_several_auto (name) values ('one'); insert into rt_several_auto (name) values ('two')",
+                    [],
+                    createQueryContext(),
+                )
+                expect(Number(id)).toBe(2)
+                const error = await rejectionOf(
+                    r().executeQuery(
+                        'insertReturningLastInsertedId',
+                        "insert into rt_several_auto (name) values ('three'); select * from rt_several_auto",
+                        [],
+                        createQueryContext(),
+                    ),
+                )
+                expect(reasonOf(error)).toBe('UNSUPPORTED_QUERY')
+            } finally {
+                await r().executeQuery('executeDatabaseSchemaModification', 'drop temporary table if exists rt_several_auto', [], createQueryContext())
+            }
+        })
+
         test('several-statements-whose-last-is-a-select-are-rejected-after-they-ran', async () => {
             const error = await rejectionOf(
                 r().executeQuery('update', "update rt_several set name = 'first' where id = 1; select * from rt_several", [], createQueryContext()),

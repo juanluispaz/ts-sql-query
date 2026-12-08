@@ -3,7 +3,8 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { QueryContext } from './QueryContext.js'
 import { assertDatabase } from './AbstractQueryRunner.js'
 import { ignoreReleaseFailure } from './AbstractPoolQueryRunner.js'
-import { AbstractReservingSqlQueryRunner, countOf, rowsOfOneStatement } from './AbstractReservingSqlQueryRunner.js'
+import { AbstractReservingSqlQueryRunner, changedRowsOf, rowsOfOneStatement } from './AbstractReservingSqlQueryRunner.js'
+import { nothing } from './ManagedTransactionQueryRunner.js'
 import type { BeginTransactionOpts, DatabaseType } from './QueryRunner.js'
 import type { SQL, TransactionSQL, ReservedSQL } from 'bun'
 import { isObjectLike } from '../objects/plainObjects.js'
@@ -62,7 +63,14 @@ export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQuer
         // then is called to ensure the query is executed
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
-            this.getSql().unsafe(query, this.driverParams(params, context)).then(countOf, this.statementOfTheTransactionFailed)
+            this.getSql().unsafe(query, this.driverParams(params, context)).then(changedRowsOf, this.statementOfTheTransactionFailed)
+        )
+    }
+    /** Without the count, which a statement that isn't an insert, an update or a delete may not give (a select) */
+    protected override executeWithoutCount(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
+        return (
+            this.rejectWhenRolledBackByTheDatabase() ||
+            this.getSql().unsafe(query, this.driverParams(params, context)).then(nothing, this.statementOfTheTransactionFailed)
         )
     }
     protected driverName(): string {

@@ -10,10 +10,9 @@ import { getBunSqlMySqlErrorReason, isBunSqlMySqlAnyError } from './errorMappers
 import { isTransactionOpenAfterMySqlMariaDBError } from './mySqlMariaDBTransactionRollback.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { bunSqlMySqlDriverParams } from './mySqlMariaDBParamTypes.js'
-import { mySqlMariaDBAffectedRowsOf } from './mySqlMariaDBResults.js'
+import { mySqlMariaDBAffectedRowsOf, mySqlMariaDBInsertIdOf } from './mySqlMariaDBResults.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
-import { propertyOf } from '../../objects/plainObjects.js'
 
 /** The options of BunSqlMySqlQueryRunner */
 export interface BunSqlMySqlQueryRunnerConfig {
@@ -138,10 +137,7 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
     }
 }
 
-/**
- * The id the insert generated, or null when it inserted no row: a suppressed `insert ignore` reports insert id 0 (null
- * is the same absence the RETURNING path reports)
- */
+/** The id the insert generated, as Bun SQL gives it (lastInsertRowid), or null when it inserted no row */
 function insertIdOf(result: unknown): unknown {
-    return propertyOf(result, 'affectedRows') === 0 ? null : propertyOf(result, 'lastInsertRowid')
+    return mySqlMariaDBInsertIdOf(result, 'lastInsertRowid')
 }

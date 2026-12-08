@@ -87,6 +87,13 @@ export interface RunnerContractOptions {
      * select: the driver gives a set of rows only for each select, and doesn't tell that another statement ran (mssql)
      */
     readonly readsTheOnlySetOfRows?: boolean
+    /**
+     * What a select executed as an update gives, when the driver doesn't tell a select from a statement that changes
+     * rows: the number of its rows (mssql: SQL Server reports it as the count of the statement), 0 (better-sqlite3,
+     * bun:sqlite), or the count of the statement before (node:sqlite, sqlite-wasm: SQLite keeps it, and these drivers
+     * give it); by default it rejects, once it ran
+     */
+    readonly selectAsAMutation?: 'its rows' | 'zero' | 'the count before'
     /** Runs a statement with the driver's own API on the connection execute(fn) / getCurrentNativeConnection() give */
     readonly nativeExecute: (connection: any, sql: string) => Promise<unknown>
 }
@@ -464,6 +471,135 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                 expect(names).toEqual(['one', 'several', 'several'])
             }
         })
+
+        test('update-of-a-select-is-rejected', async () => {
+            expect(await r().executeQuery('update', 'update rt_probe set amount = 7 where id = 1', [], createQueryContext())).toBe(1)
+            const outcome = await r()
+                .executeQuery('update', `select ${col('name')} from rt_probe`, [], createQueryContext())
+                .then(
+                    (changed: unknown) => changed,
+                    (e: unknown) => e,
+                )
+            if (opts.selectAsAMutation === 'its rows') {
+                expect(outcome).toBe(3)
+            } else if (opts.selectAsAMutation === 'zero') {
+                expect(outcome).toBe(0)
+            } else if (opts.selectAsAMutation === 'the count before') {
+                expect(outcome).toBe(1)
+            } else {
+                expect(reasonOf(outcome)).toBe('UNSUPPORTED_QUERY')
+            }
+        })
+
+        test('update-of-several-statements-whose-last-is-a-select-is-rejected', async () => {
+            const outcome = await r()
+                .executeQuery(
+                    'update',
+                    `update rt_probe set ${col('name')} = 'several' where id = 1; select ${col('name')} from rt_probe`,
+                    [],
+                    createQueryContext(),
+                )
+                .then(
+                    (changed: unknown) => changed,
+                    (e: unknown) => e,
+                )
+            const names = await r().executeQuery('selectOneColumnManyRows', `select ${col('name')} from rt_probe order by id`, [], createQueryContext())
+            if (opts.severalStatements === 'refused by the library') {
+                expect(reasonOf(outcome)).toBe('UNSUPPORTED_QUERY')
+                expect(names).toEqual(['one', 'two', 'three'])
+            } else if (opts.severalStatements === 'refused by the driver') {
+                expect(outcome).toBeInstanceOf(Error)
+                expect(reasonOf(outcome)).not.toBe('UNSUPPORTED_QUERY')
+                expect(names).toEqual(['one', 'two', 'three'])
+            } else {
+                if (opts.selectAsAMutation === 'its rows') {
+                    expect(outcome).toBe(3)
+                } else if (opts.selectAsAMutation === 'the count before') {
+                    // sqlite-wasm runs every statement and gives the count SQLite keeps: the one of the update
+                    expect(outcome).toBe(1)
+                } else {
+                    expect(reasonOf(outcome)).toBe('UNSUPPORTED_QUERY')
+                }
+                expect(names).toEqual(['several', 'two', 'three'])
+            }
+        })
+
+        test.skipIf(dialect.database !== 'sqlite')('update-of-a-change-of-the-schema-gives-no-count', async () => {
+            expect(await r().executeQuery('update', 'update rt_probe set amount = 7 where id = 1', [], createQueryContext())).toBe(1)
+            try {
+                const changed = await r().executeQuery('update', 'create table rt_probe_schema (a int)', [], createQueryContext())
+                // SQLite counts only the rows of an insert, an update or a delete, and keeps the count of the last one
+                expect(changed).toBe(opts.selectAsAMutation === 'the count before' ? 1 : 0)
+            } finally {
+                await r().executeQuery('executeDatabaseSchemaModification', 'drop table if exists rt_probe_schema', [], createQueryContext())
+            }
+        })
+
+        test.skipIf(dialect.database !== 'sqlite' && dialect.database !== 'mySql' && dialect.database !== 'mariaDB')(
+            'insert-of-several-statements-returning-the-last-inserted-id',
+            async () => {
+                const before = Number(await r().executeQuery('selectOneColumnOneRow', 'select count(*) from rt_auto', [], createQueryContext()))
+                const outcome = await r()
+                    .executeQuery(
+                        'insertReturningLastInsertedId',
+                        "insert into rt_auto (name) values ('several one'); insert into rt_auto (name) values ('several two')",
+                        [],
+                        createQueryContext(),
+                    )
+                    .then(
+                        (id: unknown) => id,
+                        (e: unknown) => e,
+                    )
+                const after = Number(await r().executeQuery('selectOneColumnOneRow', 'select count(*) from rt_auto', [], createQueryContext()))
+                if (opts.severalStatements === 'refused by the library') {
+                    expect(reasonOf(outcome)).toBe('UNSUPPORTED_QUERY')
+                    expect(after).toBe(before)
+                } else if (opts.severalStatements === 'refused by the driver') {
+                    expect(outcome).toBeInstanceOf(Error)
+                    expect(reasonOf(outcome)).not.toBe('UNSUPPORTED_QUERY')
+                    expect(after).toBe(before)
+                } else {
+                    // The id of the last statement
+                    const last = await r().executeQuery('selectOneColumnOneRow', "select id from rt_auto where name = 'several two'", [], createQueryContext())
+                    expect(Number(outcome)).toBe(Number(last))
+                    expect(after).toBe(before + 2)
+                }
+            },
+        )
+
+        test.skipIf(dialect.database !== 'mySql' && dialect.database !== 'mariaDB')('procedure-that-gives-rows-runs', async () => {
+            const runner = r()
+            await runner.executeQuery('executeDatabaseSchemaModification', 'drop procedure if exists rt_rows', [], createQueryContext())
+            try {
+                await runner.executeQuery(
+                    'executeDatabaseSchemaModification',
+                    'create procedure rt_rows() begin select name from rt_probe; end',
+                    [],
+                    createQueryContext(),
+                )
+                expect(await runner.executeQuery('executeProcedure', 'call rt_rows()', [], createQueryContext())).toBeUndefined()
+            } finally {
+                await runner.executeQuery('executeDatabaseSchemaModification', 'drop procedure if exists rt_rows', [], createQueryContext())
+            }
+        })
+
+        test.skipIf(dialect.database !== 'mySql' && dialect.database !== 'mariaDB')(
+            'configuration-of-several-statements-whose-last-is-a-select-runs',
+            async () => {
+                const outcome = await r()
+                    .executeQuery('executeConnectionConfiguration', 'set @rt_a = 1; select @rt_a', [], createQueryContext())
+                    .then(
+                        (result: unknown) => result,
+                        (e: unknown) => e,
+                    )
+                if (opts.severalStatements === 'refused by the driver') {
+                    expect(outcome).toBeInstanceOf(Error)
+                    expect(reasonOf(outcome)).not.toBe('UNSUPPORTED_QUERY')
+                } else {
+                    expect(outcome).toBeUndefined()
+                }
+            },
+        )
 
         test('select-of-several-statements-is-rejected', async () => {
             const error = await rejectionOf(

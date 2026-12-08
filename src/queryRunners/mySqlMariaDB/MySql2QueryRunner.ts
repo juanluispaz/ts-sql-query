@@ -1,7 +1,8 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, RollbackOpts } from '../QueryRunner.js'
 import type { QueryContext } from '../QueryContext.js'
-import type { Connection, QueryError, QueryResult, ResultSetHeader, RowDataPacket } from 'mysql2'
+import type { Connection, QueryError, QueryResult, RowDataPacket } from 'mysql2'
 import { DelegatedSetTransactionQueryRunner } from '../DelegatedSetTransactionQueryRunner.js'
+import { nothing } from '../ManagedTransactionQueryRunner.js'
 import { TsSqlError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
@@ -9,7 +10,7 @@ import { getMySql2ErrorReason, isMySql2Error } from './errorMappers/MySql2ErrorM
 import { isTransactionOpenAfterMySqlMariaDBError } from './mySqlMariaDBTransactionRollback.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { mySqlMariaDBDriverParams } from './mySqlMariaDBParamTypes.js'
-import { mySqlMariaDBAffectedRowsOf, mySqlMariaDBRowsOf } from './mySqlMariaDBResults.js'
+import { mySqlMariaDBAffectedRowsOf, mySqlMariaDBInsertIdOf, mySqlMariaDBRowsOf } from './mySqlMariaDBResults.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { isDoubleClass } from '../../typeSystem/familyQuestions.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
@@ -74,11 +75,15 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
     protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
         return this.query(query, params, context, this.typeCastAlways, mySqlMariaDBAffectedRowsOf)
     }
+    /** Without the count, which a statement that isn't an insert, an update or a delete may not give (a select) */
+    protected override executeWithoutCount(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
+        return this.query(query, params, context, this.typeCastAlways, nothing)
+    }
     protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
         if (this.containsInsertReturningClause(query, context)) {
             return super.executeInsertReturningLastInsertedId(query, params, context)
         }
-        return this.query(query, params, context, this.typeCastAlways, insertIdOf)
+        return this.query(query, params, context, this.typeCastAlways, mySql2InsertIdOf)
     }
     private query<T, RESULT extends QueryResult>(
         query: string,
@@ -141,10 +146,8 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
     }
 }
 
-function insertIdOf(results: ResultSetHeader): number | null {
-    // A suppressed `insert ignore` inserts no row and reports insert id 0: null, the same absence the returning
-    // clause reports
-    return results.affectedRows === 0 ? null : results.insertId
+function mySql2InsertIdOf(result: unknown): unknown {
+    return mySqlMariaDBInsertIdOf(result, 'insertId')
 }
 
 function callTransactionMethod(connection: Connection, method: 'beginTransaction' | 'commit' | 'rollback'): Promise<void> {

@@ -2,6 +2,7 @@ import type { BeginTransactionOpts, CommitOpts, DatabaseType, RollbackOpts } fro
 import type { QueryContext } from '../QueryContext.js'
 import type { Connection, QueryOptions } from 'mariadb'
 import { DelegatedSetTransactionQueryRunner } from '../DelegatedSetTransactionQueryRunner.js'
+import { nothing } from '../ManagedTransactionQueryRunner.js'
 import { TsSqlError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { unsupportedDatabaseError } from '../AbstractQueryRunner.js'
@@ -9,7 +10,7 @@ import { getMariaDBErrorReason, isMariaDBError } from './errorMappers/MariaDBErr
 import { isTransactionOpenAfterMySqlMariaDBError } from './mySqlMariaDBTransactionRollback.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { mySqlMariaDBDriverParams } from './mySqlMariaDBParamTypes.js'
-import { mySqlMariaDBAffectedRowsOf, mySqlMariaDBRowsOf } from './mySqlMariaDBResults.js'
+import { mySqlMariaDBAffectedRowsOf, mySqlMariaDBInsertIdOf, mySqlMariaDBRowsOf } from './mySqlMariaDBResults.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 
@@ -42,18 +43,9 @@ function mariaDBQueryOptions(sql: string): QueryOptions {
     } as unknown as QueryOptions
 }
 
-/** What mariadb gives for a statement without rows: the number of rows changed and the id it generated */
-type UpsertResult = {
-    affectedRows: number
-    insertId: number | bigint
-}
-
-/**
- * The id the insert generated, or null when it inserted no row: a suppressed `insert ignore` reports insert id 0 (null
- * is the same absence the RETURNING path reports)
- */
-function insertIdOf(result: UpsertResult): number | bigint | null {
-    return result.affectedRows === 0 ? null : result.insertId
+/** The id the insert generated, as mariadb gives it (insertId, a bigint), or null when it inserted no row */
+function mariaDBInsertIdOf(result: unknown): unknown {
+    return mySqlMariaDBInsertIdOf(result, 'insertId')
 }
 
 /** The options of MariaDBQueryRunner */
@@ -122,6 +114,13 @@ export class MariaDBQueryRunner extends DelegatedSetTransactionQueryRunner {
                 .then(mySqlMariaDBAffectedRowsOf, this.statementOfTheTransactionFailed)
         )
     }
+    /** Without the count, which a statement that isn't an insert, an update or a delete may not give (a select) */
+    protected override executeWithoutCount(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
+        return (
+            this.rejectWhenRolledBackByTheDatabase() ||
+            this.connection.query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params, context)).then(nothing, this.statementOfTheTransactionFailed)
+        )
+    }
     protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
         if (this.containsInsertReturningClause(query, context)) {
             return super.executeInsertReturningLastInsertedId(query, params, context)
@@ -129,7 +128,9 @@ export class MariaDBQueryRunner extends DelegatedSetTransactionQueryRunner {
 
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
-            this.connection.query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params, context)).then(insertIdOf, this.statementOfTheTransactionFailed)
+            this.connection
+                .query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params, context))
+                .then(mariaDBInsertIdOf, this.statementOfTheTransactionFailed)
         )
     }
     protected override isTransactionOpenInTheDatabase(error: unknown): boolean | undefined {

@@ -16,6 +16,7 @@ for (const sync of [false, true]) {
     describeRunnerContract({
         label: sync ? 'BetterSqlite3QueryRunner (SynchronousPromise)' : 'BetterSqlite3QueryRunner',
         severalStatements: 'refused by the library',
+        selectAsAMutation: 'zero',
         errorScenarios: !sync,
         ...(sync ? {} : { errorFields: ['code'] }),
         dialect: sqliteDialect,

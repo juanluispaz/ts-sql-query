@@ -1,4 +1,4 @@
-import { ManagedTransactionQueryRunner, nothing } from './ManagedTransactionQueryRunner.js'
+import { ManagedTransactionQueryRunner } from './ManagedTransactionQueryRunner.js'
 import type { QueryContext } from './QueryContext.js'
 import type { BeginTransactionOpts } from './QueryRunner.js'
 
@@ -20,7 +20,7 @@ export abstract class DelegatedSetTransactionQueryRunner extends ManagedTransact
     protected abstract beginTransactionInTheDriver(opts: BeginTransactionOpts, context: QueryContext): Promise<void>
     /** Runs the `set transaction` statement */
     protected doSetTransaction(sql: string, _opts: BeginTransactionOpts, context: QueryContext): Promise<void> {
-        return this.executeMutation(sql, [], context).then(nothing)
+        return this.executeWithoutCount(sql, [], context)
     }
     /** The `set transaction` statement with the isolation level and the access mode, or undefined without them */
     protected createSetTransactionQuery(opts: BeginTransactionOpts): string | undefined {

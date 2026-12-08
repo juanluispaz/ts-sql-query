@@ -10,6 +10,7 @@ import { describeRunnerContract } from '../lib/runnerContract.js'
 for (const sync of [false, true]) {
     describeRunnerContract({
         label: sync ? 'Sqlite3WasmOO1QueryRunner (SynchronousPromise)' : 'Sqlite3WasmOO1QueryRunner',
+        selectAsAMutation: 'the count before',
         errorScenarios: !sync,
         ...(sync ? {} : { errorFields: ['resultCode'] }),
         dialect: sqliteDialect,

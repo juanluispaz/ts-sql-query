@@ -2,7 +2,8 @@ import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { QueryContext, QueryParam } from '../QueryContext.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
-import { AbstractReservingSqlQueryRunner, countOf, rowsOfOneStatement } from '../AbstractReservingSqlQueryRunner.js'
+import { AbstractReservingSqlQueryRunner, changedRowsOf, rowsOfOneStatement } from '../AbstractReservingSqlQueryRunner.js'
+import { nothing } from '../ManagedTransactionQueryRunner.js'
 import { PostgresTransactionOutcome, checkPostgresCommit } from './postgresTransactionOutcome.js'
 import type { BeginTransactionOpts, DatabaseType } from '../QueryRunner.js'
 import type postgres from 'postgres'
@@ -136,7 +137,11 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql | T
         return rejectSessionNotInDatabaseZone(this.sessionTimeZone, context) || this.executeUnsafe(query, params, context, rowsOfOneStatement)
     }
     protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
-        return rejectSessionNotInDatabaseZone(this.sessionTimeZone, context) || this.executeUnsafe(query, params, context, countOf)
+        return rejectSessionNotInDatabaseZone(this.sessionTimeZone, context) || this.executeUnsafe(query, params, context, changedRowsOf)
+    }
+    /** Without the count, which a statement that isn't an insert, an update or a delete may not give (a select) */
+    protected override executeWithoutCount(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
+        return rejectSessionNotInDatabaseZone(this.sessionTimeZone, context) || this.executeUnsafe(query, params, context, nothing)
     }
     protected override checkCommit(command: unknown): void {
         checkPostgresCommit(this.transactionOutcome, command)

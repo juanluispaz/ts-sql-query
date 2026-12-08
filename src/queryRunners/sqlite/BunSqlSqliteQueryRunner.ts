@@ -3,14 +3,13 @@ import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { QueryContext } from '../QueryContext.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { AbstractBunSqlQueryRunner } from '../AbstractBunSqlQueryRunner.js'
-import { countOf } from '../AbstractReservingSqlQueryRunner.js'
+import { nothing } from '../ManagedTransactionQueryRunner.js'
 import type { SQL, TransactionSQL } from 'bun'
 import { getBunSqlSqliteErrorReason, isBunSqlSqliteError } from './errorMappers/BunSqlSqliteErrorMapper.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
 import { propertyOf } from '../../objects/plainObjects.js'
-import { nothing } from '../ManagedTransactionQueryRunner.js'
 import { hasSeveralSqliteStatements, severalSqliteStatementsError, severalSqliteStatementsReadError } from './sqliteStatements.js'
 
 /**
@@ -49,10 +48,7 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
         }
         return super.executeMutation(query, params, context)
     }
-    protected override executeWithoutCount(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
-        return super.executeMutation(query, params, context).then(nothing)
-    }
-    protected override executeBeginTransactionQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
+    protected override executeBeginTransactionQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<void> {
         if (this.givenConnection === 'transaction') {
             return this.createRejectedPromise(
                 new TsSqlProcessingError(
@@ -61,13 +57,13 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
                 ),
             )
         }
-        return this.connection.unsafe(query, params).then(countOf)
+        return this.connection.unsafe(query, params).then(nothing)
     }
-    protected override executeCommitQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
-        return this.connection.unsafe(query, params).then(countOf)
+    protected override executeCommitQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<void> {
+        return this.connection.unsafe(query, params).then(nothing)
     }
-    protected override executeRollbackQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
-        return this.connection.unsafe(query, params).then(countOf)
+    protected override executeRollbackQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<void> {
+        return this.connection.unsafe(query, params).then(nothing)
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
         if (this.containsInsertReturningClause(query, context)) {

@@ -1,6 +1,5 @@
-import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import { isPlainObject, propertyOf } from '../../objects/plainObjects.js'
-import { severalStatementsReadError } from '../ManagedTransactionQueryRunner.js'
+import { lastStatementIsASelectError, severalStatementsReadError } from '../ManagedTransactionQueryRunner.js'
 
 /**
  * The rows of a query, as mysql2 and mariadb give them: an object per row. SQL of several statements (written by hand,
@@ -16,20 +15,39 @@ export function mySqlMariaDBRowsOf<RESULT>(result: RESULT): RESULT {
 /**
  * The number of rows a statement changed, as mysql2, mariadb and Bun SQL give it (`affectedRows`). SQL of several
  * statements (written by hand, with `multipleStatements` on mysql2 and mariadb) gives the result of each one: the count
- * is the one of the last statement. A last statement without a count (a select) rejects: the statements ran, and no
- * count of the last one can be given
+ * is the one of the last statement. A last statement that is a select rejects: the statements ran, and no count of the
+ * last one can be given
  */
 export function mySqlMariaDBAffectedRowsOf(result: unknown): number {
-    let affectedRows = propertyOf(result, 'affectedRows')
-    if (affectedRows === undefined && Array.isArray(result)) {
-        const last: unknown = result[result.length - 1]
-        affectedRows = propertyOf(last, 'affectedRows')
-    }
-    if (typeof affectedRows !== 'number') {
-        throw new TsSqlProcessingError(
-            { reason: 'UNSUPPORTED_QUERY' },
-            'The SQL was executed, but the driver gave no number of changed rows for its last statement (a select gives rows, not a count): execute as an insert, an update or a delete only SQL whose last statement changes rows',
-        )
+    return affectedRowsOfTheStatement(lastStatementOf(result))
+}
+
+/**
+ * The id the insert generated, read from the property of the result the driver gives it in (mysql2 and mariadb
+ * `insertId`, Bun SQL `lastInsertRowid`), or null when it inserted no row: a suppressed `insert ignore` reports insert
+ * id 0 (null is the same absence the RETURNING path reports). SQL of several statements gives the one of the last
+ * statement, and a last statement that is a select rejects, as mySqlMariaDBAffectedRowsOf
+ */
+export function mySqlMariaDBInsertIdOf(result: unknown, idProperty: 'insertId' | 'lastInsertRowid'): unknown {
+    const statement = lastStatementOf(result)
+    return affectedRowsOfTheStatement(statement) === 0 ? null : propertyOf(statement, idProperty)
+}
+
+/** The result of the last statement: the result itself, or the last one of the results of several statements */
+function lastStatementOf(result: unknown): unknown {
+    return hasSeveralResults(result) ? result[result.length - 1] : result
+}
+
+/**
+ * The number of rows the statement changed: what a statement without rows gives (an object of a class of the driver;
+ * for Bun SQL an empty array with its count) has `affectedRows`; the rows of a select (an array of rows, without it on
+ * mysql2 and mariadb) reject, and so does a select with rows on Bun SQL (its count is 0, and its rows aren't read as a
+ * count). A select without rows on Bun SQL gives 0: the driver gives it as a statement that changed no row
+ */
+function affectedRowsOfTheStatement(statement: unknown): number {
+    const affectedRows = propertyOf(statement, 'affectedRows')
+    if (typeof affectedRows !== 'number' || (Array.isArray(statement) && statement.length > 0)) {
+        throw lastStatementIsASelectError()
     }
     return affectedRows
 }

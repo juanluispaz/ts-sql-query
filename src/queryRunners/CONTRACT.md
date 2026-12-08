@@ -448,7 +448,10 @@ their own queries.
 
 The id of an inserted row (no `returning`): mysql2 `insertId`, mariadb `insertId` (a bigint), Bun SQL
 `lastInsertRowid`, better-sqlite3/bun:sqlite/node:sqlite `lastInsertRowid`; `null` when no row was inserted. It goes
-through `transformValueFromDB` of the id column like any value.
+through `transformValueFromDB` of the id column like any value. SQL of several statements gives the id of the last
+statement on mysql2 and mariadb with `multipleStatements` and on Bun SQL MySQL/MariaDB (a last `select` rejects with
+`UNSUPPORTED_QUERY` after the statements ran), the id of the last insert on sqlite-wasm, and is refused by the library
+before anything is sent on better-sqlite3, bun:sqlite, node:sqlite and Bun SQL SQLite (`UNSUPPORTED_QUERY`).
 
 The number of rows an insert, update or delete without `returning` changed, on mssql: the last count SQL Server
 reports in the request, because a trigger reports its counts before the one of the statement that fired it (an
@@ -460,16 +463,32 @@ told apart.
 On postgres.js and Bun SQL, the count the driver gives the statement; 0 for a statement whose command tag has no number
 (a `create table`).
 
+A `select` executed as an insert, an update or a delete changes no rows: it rejects with `UNSUPPORTED_QUERY` once it
+ran, on every runner whose driver tells it apart from a statement that changes rows: pg, postgres.js, Bun SQL
+PostgreSQL and SQLite (its command tag), PGlite (its command), mysql2 and mariadb (rows instead of the header of a
+change), Bun SQL MySQL/MariaDB (only a `select` with rows: the driver gives one without rows as a change of 0 rows), and
+oracledb (the metadata of its columns). A `create table as` and a `select into` have the command tag of a select on
+PostgreSQL, and reject too. Where the driver doesn't tell it: mssql gives the number of its rows (SQL Server reports it
+as the count of the statement, and an `output` clause gives rows too), better-sqlite3 and bun:sqlite give 0, node:sqlite
+and sqlite-wasm give the count SQLite keeps of the statement before (it counts only an insert, an update and a delete).
+The same holds on SQLite for any other statement that changes no rows, like a change of the schema, executed as an
+insert, an update or a delete: 0 on better-sqlite3, bun:sqlite and Bun SQL SQLite, the count of the statement before
+on node:sqlite and sqlite-wasm; nothing the driver gives tells it apart without another query
+(`test/LIMITATIONS.md`).
+
+A statement whose count isn't read is executed without reading it on every runner, so a `select` among its statements
+doesn't reject: a procedure, a change of the schema, a configuration of the connection, a `returning` that collapsed to
+nothing, and the statements that begin, commit and roll back a transaction.
+
 SQL of several statements, which only the user writes (by hand, without params), executed as an insert, an update or a
 delete gives **the count of the last statement**, never the sum nor the count of the first, on every runner whose
 driver executes it and gives that count:
 
 - pg, postgres.js and Bun SQL PostgreSQL: the count of the last result; 0 when its command tag has no number (a
-  `create table`), the number of rows of a `select`.
+  `create table`). A last `select` rejects with `UNSUPPORTED_QUERY` after the statements ran (above).
 - mysql2 and mariadb with `multipleStatements`, and Bun SQL MySQL/MariaDB: the `affectedRows` of the last result. A
-  last `select` has none on mysql2 and mariadb: the query rejects with `UNSUPPORTED_QUERY` after the statements ran
-  (Bun SQL gives 0 for it).
-- mssql: the last count SQL Server reports in the request (above).
+  last `select` rejects with `UNSUPPORTED_QUERY` after the statements ran (on Bun SQL, one with rows; above).
+- mssql: the last count SQL Server reports in the request (above); a last `select` gives the number of its rows.
 - sqlite-wasm: the count of the last statement that changed rows, as SQLite keeps it (a last `create table` or
   `select` leaves the one before; measured).
 - Refused by the driver, nothing executed: PGlite (the extended protocol takes one statement), oracledb, and mysql2
@@ -494,9 +513,13 @@ rejected with `UNSUPPORTED_QUERY`, never read as the rows of one of them:
 
 Tests: `update-of-several-statements-gives-the-count-of-the-last`,
 `update-with-a-semicolon-in-a-text-a-name-or-a-comment-is-one-statement`,
-`update-of-a-create-trigger-with-its-body-is-one-statement`, `select-of-several-statements-is-rejected` and
-`select-of-a-select-and-an-update-is-rejected` of `test/runners/lib/runnerContract.ts` (every runner), and
-`test/runners/lib/severalStatements.ts` (mysql2 and mariadb with `multipleStatements`).
+`update-of-a-create-trigger-with-its-body-is-one-statement`, `select-of-several-statements-is-rejected`,
+`select-of-a-select-and-an-update-is-rejected`, `update-of-a-select-is-rejected`,
+`update-of-several-statements-whose-last-is-a-select-is-rejected`, `update-of-a-change-of-the-schema-gives-no-count`,
+`insert-of-several-statements-returning-the-last-inserted-id`, `procedure-that-gives-rows-runs` and
+`configuration-of-several-statements-whose-last-is-a-select-runs` of `test/runners/lib/runnerContract.ts` (every runner,
+each with what its driver gives), and `test/runners/lib/severalStatements.ts` (mysql2 and mariadb with
+`multipleStatements`).
 
 ### 3.2 Per data type: what may arrive
 

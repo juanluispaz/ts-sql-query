@@ -2,7 +2,7 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { propertyOf } from '../objects/plainObjects.js'
 import type { QueryContext } from './QueryContext.js'
 import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
-import { severalStatementsReadError } from './ManagedTransactionQueryRunner.js'
+import { lastStatementIsASelectError, severalStatementsReadError } from './ManagedTransactionQueryRunner.js'
 import type { GivenSqlConnection } from './givenSqlConnection.js'
 import type { BeginTransactionOpts, QueryRunner } from './QueryRunner.js'
 
@@ -101,10 +101,10 @@ export abstract class AbstractReservingSqlQueryRunner<
     protected isOtherTransactionBegun(): boolean {
         return !!this.transaction || !!this.lowLevelTransaction
     }
-    protected override executeBeginTransactionQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
+    protected override executeBeginTransactionQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<void> {
         return this.reserveForTransaction().then((reserved) => {
             return reserved.unsafe(query, params).then(
-                (result: unknown) => {
+                () => {
                     if (this.isOtherTransactionBegun()) {
                         const error = new TsSqlProcessingError(
                             { reason: 'FORBIDDEN_CONCURRENT_USAGE' },
@@ -117,7 +117,7 @@ export abstract class AbstractReservingSqlQueryRunner<
                         return reserved.unsafe('rollback', []).then(releaseAndReject, releaseAndReject)
                     }
                     this.lowLevelTransaction = reserved
-                    return countOf(result)
+                    return undefined
                 },
                 (error: unknown) => {
                     this.releaseReserved(reserved)
@@ -126,7 +126,7 @@ export abstract class AbstractReservingSqlQueryRunner<
             )
         })
     }
-    protected override executeCommitQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
+    protected override executeCommitQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<void> {
         const transaction = this.lowLevelTransaction
         if (!transaction) {
             return this.createRejectedPromise(
@@ -139,10 +139,10 @@ export abstract class AbstractReservingSqlQueryRunner<
             this.checkCommit(propertyOf(result, 'command'))
             this.lowLevelTransaction = undefined
             this.releaseReserved(transaction)
-            return countOf(result)
+            return undefined
         })
     }
-    protected override executeRollbackQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
+    protected override executeRollbackQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<void> {
         const transaction = this.lowLevelTransaction
         if (!transaction) {
             return this.createRejectedPromise(
@@ -150,10 +150,10 @@ export abstract class AbstractReservingSqlQueryRunner<
             )
         }
         return transaction.unsafe(query, params).then(
-            (result: unknown) => {
+            () => {
                 this.lowLevelTransaction = undefined
                 this.releaseReserved(transaction)
-                return countOf(result)
+                return undefined
             },
             (error: unknown) => {
                 this.lowLevelTransaction = undefined
@@ -292,21 +292,32 @@ export function rowsOfOneStatement<RESULT>(result: RESULT): RESULT {
 }
 
 /**
- * The number of rows a statement changed, as the driver counts them (the count of the result of unsafe); 0 for a
- * statement whose command tag has no number (a create table), whose count postgres.js gives as null. SQL of several
- * statements without params (written by hand) gives the result of each one, without a count of its own: the count is
- * the one of the last statement, as on SQL Server
+ * The number of rows an insert, an update or a delete changed, as the driver counts them (the count of the result of
+ * unsafe); 0 for a statement whose command tag has no number (a create table), whose count postgres.js gives as null.
+ * SQL of several statements without params (written by hand) gives the result of each one, without a count of its own:
+ * the count is the one of the last statement, as on SQL Server. A last statement that is a select (its command, as
+ * postgres.js and Bun SQL give it) rejects: the statements ran, and its count is the number of its rows, not of
+ * changed rows
  */
-export function countOf(result: unknown): number {
-    const count = propertyOf(result, 'count')
-    if (typeof count === 'number') {
-        return count
+export function changedRowsOf(result: unknown): number {
+    const statement = lastStatementOf(result)
+    if (propertyOf(statement, 'command') === 'SELECT') {
+        throw lastStatementIsASelectError()
     }
-    if (count === undefined && Array.isArray(result) && result.length > 0) {
+    const count = propertyOf(statement, 'count')
+    return typeof count === 'number' ? count : 0
+}
+
+/**
+ * The result of the last statement: the result itself, or the last one of the results of several statements, an array
+ * without a count of its own
+ */
+function lastStatementOf(result: unknown): unknown {
+    if (Array.isArray(result) && result.length > 0 && propertyOf(result, 'count') === undefined) {
         const last: unknown = result[result.length - 1]
-        if (Array.isArray(last) && 'count' in last) {
-            return countOf(last)
+        if (Array.isArray(last)) {
+            return last
         }
     }
-    return 0
+    return result
 }

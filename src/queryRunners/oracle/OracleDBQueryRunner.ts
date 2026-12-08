@@ -1,7 +1,7 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, QueryResultColumn, RollbackOpts } from '../QueryRunner.js'
 import oracleDb, { type Connection, type DbType, type ExecuteOptions, type FetchTypeResponse, type Metadata, type Result, type BindParameters } from 'oracledb'
 import { DelegatedSetTransactionQueryRunner } from '../DelegatedSetTransactionQueryRunner.js'
-import { nothing } from '../ManagedTransactionQueryRunner.js'
+import { lastStatementIsASelectError, nothing } from '../ManagedTransactionQueryRunner.js'
 import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
@@ -176,6 +176,14 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
             return executed.then(() => forced)
         }
         return executed.then(rowsAffectedOf)
+    }
+    /** Without the count, which a statement that isn't an insert, an update or a delete may not give (a select) */
+    protected override executeWithoutCount(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
+        const rejected = rejectSessionNotInDatabaseZone(this.sessionTimeZone, context)
+        if (rejected) {
+            return rejected
+        }
+        return this.executeWithBinds(query, params.length, this.bindParams(params, context), { autoCommit: this.autoCommit() }).then(nothing)
     }
     protected override executeMutationReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown[]> {
         const rejected = rejectSessionNotInDatabaseZone(this.sessionTimeZone, context)
@@ -706,8 +714,14 @@ function rowsOf(result: Result<unknown>): unknown[] {
     return result.rows || []
 }
 
-/** The number of rows a statement changed */
+/**
+ * The number of rows a statement changed; 0 for a block of PL/SQL, which gives none. A select rejects: it ran, and it
+ * changes no rows (oracledb gives the metadata of its columns)
+ */
 function rowsAffectedOf(result: Result<unknown>): number {
+    if (result.metaData) {
+        throw lastStatementIsASelectError()
+    }
     return result.rowsAffected || 0
 }
 

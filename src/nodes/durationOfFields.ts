@@ -14,13 +14,15 @@ import {
     type Discovery,
     SqlPart,
     operandOf,
-    addWithsOf,
-    oldValuesOf,
-    valuesForInsertOf,
-    hasAggregationIn,
-    isAllowedIn,
-    registerRequiredColumnOf,
-    registerTableOrViewOf,
+    QueryPart,
+    noParts,
+    addWithsOfAll,
+    oldValuesOfAny,
+    valuesForInsertOfAny,
+    hasAggregationInAny,
+    isAllowedInAll,
+    registerRequiredColumnOfAll,
+    registerTableOrViewOfAll,
 } from './queryPart.js'
 
 /** The names of the fields of a duration, from the largest */
@@ -39,11 +41,14 @@ class DurationOfFieldsNode extends ValueSourceNode {
     readonly durationFields: { readonly [name: string]: unknown }
     /** The names of its fields: durationFieldNames or withFieldNames */
     readonly fieldNames: readonly string[]
+    /** The parts of its fields, in the order of the names */
+    readonly fieldParts: readonly QueryPart[]
 
     /** The fields are the user's object: the node keeps a copy with each field classified (`operandOf`) */
     constructor(optionalType: OptionalType, durationFields: object, fieldNames: readonly string[]) {
         super(optionalType)
         const fields: Record<string, unknown> = {}
+        let parts: QueryPart[] | undefined
         for (let i = 0, length = fieldNames.length; i < length; i++) {
             const name = fieldNames[i]!
             if (name in durationFields) {
@@ -52,76 +57,41 @@ class DurationOfFieldsNode extends ValueSourceNode {
                     throw unexpectedDurationField(operand)
                 }
                 fields[name] = operand
+                if (operand instanceof QueryPart) {
+                    if (parts === undefined) {
+                        parts = []
+                    }
+                    parts.push(operand)
+                }
             }
         }
         this.durationFields = fields
         this.fieldNames = fieldNames
+        this.fieldParts = parts ?? noParts
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder.durationOfFields(context, this)
     }
     override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
-        const fields = this.durationFields
-        const names = this.fieldNames
-        for (let i = 0, length = names.length; i < length; i++) {
-            addWithsOf(fields[names[i]!], discovery, withs)
-        }
+        addWithsOfAll(this.fieldParts, discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        const fields = this.durationFields
-        const names = this.fieldNames
-        for (let i = 0, length = names.length; i < length; i++) {
-            registerTableOrViewOf(fields[names[i]!], discovery, requiredTablesOrViews)
-        }
+        registerTableOrViewOfAll(this.fieldParts, discovery, requiredTablesOrViews)
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        const fields = this.durationFields
-        const names = this.fieldNames
-        for (let i = 0, length = names.length; i < length; i++) {
-            registerRequiredColumnOf(fields[names[i]!], discovery, requiredColumns, onlyForTablesOrViews)
-        }
+        registerRequiredColumnOfAll(this.fieldParts, discovery, requiredColumns, onlyForTablesOrViews)
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        const fields = this.durationFields
-        const names = this.fieldNames
-        for (let i = 0, length = names.length; i < length; i++) {
-            const result = oldValuesOf(fields[names[i]!], discovery)
-            if (result) {
-                return result
-            }
-        }
-        return undefined
+        return oldValuesOfAny(this.fieldParts, discovery)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        const fields = this.durationFields
-        const names = this.fieldNames
-        for (let i = 0, length = names.length; i < length; i++) {
-            const result = valuesForInsertOf(fields[names[i]!], discovery)
-            if (result) {
-                return result
-            }
-        }
-        return undefined
+        return valuesForInsertOfAny(this.fieldParts, discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
-        const fields = this.durationFields
-        const names = this.fieldNames
-        for (let i = 0, length = names.length; i < length; i++) {
-            if (!isAllowedIn(fields[names[i]!], discovery)) {
-                return false
-            }
-        }
-        return true
+        return isAllowedInAll(this.fieldParts, discovery)
     }
     override hasAggregation(discovery: Discovery): boolean {
-        const fields = this.durationFields
-        const names = this.fieldNames
-        for (let i = 0, length = names.length; i < length; i++) {
-            if (hasAggregationIn(fields[names[i]!], discovery)) {
-                return true
-            }
-        }
-        return false
+        return hasAggregationInAny(this.fieldParts, discovery)
     }
 }
 

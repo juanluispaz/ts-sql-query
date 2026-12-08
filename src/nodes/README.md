@@ -120,7 +120,10 @@ writes one (a field of the query of a duration, an operand that may be null when
 Every node with a receiver extends `ReceiverNode`; a node with operands besides its receiver (the operations of one or
 two operands, `in`, `valueWhenNoValue`) overrides how it reaches both. The operations that disappear without a value
 (`*IfValue`) extend the base of their operation (`SqlOperation1BaseNode`, ...) and not its class, so a question for the
-class of the operation doesn't take them for it.
+class of the operation doesn't take them for it; they override only `reach`, which each walk of the base asks first:
+everything, only the receiver, or nothing. A node that keeps a list of parts (the parameters of a fragment, the parts of
+the list of an `in`, the fields of a duration, the columns of an aggregate as array, flattened when it is created) walks
+it with the functions of the list of `queryPart.ts` (`addWithsOfAll`, `isAllowedInAll`, `oldValuesOfAny`, ...).
 
 A few methods of a value source depend on its node and not only on its data type. The node says it in a **hook**, a
 method of `ValueSourceNode` whose answer `undefined` is the general form, which the method of the value source makes (it
@@ -301,7 +304,7 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 | File | What it has |
 |---|---|
 | [`impl.ts`](./impl.ts) | `impl`, the key of the state of an object of the library the user holds, and `HasImpl<I>`; it imports nothing |
-| [`queryPart.ts`](./queryPart.ts) | The protocol of the parts of a query: `QueryPart`, `SqlPart`, `LibraryObject`, `Discovery`, `queryPartOf`, `sqlPartOf`, `operandOf`, `operandsOf` and the walks of the discovery over any value (`addWithsOf`, `isAllowedIn`, ...) |
+| [`queryPart.ts`](./queryPart.ts) | The protocol of the parts of a query: `QueryPart`, `SqlPart`, `LibraryObject`, `Discovery`, `queryPartOf`, `sqlPartOf`, `operandOf`, `operandsOf` and the walks of the discovery over any value (`addWithsOf`, `isAllowedIn`, ...) and over a list of parts (`addWithsOfAll`, `isAllowedInAll`, ...) |
 | [`ValueSourceNode.ts`](./ValueSourceNode.ts) | `ValueSourceNode` and `ReceiverNode`, the bases of the nodes; `NodeValueSource` (a value source at run time) and `ValueSourceOf<NODE>`; `AggregatedArrayShape`; `newValueSource`, `newValueSourceLike`, `copyOfNode`, `asNodeValueSource`, `keepAggregatedArrayShape` |
 | [`valueSourceRoot.ts`](./valueSourceRoot.ts) | `ValueSourceRoot` (a `SqlPart` that asks its node for everything), `isValueSource`, and the functions of the methods two families share |
 | [`dataTypeClassOf.ts`](./dataTypeClassOf.ts) | the class of the data type of a value source, and how a class creates one |

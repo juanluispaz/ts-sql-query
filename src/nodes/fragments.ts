@@ -11,7 +11,20 @@ import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, newValueSour
 import { adaptedTypeClassOf } from './adaptedTypeClass.js'
 import { internalDataType, registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
-import { sqlPartOf, queryPartOf, isAllowedIn, hasAggregationIn, type Discovery } from './queryPart.js'
+import {
+    sqlPartOf,
+    queryPartOf,
+    isAllowedIn,
+    hasAggregationIn,
+    addWithsOfAll,
+    registerTableOrViewOfAll,
+    registerRequiredColumnOfAll,
+    oldValuesOfAny,
+    valuesForInsertOfAny,
+    isAllowedInAll,
+    hasAggregationInAny,
+    type Discovery,
+} from './queryPart.js'
 
 /** A fragment of SQL with the value sources it embeds; an aggregate fragment says it in `isAggregate` */
 export class FragmentNode extends ValueSourceNode {
@@ -30,76 +43,29 @@ export class FragmentNode extends ValueSourceNode {
         return 'fragment'
     }
     override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
-        const sqlParams = this.sqlParams
-        for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = sqlParams[i]!
-            value.addWiths(discovery, withs)
-        }
+        addWithsOfAll(this.sqlParams, discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        const sqlParams = this.sqlParams
-        for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = sqlParams[i]!
-            value.registerTableOrView(discovery, requiredTablesOrViews)
-        }
+        registerTableOrViewOfAll(this.sqlParams, discovery, requiredTablesOrViews)
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         if (this.isAggregate && discovery.outsideAggregates) {
             return // its columns are inside the aggregate
         }
-        const sqlParams = this.sqlParams
-        for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = sqlParams[i]!
-            value.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-        }
+        registerRequiredColumnOfAll(this.sqlParams, discovery, requiredColumns, onlyForTablesOrViews)
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        const sqlParams = this.sqlParams
-        for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = sqlParams[i]!
-            const result = value.getOldValues(discovery)
-            if (result) {
-                return result
-            }
-        }
-        return undefined
+        return oldValuesOfAny(this.sqlParams, discovery)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        const sqlParams = this.sqlParams
-        for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = sqlParams[i]!
-            const result = value.getValuesForInsert(discovery)
-            if (result) {
-                return result
-            }
-        }
-        return undefined
+        return valuesForInsertOfAny(this.sqlParams, discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
-        const sqlParams = this.sqlParams
-        for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = sqlParams[i]!
-            const result = value.isAllowed(discovery)
-            if (!result) {
-                return false
-            }
-        }
-        return true
+        return isAllowedInAll(this.sqlParams, discovery)
     }
     override hasAggregation(discovery: Discovery): boolean {
-        // A fragment can itself be an aggregate (built via the aggregate
-        // fragment variants) on top of (possibly) aggregating its params.
-        if (this.isAggregate) {
-            return true
-        }
-        const sqlParams = this.sqlParams
-        for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = sqlParams[i]!
-            if (value.hasAggregation(discovery)) {
-                return true
-            }
-        }
-        return false
+        // an aggregate fragment is an aggregate whatever its parameters are
+        return this.isAggregate || hasAggregationInAny(this.sqlParams, discovery)
     }
 }
 

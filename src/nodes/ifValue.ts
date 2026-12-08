@@ -13,7 +13,7 @@ import {
     asNodeValueSource,
     newValueSource,
 } from './ValueSourceNode.js'
-import { SqlOperation1BaseNode, SqlOperation2BaseNode, SqlOperationInBaseNode } from './operations.js'
+import { SqlOperation1BaseNode, SqlOperation2BaseNode, SqlOperationInBaseNode, type Reach } from './operations.js'
 import type { AnyType } from '../typeSystem/base.js'
 import { internalDataType } from '../typeSystem/dataTypeRegistry.js'
 import type { Discovery } from './queryPart.js'
@@ -47,50 +47,11 @@ export class SqlOperation1IfValueNode extends SqlOperation1BaseNode {
         }
         return this.receiverWhenNoValue ? this.receiver.toSql(sqlBuilder, context, forceTypeCast) : ''
     }
-    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
+    protected override reach(discovery: Discovery): Reach {
         if (this.hasValue(discovery)) {
-            super.addWiths(discovery, withs)
-        } else if (this.receiverWhenNoValue) {
-            this.receiver.addWiths(discovery, withs)
+            return 'all'
         }
-    }
-    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        if (this.hasValue(discovery)) {
-            super.registerTableOrView(discovery, requiredTablesOrViews)
-        } else if (this.receiverWhenNoValue) {
-            this.receiver.registerTableOrView(discovery, requiredTablesOrViews)
-        }
-    }
-    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        if (this.hasValue(discovery)) {
-            super.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-        } else if (this.receiverWhenNoValue) {
-            this.receiver.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-        }
-    }
-    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        if (this.hasValue(discovery)) {
-            return super.getOldValues(discovery)
-        }
-        return this.receiverWhenNoValue ? this.receiver.getOldValues(discovery) : undefined
-    }
-    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        if (this.hasValue(discovery)) {
-            return super.getValuesForInsert(discovery)
-        }
-        return this.receiverWhenNoValue ? this.receiver.getValuesForInsert(discovery) : undefined
-    }
-    override isAllowed(discovery: Discovery): boolean {
-        if (this.hasValue(discovery)) {
-            return super.isAllowed(discovery)
-        }
-        return this.receiverWhenNoValue ? this.receiver.isAllowed(discovery) : true
-    }
-    override hasAggregation(discovery: Discovery): boolean {
-        if (this.hasValue(discovery)) {
-            return super.hasAggregation(discovery)
-        }
-        return this.receiverWhenNoValue ? this.receiver.hasAggregation(discovery) : false
+        return this.receiverWhenNoValue ? 'receiver' : 'nothing'
     }
 }
 
@@ -127,44 +88,8 @@ class SqlOperationInIfValueNode extends SqlOperationInBaseNode {
         }
         return ''
     }
-    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
-        if (this.hasValue(discovery)) {
-            super.addWiths(discovery, withs)
-        }
-    }
-    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        if (this.hasValue(discovery)) {
-            super.registerTableOrView(discovery, requiredTablesOrViews)
-        }
-    }
-    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        if (this.hasValue(discovery)) {
-            super.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-        }
-    }
-    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        if (this.hasValue(discovery)) {
-            return super.getOldValues(discovery)
-        }
-        return undefined
-    }
-    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        if (this.hasValue(discovery)) {
-            return super.getValuesForInsert(discovery)
-        }
-        return undefined
-    }
-    override isAllowed(discovery: Discovery): boolean {
-        if (this.hasValue(discovery)) {
-            return super.isAllowed(discovery)
-        }
-        return true
-    }
-    override hasAggregation(discovery: Discovery): boolean {
-        if (this.hasValue(discovery)) {
-            return super.hasAggregation(discovery)
-        }
-        return false
+    protected override reach(discovery: Discovery): Reach {
+        return this.hasValue(discovery) ? 'all' : 'nothing'
     }
 }
 
@@ -189,50 +114,8 @@ class SqlOperation2IfValueNode extends SqlOperation2BaseNode {
         }
         return this.receiver.toSql(sqlBuilder, context, forceTypeCast)
     }
-    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
-        if (this.hasValue(discovery)) {
-            super.addWiths(discovery, withs)
-        } else {
-            this.receiver.addWiths(discovery, withs)
-        }
-    }
-    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        if (this.hasValue(discovery)) {
-            super.registerTableOrView(discovery, requiredTablesOrViews)
-        } else {
-            this.receiver.registerTableOrView(discovery, requiredTablesOrViews)
-        }
-    }
-    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        if (this.hasValue(discovery)) {
-            super.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-        } else {
-            this.receiver.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-        }
-    }
-    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        if (this.hasValue(discovery)) {
-            return super.getOldValues(discovery)
-        }
-        return this.receiver.getOldValues(discovery)
-    }
-    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        if (this.hasValue(discovery)) {
-            return super.getValuesForInsert(discovery)
-        }
-        return this.receiver.getValuesForInsert(discovery)
-    }
-    override isAllowed(discovery: Discovery): boolean {
-        if (this.hasValue(discovery)) {
-            return super.isAllowed(discovery)
-        }
-        return this.receiver.isAllowed(discovery)
-    }
-    override hasAggregation(discovery: Discovery): boolean {
-        if (this.hasValue(discovery)) {
-            return super.hasAggregation(discovery)
-        }
-        return this.receiver.hasAggregation(discovery)
+    protected override reach(discovery: Discovery): Reach {
+        return this.hasValue(discovery) ? 'all' : 'receiver'
     }
 }
 

@@ -15,7 +15,19 @@ import type {
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
 import { impl } from './impl.js'
-import { type Discovery, LibraryObject, SqlPart, operandOf } from './queryPart.js'
+import {
+    type Discovery,
+    LibraryObject,
+    SqlPart,
+    operandOf,
+    addWithsOfAll,
+    registerTableOrViewOfAll,
+    registerRequiredColumnOfAll,
+    oldValuesOfAny,
+    valuesForInsertOfAny,
+    isAllowedInAll,
+    hasAggregationInAny,
+} from './queryPart.js'
 
 export type RawFragmentParam =
     | AnyValueSource
@@ -60,60 +72,25 @@ export class RawFragmentPart extends SqlPart {
     }
 
     override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
-        const params = this.params
-        for (let i = 0, length = params.length; i < length; i++) {
-            params[i]!.addWiths(discovery, withs)
-        }
+        addWithsOfAll(this.params, discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        const params = this.params
-        for (let i = 0, length = params.length; i < length; i++) {
-            params[i]!.registerTableOrView(discovery, requiredTablesOrViews)
-        }
+        registerTableOrViewOfAll(this.params, discovery, requiredTablesOrViews)
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        const params = this.params
-        for (let i = 0, length = params.length; i < length; i++) {
-            params[i]!.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-        }
+        registerRequiredColumnOfAll(this.params, discovery, requiredColumns, onlyForTablesOrViews)
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        const params = this.params
-        for (let i = 0, length = params.length; i < length; i++) {
-            const result = params[i]!.getOldValues(discovery)
-            if (result) {
-                return result
-            }
-        }
-        return undefined
+        return oldValuesOfAny(this.params, discovery)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        const params = this.params
-        for (let i = 0, length = params.length; i < length; i++) {
-            const result = params[i]!.getValuesForInsert(discovery)
-            if (result) {
-                return result
-            }
-        }
-        return undefined
+        return valuesForInsertOfAny(this.params, discovery)
     }
     override isAllowed(discovery: Discovery): boolean {
-        const params = this.params
-        for (let i = 0, length = params.length; i < length; i++) {
-            if (!params[i]!.isAllowed(discovery)) {
-                return false
-            }
-        }
-        return true
+        return isAllowedInAll(this.params, discovery)
     }
     override hasAggregation(discovery: Discovery): boolean {
-        const params = this.params
-        for (let i = 0, length = params.length; i < length; i++) {
-            if (params[i]!.hasAggregation(discovery)) {
-                return true
-            }
-        }
-        return false
+        return hasAggregationInAny(this.params, discovery)
     }
 }
 

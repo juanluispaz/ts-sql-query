@@ -22,13 +22,15 @@ import { classOf, isComputedTextClass, keptClassOf, unadaptedClassOf } from './a
 import type { AnyType } from '../typeSystem/base.js'
 import {
     type Discovery,
-    oldValuesOf,
-    valuesForInsertOf,
-    hasAggregationIn,
-    isAllowedIn,
-    registerRequiredColumnOf,
-    registerTableOrViewOf,
-    addWithsOf,
+    oldValuesOfAny,
+    valuesForInsertOfAny,
+    hasAggregationInAny,
+    isAllowedInAll,
+    registerRequiredColumnOfAll,
+    registerTableOrViewOfAll,
+    addWithsOfAll,
+    partsAmong,
+    noParts,
     QueryPart,
     operandOf,
     operandsOf,
@@ -140,6 +142,13 @@ export function newSqlOperationIsNullValueSource(
     return newValueSource(typeClass, new SqlOperationIsNullNode(optionalType, asNodeValueSource(valueSource), operation))
 }
 
+/**
+ * What the walks of an operation reach: its receiver and the parts of its operands; only its receiver, or nothing,
+ * when it disappears without a value (ifValue.ts). Each base of an operation has `reach`, not a class between them and
+ * `ReceiverNode`: a class more in the chain makes the nodes slower to create
+ */
+export type Reach = 'all' | 'receiver' | 'nothing'
+
 /** What an operation of the receiver with one operand is and reaches, applied always or only when the operand has a value */
 export abstract class SqlOperation1BaseNode extends ReceiverNode {
     readonly operation: keyof SqlOperation1
@@ -163,29 +172,67 @@ export abstract class SqlOperation1BaseNode extends ReceiverNode {
     override operationName(): keyof SqlOperation {
         return this.operation
     }
+    /** What its walks reach, asked once per walk; an operation that disappears without a value overrides it */
+    protected reach(_discovery: Discovery): Reach {
+        return 'all'
+    }
     override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
+            return
+        }
         this.receiver.addWiths(discovery, withs)
-        this.valuePart?.addWiths(discovery, withs)
+        if (reach === 'all') {
+            this.valuePart?.addWiths(discovery, withs)
+        }
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
+            return
+        }
         this.receiver.registerTableOrView(discovery, requiredTablesOrViews)
-        this.valuePart?.registerTableOrView(discovery, requiredTablesOrViews)
+        if (reach === 'all') {
+            this.valuePart?.registerTableOrView(discovery, requiredTablesOrViews)
+        }
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
+            return
+        }
         this.receiver.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-        this.valuePart?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        if (reach === 'all') {
+            this.valuePart?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        }
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this.receiver.getOldValues(discovery) || this.valuePart?.getOldValues(discovery)
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
+            return undefined
+        }
+        return this.receiver.getOldValues(discovery) || (reach === 'all' ? this.valuePart?.getOldValues(discovery) : undefined)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this.receiver.getValuesForInsert(discovery) || this.valuePart?.getValuesForInsert(discovery)
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
+            return undefined
+        }
+        return this.receiver.getValuesForInsert(discovery) || (reach === 'all' ? this.valuePart?.getValuesForInsert(discovery) : undefined)
     }
     override isAllowed(discovery: Discovery): boolean {
-        return this.receiver.isAllowed(discovery) && (this.valuePart === undefined || this.valuePart.isAllowed(discovery))
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
+            return true
+        }
+        return this.receiver.isAllowed(discovery) && (reach !== 'all' || this.valuePart === undefined || this.valuePart.isAllowed(discovery))
     }
     override hasAggregation(discovery: Discovery): boolean {
-        return this.receiver.hasAggregation(discovery) || (this.valuePart !== undefined && this.valuePart.hasAggregation(discovery))
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
+            return false
+        }
+        return this.receiver.hasAggregation(discovery) || (reach === 'all' && this.valuePart !== undefined && this.valuePart.hasAggregation(discovery))
     }
 }
 
@@ -208,11 +255,21 @@ export function newSqlOperation1ValueSource(
 export abstract class SqlOperationInBaseNode extends ReceiverNode {
     readonly operation: 'inList' | 'notInList'
     readonly value: unknown
+    /** The parts of its operand: of the list, or the list alone when it is a value source or a select */
+    readonly valueParts: readonly QueryPart[]
 
     constructor(optionalType: OptionalType, receiver: NodeValueSource, operation: 'inList' | 'notInList', value: unknown) {
         super(optionalType, receiver)
         this.operation = operation
-        this.value = Array.isArray(value) ? operandsOf(value) : operandOf(value)
+        if (Array.isArray(value)) {
+            const operands = operandsOf(value)
+            this.value = operands
+            this.valueParts = partsAmong(operands)
+        } else {
+            const operand = operandOf(value)
+            this.value = operand
+            this.valueParts = operand instanceof QueryPart ? [operand] : noParts
+        }
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder[this.operation](
@@ -225,112 +282,72 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
     override operationName(): keyof SqlOperation {
         return this.operation
     }
+    /** What its walks reach, asked once per walk; an operation that disappears without a value overrides it */
+    protected reach(_discovery: Discovery): Reach {
+        return 'all'
+    }
     override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
+            return
+        }
         this.receiver.addWiths(discovery, withs)
-        const values = this.value
-        if (Array.isArray(values)) {
-            for (let i = 0, length = values.length; i < length; i++) {
-                addWithsOf(values[i], discovery, withs)
-            }
-        } else {
-            const selectData = selectDataOf(values)
+        if (reach === 'all') {
+            const selectData = selectDataOf(this.value)
             if (selectData) {
                 addInlineQueryWiths(discovery, withs, selectData)
             } else {
-                addWithsOf(values, discovery, withs)
+                addWithsOfAll(this.valueParts, discovery, withs)
             }
         }
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
+            return
+        }
         this.receiver.registerTableOrView(discovery, requiredTablesOrViews)
-        const values = this.value
-        if (Array.isArray(values)) {
-            for (let i = 0, length = values.length; i < length; i++) {
-                registerTableOrViewOf(values[i], discovery, requiredTablesOrViews)
-            }
-        } else {
-            registerTableOrViewOf(values, discovery, requiredTablesOrViews)
+        if (reach === 'all') {
+            registerTableOrViewOfAll(this.valueParts, discovery, requiredTablesOrViews)
         }
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
+            return
+        }
         this.receiver.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-        const values = this.value
-        if (Array.isArray(values)) {
-            for (let i = 0, length = values.length; i < length; i++) {
-                registerRequiredColumnOf(values[i], discovery, requiredColumns, onlyForTablesOrViews)
-            }
-        } else {
-            registerRequiredColumnOf(values, discovery, requiredColumns, onlyForTablesOrViews)
+        if (reach === 'all') {
+            registerRequiredColumnOfAll(this.valueParts, discovery, requiredColumns, onlyForTablesOrViews)
         }
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        let result = this.receiver.getOldValues(discovery)
-        if (result) {
-            return result
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
+            return undefined
         }
-        const values = this.value
-        if (Array.isArray(values)) {
-            for (let i = 0, length = values.length; i < length; i++) {
-                result = oldValuesOf(values[i], discovery)
-                if (result) {
-                    return result
-                }
-            }
-        } else {
-            return oldValuesOf(values, discovery)
-        }
-        return undefined
+        return this.receiver.getOldValues(discovery) || (reach === 'all' ? oldValuesOfAny(this.valueParts, discovery) : undefined)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        let result = this.receiver.getValuesForInsert(discovery)
-        if (result) {
-            return result
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
+            return undefined
         }
-        const values = this.value
-        if (Array.isArray(values)) {
-            for (let i = 0, length = values.length; i < length; i++) {
-                result = valuesForInsertOf(values[i], discovery)
-                if (result) {
-                    return result
-                }
-            }
-        } else {
-            return valuesForInsertOf(values, discovery)
-        }
-        return undefined
+        return this.receiver.getValuesForInsert(discovery) || (reach === 'all' ? valuesForInsertOfAny(this.valueParts, discovery) : undefined)
     }
     override isAllowed(discovery: Discovery): boolean {
-        let result = this.receiver.isAllowed(discovery)
-        if (!result) {
-            return false
-        }
-        const values = this.value
-        if (Array.isArray(values)) {
-            for (let i = 0, length = values.length; i < length; i++) {
-                result = isAllowedIn(values[i], discovery)
-                if (!result) {
-                    return false
-                }
-            }
-        } else {
-            return isAllowedIn(values, discovery)
-        }
-        return true
-    }
-    override hasAggregation(discovery: Discovery): boolean {
-        if (this.receiver.hasAggregation(discovery)) {
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
             return true
         }
-        const values = this.value
-        if (Array.isArray(values)) {
-            for (let i = 0, length = values.length; i < length; i++) {
-                if (hasAggregationIn(values[i], discovery)) {
-                    return true
-                }
-            }
+        return this.receiver.isAllowed(discovery) && (reach !== 'all' || isAllowedInAll(this.valueParts, discovery))
+    }
+    override hasAggregation(discovery: Discovery): boolean {
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
             return false
         }
-        return hasAggregationIn(values, discovery)
+        return this.receiver.hasAggregation(discovery) || (reach === 'all' && hasAggregationInAny(this.valueParts, discovery))
     }
 }
 
@@ -347,7 +364,6 @@ export function newSqlOperationInValueSource(
     return newValueSource(typeClass, new SqlOperationInNode(optionalType, asNodeValueSource(valueSource), operation, value))
 }
 
-/** What a function of the receiver with two operands is and reaches, applied always or only when the operands have a value */
 /** A node of a receiver and two operands: it reaches what its receiver and the parts of its operands reach */
 abstract class TwoOperandsNode extends ReceiverNode {
     readonly valuePart: QueryPart | undefined
@@ -358,39 +374,85 @@ abstract class TwoOperandsNode extends ReceiverNode {
         this.valuePart = valuePart
         this.value2Part = value2Part
     }
+    /** What its walks reach, asked once per walk; an operation that disappears without a value overrides it */
+    protected reach(_discovery: Discovery): Reach {
+        return 'all'
+    }
     override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
+            return
+        }
         this.receiver.addWiths(discovery, withs)
-        this.valuePart?.addWiths(discovery, withs)
-        this.value2Part?.addWiths(discovery, withs)
+        if (reach === 'all') {
+            this.valuePart?.addWiths(discovery, withs)
+            this.value2Part?.addWiths(discovery, withs)
+        }
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
+            return
+        }
         this.receiver.registerTableOrView(discovery, requiredTablesOrViews)
-        this.valuePart?.registerTableOrView(discovery, requiredTablesOrViews)
-        this.value2Part?.registerTableOrView(discovery, requiredTablesOrViews)
+        if (reach === 'all') {
+            this.valuePart?.registerTableOrView(discovery, requiredTablesOrViews)
+            this.value2Part?.registerTableOrView(discovery, requiredTablesOrViews)
+        }
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
+            return
+        }
         this.receiver.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-        this.valuePart?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-        this.value2Part?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        if (reach === 'all') {
+            this.valuePart?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+            this.value2Part?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        }
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this.receiver.getOldValues(discovery) || this.valuePart?.getOldValues(discovery) || this.value2Part?.getOldValues(discovery)
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
+            return undefined
+        }
+        return (
+            this.receiver.getOldValues(discovery) ||
+            (reach === 'all' ? this.valuePart?.getOldValues(discovery) || this.value2Part?.getOldValues(discovery) : undefined)
+        )
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this.receiver.getValuesForInsert(discovery) || this.valuePart?.getValuesForInsert(discovery) || this.value2Part?.getValuesForInsert(discovery)
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
+            return undefined
+        }
+        return (
+            this.receiver.getValuesForInsert(discovery) ||
+            (reach === 'all' ? this.valuePart?.getValuesForInsert(discovery) || this.value2Part?.getValuesForInsert(discovery) : undefined)
+        )
     }
     override isAllowed(discovery: Discovery): boolean {
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
+            return true
+        }
         return (
             this.receiver.isAllowed(discovery) &&
-            (this.valuePart === undefined || this.valuePart.isAllowed(discovery)) &&
-            (this.value2Part === undefined || this.value2Part.isAllowed(discovery))
+            (reach !== 'all' ||
+                ((this.valuePart === undefined || this.valuePart.isAllowed(discovery)) &&
+                    (this.value2Part === undefined || this.value2Part.isAllowed(discovery))))
         )
     }
     override hasAggregation(discovery: Discovery): boolean {
+        const reach = this.reach(discovery)
+        if (reach === 'nothing') {
+            return false
+        }
         return (
             this.receiver.hasAggregation(discovery) ||
-            (this.valuePart !== undefined && this.valuePart.hasAggregation(discovery)) ||
-            (this.value2Part !== undefined && this.value2Part.hasAggregation(discovery))
+            (reach === 'all' &&
+                ((this.valuePart !== undefined && this.valuePart.hasAggregation(discovery)) ||
+                    (this.value2Part !== undefined && this.value2Part.hasAggregation(discovery))))
         )
     }
 }

@@ -9,7 +9,16 @@ import { isValueSource } from './valueSourceRoot.js'
 import { sameTypeClassOf } from './dataTypeClassOf.js'
 import { addInlineQueryWiths, type InlineSelectData } from './inlineSelect.js'
 import { classOf } from './adaptedTypeClass.js'
-import type { Discovery, OperationName } from './queryPart.js'
+import {
+    type Discovery,
+    type OperationName,
+    addWithsOfAll,
+    registerTableOrViewOfAll,
+    registerRequiredColumnOfAll,
+    oldValuesOfAny,
+    valuesForInsertOfAny,
+    isAllowedInAll,
+} from './queryPart.js'
 import { impl } from './impl.js'
 
 /**
@@ -142,119 +151,38 @@ export function newAggregateSelectValueSource(
     )
 }
 
-/** What the aggregated columns of an aggregate function reach, each of them */
-function aggregatedColumnsAddWiths(
-    discovery: Discovery,
-    withs: AnyTableOrView[],
-    aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource | null | undefined,
-): void {
+/** The nodes of the columns of an aggregate function, in the order of its properties: what it reaches */
+function nodesOfAggregatedColumns(aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource): ValueSourceNode[] {
+    const nodes: ValueSourceNode[] = []
+    addNodesOfAggregatedColumns(nodes, aggregatedArrayColumns)
+    return nodes
+}
+
+function addNodesOfAggregatedColumns(nodes: ValueSourceNode[], aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource | null | undefined): void {
     if (!aggregatedArrayColumns) {
         return
     } else if (isValueSource(aggregatedArrayColumns)) {
-        asNodeValueSource(aggregatedArrayColumns)[impl].addWiths(discovery, withs)
+        nodes.push(asNodeValueSource(aggregatedArrayColumns)[impl])
     } else {
         for (const prop in aggregatedArrayColumns) {
-            aggregatedColumnsAddWiths(discovery, withs, aggregatedArrayColumns[prop])
+            addNodesOfAggregatedColumns(nodes, aggregatedArrayColumns[prop])
         }
-    }
-}
-
-function aggregatedColumnsRegisterTableOrView(
-    discovery: Discovery,
-    requiredTablesOrViews: Set<AnyTableOrView>,
-    aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource | null | undefined,
-): void {
-    if (!aggregatedArrayColumns) {
-        return
-    } else if (isValueSource(aggregatedArrayColumns)) {
-        asNodeValueSource(aggregatedArrayColumns)[impl].registerTableOrView(discovery, requiredTablesOrViews)
-    } else {
-        for (const prop in aggregatedArrayColumns) {
-            aggregatedColumnsRegisterTableOrView(discovery, requiredTablesOrViews, aggregatedArrayColumns[prop])
-        }
-    }
-}
-
-function aggregatedColumnsRegisterRequiredColumn(
-    discovery: Discovery,
-    requiredColumns: Set<DBColumn>,
-    onlyForTablesOrViews: Set<AnyTableOrView>,
-    aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource | null | undefined,
-): void {
-    if (!aggregatedArrayColumns) {
-        return
-    } else if (isValueSource(aggregatedArrayColumns)) {
-        asNodeValueSource(aggregatedArrayColumns)[impl].registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-    } else {
-        for (const prop in aggregatedArrayColumns) {
-            aggregatedColumnsRegisterRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews, aggregatedArrayColumns[prop])
-        }
-    }
-}
-
-function aggregatedColumnsGetOldValues(
-    discovery: Discovery,
-    aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource | null | undefined,
-): AnyTableOrView | undefined {
-    if (!aggregatedArrayColumns) {
-        return undefined
-    } else if (isValueSource(aggregatedArrayColumns)) {
-        return asNodeValueSource(aggregatedArrayColumns)[impl].getOldValues(discovery)
-    } else {
-        for (const prop in aggregatedArrayColumns) {
-            const result = aggregatedColumnsGetOldValues(discovery, aggregatedArrayColumns[prop])
-            if (result) {
-                return result
-            }
-        }
-        return undefined
-    }
-}
-
-function aggregatedColumnsGetValuesForInsert(
-    discovery: Discovery,
-    aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource | null | undefined,
-): AnyTableOrView | undefined {
-    if (!aggregatedArrayColumns) {
-        return undefined
-    } else if (isValueSource(aggregatedArrayColumns)) {
-        return asNodeValueSource(aggregatedArrayColumns)[impl].getValuesForInsert(discovery)
-    } else {
-        for (const prop in aggregatedArrayColumns) {
-            const result = aggregatedColumnsGetValuesForInsert(discovery, aggregatedArrayColumns[prop])
-            if (result) {
-                return result
-            }
-        }
-        return undefined
-    }
-}
-
-function aggregatedColumnsIsAllowed(discovery: Discovery, aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource | null | undefined): boolean {
-    if (!aggregatedArrayColumns) {
-        return true
-    } else if (isValueSource(aggregatedArrayColumns)) {
-        return asNodeValueSource(aggregatedArrayColumns)[impl].isAllowed(discovery)
-    } else {
-        for (const prop in aggregatedArrayColumns) {
-            if (!aggregatedColumnsIsAllowed(discovery, aggregatedArrayColumns[prop])) {
-                return false
-            }
-        }
-        return true
     }
 }
 
 /** An aggregate function of the database that gives an array */
 export class AggregateValueAsArrayNode extends AggregatedArrayBaseNode {
     readonly distinct: boolean
+    /** The nodes of its columns, the ones of `aggregatedArray.columns`: what it reaches */
+    readonly columnNodes: readonly ValueSourceNode[]
 
-    constructor(optionalType: OptionalType, aggregatedArray: AggregatedArrayShape, distinct: boolean) {
+    constructor(optionalType: OptionalType, aggregatedArray: AggregatedArrayShape, distinct: boolean, columnNodes: readonly ValueSourceNode[]) {
         super(optionalType, aggregatedArray)
         this.distinct = distinct
+        this.columnNodes = columnNodes
     }
     protected copyWith(optionalType: OptionalType, aggregatedArray: AggregatedArrayShape): AggregateValueAsArrayNode {
-        return new AggregateValueAsArrayNode(optionalType, aggregatedArray, this.distinct)
+        return new AggregateValueAsArrayNode(optionalType, aggregatedArray, this.distinct, this.columnNodes)
     }
     // An aggregate function (its null, below, is not)
     override hasAggregation(_discovery: Discovery): boolean {
@@ -271,25 +199,25 @@ export class AggregateValueAsArrayNode extends AggregatedArrayBaseNode {
         return 'aggregateValueAsArray'
     }
     override addWiths(discovery: Discovery, withs: AnyTableOrView[]): void {
-        aggregatedColumnsAddWiths(discovery, withs, this.aggregatedArray.columns)
+        addWithsOfAll(this.columnNodes, discovery, withs)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        aggregatedColumnsRegisterTableOrView(discovery, requiredTablesOrViews, this.aggregatedArray.columns)
+        registerTableOrViewOfAll(this.columnNodes, discovery, requiredTablesOrViews)
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         if (discovery.outsideAggregates) {
             return // its columns are inside the aggregate
         }
-        aggregatedColumnsRegisterRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews, this.aggregatedArray.columns)
+        registerRequiredColumnOfAll(this.columnNodes, discovery, requiredColumns, onlyForTablesOrViews)
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return aggregatedColumnsGetOldValues(discovery, this.aggregatedArray.columns)
+        return oldValuesOfAny(this.columnNodes, discovery)
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return aggregatedColumnsGetValuesForInsert(discovery, this.aggregatedArray.columns)
+        return valuesForInsertOfAny(this.columnNodes, discovery)
     }
     protected override isAllowedWhenAllowed(discovery: Discovery): boolean {
-        return aggregatedColumnsIsAllowed(discovery, this.aggregatedArray.columns)
+        return isAllowedInAll(this.columnNodes, discovery)
     }
     override asNull(): NodeValueSource {
         return newValueSource(
@@ -319,7 +247,12 @@ export function newAggregateValueAsArrayValueSource(
 ): NodeValueSource {
     return newValueSource(
         typeClass,
-        new AggregateValueAsArrayNode(optionalType, new AggregatedArrayShape(aggregatedArrayColumns, aggregatedArrayMode, undefined), distinct),
+        new AggregateValueAsArrayNode(
+            optionalType,
+            new AggregatedArrayShape(aggregatedArrayColumns, aggregatedArrayMode, undefined),
+            distinct,
+            nodesOfAggregatedColumns(aggregatedArrayColumns),
+        ),
     )
 }
 

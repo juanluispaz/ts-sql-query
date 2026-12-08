@@ -161,3 +161,87 @@ export function hasAggregationIn(value: unknown, discovery: Discovery): boolean 
     const part = queryPartOf(value)
     return part !== undefined && part.hasAggregation(discovery)
 }
+
+// The walks over a list of parts, each of them in order (the parameters of a fragment, the parts of the list of an
+// `in`, the columns of an aggregated array)
+
+/** The parts among some operands (`operandOf`), in order: a shared empty array when there is none */
+export function partsAmong(operands: readonly unknown[]): readonly QueryPart[] {
+    let result: QueryPart[] | undefined
+    for (let i = 0, length = operands.length; i < length; i++) {
+        const operand = operands[i]
+        if (operand instanceof QueryPart) {
+            if (result === undefined) {
+                result = []
+            }
+            result.push(operand)
+        }
+    }
+    return result ?? noParts
+}
+
+/** No part: what a list without parts reaches */
+export const noParts: readonly QueryPart[] = []
+
+export function addWithsOfAll(parts: readonly QueryPart[], discovery: Discovery, withs: Array<AnyTableOrView>): void {
+    for (let i = 0, length = parts.length; i < length; i++) {
+        parts[i]!.addWiths(discovery, withs)
+    }
+}
+
+export function registerTableOrViewOfAll(parts: readonly QueryPart[], discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+    for (let i = 0, length = parts.length; i < length; i++) {
+        parts[i]!.registerTableOrView(discovery, requiredTablesOrViews)
+    }
+}
+
+export function registerRequiredColumnOfAll(
+    parts: readonly QueryPart[],
+    discovery: Discovery,
+    requiredColumns: Set<DBColumn>,
+    onlyForTablesOrViews: Set<AnyTableOrView>,
+): void {
+    for (let i = 0, length = parts.length; i < length; i++) {
+        parts[i]!.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+    }
+}
+
+/** The old values the first part that reaches them reaches */
+export function oldValuesOfAny(parts: readonly QueryPart[], discovery: Discovery): AnyTableOrView | undefined {
+    for (let i = 0, length = parts.length; i < length; i++) {
+        const result = parts[i]!.getOldValues(discovery)
+        if (result) {
+            return result
+        }
+    }
+    return undefined
+}
+
+/** The values for insert the first part that reaches them reaches */
+export function valuesForInsertOfAny(parts: readonly QueryPart[], discovery: Discovery): AnyTableOrView | undefined {
+    for (let i = 0, length = parts.length; i < length; i++) {
+        const result = parts[i]!.getValuesForInsert(discovery)
+        if (result) {
+            return result
+        }
+    }
+    return undefined
+}
+
+export function isAllowedInAll(parts: readonly QueryPart[], discovery: Discovery): boolean {
+    for (let i = 0, length = parts.length; i < length; i++) {
+        if (!parts[i]!.isAllowed(discovery)) {
+            return false
+        }
+    }
+    return true
+}
+
+export function hasAggregationInAny(parts: readonly QueryPart[], discovery: Discovery): boolean {
+    for (let i = 0, length = parts.length; i < length; i++) {
+        if (parts[i]!.hasAggregation(discovery)) {
+            return true
+        }
+    }
+    return false
+}

@@ -190,7 +190,7 @@ interface SelectExpression {
         beforeWithQuery?: RawFragment
         afterWithQuery?: RawFragment
         queryExecutionName?: string
-        queryExecutionMetadata?: any
+        queryExecutionMetadata?: unknown
     }): this
 }
 ```

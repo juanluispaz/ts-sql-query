@@ -76,7 +76,7 @@ interface DeleteExpression {
         beforeQuery?: RawFragment
         afterQuery?: RawFragment
         queryExecutionName?: string
-        queryExecutionMetadata?: any
+        queryExecutionMetadata?: unknown
     }): this
 }
 ```

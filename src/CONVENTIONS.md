@@ -146,6 +146,12 @@ An object of the library is anything the library made and the user holds: a valu
    checks it; `.oxlintrc.json` turns it off for the whole file of `TypeAdapterContextImpl`, which is what was
    measured.
 
+   A second exception, measured: the metadata a type adapter keeps for a column of the result (`QueryResultColumnImpl`,
+   created for each column of each construction) isn't a field of its constructor, but a property defined the first
+   time an adapter keeps something, not enumerable so a copy of the column doesn't show it. Created in the constructor
+   it made `build.select-simple` 5 to 8 % slower, for metadata that few columns have. The lint has nothing to turn off:
+   the field is `declare`, and `getMetadata` reads it as maybe missing.
+
    Another exception: a constant read from an instance is a method of the prototype ([`CLAUDE.md`](../CLAUDE.md#module--typescript-conventions)),
    but the `type` of the data of a select (`PlainSelectData`, `CompoundSelectData`) is a getter of the prototype. A
    getter keeps `type` a property of a literal type, so `data.type === 'plain'` still narrows the union `SelectData`,

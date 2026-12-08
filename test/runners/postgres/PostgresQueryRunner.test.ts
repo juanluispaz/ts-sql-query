@@ -152,4 +152,25 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('P
             await db.release()
         }
     })
+
+    test('several-statements-without-params-give-the-count-of-the-last', async () => {
+        // postgres.js gives the result of each statement, each with its count, and none for all of them
+        const db = await acquireRunnerTestDatabase()
+        const sql = postgres(db.uri, { max: 1, onnotice: () => {} })
+        try {
+            const runner = new PostgresQueryRunner(sql)
+            await runner.executeQuery('executeDatabaseSchemaModification', 'create temporary table runner_count_several (a int)', [], createQueryContext())
+            await runner.executeQuery('insert', 'insert into runner_count_several values (1), (2), (3)', [], createQueryContext())
+            const changed = await runner.executeQuery(
+                'update',
+                'update runner_count_several set a = a + 10 where a < 3; update runner_count_several set a = a where a > 10 or a = 3',
+                [],
+                createQueryContext(),
+            )
+            expect(changed).toBe(3)
+        } finally {
+            await sql.end()
+            await db.release()
+        }
+    })
 })

@@ -454,6 +454,10 @@ ran, with `INVALID_CONFIGURATION` (`name` `NOCOUNT`); a statement whose count is
 schema, a configuration) isn't checked. Under NOCOUNT a trigger that turns it off gives its own count, which can't be
 told apart.
 
+On postgres.js and Bun SQL, the count the driver gives the statement; 0 for a statement whose command tag has no number
+(a `create table`); with SQL of several statements without params written by hand, which the driver answers with the
+result of each one, the count of the last statement.
+
 ### 3.2 Per data type: what may arrive
 
 What the runners of each database deliver for a value of the data type, all accepted by §3.3. What the drivers deliver by

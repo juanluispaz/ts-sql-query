@@ -82,3 +82,28 @@ describe.skipIf(!(isBun && isRealDbEnabled('postgres', 'docker', 'newest', 'bun_
         })
     },
 )
+
+describe.skipIf(!(isBun && isRealDbEnabled('postgres', 'docker', 'newest', 'bun_sql_postgres')))('BunSqlPostgresQueryRunner: the count of a statement', () => {
+    test('several-statements-without-params-give-the-count-of-the-last', async () => {
+        // Bun SQL gives the result of each statement, each with its count, and none for all of them
+        const { BunSqlPostgresQueryRunner } = await import('#ts-sql-query/postgresql/bun-sql')
+        const db = await acquireRunnerTestDatabase()
+        const { SQL } = await import('bun')
+        const sql = new SQL(db.uri, { max: 1 })
+        try {
+            const runner = new BunSqlPostgresQueryRunner(sql)
+            await runner.executeQuery('executeDatabaseSchemaModification', 'create temporary table runner_count_several (a int)', [], createQueryContext())
+            await runner.executeQuery('insert', 'insert into runner_count_several values (1), (2), (3)', [], createQueryContext())
+            const changed = await runner.executeQuery(
+                'update',
+                'update runner_count_several set a = a + 10 where a < 3; update runner_count_several set a = a where a > 10 or a = 3',
+                [],
+                createQueryContext(),
+            )
+            expect(changed).toBe(3)
+        } finally {
+            await sql.close()
+            await db.release()
+        }
+    })
+})

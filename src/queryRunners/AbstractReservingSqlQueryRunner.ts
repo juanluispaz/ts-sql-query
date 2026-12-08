@@ -281,9 +281,20 @@ export function resultItself<RESULT>(result: RESULT): RESULT {
 
 /**
  * The number of rows a statement changed, as the driver counts them (the count of the result of unsafe); 0 for a
- * statement whose command tag has no number (a create table), whose count postgres.js gives as null
+ * statement whose command tag has no number (a create table), whose count postgres.js gives as null. SQL of several
+ * statements without params (written by hand) gives the result of each one, without a count of its own: the count is
+ * the one of the last statement, as on SQL Server
  */
 export function countOf(result: unknown): number {
     const count = propertyOf(result, 'count')
-    return typeof count === 'number' ? count : 0
+    if (typeof count === 'number') {
+        return count
+    }
+    if (count === undefined && Array.isArray(result) && result.length > 0) {
+        const last: unknown = result[result.length - 1]
+        if (Array.isArray(last) && 'count' in last) {
+            return countOf(last)
+        }
+    }
+    return 0
 }

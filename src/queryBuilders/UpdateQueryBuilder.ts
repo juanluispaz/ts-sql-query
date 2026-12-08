@@ -4,7 +4,7 @@ import type { JoinData, QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuild
 import { hasAggregationQueryColumns, isAllowedQueryColumns, getOldValueOfColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
 import type { AnyTableOrView, AnyForUseInLeftJoin, TableLike } from '../tables/TableOrViewLike.js'
 import { tableOrViewOfLeftJoin } from '../tables/tableOrViewMembers.js'
-import type { UpdateCustomization, UpdateReturningColumns } from '../expressions/update.js'
+import type { UpdateCustomization } from '../expressions/update.js'
 import { TsSqlQueryExecutionError, QueryExecutionSource, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import {
     executionContextOf,
@@ -505,7 +505,7 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> {
         return new UpdateQueryBuilderOf(addOnToLastJoin(this[impl], condition))
     }
 
-    override returning(columns: UpdateReturningColumns<any>): AbstractMutationQueryBuilder<UpdateData> {
+    override returning(columns: object): AbstractMutationQueryBuilder<UpdateData> {
         const result = super.returning(columns)
         result[impl].oldValues = getOldValueOfColumns(this[impl].sqlBuilder.discovery, columns as QueryColumns)
         return result

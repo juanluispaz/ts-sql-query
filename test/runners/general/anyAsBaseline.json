@@ -40,7 +40,7 @@
     "queryBuilders/DynamicConditionBuilder.ts": { "any": 0, "as": 2 },
     "queryBuilders/InsertQueryBuilder.ts": { "any": 10, "as": 3 },
     "queryBuilders/SelectQueryBuilder.ts": { "any": 62, "as": 10 },
-    "queryBuilders/UpdateQueryBuilder.ts": { "any": 5, "as": 4 },
+    "queryBuilders/UpdateQueryBuilder.ts": { "any": 4, "as": 4 },
     "queryRunners/mySqlMariaDB/MariaDBQueryRunner.ts": { "any": 0, "as": 2 },
     "queryRunners/oracle/OracleDBQueryRunner.ts": { "any": 0, "as": 1 },
     "queryRunners/postgreSql/PgQueryRunner.ts": { "any": 0, "as": 1 },

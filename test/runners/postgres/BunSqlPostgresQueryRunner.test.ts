@@ -94,7 +94,12 @@ describe.skipIf(!(isBun && isRealDbEnabled('postgres', 'docker', 'newest', 'bun_
         const sql = new SQL(db.uri, { max: 1 })
         try {
             const runner = new BunSqlPostgresQueryRunner(sql)
-            await runner.executeQuery('executeDatabaseSchemaModification', 'create temporary table runner_count_several (a int)', [], queryContextWithoutConnection())
+            await runner.executeQuery(
+                'executeDatabaseSchemaModification',
+                'create temporary table runner_count_several (a int)',
+                [],
+                queryContextWithoutConnection(),
+            )
             await runner.executeQuery('insert', 'insert into runner_count_several values (1), (2), (3)', [], queryContextWithoutConnection())
             const changed = await runner.executeQuery(
                 'update',

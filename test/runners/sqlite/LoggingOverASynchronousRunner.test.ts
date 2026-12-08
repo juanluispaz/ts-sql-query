@@ -67,7 +67,10 @@ describe.skipIf(!isRealDbEnabled('sqlite', 'native', 'newest', 'better-sqlite3-s
     for (const { label, wrap } of wrappers) {
         test(`${label}: a select gives its result before the call returns`, () => {
             const runner = wrap(new BetterSqlite3QueryRunner(db, { promise: SynchronousPromise }))
-            expect(settledNow(runner.executeQuery('selectOneColumnOneRow', 'select 41 + 1', [], queryContextWithoutConnection()))).toEqual({ done: true, value: 42 })
+            expect(settledNow(runner.executeQuery('selectOneColumnOneRow', 'select 41 + 1', [], queryContextWithoutConnection()))).toEqual({
+                done: true,
+                value: 42,
+            })
             expect(loggedQueries).toEqual(['select 41 + 1'])
         })
 

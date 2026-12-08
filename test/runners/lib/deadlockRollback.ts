@@ -103,7 +103,9 @@ export function describeDeadlockRollback(label: string, realEnabled: boolean, cr
 
         test('lock-wait-timeout-keeps-the-transaction', async () => {
             const { runner, other } = u()
-            await runner.executeQuery('executeConnectionConfiguration', 'set innodb_lock_wait_timeout = 1', [], queryContextWithoutConnection()).catch(() => undefined)
+            await runner
+                .executeQuery('executeConnectionConfiguration', 'set innodb_lock_wait_timeout = 1', [], queryContextWithoutConnection())
+                .catch(() => undefined)
             await other('start transaction')
             await other('update rt_deadlock set v = 5 where id = 1')
             await runner.executeBeginTransaction([], queryContextWithoutConnection())

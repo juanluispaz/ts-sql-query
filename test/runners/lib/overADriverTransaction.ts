@@ -48,7 +48,9 @@ export function describeOverADriverTransaction(config: OverADriverTransactionCon
                 d().begin(async (transaction) => {
                     const runner = await config.createRunner(transaction)
                     await runner.executeQuery('insert', 'insert into rt_given (id) values (1)', [], queryContextWithoutConnection())
-                    expect(Number(await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_given', [], queryContextWithoutConnection()))).toBe(1)
+                    expect(
+                        Number(await runner.executeQuery('selectOneColumnOneRow', 'select count(*) from rt_given', [], queryContextWithoutConnection())),
+                    ).toBe(1)
                     expect(runner.isTransactionActive()).toBe(false)
                     let given: unknown
                     await runner.execute(async (connection) => {
@@ -76,7 +78,9 @@ export function describeOverADriverTransaction(config: OverADriverTransactionCon
             const error = await rejectionOf(
                 d().begin(async (transaction) => {
                     const runner = await config.createRunner(transaction)
-                    expect(reasonOf(await rejectionOf(runner.executeBeginTransaction([], queryContextWithoutConnection())))).toBe('NESTED_TRANSACTION_NOT_SUPPORTED')
+                    expect(reasonOf(await rejectionOf(runner.executeBeginTransaction([], queryContextWithoutConnection())))).toBe(
+                        'NESTED_TRANSACTION_NOT_SUPPORTED',
+                    )
                     expect(reasonOf(await rejectionOf(runner.executeInTransaction(async () => undefined, runner, [], queryContextWithoutConnection())))).toBe(
                         'NESTED_TRANSACTION_NOT_SUPPORTED',
                     )

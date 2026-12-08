@@ -43,14 +43,23 @@ export function describeSeveralStatements(label: string, realEnabled: boolean, c
 
         test('several-statements-as-a-select-are-rejected-after-they-ran', async () => {
             const error = await rejectionOf(
-                r().executeQuery('selectManyRows', "update rt_several set name = 'first' where id = 1; select * from rt_several", [], queryContextWithoutConnection()),
+                r().executeQuery(
+                    'selectManyRows',
+                    "update rt_several set name = 'first' where id = 1; select * from rt_several",
+                    [],
+                    queryContextWithoutConnection(),
+                ),
             )
             expect(reasonOf(error)).toBe('UNSUPPORTED_QUERY')
-            expect(await r().executeQuery('selectOneColumnOneRow', 'select name from rt_several where id = 1', [], queryContextWithoutConnection())).toBe('first')
+            expect(await r().executeQuery('selectOneColumnOneRow', 'select name from rt_several where id = 1', [], queryContextWithoutConnection())).toBe(
+                'first',
+            )
         })
 
         test('a-select-with-a-column-named-affected-rows-is-not-a-count', async () => {
-            const error = await rejectionOf(r().executeQuery('update', 'select id as affectedRows from rt_several where id = 3', [], queryContextWithoutConnection()))
+            const error = await rejectionOf(
+                r().executeQuery('update', 'select id as affectedRows from rt_several where id = 3', [], queryContextWithoutConnection()),
+            )
             expect(reasonOf(error)).toBe('UNSUPPORTED_QUERY')
         })
 
@@ -86,7 +95,12 @@ export function describeSeveralStatements(label: string, realEnabled: boolean, c
                 )
                 expect(reasonOf(error)).toBe('UNSUPPORTED_QUERY')
             } finally {
-                await r().executeQuery('executeDatabaseSchemaModification', 'drop temporary table if exists rt_several_auto', [], queryContextWithoutConnection())
+                await r().executeQuery(
+                    'executeDatabaseSchemaModification',
+                    'drop temporary table if exists rt_several_auto',
+                    [],
+                    queryContextWithoutConnection(),
+                )
             }
         })
 
@@ -95,7 +109,9 @@ export function describeSeveralStatements(label: string, realEnabled: boolean, c
                 r().executeQuery('update', "update rt_several set name = 'first' where id = 1; select * from rt_several", [], queryContextWithoutConnection()),
             )
             expect(reasonOf(error)).toBe('UNSUPPORTED_QUERY')
-            expect(await r().executeQuery('selectOneColumnOneRow', 'select name from rt_several where id = 1', [], queryContextWithoutConnection())).toBe('first')
+            expect(await r().executeQuery('selectOneColumnOneRow', 'select name from rt_several where id = 1', [], queryContextWithoutConnection())).toBe(
+                'first',
+            )
         })
     })
 }

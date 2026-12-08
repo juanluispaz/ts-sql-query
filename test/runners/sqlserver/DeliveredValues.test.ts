@@ -49,7 +49,9 @@ describe.skipIf(!isRealDbEnabled('sqlserver', 'docker', 'newest', 'mssql'))('Mss
         // addResultColumn as a plainDateTime, as the library reads that column in a query it builds: its text
         const runner = new MssqlPoolQueryRunner(pool!)
         const sql = (alias: string) => `select cast('2024-01-14T10:30:15.1234567' as datetime2(7)) as ${alias}`
-        expect(await runner.executeQuery('selectOneRow', sql('[At]'), [], queryContextWithoutConnection())).toEqual({ At: new Date('2024-01-14T10:30:15.123Z') })
+        expect(await runner.executeQuery('selectOneRow', sql('[At]'), [], queryContextWithoutConnection())).toEqual({
+            At: new Date('2024-01-14T10:30:15.123Z'),
+        })
         const context = queryContextWithoutConnection()
         const at = runner.addResultColumn('At', 'plainDateTime', context)
         expect(at).toBe('[At]')

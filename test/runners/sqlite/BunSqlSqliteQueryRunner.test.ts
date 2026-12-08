@@ -10,6 +10,7 @@ describeRunnerContract({
     label: 'BunSqlSqliteQueryRunner',
     severalStatements: 'refused by the library',
     dialect: sqliteDialect,
+    selectAsAMutation: 'its rows',
     rolledBackTransactionUndetected: true,
     nativeExecute: (connection, sql) => connection.unsafe(sql),
     errorFields: ['code', 'errno'],

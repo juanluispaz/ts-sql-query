@@ -12,6 +12,7 @@ const isBun = typeof globalThis.Bun !== 'undefined'
 describeRunnerContract({
     label: 'BunSqlPostgresQueryRunner',
     dialect: postgresDialect,
+    selectAsAMutation: 'its rows',
     nativeExecute: (connection, sql) => connection.unsafe(sql),
     realEnabled: isBun && isRealDbEnabled('postgres', 'docker', 'newest', 'bun_sql_postgres'),
     errorFields: ['code', 'errno'],
@@ -37,6 +38,7 @@ describeRunnerContract({
     label: 'BunSqlPostgresQueryRunner (reserved connection)',
     errorScenarios: false,
     dialect: postgresDialect,
+    selectAsAMutation: 'its rows',
     nativeExecute: (connection, sql) => connection.unsafe(sql),
     realEnabled: isBun && isRealDbEnabled('postgres', 'docker', 'newest', 'bun_sql_postgres'),
     async create(failure) {

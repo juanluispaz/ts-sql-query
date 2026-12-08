@@ -88,10 +88,10 @@ export interface RunnerContractOptions {
      */
     readonly readsTheOnlySetOfRows?: boolean
     /**
-     * What a select executed as an update gives, when the driver doesn't tell a select from a statement that changes
-     * rows: the number of its rows (mssql: SQL Server reports it as the count of the statement), 0 (better-sqlite3,
-     * bun:sqlite), or the count of the statement before (node:sqlite, sqlite-wasm: SQLite keeps it, and these drivers
-     * give it); by default it rejects, once it ran
+     * What a select executed as an update gives, the count the driver gives for it: the number of its rows (PostgreSQL's
+     * command tag, SQL Server's count of the statement), 0, or the count of the statement before (node:sqlite,
+     * sqlite-wasm: SQLite keeps it, and these drivers give it); by default it rejects once it ran, because the driver
+     * gives rows and no count (mysql2, mariadb)
      */
     readonly selectAsAMutation?: 'its rows' | 'zero' | 'the count before'
     /** Runs a statement with the driver's own API on the connection execute(fn) / getCurrentNativeConnection() give */
@@ -472,7 +472,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             }
         })
 
-        test('update-of-a-select-is-rejected', async () => {
+        test('update-of-a-select-gives-the-count-of-the-driver', async () => {
             expect(await r().executeQuery('update', 'update rt_probe set amount = 7 where id = 1', [], createQueryContext())).toBe(1)
             const outcome = await r()
                 .executeQuery('update', `select ${col('name')} from rt_probe`, [], createQueryContext())
@@ -491,7 +491,7 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             }
         })
 
-        test('update-of-several-statements-whose-last-is-a-select-is-rejected', async () => {
+        test('update-of-several-statements-whose-last-is-a-select-gives-the-count-of-the-driver', async () => {
             const outcome = await r()
                 .executeQuery(
                     'update',
@@ -514,6 +514,8 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             } else {
                 if (opts.selectAsAMutation === 'its rows') {
                     expect(outcome).toBe(3)
+                } else if (opts.selectAsAMutation === 'zero') {
+                    expect(outcome).toBe(0)
                 } else if (opts.selectAsAMutation === 'the count before') {
                     // sqlite-wasm runs every statement and gives the count SQLite keeps: the one of the update
                     expect(outcome).toBe(1)
@@ -523,6 +525,21 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                 expect(names).toEqual(['several', 'two', 'three'])
             }
         })
+
+        for (const [name, sql] of [
+            ['update-of-a-create-table-as-select-gives-the-rows-created', 'create table rt_probe_copy as select id, name from rt_probe'],
+            ['update-of-a-select-into-gives-the-rows-created', 'select id, name into rt_probe_copy from rt_probe'],
+        ] as const) {
+            // PostgreSQL gives these statements the command tag of a select, with the number of rows created
+            test.skipIf(dialect.database !== 'postgreSql')(name, async () => {
+                try {
+                    expect(await r().executeQuery('update', sql, [], createQueryContext())).toBe(3)
+                    expect(Number(await r().executeQuery('selectOneColumnOneRow', 'select count(*) from rt_probe_copy', [], createQueryContext()))).toBe(3)
+                } finally {
+                    await r().executeQuery('executeDatabaseSchemaModification', 'drop table if exists rt_probe_copy', [], createQueryContext())
+                }
+            })
+        }
 
         test.skipIf(dialect.database !== 'sqlite')('update-of-a-change-of-the-schema-gives-no-count', async () => {
             expect(await r().executeQuery('update', 'update rt_probe set amount = 7 where id = 1', [], createQueryContext())).toBe(1)

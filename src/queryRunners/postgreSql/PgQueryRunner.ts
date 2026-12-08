@@ -2,7 +2,7 @@ import type { DatabaseType } from '../QueryRunner.js'
 import type { QueryContext } from '../QueryContext.js'
 import type { ClientBase, CustomTypesConfig, QueryResult } from 'pg'
 import { SqlTransactionQueryRunner } from '../SqlTransactionQueryRunner.js'
-import { lastStatementIsASelectError, nothing, severalStatementsReadError } from '../ManagedTransactionQueryRunner.js'
+import { nothing, severalStatementsReadError } from '../ManagedTransactionQueryRunner.js'
 import { PostgresTransactionOutcome, checkPostgresCommit } from './postgresTransactionOutcome.js'
 import { TsSqlError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
@@ -177,13 +177,9 @@ function rowsOf(result: QueryResult | QueryResult[]): unknown[] {
 /**
  * The number of rows a statement changed; 0 for a statement whose command tag has no number (a create table). SQL of
  * several statements without params (written by hand) goes by the simple protocol, which gives the result of each one:
- * the count is the one of the last statement. A last statement that is a select rejects: the statements ran, and its
- * count is the number of its rows, not of changed rows
+ * the count is the one of the last statement
  */
 function rowCountOf(result: QueryResult | QueryResult[]): number {
     const last = Array.isArray(result) ? result[result.length - 1] : result
-    if (last?.command === 'SELECT') {
-        throw lastStatementIsASelectError()
-    }
     return last?.rowCount || 0
 }

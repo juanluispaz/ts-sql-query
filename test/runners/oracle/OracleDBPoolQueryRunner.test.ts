@@ -14,6 +14,7 @@ for (const promisePool of [false, true]) {
         severalStatements: 'refused by the driver',
         pool: true,
         dialect: oracleDialect,
+        selectAsAMutation: 'zero',
         nativeExecute: (connection, sql) => connection.execute(sql),
         runnerClass: promisePool ? OracleDBPoolPromiseQueryRunner : OracleDBPoolQueryRunner,
         realEnabled: isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'),

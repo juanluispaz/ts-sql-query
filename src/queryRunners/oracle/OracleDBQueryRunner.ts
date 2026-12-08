@@ -1,7 +1,7 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, QueryResultColumn, RollbackOpts } from '../QueryRunner.js'
 import oracleDb, { type Connection, type DbType, type ExecuteOptions, type FetchTypeResponse, type Metadata, type Result, type BindParameters } from 'oracledb'
 import { DelegatedSetTransactionQueryRunner } from '../DelegatedSetTransactionQueryRunner.js'
-import { lastStatementIsASelectError, nothing } from '../ManagedTransactionQueryRunner.js'
+import { nothing } from '../ManagedTransactionQueryRunner.js'
 import { TsSqlError, TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
@@ -714,14 +714,8 @@ function rowsOf(result: Result<unknown>): unknown[] {
     return result.rows || []
 }
 
-/**
- * The number of rows a statement changed; 0 for a block of PL/SQL, which gives none. A select rejects: it ran, and it
- * changes no rows (oracledb gives the metadata of its columns)
- */
+/** The number of rows a statement changed; 0 for a block of PL/SQL or a select, which give none */
 function rowsAffectedOf(result: Result<unknown>): number {
-    if (result.metaData) {
-        throw lastStatementIsASelectError()
-    }
     return result.rowsAffected || 0
 }
 

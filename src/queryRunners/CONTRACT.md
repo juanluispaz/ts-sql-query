@@ -449,8 +449,8 @@ their own queries.
 The id of an inserted row (no `returning`): mysql2 `insertId`, mariadb `insertId` (a bigint), Bun SQL
 `lastInsertRowid`, better-sqlite3/bun:sqlite/node:sqlite `lastInsertRowid`; `null` when no row was inserted. It goes
 through `transformValueFromDB` of the id column like any value. SQL of several statements gives the id of the last
-statement on mysql2 and mariadb with `multipleStatements` and on Bun SQL MySQL/MariaDB (a last `select` rejects with
-`UNSUPPORTED_QUERY` after the statements ran), the id of the last insert on sqlite-wasm, and is refused by the library
+statement on mysql2 and mariadb with `multipleStatements` (a last `select` rejects with `UNSUPPORTED_QUERY` after the
+statements ran) and on Bun SQL MySQL/MariaDB, the id of the last insert on sqlite-wasm, and is refused by the library
 before anything is sent on better-sqlite3, bun:sqlite, node:sqlite and Bun SQL SQLite (`UNSUPPORTED_QUERY`).
 
 The number of rows an insert, update or delete without `returning` changed, on mssql: the last count SQL Server
@@ -460,21 +460,20 @@ ran, with `INVALID_CONFIGURATION` (`name` `NOCOUNT`); a statement whose count is
 schema, a configuration) isn't checked. Under NOCOUNT a trigger that turns it off gives its own count, which can't be
 told apart.
 
-On postgres.js and Bun SQL, the count the driver gives the statement; 0 for a statement whose command tag has no number
-(a `create table`).
+On pg, PGlite, postgres.js and Bun SQL PostgreSQL, the number of PostgreSQL's command tag (pg and PGlite `rowCount`,
+postgres.js and Bun SQL the count of the result); 0 for a statement whose command tag has no number (a `create table`).
+A `create table as` and a `select into` have the command tag of a select with the number of rows they created, and give
+it. On Bun SQL SQLite, the count the driver gives the statement.
 
-A `select` executed as an insert, an update or a delete changes no rows: it rejects with `UNSUPPORTED_QUERY` once it
-ran, on every runner whose driver tells it apart from a statement that changes rows: pg, postgres.js, Bun SQL
-PostgreSQL and SQLite (its command tag), PGlite (its command), mysql2 and mariadb (rows instead of the header of a
-change), Bun SQL MySQL/MariaDB (only a `select` with rows: the driver gives one without rows as a change of 0 rows), and
-oracledb (the metadata of its columns). A `create table as` and a `select into` have the command tag of a select on
-PostgreSQL, and reject too. Where the driver doesn't tell it: mssql gives the number of its rows (SQL Server reports it
-as the count of the statement, and an `output` clause gives rows too), better-sqlite3 and bun:sqlite give 0, node:sqlite
-and sqlite-wasm give the count SQLite keeps of the statement before (it counts only an insert, an update and a delete).
-The same holds on SQLite for any other statement that changes no rows, like a change of the schema, executed as an
-insert, an update or a delete: 0 on better-sqlite3, bun:sqlite and Bun SQL SQLite, the count of the statement before
-on node:sqlite and sqlite-wasm; nothing the driver gives tells it apart without another query
-(`test/LIMITATIONS.md`).
+Any statement executed as an insert, an update or a delete gives the count its driver gives; the library doesn't
+reject a statement that runs, nor sends another query to find out what it changed. A `select`, which changes no rows,
+gives: the number of its rows on pg, PGlite, postgres.js, Bun SQL PostgreSQL and SQLite (its command tag or its count)
+and mssql (SQL Server reports it as the count of the statement); 0 on oracledb, Bun SQL MySQL/MariaDB, better-sqlite3
+and bun:sqlite; the count SQLite keeps of the statement before on node:sqlite and sqlite-wasm (it counts only an insert,
+an update and a delete). mysql2 and mariadb give the rows of a select and no count: it rejects with
+`UNSUPPORTED_QUERY` once it ran. A change of the schema executed as an insert, an update or a delete gives 0, but on
+node:sqlite and sqlite-wasm, which give the count of the statement before; nothing the driver gives tells it apart
+without another query (`test/LIMITATIONS.md`).
 
 A statement whose count isn't read is executed without reading it on every runner, so a `select` among its statements
 doesn't reject: a procedure, a change of the schema, a configuration of the connection, a `returning` that collapsed to
@@ -485,9 +484,10 @@ delete gives **the count of the last statement**, never the sum nor the count of
 driver executes it and gives that count:
 
 - pg, postgres.js and Bun SQL PostgreSQL: the count of the last result; 0 when its command tag has no number (a
-  `create table`). A last `select` rejects with `UNSUPPORTED_QUERY` after the statements ran (above).
+  `create table`), the number of rows of a last `select` (above).
 - mysql2 and mariadb with `multipleStatements`, and Bun SQL MySQL/MariaDB: the `affectedRows` of the last result. A
-  last `select` rejects with `UNSUPPORTED_QUERY` after the statements ran (on Bun SQL, one with rows; above).
+  last `select` rejects with `UNSUPPORTED_QUERY` after the statements ran on mysql2 and mariadb, and gives 0 on Bun SQL
+  (above).
 - mssql: the last count SQL Server reports in the request (above); a last `select` gives the number of its rows.
 - sqlite-wasm: the count of the last statement that changed rows, as SQLite keeps it (a last `create table` or
   `select` leaves the one before; measured).
@@ -514,8 +514,10 @@ rejected with `UNSUPPORTED_QUERY`, never read as the rows of one of them:
 Tests: `update-of-several-statements-gives-the-count-of-the-last`,
 `update-with-a-semicolon-in-a-text-a-name-or-a-comment-is-one-statement`,
 `update-of-a-create-trigger-with-its-body-is-one-statement`, `select-of-several-statements-is-rejected`,
-`select-of-a-select-and-an-update-is-rejected`, `update-of-a-select-is-rejected`,
-`update-of-several-statements-whose-last-is-a-select-is-rejected`, `update-of-a-change-of-the-schema-gives-no-count`,
+`select-of-a-select-and-an-update-is-rejected`, `update-of-a-select-gives-the-count-of-the-driver`,
+`update-of-several-statements-whose-last-is-a-select-gives-the-count-of-the-driver`,
+`update-of-a-create-table-as-select-gives-the-rows-created`, `update-of-a-select-into-gives-the-rows-created`,
+`update-of-a-change-of-the-schema-gives-no-count`,
 `insert-of-several-statements-returning-the-last-inserted-id`, `procedure-that-gives-rows-runs` and
 `configuration-of-several-statements-whose-last-is-a-select-runs` of `test/runners/lib/runnerContract.ts` (every runner,
 each with what its driver gives), and `test/runners/lib/severalStatements.ts` (mysql2 and mariadb with

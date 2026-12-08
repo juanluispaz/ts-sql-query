@@ -2,8 +2,7 @@ import type { DatabaseType } from '../QueryRunner.js'
 import type { QueryContext, QueryParam } from '../QueryContext.js'
 import type { PGlite, QueryOptions, Results, Transaction } from '@electric-sql/pglite'
 import { SqlTransactionQueryRunner } from '../SqlTransactionQueryRunner.js'
-import { lastStatementIsASelectError, nothing } from '../ManagedTransactionQueryRunner.js'
-import { propertyOf } from '../../objects/plainObjects.js'
+import { nothing } from '../ManagedTransactionQueryRunner.js'
 import { PostgresTransactionOutcome, checkPostgresCommit } from './postgresTransactionOutcome.js'
 import { TsSqlError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
@@ -205,12 +204,11 @@ function rowsOf(result: Results<unknown>): unknown[] {
 }
 
 /**
- * The number of rows a statement changed; a select rejects: it ran, and it changes no rows (PGlite gives its command, as
- * PostgreSQL's command tag says it)
+ * The number of rows of the statement, as PostgreSQL's command tag gives it (rowCount): the rows an insert, an update or
+ * a delete changed, the rows a `create table as` created, or the rows of a select; 0 for a statement whose command tag
+ * has no number (a create table). affectedRows counts only an insert, an update, a delete, a merge and a copy: it is
+ * the count of a PGlite older than rowCount
  */
 function affectedRowsOf(result: Results<unknown>): number {
-    if (propertyOf(result, 'command') === 'SELECT') {
-        throw lastStatementIsASelectError()
-    }
-    return result.affectedRows || 0
+    return result.rowCount ?? (result.affectedRows || 0)
 }

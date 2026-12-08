@@ -580,30 +580,21 @@ A future driver version that gives the transaction state (a flag of the
 connection, the server status of the answer) closes each of them with the hook
 the other query runners use (`isTransactionOpenInTheDatabase`).
 
-## Some query runners give a count for a statement that changes no rows
+## Two runners of SQLite give the count of the statement before
 
-A `select`, a change of the schema or any other statement that changes no rows,
-executed as an insert, an update or a delete (SQL written by hand), rejects with
-`UNSUPPORTED_QUERY` where the driver tells it apart from a change
-([`src/queryRunners/CONTRACT.md` §3.1](../src/queryRunners/CONTRACT.md#31-per-runner-what-it-sets-per-query-and-what-it-delivers)),
-from what it already gives, never with a query of its own. Where the driver
-gives nothing, the runner gives a number:
+A statement that changes no rows (a change of the schema, a `select`),
+executed as an insert, an update or a delete (SQL written by hand), gives the
+count its driver gives
+([`src/queryRunners/CONTRACT.md` §3.1](../src/queryRunners/CONTRACT.md#31-per-runner-what-it-sets-per-query-and-what-it-delivers)).
+On **`NodeSqliteQueryRunner`** and **`Sqlite3WasmOO1QueryRunner`** that is the
+count of the statement before: SQLite counts only an insert, an update and a
+delete, and keeps the last count (`sqlite3_changes`), which these drivers give
+for any statement. Nothing they give tells the statement apart; reading
+`total_changes()` before and after would be a query of its own.
 
-- **`NodeSqliteQueryRunner`** and **`Sqlite3WasmOO1QueryRunner`**: the count
-  of the statement before. SQLite counts only an insert, an update and a
-  delete, and keeps the last count (`sqlite3_changes`), which these drivers
-  give for any statement; reading `total_changes()` before and after would be
-  a query of its own.
-- **`BetterSqlite3QueryRunner`** and **`BunSqliteQueryRunner`**: 0, which is
-  right for a change of the schema; a `select` isn't rejected.
-- **`MssqlPoolQueryRunner`**: the number of rows of a `select` (SQL Server
-  reports it as the count of the statement; an `output` clause gives rows too).
-- **`BunSqlMySqlQueryRunner`**: 0 for a `select` without rows (Bun SQL gives it
-  as a change of 0 rows).
-
-The contract tests of the runners fix what each one gives
-(`selectAsAMutation` in `test/runners/lib/runnerContract.ts`). A future driver
-that tells the type of the statement closes each one.
+The contract tests of the runners fix it (`selectAsAMutation: 'the count
+before'` in `test/runners/sqlite/`). A future driver that tells the type of
+the statement closes it.
 
 ## What a dynamic pick's type can't know
 

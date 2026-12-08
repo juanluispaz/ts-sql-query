@@ -12,6 +12,7 @@ import { createQueryContext } from '#ts-sql-query'
 describeRunnerContract({
     label: 'PostgresQueryRunner',
     dialect: postgresDialect,
+    selectAsAMutation: 'its rows',
     nativeExecute: (connection, sql) => connection.unsafe(sql),
     runnerClass: PostgresQueryRunner,
     realEnabled: isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'),
@@ -37,6 +38,7 @@ describeRunnerContract({
     label: 'PostgresQueryRunner (reserved connection)',
     errorScenarios: false,
     dialect: postgresDialect,
+    selectAsAMutation: 'its rows',
     nativeExecute: (connection, sql) => connection.unsafe(sql),
     runnerClass: PostgresQueryRunner,
     realEnabled: isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'),

@@ -11,6 +11,7 @@ describeRunnerContract({
     label: 'OracleDBQueryRunner',
     severalStatements: 'refused by the driver',
     dialect: oracleDialect,
+    selectAsAMutation: 'zero',
     nativeExecute: (connection, sql) => connection.execute(sql),
     runnerClass: OracleDBQueryRunner,
     realEnabled: isRealDbEnabled('oracle', 'docker', 'newest', 'oracledb'),

@@ -2,7 +2,7 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { propertyOf } from '../objects/plainObjects.js'
 import type { QueryContext } from './QueryContext.js'
 import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
-import { lastStatementIsASelectError, severalStatementsReadError } from './ManagedTransactionQueryRunner.js'
+import { severalStatementsReadError } from './ManagedTransactionQueryRunner.js'
 import type { GivenSqlConnection } from './givenSqlConnection.js'
 import type { BeginTransactionOpts, QueryRunner } from './QueryRunner.js'
 
@@ -292,18 +292,13 @@ export function rowsOfOneStatement<RESULT>(result: RESULT): RESULT {
 }
 
 /**
- * The number of rows an insert, an update or a delete changed, as the driver counts them (the count of the result of
- * unsafe); 0 for a statement whose command tag has no number (a create table), whose count postgres.js gives as null.
- * SQL of several statements without params (written by hand) gives the result of each one, without a count of its own:
- * the count is the one of the last statement, as on SQL Server. A last statement that is a select (its command, as
- * postgres.js and Bun SQL give it) rejects: the statements ran, and its count is the number of its rows, not of
- * changed rows
+ * The number of rows a statement changed, as the driver counts them (the count of the result of unsafe); 0 for a
+ * statement whose command tag has no number (a create table), whose count postgres.js gives as null. SQL of several
+ * statements without params (written by hand) gives the result of each one, without a count of its own: the count is
+ * the one of the last statement, as on SQL Server
  */
 export function changedRowsOf(result: unknown): number {
     const statement = lastStatementOf(result)
-    if (propertyOf(statement, 'command') === 'SELECT') {
-        throw lastStatementIsASelectError()
-    }
     const count = propertyOf(statement, 'count')
     return typeof count === 'number' ? count : 0
 }

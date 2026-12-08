@@ -53,7 +53,7 @@ config or to a member offered for override is a change of the public surface.
 |---|---|
 | [`QueryRunner.ts`](./QueryRunner.ts) | The interface `QueryRunner` and its public types |
 | [`AbstractQueryRunner.ts`](./AbstractQueryRunner.ts) | The base of every runner of the library; `assertDatabase` and `unsupportedDatabaseError` for `useDatabase` |
-| [`ManagedTransactionQueryRunner.ts`](./ManagedTransactionQueryRunner.ts) | The base of a runner over one connection of a driver: the shape of each type of query, the count of transactions, the transactions the database rolls back by itself; `nothing`, and the errors of SQL of several statements read as rows and of a select executed as a change |
+| [`ManagedTransactionQueryRunner.ts`](./ManagedTransactionQueryRunner.ts) | The base of a runner over one connection of a driver: the shape of each type of query, the count of transactions, the transactions the database rolls back by itself; `nothing`, and the error of SQL of several statements read as rows |
 | [`SqlTransactionQueryRunner.ts`](./SqlTransactionQueryRunner.ts) | A managed runner whose transactions begin and end with SQL (`begin transaction`, `commit`, `rollback`) |
 | [`DelegatedSetTransactionQueryRunner.ts`](./DelegatedSetTransactionQueryRunner.ts) | A managed runner whose driver begins and ends the transaction, with the options sent before in a `set transaction` |
 | [`AbstractPoolQueryRunner.ts`](./AbstractPoolQueryRunner.ts) | The base of a runner over a pool: a child runner per query or per transaction; `ignoreReleaseFailure`; `keepQueryRunnerOn` / `queryRunnerKeptOn`, the child kept on a connection of the pool |

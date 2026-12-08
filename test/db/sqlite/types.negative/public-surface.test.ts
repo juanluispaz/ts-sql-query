@@ -279,7 +279,7 @@ function _contextsOnlyTheLibraryMakes(configuration: ConnectionConfiguration, ru
     // @ts-expect-error a parameter of a context is made by the library
     const param: root.QueryParam = { originalType: undefined, requestedType: undefined, forceTypeCast: undefined, isValueForColumn: false, originalSqlDataType: undefined, requestedSqlDataType: undefined, getMetadata: () => undefined }
     // @ts-expect-error a column of the result is made by the library
-    const column: QueryResultColumn = { name: 'id', path: 'id', originalType: root.IntType, requestedType: root.IntType }
+    const column: QueryResultColumn = { name: 'id', path: 'id', originalType: root.IntType, requestedType: root.IntType, originalSqlDataType: undefined, requestedSqlDataType: undefined, getMetadata: () => undefined }
     // @ts-expect-error a class of the user isn't a context of a query
     class UserQueryContext implements root.QueryContext {
         readonly executionName = undefined

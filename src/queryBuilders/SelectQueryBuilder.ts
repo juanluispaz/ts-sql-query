@@ -405,20 +405,6 @@ export abstract class AbstractSelectData extends SelectQueryData {
             addWithsOf(customization.afterWithQuery, discovery, withs)
         }
     }
-    protected registerTableOrViewOfCustomization(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        const customization = this.customization
-        if (customization) {
-            registerTableOrViewOf(customization.beforeWithQuery, discovery, requiredTablesOrViews)
-            registerTableOrViewOf(customization.beforeQuery, discovery, requiredTablesOrViews)
-            registerTableOrViewOf(customization.afterSelectKeyword, discovery, requiredTablesOrViews)
-            registerTableOrViewOf(customization.beforeColumns, discovery, requiredTablesOrViews)
-            registerTableOrViewOf(customization.customWindow, discovery, requiredTablesOrViews)
-            registerTableOrViewOf(customization.beforeOrderByItems, discovery, requiredTablesOrViews)
-            registerTableOrViewOf(customization.afterOrderByItems, discovery, requiredTablesOrViews)
-            registerTableOrViewOf(customization.afterQuery, discovery, requiredTablesOrViews)
-            registerTableOrViewOf(customization.afterWithQuery, discovery, requiredTablesOrViews)
-        }
-    }
     protected theEndIsAllowed(discovery: Discovery): boolean {
         const orderBy = this.orderBy
         if (orderBy) {
@@ -1055,7 +1041,19 @@ export class PlainSelectData extends AbstractSelectData {
             }
         }
 
-        this.registerTableOrViewOfCustomization(this.sqlBuilder.discovery, requiredTableOrView)
+        const customization = this.customization
+        if (customization) {
+            const discovery = this.sqlBuilder.discovery
+            registerTableOrViewOf(customization.beforeWithQuery, discovery, requiredTableOrView)
+            registerTableOrViewOf(customization.beforeQuery, discovery, requiredTableOrView)
+            registerTableOrViewOf(customization.afterSelectKeyword, discovery, requiredTableOrView)
+            registerTableOrViewOf(customization.beforeColumns, discovery, requiredTableOrView)
+            registerTableOrViewOf(customization.customWindow, discovery, requiredTableOrView)
+            registerTableOrViewOf(customization.beforeOrderByItems, discovery, requiredTableOrView)
+            registerTableOrViewOf(customization.afterOrderByItems, discovery, requiredTableOrView)
+            registerTableOrViewOf(customization.afterQuery, discovery, requiredTableOrView)
+            registerTableOrViewOf(customization.afterWithQuery, discovery, requiredTableOrView)
+        }
 
         let registeredCount: number
         let updatedCount = requiredTableOrView.size

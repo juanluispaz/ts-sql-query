@@ -121,7 +121,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
         }
         const plainTemporalColumns = plainTemporalResultColumns(context)
         if (plainTemporalColumns) {
-            return req.query(query).then((result: IResult<any>) => {
+            return req.query(query).then((result: IResult<Record<string, unknown>>) => {
                 const recordset = result.recordset
                 if (!recordset) {
                     return []
@@ -129,7 +129,7 @@ export class MssqlPoolQueryRunner extends ManagedTransactionQueryRunner {
                 // A Temporal value without zone is read as its text, with the digits below the millisecond that
                 // tedious keeps apart
                 for (let i = 0, length = recordset.length; i < length; i++) {
-                    const row = recordset[i]
+                    const row = recordset[i]!
                     for (let j = 0, columnsLength = plainTemporalColumns.length; j < columnsLength; j++) {
                         const name = plainTemporalColumns[j]!
                         row[name] = sqlServerTemporalText(row[name])
@@ -545,7 +545,7 @@ function isSqlTypeWithArguments(declared: ISqlTypeFactory | ISqlType): declared 
 }
 
 /** The rows of the result of a query */
-function recordsetOf(result: IResult<any>): any[] {
+function recordsetOf(result: IResult<unknown>): unknown[] {
     return result.recordset || []
 }
 

@@ -12,6 +12,7 @@ import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import { bunSqlMySqlDriverParams } from './mySqlMariaDBParamTypes.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
+import { propertyOf } from '../../objects/plainObjects.js'
 
 /** The options of BunSqlMySqlQueryRunner */
 export interface BunSqlMySqlQueryRunnerConfig {
@@ -137,14 +138,15 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
 }
 
 /** The number of rows a statement changed */
-function affectedRowsOf(result: any): number {
-    return result.affectedRows
+function affectedRowsOf(result: unknown): number {
+    const affectedRows = propertyOf(result, 'affectedRows')
+    return typeof affectedRows === 'number' ? affectedRows : 0
 }
 
 /**
  * The id the insert generated, or null when it inserted no row: a suppressed `insert ignore` reports insert id 0 (null
  * is the same absence the RETURNING path reports)
  */
-function insertIdOf(result: any): any {
-    return result.affectedRows === 0 ? null : result.lastInsertRowid
+function insertIdOf(result: unknown): unknown {
+    return propertyOf(result, 'affectedRows') === 0 ? null : propertyOf(result, 'lastInsertRowid')
 }

@@ -221,7 +221,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         const driverTypeOf = this.config?.driverTypeOf
         // With booleanStorage 'boolean' (Oracle 23ai) a boolean is bound as a BOOLEAN, as in a procedure
         const nativeBoolean = context.connectionConfiguration?.booleanStorage === 'boolean'
-        const result: Record<string, any> = {}
+        const result: Record<string, unknown> = {}
         // oracledb writes a date or a timestamp with the zone the process has when it binds
         const processInUtc = isProcessInUtc()
         for (let i = 0, length = params.length; i < length; i++) {
@@ -409,8 +409,8 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
             )
         }
 
-        const rows: any[][] = []
-        let current: any[] = []
+        const rows: Record<string, unknown>[][] = []
+        let current: Record<string, unknown>[] = []
         rows.push(current)
         for (let i = 0, length = params.length; i < length; i++) {
             const param = params[i]
@@ -431,36 +431,40 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
                 }
             }
 
-            if (current.length > 0 && name in current[0]) {
+            const first = current[0]
+            if (first !== undefined && name in first) {
                 current = []
                 rows.push(current)
             }
 
             if (!Array.isArray(value)) {
-                if (current.length <= 0) {
-                    current.push({})
+                let row = current[0]
+                if (row === undefined) {
+                    row = {}
+                    current.push(row)
                 }
-                current[0][name] = value
+                row[name] = value
                 continue
             }
 
-            for (let j = current.length, length2 = value.length; j < length2; j++) {
-                current[j] = {}
-            }
-
             for (let j = 0, length2 = value.length; j < length2; j++) {
-                current[j][name] = value[j]
+                let row = current[j]
+                if (row === undefined) {
+                    row = {}
+                    current[j] = row
+                }
+                row[name] = value[j]
             }
         }
 
         if (rows.length === 1) {
             return rows[0]!
         }
-        const result: any[] = []
+        const result: Record<string, unknown>[] = []
         for (let i = 0, length = rows.length; i < length; i++) {
             const value = rows[i]!
             for (let j = 0, length2 = value.length; j < length2; j++) {
-                result.push(value[j])
+                result.push(value[j]!)
             }
         }
         return result
@@ -494,7 +498,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
  * binds is a statement of its own in the cache. A letter for each bind (see bindCode), followed by the times it repeats
  * when it does three or more times; the OUT binds of a returning don't count, they have their type
  */
-function withBindsComment(query: string, binds: Record<string, any>, length: number): string {
+function withBindsComment(query: string, binds: Readonly<Record<string, unknown>>, length: number): string {
     let signature = ''
     let previous = ''
     let times = 0
@@ -525,14 +529,15 @@ function repeated(code: string, times: number): string {
  * (see valueCode); empty for an OUT bind. An object with `val` or `dir` is a bind descriptor, one bindParams made or one
  * of SQL written by hand
  */
-function bindCode(bind: any): string {
+function bindCode(bind: unknown): string {
     if (!isObjectLike(bind) || bind instanceof Date || bind instanceof Uint8Array || !('val' in bind || 'dir' in bind)) {
         return valueCode(bind)
     }
-    if (bind.dir === oracleDb.BIND_OUT) {
+    if ('dir' in bind && bind.dir === oracleDb.BIND_OUT) {
         return ''
     }
-    return bind.type === undefined ? valueCode(bind.val) : dbTypeCode(bind.type)
+    const type = 'type' in bind ? bind.type : undefined
+    return type === undefined ? valueCode('val' in bind ? bind.val : undefined) : dbTypeCode(type)
 }
 
 /**
@@ -631,12 +636,12 @@ function isOracleDBBindType(value: DbType | OracleDBBindType | undefined): value
 }
 
 /** Whether an OUT bind, or a value of an OUT bind of several rows, is a Lob that must be read */
-function hasLobs(outBinds: any): boolean {
-    if (!outBinds || typeof outBinds !== 'object' || Array.isArray(outBinds)) {
+function hasLobs(outBinds: unknown): outBinds is object {
+    if (!isObjectLike(outBinds) || Array.isArray(outBinds)) {
         return false
     }
     for (const key in outBinds) {
-        const value = outBinds[key]
+        const value = propertyOf(outBinds, key)
         if (isLob(value)) {
             return true
         }
@@ -656,9 +661,9 @@ function hasLobs(outBinds: any): boolean {
  * an NCLOB or a BLOB (given by driverTypeOf, or by the SQL data type of its column) gives a Lob, for a value of any length.
  * Called only when hasLobs says there is one
  */
-function readLobsOfOutBinds(outBinds: any): Promise<any> {
+function readLobsOfOutBinds(outBinds: object): Promise<Readonly<Record<string, unknown>>> {
     const reads: Promise<void>[] = []
-    const result: Record<string, any> = { ...outBinds }
+    const result: Record<string, unknown> = { ...outBinds }
     const keys = Object.keys(result)
     for (let i = 0, length = keys.length; i < length; i++) {
         const key = keys[i]!
@@ -688,12 +693,12 @@ function readLobsOfOutBinds(outBinds: any): Promise<any> {
 }
 
 /** The rows of the result of a query */
-function rowsOf(result: Result<any>): any[] {
+function rowsOf(result: Result<unknown>): unknown[] {
     return result.rows || []
 }
 
 /** The number of rows a statement changed */
-function rowsAffectedOf(result: Result<any>): number {
+function rowsAffectedOf(result: Result<unknown>): number {
     return result.rowsAffected || 0
 }
 
@@ -738,7 +743,7 @@ function sqlDataTypeOfColumn(column: QueryResultColumn): SqlDataType | undefined
  * decimals that Oracle doesn't write, up to the decimals the database says: the scale of a NUMBER(10, 2); a NUMBER
  * without a precision (a computed value) doesn't say them, and then they are the ones its SQL data type says
  */
-function textFetchTypeOf(metadata: Metadata<any>, decimalsOfSqlDataType: number | undefined): FetchTypeResponse {
+function textFetchTypeOf(metadata: Metadata<unknown>, decimalsOfSqlDataType: number | undefined): FetchTypeResponse {
     const precision = metadata.precision
     const scale = metadata.scale
     // A NUMBER(p, s) says its scale, from -84 (a negative one has no decimals: NUMBER(5, -2) keeps multiples of 100); a
@@ -794,7 +799,7 @@ function decimalsOfOutBind(queryContext: QueryContext | undefined, name: string)
 }
 
 /** The fetch type of every column that is not expected as text (see fetchTypeHandlerFor) */
-function oracleFetchTypeHandler(metadata: Metadata<any>): FetchTypeResponse | undefined {
+function oracleFetchTypeHandler(metadata: Metadata<unknown>): FetchTypeResponse | undefined {
     const dbType = metadata.dbType
     switch (dbType) {
         case oracleDb.DB_TYPE_DATE:

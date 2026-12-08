@@ -152,7 +152,7 @@ function keepText(text: string): string {
 }
 
 /** The rows of the result of a query */
-function rowsOf(result: QueryResult): any[] {
+function rowsOf(result: QueryResult): unknown[] {
     return result.rows
 }
 

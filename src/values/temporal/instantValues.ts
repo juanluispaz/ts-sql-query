@@ -2,11 +2,11 @@
 // database stores in a column without zone (the database being in UTC) and converts into a column with zone.
 
 import { temporalIfAvailable } from './temporal.js'
-import type { TemporalPlainDateTime, TemporalZonedDateTime } from '../../vocabulary/temporalTypes.js'
+import type { TemporalInstant, TemporalPlainDateTime, TemporalZonedDateTime } from '../../vocabulary/temporalTypes.js'
 import { isObjectLike } from '../../objects/plainObjects.js'
 
 /** Whether the value is a Temporal.Instant */
-export function isInstantValue(value: unknown): boolean {
+export function isInstantValue(value: unknown): value is TemporalInstant {
     if (!isObjectLike(value)) {
         return false
     }
@@ -23,7 +23,7 @@ export function instantUtcDateTime(value: unknown): TemporalPlainDateTime | unde
     if (!isInstantValue(value)) {
         return undefined
     }
-    return (value as { toZonedDateTimeISO(zone: string): { toPlainDateTime(): TemporalPlainDateTime } }).toZonedDateTimeISO('UTC').toPlainDateTime()
+    return value.toZonedDateTimeISO('UTC').toPlainDateTime()
 }
 
 /** Whether the value is a Temporal.ZonedDateTime (false when the runtime has no Temporal) */

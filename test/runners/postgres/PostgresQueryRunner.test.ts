@@ -137,3 +137,19 @@ describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('P
         }
     })
 })
+
+describe.skipIf(!isRealDbEnabled('postgres', 'docker', 'newest', 'postgres'))('PostgresQueryRunner: the count of a statement', () => {
+    test('a-statement-without-a-count-changed-no-rows', async () => {
+        // postgres.js gives a count of null for a statement whose command tag has no number (a create table), as pg
+        // gives a rowCount of null: both are 0 rows changed
+        const db = await acquireRunnerTestDatabase()
+        const sql = postgres(db.uri, { max: 1, onnotice: () => {} })
+        try {
+            const runner = new PostgresQueryRunner(sql)
+            expect(await runner.executeQuery('update', 'create temporary table runner_count_probe (a int)', [], createQueryContext())).toBe(0)
+        } finally {
+            await sql.end()
+            await db.release()
+        }
+    })
+})

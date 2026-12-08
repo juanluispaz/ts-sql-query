@@ -1,6 +1,6 @@
 import type { BeginTransactionOpts, CommitOpts, DatabaseType, RollbackOpts } from '../QueryRunner.js'
 import type { QueryContext } from '../QueryContext.js'
-import type { Connection, QueryError, ResultSetHeader, RowDataPacket } from 'mysql2'
+import type { Connection, QueryError, QueryResult, ResultSetHeader, RowDataPacket } from 'mysql2'
 import { DelegatedSetTransactionQueryRunner } from '../DelegatedSetTransactionQueryRunner.js'
 import { TsSqlError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
@@ -79,14 +79,20 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
         }
         return this.query(query, params, context, this.typeCastAlways, insertIdOf)
     }
-    private query<T>(query: string, params: readonly unknown[], context: QueryContext, typeCast: boolean, resultOf: (results: any) => T): Promise<T> {
+    private query<T, RESULT extends QueryResult>(
+        query: string,
+        params: readonly unknown[],
+        context: QueryContext,
+        typeCast: boolean,
+        resultOf: (results: RESULT) => T,
+    ): Promise<T> {
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
             new Promise<T>((resolve, reject) => {
-                this.connection.query(
+                this.connection.query<RESULT>(
                     mySql2QueryOptions(query, typeCast),
                     mySqlMariaDBDriverParams(params, context),
-                    (error: QueryError | null, results: any) => {
+                    (error: QueryError | null, results: RESULT) => {
                         if (error) {
                             reject(error)
                         } else {

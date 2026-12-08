@@ -187,8 +187,7 @@ export function oraclePlaceholder(placeholder: string, context: QueryContext, in
     if (plain !== undefined && isInstantValue(value) && isOracleZonedParam(context, index)) {
         // An instant of a database outside UTC: the wall clock of its instant in UTC, converted to the wall clock of the
         // session (the zone of the database), the one a column without zone keeps and compares with
-        const ofDate =
-            context.getParam(index)?.getMetadata(oracleDateParam) === true && (value as { epochNanoseconds: bigint }).epochNanoseconds % 1_000_000_000n === 0n
+        const ofDate = context.getParam(index)?.getMetadata(oracleDateParam) === true && value.epochNanoseconds % 1_000_000_000n === 0n
         return (
             'cast(from_tz(' +
             plain.conversion +

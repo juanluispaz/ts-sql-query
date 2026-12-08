@@ -1,4 +1,5 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
+import { propertyOf } from '../objects/plainObjects.js'
 import type { QueryContext } from './QueryContext.js'
 import { SqlTransactionQueryRunner } from './SqlTransactionQueryRunner.js'
 import { getGivenSqlConnection, type GivenSqlConnection } from './givenSqlConnection.js'
@@ -92,7 +93,7 @@ export abstract class AbstractReservingSqlQueryRunner<
     protected override executeBeginTransactionQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
         return this.reserveForTransaction().then((reserved) => {
             return reserved.unsafe(query, params).then(
-                (result) => {
+                (result: unknown) => {
                     if (this.isOtherTransactionBegun()) {
                         const error = new TsSqlProcessingError(
                             { reason: 'FORBIDDEN_CONCURRENT_USAGE' },
@@ -105,7 +106,7 @@ export abstract class AbstractReservingSqlQueryRunner<
                         return reserved.unsafe('rollback', []).then(releaseAndReject, releaseAndReject)
                     }
                     this.lowLevelTransaction = reserved
-                    return result.count
+                    return countOf(result)
                 },
                 (error: unknown) => {
                     this.releaseReserved(reserved)
@@ -122,12 +123,12 @@ export abstract class AbstractReservingSqlQueryRunner<
             )
         }
 
-        return transaction.unsafe(query, params).then((result) => {
+        return transaction.unsafe(query, params).then((result: unknown) => {
             // The connection is kept when the commit fails, for the rollback that follows
-            this.checkCommit(result.command)
+            this.checkCommit(propertyOf(result, 'command'))
             this.lowLevelTransaction = undefined
             this.releaseReserved(transaction)
-            return result.count
+            return countOf(result)
         })
     }
     protected override executeRollbackQuery(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
@@ -138,10 +139,10 @@ export abstract class AbstractReservingSqlQueryRunner<
             )
         }
         return transaction.unsafe(query, params).then(
-            (result) => {
+            (result: unknown) => {
                 this.lowLevelTransaction = undefined
                 this.releaseReserved(transaction)
-                return result.count
+                return countOf(result)
             },
             (error: unknown) => {
                 this.lowLevelTransaction = undefined
@@ -262,11 +263,15 @@ function transactionInsideGivenTransactionError(queryRunnerName: string, driverN
 }
 
 /** The result of a query as it is: the rows the driver gives */
-export function resultItself(result: any): any {
+export function resultItself<RESULT>(result: RESULT): RESULT {
     return result
 }
 
-/** The number of rows a statement changed, as the driver counts them */
-export function countOf(result: any): number {
-    return result.count
+/**
+ * The number of rows a statement changed, as the driver counts them (the count of the result of unsafe); 0 for a
+ * statement whose command tag has no number (a create table), whose count postgres.js gives as null
+ */
+export function countOf(result: unknown): number {
+    const count = propertyOf(result, 'count')
+    return typeof count === 'number' ? count : 0
 }

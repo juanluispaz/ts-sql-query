@@ -298,8 +298,11 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
     }
 }
 
+/** A row as the driver gives it: an object with a property for each column */
+type Row = Readonly<Record<string, unknown>>
+
 /** The only row of the rows, or undefined without one; MORE_THAN_ONE_ROW with more */
-function oneRowOf(rows: any[]): any {
+function oneRowOf(rows: readonly Row[]): Row | undefined {
     if (rows.length > 1) {
         throw new TsSqlProcessingError({ reason: 'MORE_THAN_ONE_ROW', count: rows.length }, 'Too many rows, expected only zero or one row')
     }
@@ -307,7 +310,7 @@ function oneRowOf(rows: any[]): any {
 }
 
 /** The value of the only column of the only row, whatever its name, or undefined without a row */
-function oneColumnOfOneRowOf(rows: any[]): any {
+function oneColumnOfOneRowOf(rows: readonly Row[]): unknown {
     const row = oneRowOf(rows)
     if (!row) {
         return undefined
@@ -317,11 +320,11 @@ function oneColumnOfOneRowOf(rows: any[]): any {
 }
 
 /** The value of the only column of each row, whatever its name */
-function oneColumnOfEachRowOf(rows: any[]): any[] {
+function oneColumnOfEachRowOf(rows: readonly Row[]): unknown[] {
     const length = rows.length
-    const output = new Array(length)
+    const output: unknown[] = new Array(length)
     for (let i = 0; i < length; i++) {
-        const row = rows[i]
+        const row = rows[i]!
         const column = onlyColumnOf(row)
         output[i] = column === undefined ? undefined : row[column]
     }
@@ -344,7 +347,7 @@ function onlyColumnOf(row: object): string | undefined {
 }
 
 /** Gives no rows: the result of a returning without columns */
-function noRows(): any[] {
+function noRows(): unknown[] {
     return []
 }
 

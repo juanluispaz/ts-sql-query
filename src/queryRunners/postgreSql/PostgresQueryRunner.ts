@@ -76,7 +76,7 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, Tr
             // A value of a database outside UTC goes as a timestamptz, whatever type is declared for it
             const zoned = isPostgreSqlZonedParam(context, i)
             const declared = !zoned && driverTypeOf && param ? driverTypeOf(param, value) : undefined
-            let typed: Parameter<any> | undefined
+            let typed: Parameter<unknown> | undefined
             if (typeof declared === 'number') {
                 typed = sql.typed(value, declared)
             } else if (declared !== undefined) {
@@ -102,7 +102,7 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql, Tr
         }
         return (result ?? values) as postgres.ParameterOrJSON<never>[]
     }
-    private executeUnsafe<RESULT>(query: string, params: readonly unknown[], context: QueryContext, getResult: (result: any) => RESULT): Promise<RESULT> {
+    private executeUnsafe<RESULT>(query: string, params: readonly unknown[], context: QueryContext, getResult: (result: unknown[]) => RESULT): Promise<RESULT> {
         const rejected = this.rejectWhenRolledBackByTheDatabase()
         if (rejected) {
             return rejected
@@ -263,13 +263,22 @@ function postgresJsSessionTimeZone(connection: unknown): SessionTimeZone | undef
 /** The decoder of the text of a raw value */
 const utf8 = new TextDecoder()
 
+/** What rowsOfRawResult reads of a result read raw, as postgres.js gives it: the text of each value of each row */
+interface RawResult extends ReadonlyArray<readonly (Uint8Array | null | undefined)[]> {
+    readonly columns?: readonly { readonly name: string; readonly parser?: ((text: string) => unknown) | null | undefined }[] | undefined
+    readonly count: unknown
+}
+
+/** The rows of a result read raw, with the count of a mutation */
+type RawResultRows = Record<string, unknown>[] & { count?: unknown }
+
 /**
  * The rows of a result read raw (the text of each value, as a Buffer, in an array per row), as postgres.js gives them
  * otherwise: an object per row with each column by its name, parsed by the parser postgres.js has for its type, except
  * the Temporal values without zone, which stay their text. The count of a mutation is kept.
  */
-function rowsOfRawResult(result: any, plainTemporalColumns: string[]): any {
-    const columns: { name: string; parser?: ((text: string) => unknown) | null | undefined }[] = result.columns ?? []
+function rowsOfRawResult(result: RawResult, plainTemporalColumns: string[]): RawResultRows {
+    const columns = result.columns ?? []
     const columnsLength = columns.length
     // Whether each column is parsed, or stays its text
     const parsed: boolean[] = new Array(columnsLength)
@@ -277,12 +286,11 @@ function rowsOfRawResult(result: any, plainTemporalColumns: string[]): any {
         const column = columns[i]!
         parsed[i] = !!column.parser && !plainTemporalColumns.includes(column.name)
     }
-    const raws = result as unknown[][]
-    const rowsLength = raws.length
-    const rows: any = new Array(rowsLength)
+    const rowsLength = result.length
+    const rows: RawResultRows = new Array(rowsLength)
     for (let r = 0; r < rowsLength; r++) {
-        const raw = raws[r]!
-        const row: any = {}
+        const raw = result[r]!
+        const row: Record<string, unknown> = {}
         for (let i = 0; i < columnsLength; i++) {
             const column = columns[i]!
             const value = raw[i]
@@ -290,7 +298,7 @@ function rowsOfRawResult(result: any, plainTemporalColumns: string[]): any {
                 row[column.name] = null
                 continue
             }
-            const text = utf8.decode(value as Uint8Array)
+            const text = utf8.decode(value)
             row[column.name] = parsed[i] ? column.parser!(text) : text
         }
         rows[r] = row

@@ -59,7 +59,8 @@ export function sqlServerTemporalDate(value: unknown): Date | undefined {
     if (!temporal || !isObjectLike(value)) {
         return undefined
     }
-    const result: any = new Date(0)
+    // tedious reads the digits below the millisecond of a Date it sends from its nanosecondDelta
+    const result: Date & { nanosecondDelta?: number } = new Date(0)
     if (value instanceof temporal.PlainDate) {
         result.setUTCFullYear(value.year, value.month - 1, value.day)
         return result

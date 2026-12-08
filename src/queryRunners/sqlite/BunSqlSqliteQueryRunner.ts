@@ -9,6 +9,7 @@ import { getBunSqlSqliteErrorReason, isBunSqlSqliteError } from './errorMappers/
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { DataTypeName } from '../../typeSystem/dataTypeNames.js'
+import { propertyOf } from '../../objects/plainObjects.js'
 
 /**
  * The query runner of SQLite through Bun SQL, over a `SQL` created with the `sqlite` adapter.
@@ -85,6 +86,6 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
  * The id the insert generated, or null when it inserted no row: after a suppressed `on conflict do nothing`,
  * `lastInsertRowid` still holds the id of the statement before (null is the same absence the RETURNING path reports)
  */
-function insertIdOf(result: any): any {
-    return result.count === 0 ? null : result.lastInsertRowid
+function insertIdOf(result: unknown): unknown {
+    return propertyOf(result, 'count') === 0 ? null : propertyOf(result, 'lastInsertRowid')
 }

@@ -188,7 +188,7 @@ function keepText(text: string): string {
 }
 
 /** The rows of the result of a query */
-function rowsOf(result: Results<unknown>): any[] {
+function rowsOf(result: Results<unknown>): unknown[] {
     return result.rows
 }
 

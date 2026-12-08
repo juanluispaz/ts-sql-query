@@ -150,10 +150,9 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
     }
     protected override appendSelectColumnReferenceSql(selectColumn: SelectColumnSql, context: SqlBuildContext): string {
         // In a having, a column outside an aggregate can only be referred to by its alias (written again, the
-        // expression refers to columns that aren't grouped as they are: unknown column)
-        return context.namesResultColumns
-            ? this.appendResultColumnAlias(selectColumn.position - 1, selectColumn.name, context)
-            : this.appendColumnAlias(selectColumn.name, context)
+        // expression refers to columns that aren't grouped as they are: unknown column); the one its list wrote, also
+        // from a subquery of the having
+        return selectColumn.alias ?? this.appendColumnAlias(selectColumn.name, context)
     }
     protected override identifierOpenQuote(): string {
         return '`'

@@ -1,8 +1,8 @@
 // The alias of each column of the result of a query of the library is the one addResultColumn of its query runner
 // gives, written wherever the SQL names that column (the arms of a compound select, its order by, the returning of an
 // insert), and only there: a select inside the query keeps the aliases of the library. A reference to a column of the
-// result (the order by of an arm or of a compound inside the compound, the having of MySQL and MariaDB) uses the alias
-// its list writes. SQL written by hand with the context of the connection gets the alias the library writes; with the
+// result (the order by of an arm or of a compound inside the compound, the having of MySQL and MariaDB, also from a
+// subquery of the having) uses the alias its list writes, the inner alias of the conversion wrapper too. SQL written by hand with the context of the connection gets the alias the library writes; with the
 // loose context, the name always quoted.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
@@ -17,6 +17,7 @@ import { QueryContextImpl } from '#testing'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 class MySqlDBConnection extends MySqlConnection<'MySqlDBConnection'> {}
+class SqlServerDBConnection extends SqlServerConnection<'SqlServerDBConnection'> {}
 
 const tCustomer = new (class TCustomer extends Table<DBConnection, 'TCustomer'> {
     id = this.primaryKey('id', 'int')
@@ -31,6 +32,14 @@ const tMySqlCustomer = new (class TMySqlCustomer extends Table<MySqlDBConnection
     firstName = this.column('first_name', 'string')
     constructor() {
         super('customer')
+    }
+})()
+
+const tSqlServerAmount = new (class TSqlServerAmount extends Table<SqlServerDBConnection, 'TSqlServerAmount'> {
+    id = this.primaryKey('id', 'int')
+    price = this.optionalColumn('price', 'stringDecimal')
+    constructor() {
+        super('exact_amount')
     }
 })()
 
@@ -128,6 +137,61 @@ describe('ResultColumnAliases', () => {
             'select id as "ID", first_name as "NAME" from customer union (select id as "ID", first_name as "NAME" from customer intersect select id as "ID", first_name as "NAME" from customer order by "ID" limit $1)',
         ])
         expect(mySqlQueries).toEqual(['select first_name as `NAME`, count(*) as `CUSTOMERS` from customer group by first_name having `NAME` <> ?'])
+    })
+
+    test('a-reference-from-a-subquery-of-the-having-uses-the-alias-its-list-writes', async () => {
+        const queries: string[] = []
+        const conn = new MySqlDBConnection(
+            new UpperCaseBacktickAliasRunner(
+                (_type, query) => {
+                    queries.push(query)
+                    return []
+                },
+                { database: 'mySql' },
+            ),
+        )
+        const other = tMySqlCustomer.as('other')
+        await conn
+            .selectFrom(tMySqlCustomer)
+            .select({ name: tMySqlCustomer.firstName, customers: conn.countAll() })
+            .groupBy('name')
+            .having((columns) => conn.exists(conn.selectFrom(other).where(other.firstName.equals(columns.name)).selectOneColumn(other.id)))
+            .executeSelectMany()
+        expect(queries).toEqual([
+            'select first_name as `NAME`, count(*) as `CUSTOMERS` from customer group by first_name having exists(select other.id as result from customer as other where other.first_name = `NAME`)',
+        ])
+    })
+
+    test('the-order-by-of-an-arm-names-a-converted-column-by-its-inner-alias', async () => {
+        // On SQL Server a stringDecimal is converted to its text; with a column added by a customization the wrapper that
+        // converts passes on every column, and the arm names the converted column by its inner alias
+        const queriesOf = (runner: MockQueryRunner, queries: string[]) => {
+            const conn = new SqlServerDBConnection(runner)
+            const costOf = (id: number) =>
+                conn
+                    .selectFrom(tSqlServerAmount)
+                    .where(tSqlServerAmount.id.equals(id))
+                    .select({ cost: tSqlServerAmount.price })
+                    .customizeQuery({ beforeColumns: conn.rawFragment`${tSqlServerAmount.id} as extra_id, ` })
+            return costOf(1)
+                .orderBy('cost')
+                .limit(1)
+                .union(costOf(2))
+                .executeSelectMany()
+                .then(() => queries)
+        }
+        const queries: string[] = []
+        const record = (_type: unknown, query: string) => {
+            queries.push(query)
+            return []
+        }
+        expect(await queriesOf(new MockQueryRunner(record, { database: 'sqlServer' }), queries)).toEqual([
+            'select convert(nvarchar(41), o_2_.cost_tsq_raw) as cost, o_2_.* from (select * from (select id as extra_id,  price as cost_tsq_raw from exact_amount where id = @0 order by cost_tsq_raw offset 0 rows fetch next @1 rows only) _t_1_ union select id as extra_id,  price as cost_tsq_raw from exact_amount where id = @2) as o_2_',
+        ])
+        queries.length = 0
+        expect(await queriesOf(new UpperCaseAliasRunner(record, { database: 'sqlServer' }), queries)).toEqual([
+            'select convert(nvarchar(41), o_2_.cost_tsq_raw) as "COST", o_2_.* from (select * from (select id as extra_id,  price as cost_tsq_raw from exact_amount where id = @0 order by cost_tsq_raw offset 0 rows fetch next @1 rows only) _t_1_ union select id as extra_id,  price as cost_tsq_raw from exact_amount where id = @2) as o_2_',
+        ])
     })
 
     test('a-select-that-isnt-the-outermost-query-keeps-the-aliases-of-the-library', async () => {

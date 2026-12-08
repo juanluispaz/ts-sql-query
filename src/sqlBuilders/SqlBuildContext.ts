@@ -6,11 +6,14 @@ import type { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import type { SqlBoolean1 } from './SqlBuilder.js'
 
-/** A column of the select list as it was written, for the group by that refers to it */
-// `name`: the alias of the column; `paramsStart` / `paramsEnd`: the range of the params the column's SQL consumed
+/** A column of the select list as it was written, for the group by, the having and the order by that refer to it */
+// `name`: the property of the column; `alias`: the alias the list wrote for it (the one of its query runner in the
+// outermost query, the inner alias of the conversion wrapper), undefined without one; `paramsStart` / `paramsEnd`: the
+// range of the params the column's SQL consumed
 export type SelectColumnSql = {
     sql: string
     name: string
+    alias: string | undefined
     position: number
     paramsStart: number
     paramsEnd: number

@@ -254,7 +254,11 @@ export abstract class AbstractReservingSqlQueryRunner<
                     this.transactionOutcome.transactionEnded()
                 })
         }
-        return this.beginNativeTransaction(opts, options, callback)
+        try {
+            return this.beginNativeTransaction(opts, options, callback)
+        } catch (error) {
+            return this.createRejectedPromise(error)
+        }
     }
     /**
      * Runs callback in a transaction the driver begins (`begin`), with the options of the transaction when there are

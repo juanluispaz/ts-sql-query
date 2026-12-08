@@ -115,7 +115,14 @@ export abstract class AbstractPoolQueryRunner<CONNECTION = unknown, RUNNER exten
         }
         const current = this.current
         if (current) {
-            return current.queryRunner.executeCommit(opts, context).then(() => {
+            let committed
+            try {
+                committed = current.queryRunner.executeCommit(opts, context)
+            } catch (error) {
+                committed = this.createRejectedPromise<void>(error)
+            }
+            // The connection is kept when the commit fails, for the rollback that follows
+            return committed.then(() => {
                 this.transactionEnded()
                 this.connectionUseEnded(current)
             })
@@ -131,7 +138,13 @@ export abstract class AbstractPoolQueryRunner<CONNECTION = unknown, RUNNER exten
         }
         const current = this.current
         if (current) {
-            return current.queryRunner.executeRollback(opts, context).finally(() => {
+            let rolledBack
+            try {
+                rolledBack = current.queryRunner.executeRollback(opts, context)
+            } catch (error) {
+                rolledBack = this.createRejectedPromise<void>(error)
+            }
+            return rolledBack.finally(() => {
                 this.transactionEnded()
                 this.connectionUseEnded(current)
             })
@@ -239,18 +252,22 @@ export abstract class AbstractPoolQueryRunner<CONNECTION = unknown, RUNNER exten
             use.begun = undefined
             return use
         }
-        use.begun = queryRunner
-            .executeBeginTransaction(this.transactionOpts ?? [], this.transactionContext ?? createQueryContext())
-            .then(undefined, (error: unknown) => {
-                // No transaction began on this connection: it goes back to the pool (when the other queries already on it
-                // end), so the rollback the caller issues next has nothing to roll back on it
-                if (this.current === use) {
-                    this.current = undefined
-                }
-                use.queries--
-                this.connectionUseEnded(use)
-                throw error
-            })
+        let begun
+        try {
+            begun = queryRunner.executeBeginTransaction(this.transactionOpts ?? [], this.transactionContext ?? createQueryContext())
+        } catch (error) {
+            begun = this.createRejectedPromise<void>(error)
+        }
+        use.begun = begun.then(undefined, (error: unknown) => {
+            // No transaction began on this connection: it goes back to the pool (when the other queries already on it
+            // end), so the rollback the caller issues next has nothing to roll back on it
+            if (this.current === use) {
+                this.current = undefined
+            }
+            use.queries--
+            this.connectionUseEnded(use)
+            throw error
+        })
         return use
     }
     /** Executes the query on the connection, already counted on it */

@@ -152,9 +152,13 @@ QueryRunner (interface)
 its shape (`oneRowOf`, `oneColumnOfOneRowOf`, `oneColumnOfEachRowOf`, which throw `MORE_THAN_ONE_ROW` and
 `ONLY_ONE_COLUMN_EXPECTED`; a row that isn't an object has no columns). What a primitive throws before it sends the
 query (a `driverTypeOf` that throws, or gives what the driver can't bind) rejects the promise of `executeQuery`, as
-`doCommit` and `doRollback` do the ones of the commit and the rollback: a query runner never throws from the call, so a
-wrapper (`InterceptorQueryRunner`, `LoggingQueryRunner`) sees the error in its `onQueryError`; a pool runner rejects
-too when the driver fails at once to give a connection. A statement whose count isn't read (a procedure, a change of the schema, a configuration of
+`doCommit` and `doRollback` do the ones of the commit and the rollback: a query runner of a driver never throws from the
+call, so a wrapper (`InterceptorQueryRunner`, `LoggingQueryRunner`) sees the error in its `onQueryError`. A pool runner
+rejects too when the driver fails at once to give a connection, and when the query runner over a connection throws
+from a call (`queryRunnerOf`, a query, the begin, the commit or the rollback), and so do the runners whose driver
+begins the transaction when its `begin` throws. What still throws from the call is the code of the user: the `onQuery`
+of an `InterceptorQueryRunner` (then the query isn't sent and `onQueryError` isn't called), and a query runner that
+isn't of the library wrapped by a `ChainedQueryRunner` (the function of a `MockQueryRunner` that throws rejects). A statement whose count isn't read (a procedure, a change of the schema, a configuration of
 the connection, a returning that collapsed) goes through `executeWithoutCount`, by default `executeMutation`: mssql
 overrides it so that only an insert, update or delete is rejected without a count (NOCOUNT). It counts the transactions
 (`transactionLevel`) and follows the ones the database rolls back by itself (see [Transactions](#transactions)). A

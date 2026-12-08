@@ -1,5 +1,5 @@
-// The `any` and the casts of each module of src/, counted on its syntax: the ratchet of AnyAsBaseline.test.ts, which
-// keeps them from growing back. Run on its own with `--write` it lowers the baseline to the counts of today
+// The `any`, the casts and the `instanceof` of each module of src/, counted on its syntax: the ratchet of
+// AnyAsBaseline.test.ts, which keeps them from growing back. Run on its own with `--write` it lowers the baseline to the counts of today
 // (`bun test/runners/lib/anyAsCounts.ts --write`), and refuses to write when a module has more than its line: raising
 // a line needs `--raise <module>` for that module (its path relative to src/, one flag per module), and a reason
 // written in the commit.
@@ -17,6 +17,8 @@ export interface Counts {
     readonly any: number
     /** Every cast (`x as T`, `<T>x`), but `as const` */
     readonly as: number
+    /** Every `x instanceof C` */
+    readonly instanceof: number
 }
 
 export type CountsByFile = Record<string, Counts>
@@ -29,19 +31,22 @@ function isAsConst(type: ts.TypeNode): boolean {
 export function countsOf(source: ts.SourceFile): Counts {
     let any = 0
     let as = 0
+    let instanceOf = 0
     const visit = (node: ts.Node): void => {
         if (node.kind === ts.SyntaxKind.AnyKeyword) {
             any++
         } else if ((ts.isAsExpression(node) || ts.isTypeAssertion(node)) && !isAsConst(node.type)) {
             as++
+        } else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.InstanceOfKeyword) {
+            instanceOf++
         }
         node.forEachChild(visit)
     }
     visit(source)
-    return { any, as }
+    return { any, as, instanceof: instanceOf }
 }
 
-/** The counts of the modules of src/ that have any, by their path relative to src/, sorted */
+/** The counts of the modules of src/ that have any of them, by their path relative to src/, sorted */
 export async function countsOfSrc(): Promise<CountsByFile> {
     const files = modulesIn(SRC).sort()
     const api = await openTsApi()
@@ -49,7 +54,7 @@ export async function countsOfSrc(): Promise<CountsByFile> {
     const result: CountsByFile = {}
     for (let i = 0; i < files.length; i++) {
         const counts = countsOf(sources[i]!)
-        if (counts.any > 0 || counts.as > 0) {
+        if (counts.any > 0 || counts.as > 0 || counts.instanceof > 0) {
             result[srcPath(files[i]!)] = counts
         }
     }
@@ -61,12 +66,14 @@ export function readBaseline(): CountsByFile {
 }
 
 export function writeBaseline(counts: CountsByFile): void {
-    const lines = Object.entries(counts).map(([file, { any, as }]) => `    ${JSON.stringify(file)}: { "any": ${any}, "as": ${as} }`)
+    const lines = Object.entries(counts).map(
+        ([file, counted]) => `    ${JSON.stringify(file)}: { "any": ${counted.any}, "as": ${counted.as}, "instanceof": ${counted.instanceof} }`,
+    )
     writeFileSync(BASELINE, '{\n' + lines.join(',\n') + '\n}\n')
 }
 
 function grows(now: Counts, before: Counts): boolean {
-    return now.any > before.any || now.as > before.as
+    return now.any > before.any || now.as > before.as || now.instanceof > before.instanceof
 }
 
 export interface NextBaseline {
@@ -82,13 +89,13 @@ export interface NextBaseline {
 
 /** The baseline `--write` writes: the counts of today when no module grows, or grows only with its `--raise` */
 export function nextBaseline(baseline: CountsByFile, counts: CountsByFile, raises: readonly string[]): NextBaseline {
-    const none: Counts = { any: 0, as: 0 }
+    const none: Counts = { any: 0, as: 0, instanceof: 0 }
     const refused: string[] = []
     const raised: string[] = []
     for (const [file, now] of Object.entries(counts)) {
         const before = baseline[file] ?? none
         if (grows(now, before)) {
-            const change = `${file}: any ${before.any} -> ${now.any}, as ${before.as} -> ${now.as}`
+            const change = `${file}: any ${before.any} -> ${now.any}, as ${before.as} -> ${now.as}, instanceof ${before.instanceof} -> ${now.instanceof}`
             if (raises.includes(file)) {
                 raised.push(change)
             } else {
@@ -133,7 +140,9 @@ if (import.meta.main && process.argv.includes('--write')) {
         for (const file of next.unusedRaises) {
             console.error('--raise ' + file + ': its counts do not grow')
         }
-        console.error('Nothing written. Write the type it has instead of an any or a cast, or raise its line with --raise <module>.')
+        console.error(
+            'Nothing written. Write the type it has instead of an any or a cast, ask with the question of the family or the helper of src/CONVENTIONS.md §5 instead of an instanceof, or raise its line with --raise <module>.',
+        )
         process.exit(1)
     }
     writeBaseline(next.baseline)

@@ -378,8 +378,11 @@ select too) is left out of the group by where it can't be a term (`supportConsta
 groups. SQL Server rejects a term of the group by without a column; on MariaDB and MySQL, mysql2 and mariadb write the
 value of a parameter in the SQL, and an integer there would be the position of a column. Grouped only by constants, it
 writes `groupByOfConstantsOnly`: `group by ()` on SQL Server, `group by null` on MariaDB and MySQL, which like a
-constant give one group of every row and none without rows. The order by never has a constant: `orderBy` of a constant
-adds nothing to the query, for the same reasons (SQL Server rejects a parameter there).
+constant give one group of every row and none without rows. `orderBy` of a constant adds nothing to the query, for the
+same reasons (SQL Server rejects a bare parameter there). The name of a column of the select that is a constant is
+written as any other name: its alias, or, where the column is converted in the result (a decimal or a money on SQL
+Server), its expression before the conversion, which carries the type of the constant (`cast(@0 as decimal(2, 1))`),
+never the bare parameter.
 
 ### The order by and its wrappers
 

@@ -265,7 +265,11 @@ expression — `order by col, @p + 0` — succeeds.
 
 The library never writes a bare parameter there from a value source:
 `orderBy` of a constant adds nothing to the query (a constant doesn't
-change the order), and any other value source is an expression. What
+change the order), and any other value source is an expression. Nor
+from the name of a column of the select that is a constant: it is
+written as its alias, or, for a decimal or a money (converted in the
+result), as `cast(@0 as decimal(p, s))`, which a real SQL Server 2025
+accepts. What
 remains is SQL the user writes: a `rawFragment` whose text is only an
 embedded value source (`` rawFragment`${const(1, 'int')}` ``) renders a
 bare `@param`. Affects the `*-order-by-raw-fragment-embedding-value-source`

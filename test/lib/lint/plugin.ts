@@ -1173,15 +1173,24 @@ function dataTypeClassName(node: Node): string | undefined {
 }
 
 const oneSpelling: Rule = {
-    meta: { type: 'problem', docs: { description: 'One spelling for each question of src/CONVENTIONS.md §5' } },
+    meta: { type: 'problem', docs: { description: 'One spelling for each question of src/CONVENTIONS.md §5' }, schema: listSchema('allow') },
     create(context) {
         if (normalizedPath(context.filename).endsWith(PLAIN_OBJECTS_MODULE)) {
             return {}
         }
+        const allowed = listedSites(
+            context,
+            (context.options[0] as { allow?: readonly Bridge[] } | undefined)?.allow ?? [],
+            'comparison with a class of a data type',
+            'allow',
+        )
         const reportDataTypeClass = (node: Node, written: string): void => {
+            if (allowed.listed(node)) {
+                return
+            }
             context.report({
                 node,
-                message: `${written}: the data type of a value source is asked with the family bits of its class, \`isIntClass(classOf(vs))\` (src/typeSystem/familyQuestions.ts), which answer for a data type of the user and an adapted subclass; if the question is missing, add its bit. A class of a data type is compared only where the bits are computed and in the public \`static is\` (src/CONVENTIONS.md §5).`,
+                message: `${written}: the data type of a value source is asked with the family bits of its class, \`isIntClass(classOf(vs))\` (src/typeSystem/familyQuestions.ts), which answer for a data type of the user and an adapted subclass; if the question is missing, add its bit. A class of a data type is compared only where the bits are computed and in the public \`static is\`; where the question is the class itself and not its family, the comparison goes in the \`allow\` of this rule in .oxlintrc.json, by its file and function, with its reason (src/CONVENTIONS.md §5).`,
             })
         }
         return {
@@ -1253,20 +1262,33 @@ const oneSpelling: Rule = {
                             return
                         }
                     }
+                    // The class itself: x === IntType
+                    for (let i = 0; i < 2; i++) {
+                        const name = dataTypeClassName(sides[i]!)
+                        if (name !== undefined) {
+                            reportDataTypeClass(node, '`x === ' + name + '`')
+                            return
+                        }
+                    }
                 }
             },
             CallExpression(node) {
-                // IntType.prototype.isPrototypeOf(x)
+                // IntType.prototype.isPrototypeOf(x), and through call or apply, whose first argument is the prototype
+                // asked: IntType.prototype.isPrototypeOf.call(IntType.prototype, x), Object.prototype.isPrototypeOf.call(…)
                 const callee = unwrap(node.callee!)
-                if (memberName(callee) !== 'isPrototypeOf') {
-                    return
+                const method = memberName(callee)
+                let prototype: Node | undefined
+                if (method === 'isPrototypeOf') {
+                    prototype = unwrap(callee.object!)
+                } else if ((method === 'call' || method === 'apply') && memberName(unwrap(callee.object!)) === 'isPrototypeOf' && node.arguments?.[0]) {
+                    prototype = unwrap(node.arguments[0])
                 }
-                const prototype = unwrap(callee.object!)
-                const name = memberName(prototype) === 'prototype' ? dataTypeClassName(prototype.object!) : undefined
+                const name = prototype && memberName(prototype) === 'prototype' ? dataTypeClassName(prototype.object!) : undefined
                 if (name !== undefined) {
                     reportDataTypeClass(node, '`' + name + '.prototype.isPrototypeOf(x)`')
                 }
             },
+            'Program:exit': (program) => allowed.reportUnused(program),
         }
     },
 }

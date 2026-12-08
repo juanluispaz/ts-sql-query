@@ -642,7 +642,14 @@ run('one-spelling', {
         `if (typeof value === 'object' || value !== null) { f() }`,
         `if (value.constructor === Object) { f() }`,
         `if (Object.getPrototypeOf(value) === Base.prototype) { f() }`,
-        `if (types.IntType === other) { f() }`,
+        `if (value === Other) { f() }`,
+        `if (Object.prototype.isPrototypeOf.call(base.prototype, value)) { f() }`,
+        {
+            // A class compared by identity where the question is the class, in the allow list
+            code: `export function f(c: unknown) { return c === IntType || c === DoubleType }`,
+            filename: 'src/a/Identity.ts',
+            options: [{ allow: [{ file: 'src/a/Identity.ts', function: 'f', count: 2, reason: 'r' }] }],
+        },
     ],
     invalid: [
         { code: `if (typeof value === 'object' && value !== null) { f() }`, errors: 1 },
@@ -659,6 +666,26 @@ run('one-spelling', {
         { code: `if (types.UuidType !== value.constructor) { f() }`, errors: 1 },
         { code: `if (Object.getPrototypeOf(value) === IntType.prototype) { f() }`, errors: 1 },
         { code: `if (IntType.prototype.isPrototypeOf(value)) { f() }`, errors: 1 },
+        // The class itself compared, and isPrototypeOf through call or apply
+        { code: `if (types.IntType === other) { f() }`, errors: 1 },
+        { code: `if (unadapted !== IntType) { f() }`, errors: 1 },
+        { code: `if (IntType.prototype.isPrototypeOf.call(IntType.prototype, value)) { f() }`, errors: 1 },
+        { code: `if (Object.prototype.isPrototypeOf.call(types.IntType.prototype, value)) { f() }`, errors: 1 },
+        { code: `if (Object.prototype.isPrototypeOf.apply(IntType.prototype, [value])) { f() }`, errors: 1 },
+        {
+            // One more than the count of its entry, and an entry with nothing left
+            code: `export function f(c: unknown) { return c === IntType || c === DoubleType }`,
+            filename: 'src/a/More.ts',
+            options: [
+                {
+                    allow: [
+                        { file: 'src/a/More.ts', function: 'f', reason: 'r' },
+                        { file: 'src/a/More.ts', function: 'g', reason: 'r' },
+                    ],
+                },
+            ],
+            errors: 2,
+        },
         // Inside a chain of &&, and the truthy form, which is the same question
         { code: `if (typeof value === 'object' && ok && value !== null) { f() }`, errors: 1 },
         { code: `if (a && (b && typeof value === 'object') && value !== null) { f() }`, errors: 1 },

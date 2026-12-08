@@ -2,14 +2,17 @@
 // lint rule one-spelling reads names (a class whose name ends with Type); this test reads, with the checker, the class
 // each comparison resolves to, whatever its name or the way it arrives (an alias, `types.IntType`, a variable), in
 // every module of src/ (but src/undistributed/, not distributed):
-// - `x instanceof C`, `x.constructor === C`, `C.prototype.isPrototypeOf(x)`, `Object.getPrototypeOf(x) === C.prototype`
-//   with a class of a data type (one that extends BaseType) only where the bits of the families are computed and in
-//   the public `static is`;
-// - every instanceof is of a row of the table of §5 (ROWS below), by the classes its class extends: one that fits no
-//   row is fixed, or the row it answers is added to the table with its reason. A class the checker can't resolve (a
-//   value typed Function) is in SITES, by the function it is in, with its row and its reason.
-// The fixture at the end checks that the detection finds a class of a data type through an alias and a variable, and a
-// class that fits no row.
+// - `x instanceof C`, `x.constructor === C`, `C.prototype.isPrototypeOf(x)` (also through `.call` or `.apply`, the
+//   prototype being its first argument), `Object.getPrototypeOf(x) === C.prototype` and the class itself compared
+//   (`x === C`, `C !== x`) with a class of a data type (one that extends BaseType) only where the bits of the families
+//   are computed, in the public `static is`, and in DATA_TYPE_SITES with their reason;
+// - every comparison with a class is of a row of the table of §5 (ROWS below), by the classes its class extends: one
+//   that fits no row is fixed, or the row it answers is added to the table with its reason. Object and Function answer
+//   no row (every object is an Object). A class the checker can't resolve (a value typed Function) is in SITES, by the
+//   function it is in, with its row and its reason; a `x === y` whose sides are no class is no comparison of a class.
+//   Every form fails when it fits no row, `instanceof` or not.
+// The fixture at the end checks that the detection finds a class of a data type through an alias and a variable, in
+// each form, and a class that fits no row.
 
 import { join } from 'node:path'
 import * as ts from 'typescript/ast'
@@ -67,12 +70,6 @@ const ROWS: readonly Row[] = [
 /** The instanceof whose class the checker can't resolve, by the function they are in, with their row and reason */
 const SITES: readonly { readonly file: string; readonly function: string; readonly row: string; readonly reason: string }[] = [
     {
-        file: 'src/typeSystem/familyQuestions.ts',
-        function: 'extendsClass',
-        row: 'a class of a data type',
-        reason: 'The bits of the families are computed here, once per class: the prototype of the class against the class of the family',
-    },
-    {
         file: 'src/queryRunners/bunSqlDriver.ts',
         function: 'isBunSqlErrorOf',
         row: 'a class of the runtime (Bun)',
@@ -87,8 +84,17 @@ const SITES: readonly { readonly file: string; readonly function: string; readon
 ]
 
 /** Where a class of a data type may be compared: where the bits are computed, and the public static is */
-const DATA_TYPE_SITES: readonly { readonly file: string; readonly function: string }[] = [
-    { file: 'src/typeSystem/familyQuestions.ts', function: 'extendsClass' },
+const DATA_TYPE_SITES: readonly { readonly file: string; readonly function: string; readonly reason: string }[] = [
+    {
+        file: 'src/typeSystem/familyQuestions.ts',
+        function: 'extendsClass',
+        reason: 'The bits of the families are computed here, once per class: the prototype of the class against the class of the family',
+    },
+    {
+        file: 'src/queryBuilders/AbstractQueryBuilder.ts',
+        function: 'valueNeedsTheTextOfItsNumber',
+        reason: 'Only the classes of the library themselves, by identity, read a number and its text alike: a class of the user that extends one of them receives the text of its numbers in its transformValueFromDB, as the documentation of the data types of the user says (src/queryBuilders/README.md, "parseJsonPreservingNumbers"), and a family bit answers for it too',
+    },
 ]
 
 /** Where the data of a select is asked by its class */
@@ -142,6 +148,7 @@ function comparisonsOf(source: ts.SourceFile): { readonly site: ts.Node; readonl
         const current = unwrap(expression)
         return ts.isPropertyAccessExpression(current) && current.name.text === 'prototype' ? current.expression : undefined
     }
+    const isPrototypeOfMember = (expression: ts.Expression): boolean => ts.isPropertyAccessExpression(expression) && expression.name.text === 'isPrototypeOf'
     const visit = (node: ts.Node): void => {
         if (ts.isBinaryExpression(node)) {
             const operator = node.operatorToken.kind
@@ -154,24 +161,51 @@ function comparisonsOf(source: ts.SourceFile): { readonly site: ts.Node; readonl
                 operator === ts.SyntaxKind.ExclamationEqualsToken
             ) {
                 const sides = [unwrap(node.left), unwrap(node.right)]
+                let found = false
                 for (let i = 0; i < 2; i++) {
                     const side = sides[i]!
                     const other = sides[1 - i]!
                     if (ts.isPropertyAccessExpression(side) && side.name.text === 'constructor') {
                         result.push({ site: node, classExpression: other, form: '.constructor ===' })
+                        found = true
                     } else if (ts.isCallExpression(side) && /^(Object|Reflect)\.getPrototypeOf$/.test(side.expression.getText(source))) {
                         const owner = prototypeOwner(other)
                         if (owner) {
                             result.push({ site: node, classExpression: owner, form: 'getPrototypeOf ===' })
+                            found = true
+                        }
+                    }
+                }
+                // The class itself on either side (`unadapted === IntType`): a side that names a value, which is a
+                // class when the checker gives it a construct signature
+                if (!found) {
+                    for (const side of sides) {
+                        if (ts.isIdentifier(side) || ts.isPropertyAccessExpression(side) || ts.isElementAccessExpression(side)) {
+                            result.push({ site: node, classExpression: side, form: '=== C' })
                         }
                     }
                 }
             }
-        } else if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'isPrototypeOf') {
-            const owner = prototypeOwner(node.expression.expression)
+        } else if (ts.isCallExpression(node) && isPrototypeOfMember(node.expression)) {
+            const owner = prototypeOwner((node.expression as ts.PropertyAccessExpression).expression)
             if (owner) {
                 result.push({ site: node, classExpression: owner, form: 'isPrototypeOf' })
             }
+        } else if (
+            ts.isCallExpression(node) &&
+            ts.isPropertyAccessExpression(node.expression) &&
+            (node.expression.name.text === 'call' || node.expression.name.text === 'apply') &&
+            isPrototypeOfMember(node.expression.expression) &&
+            node.arguments[0]
+        ) {
+            // `C.prototype.isPrototypeOf.call(C.prototype, x)`, `Object.prototype.isPrototypeOf.call(C.prototype, x)`:
+            // the prototype asked is the first argument
+            const owner = prototypeOwner(node.arguments[0])
+            result.push(
+                owner
+                    ? { site: node, classExpression: owner, form: 'isPrototypeOf.call' }
+                    : { site: node, classExpression: node.arguments[0], form: 'isPrototypeOf.call of an unknown prototype' },
+            )
         }
         node.forEachChild(visit)
     }
@@ -206,7 +240,8 @@ function rowOf(chain: readonly ClassOf[]): string | undefined {
         if (row.classes?.some((wanted) => chain.some((found) => found.name === wanted.name && found.file.endsWith(wanted.file)))) {
             return row.row
         }
-        if (row.platform && chain.length > 0 && isOfTheLibOfTypeScript(chain[0]!.file)) {
+        // Object and Function are no answer: every object is an Object and every class a Function
+        if (row.platform && chain.length > 0 && isOfTheLibOfTypeScript(chain[0]!.file) && chain[0]!.name !== 'Object' && chain[0]!.name !== 'Function') {
             if (
                 row.platform === true ||
                 chain.some((found) => isOfTheLibOfTypeScript(found.file) && (row.platform as readonly string[]).includes(found.name))
@@ -252,23 +287,27 @@ async function comparisonsOutsideTheirRow(program: Program, checker: Checker, fi
             const declaration = declarationOf(site)
             const where = relative + ' ' + declaration.name + ': ' + site.getText(source).replace(/\s+/g, ' ')
             const listed = SITES.find((entry) => entry.file === relative && entry.function === declaration.name)
+            if (form === 'isPrototypeOf.call of an unknown prototype') {
+                result.push(where + ' :: the prototype asked is not written as `C.prototype`: ask with instanceof of the class')
+                continue
+            }
             let rows = await rowsOf(checker, classExpression)
             if (rows === undefined) {
+                if (form === '=== C') {
+                    // A value compared that isn't a class
+                    continue
+                }
                 if (listed) {
                     usedSites.add(listed.file + '#' + listed.function)
                     rows = [listed.row]
-                } else if (form === 'instanceof') {
-                    result.push(where + ' :: the class can not be resolved: add the site to SITES with its row and reason')
-                    continue
                 } else {
+                    result.push(where + ' :: the class can not be resolved: add the site to SITES with its row and reason')
                     continue
                 }
             }
             for (const row of rows) {
                 if (row === undefined) {
-                    if (form === 'instanceof') {
-                        result.push(where + ' :: of no row of the table of src/CONVENTIONS.md §5: fix it, or add its row to ROWS with its reason')
-                    }
+                    result.push(where + ' :: of no row of the table of src/CONVENTIONS.md §5: fix it, or add its row to ROWS with its reason')
                     continue
                 }
                 if (row === 'a class of a data type') {
@@ -319,14 +358,23 @@ describe('InstanceofRows', () => {
             'type IntClass = typeof IntType',
             'const Alias: IntClass = IntType',
             'class Mine {}',
-            'export function f(value: unknown): boolean {',
+            'export function f(value: unknown, prototype: object): boolean {',
             '    return (',
             '        value instanceof types.IntType ||',
             '        value instanceof Alias ||',
             '        (value as object).constructor === IntType ||',
             '        IntType.prototype.isPrototypeOf(value as object) ||',
             '        value instanceof Mine ||',
-            '        value instanceof Date',
+            '        value instanceof Date ||',
+            '        value === Alias ||',
+            '        types.IntType !== value ||',
+            '        IntType.prototype.isPrototypeOf.call(IntType.prototype, value) ||',
+            '        Object.prototype.isPrototypeOf.call(Alias.prototype, value) ||',
+            '        Object.prototype.isPrototypeOf.call(prototype, value) ||',
+            '        value === Mine ||',
+            '        value instanceof Object ||',
+            '        (value as object).constructor === Function ||',
+            "        value === 'text'",
             '    )',
             '}',
         ].join('\n')
@@ -339,6 +387,14 @@ describe('InstanceofRows', () => {
                 '(value as object).constructor === IntType :: a class of a data type: ask the family bits of its class (isIntClass(classOf(vs)))',
                 'IntType.prototype.isPrototypeOf(value as object) :: a class of a data type: ask the family bits of its class (isIntClass(classOf(vs)))',
                 'value instanceof Mine :: of no row of the table of src/CONVENTIONS.md §5: fix it, or add its row to ROWS with its reason',
+                'value === Alias :: a class of a data type: ask the family bits of its class (isIntClass(classOf(vs)))',
+                'types.IntType !== value :: a class of a data type: ask the family bits of its class (isIntClass(classOf(vs)))',
+                'IntType.prototype.isPrototypeOf.call(IntType.prototype, value) :: a class of a data type: ask the family bits of its class (isIntClass(classOf(vs)))',
+                'Object.prototype.isPrototypeOf.call(Alias.prototype, value) :: a class of a data type: ask the family bits of its class (isIntClass(classOf(vs)))',
+                'Object.prototype.isPrototypeOf.call(prototype, value) :: the prototype asked is not written as `C.prototype`: ask with instanceof of the class',
+                'value === Mine :: of no row of the table of src/CONVENTIONS.md §5: fix it, or add its row to ROWS with its reason',
+                'value instanceof Object :: of no row of the table of src/CONVENTIONS.md §5: fix it, or add its row to ROWS with its reason',
+                '(value as object).constructor === Function :: of no row of the table of src/CONVENTIONS.md §5: fix it, or add its row to ROWS with its reason',
             ])
         } finally {
             await dispose()

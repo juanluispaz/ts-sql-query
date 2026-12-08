@@ -66,13 +66,18 @@ export abstract class SqlPart extends QueryPart {
  */
 export abstract class LibraryObject {}
 
+/** The part of an object of the library, under its `[impl]`, which LibraryObject doesn't declare (CONVENTIONS §2.8) */
+export function implOfLibraryObject(value: LibraryObject): QueryPart {
+    return (value as HasImpl<QueryPart>)[impl]
+}
+
 /**
  * The part of a value a node keeps, classified once where the value enters (see src/CONVENTIONS.md, section 1): the
  * `[impl]` of an object of the library, or undefined for a value of the user, which reaches nothing
  */
 export function queryPartOf(value: unknown): QueryPart | undefined {
     if (value instanceof LibraryObject) {
-        return (value as HasImpl<QueryPart>)[impl]
+        return implOfLibraryObject(value)
     }
     if (value instanceof QueryPart) {
         return value
@@ -91,14 +96,14 @@ export function sqlPartOf(value: unknown): SqlPart | undefined {
  * object of the library, or the value as it is, which goes to the database as a parameter
  */
 export function operandOf(value: unknown): unknown {
-    return value instanceof LibraryObject ? (value as HasImpl<QueryPart>)[impl] : value
+    return value instanceof LibraryObject ? implOfLibraryObject(value) : value
 }
 
 /**
  * The elements of a list of values (of an `in`) classified as `operandOf` does: the same array when none is an object
  * of the library, a copy otherwise (the array is the user's)
  */
-export function operandsOf(values: readonly unknown[]): unknown[] {
+export function operandsOf(values: readonly unknown[]): readonly unknown[] {
     let result: unknown[] | undefined
     for (let i = 0, length = values.length; i < length; i++) {
         const value = values[i]
@@ -106,10 +111,10 @@ export function operandsOf(values: readonly unknown[]): unknown[] {
             if (result === undefined) {
                 result = values.slice()
             }
-            result[i] = (value as HasImpl<QueryPart>)[impl]
+            result[i] = implOfLibraryObject(value)
         }
     }
-    return result ?? (values as unknown[])
+    return result ?? values
 }
 
 // The walks of the discovery over anything a query keeps: an object of the library answers through its part (never

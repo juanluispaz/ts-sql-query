@@ -33,7 +33,7 @@
     "nodes/fragmentBuilders.ts": { "any": 24, "as": 0 },
     "nodes/impl.ts": { "any": 0, "as": 2 },
     "nodes/inlineSelect.ts": { "any": 0, "as": 2 },
-    "nodes/queryPart.ts": { "any": 0, "as": 4 },
+    "nodes/queryPart.ts": { "any": 0, "as": 1 },
     "nodes/selectColumnReference.ts": { "any": 1, "as": 0 },
     "nodes/tableOrViewRawFragment.ts": { "any": 0, "as": 1 },
     "nodes/valueSourceRoot.ts": { "any": 4, "as": 2 },

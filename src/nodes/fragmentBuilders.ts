@@ -38,8 +38,8 @@ export class FragmentFunctionBuilder {
         this.isAggregate = isAggregate
     }
 
-    as(implementation: (...vs: AnyValueSource[]) => AnyValueSource): (...args: any[]) => AnyValueSource {
-        return (...args: any[]): AnyValueSource => {
+    as(implementation: (...vs: AnyValueSource[]) => AnyValueSource): (...args: unknown[]) => AnyValueSource {
+        return (...args: unknown[]): AnyValueSource => {
             let requiredArgumentsOptionalType: OptionalType = 'required'
             const newArgs: AnyValueSource[] = []
             for (let i = 0, length = args.length; i < length; i++) {
@@ -72,8 +72,8 @@ export class FragmentFunctionBuilderIfValue {
         this.isAggregate = isAggregate
     }
 
-    as(implementation: (...vs: AnyValueSource[]) => AnyValueSource): (...args: any[]) => AnyValueSource {
-        return (...args: any[]): AnyValueSource => {
+    as(implementation: (...vs: AnyValueSource[]) => AnyValueSource): (...args: unknown[]) => AnyValueSource {
+        return (...args: unknown[]): AnyValueSource => {
             let requiredArgumentsOptionalType: OptionalType = 'required'
             const newArgs: AnyValueSource[] = []
             let noValue = false
@@ -121,8 +121,8 @@ export class FragmentFunctionBuilderMaybeOptional {
         this.isAggregate = isAggregate
     }
 
-    as(implementation: (...vs: AnyValueSource[]) => AnyValueSource): (...args: any[]) => AnyValueSource {
-        return (...args: any[]): AnyValueSource => {
+    as(implementation: (...vs: AnyValueSource[]) => AnyValueSource): (...args: unknown[]) => AnyValueSource {
+        return (...args: unknown[]): AnyValueSource => {
             let optionalType: OptionalType = 'required'
             const newArgs: AnyValueSource[] = []
             for (let i = 0, length = args.length; i < length; i++) {

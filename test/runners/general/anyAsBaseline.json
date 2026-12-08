@@ -28,7 +28,7 @@
     "nodes/aggregatedArrays.ts": { "any": 0, "as": 1 },
     "nodes/column.ts": { "any": 0, "as": 5 },
     "nodes/dataTypeClassOf.ts": { "any": 0, "as": 1 },
-    "nodes/fragmentBuilders.ts": { "any": 24, "as": 0 },
+    "nodes/fragmentBuilders.ts": { "any": 18, "as": 0 },
     "nodes/impl.ts": { "any": 0, "as": 2 },
     "nodes/inlineSelect.ts": { "any": 0, "as": 2 },
     "nodes/queryPart.ts": { "any": 0, "as": 1 },

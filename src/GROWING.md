@@ -80,7 +80,7 @@ them in a module of their own, `connections/mySqlMariaDB/mySqlMariaDBSqlDataType
     [`operationsThatNeedParenthesis.ts`](./sqlBuilders/operationsThatNeedParenthesis.ts), returned by
     `parenthesisedOperations` of the SQL builder.
 - **Rules.** A difference goes through a hook, never through a test of the class or the name of the database in the
-  base; a yes/no of the database is a `_support…` method, a per-query decision a `_needs…`, a state of the construction
+  base; a yes/no of the database is a `support…` method, a per-query decision a `needs…`, a state of the construction
   a field of `SqlBuildContext` saved and restored. A version difference is one comparison with `compatibilityVersion`
   inside the hook. See [sqlBuilders, "The hooks, by topic"](./sqlBuilders/README.md#the-hooks-by-topic),
   ["Constants of a dialect, marks and state"](./sqlBuilders/README.md#constants-of-a-dialect-marks-and-state) and

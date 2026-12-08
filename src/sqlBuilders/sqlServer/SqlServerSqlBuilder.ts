@@ -2143,7 +2143,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 // Over the compound, whose arms compare the values: a converted leaf is a text, a string for FOR JSON
                 const column = columns[property]!
                 const leaf = 'a_' + aggregateId + '_.' + this.escape(property, true)
-                result += isValueSource(column) ? this.appendAggregatedArrayValueProjection(column, leaf, context) : leaf
+                result += isValueSource(column) ? this.appendAggregatedArrayValueProjection(column, leaf, context, true) : leaf
                 if (property) {
                     result += ' as ' + this.appendColumnAlias(property, context)
                 }
@@ -2318,7 +2318,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             if (isValueSource(aggregatedArrayColumns)) {
                 return (
                     'json_arrayagg(' +
-                    this.appendAggregatedArrayValueProjection(aggregatedArrayColumns, 'a_' + aggregateId + '_.' + this.escape('result', true), context) +
+                    this.appendAggregatedArrayValueProjection(aggregatedArrayColumns, 'a_' + aggregateId + '_.' + this.escape('result', true), context, true) +
                     ' null on null)'
                 )
             }
@@ -2332,7 +2332,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 jsonObject +=
                     this.appendUnsafeLiteralValue(prop, context) +
                     ':' +
-                    this.appendAggregatedArrayValueProjection(columns[prop]!, 'a_' + aggregateId + '_.' + this.escape(prop, true), context)
+                    this.appendAggregatedArrayValueProjection(columns[prop]!, 'a_' + aggregateId + '_.' + this.escape(prop, true), context, true)
             }
             return 'json_arrayagg(json_object(' + jsonObject + '))'
         }

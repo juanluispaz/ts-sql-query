@@ -782,9 +782,9 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * the JSON SQL Server's library writes). The leaf of an aggregated array is written
      * outside the select whose distinct, order by and limit compare and order the value: in the aggregate over the
      * wrapped select (`a_N_.<prop>`), or in an aggregate without them (MariaDB orders inside the aggregate by the
-     * expression of the column, not by the leaf).
+     * expression of the column, not by the leaf). `ofWrapper` says the value is read from the select it wraps (`a_N_`).
      */
-    protected appendAggregatedArrayValueProjection(value: AnyValueSource, sql: string, context?: SqlBuildContext): string {
+    protected appendAggregatedArrayValueProjection(value: AnyValueSource, sql: string, context?: SqlBuildContext, _ofWrapper?: boolean): string {
         return this.appendValueProjection(value, sql, 'aggregatedArrayValue', context)
     }
     /** The value inside the JSON of an aggregated array is converted (`appendAggregatedArrayValueProjection` changes it) */

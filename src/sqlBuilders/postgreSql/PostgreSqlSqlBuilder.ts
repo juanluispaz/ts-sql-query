@@ -1308,16 +1308,16 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      * where the aggregate reads the column itself (not over the select that orders, limits or makes distinct its values,
      * a_N_, where the text of the column isn't)
      */
-    protected override appendAggregatedArrayValueProjection(value: AnyValueSource, sql: string, context?: SqlBuildContext): string {
+    protected override appendAggregatedArrayValueProjection(value: AnyValueSource, sql: string, context?: SqlBuildContext, ofWrapper?: boolean): string {
         if (!isValueSource(value) || !isZonedDateTimeClass(classOf(asNodeValueSource(value)))) {
-            return super.appendAggregatedArrayValueProjection(value, sql, context)
+            return super.appendAggregatedArrayValueProjection(value, sql, context, ofWrapper)
         }
         if (sql === '' || !context) {
             // Only whether the value is converted is asked
             return 'zonedDateTime'
         }
         const zone = this.pgZoneText(this.pgZoneOf(context, nodeOf(value)))
-        if (!zone.startsWith("'") && !zone.startsWith("interval '") && /^a_\d+_\./.test(sql)) {
+        if (!zone.startsWith("'") && !zone.startsWith("interval '") && ofWrapper) {
             throw new TsSqlProcessingError(
                 { reason: 'UNSUPPORTED_QUERY' },
                 "PostgreSQL keeps no time zone with a value: a zoned date and time whose zone is the one of the text of a column can't be in an aggregated array with distinct, an order by, a limit or an offset",

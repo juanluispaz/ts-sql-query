@@ -1148,10 +1148,13 @@ export abstract class AbstractTemporalSqlBuilder<
         let constant = typeof term === 'number' ? term : 0
         let sql = ''
         let terms = 0
+        // Whether a field of the query multiplied by its factor is a term: alone, it goes in parentheses
+        let multiplied = false
         if (typeof a === 'number') {
             constant += a * factorA
         } else if (a instanceof SqlPart) {
             sql += this.durationFieldTerm(context, a, factorA)
+            multiplied ||= factorA !== 1
             terms++
         } else if (a !== undefined) {
             throw unexpectedDurationField(a)
@@ -1160,6 +1163,7 @@ export abstract class AbstractTemporalSqlBuilder<
             constant += b * factorB
         } else if (b instanceof SqlPart) {
             sql += (terms > 0 ? ' + ' : '') + this.durationFieldTerm(context, b, factorB)
+            multiplied ||= factorB !== 1
             terms++
         } else if (b !== undefined) {
             throw unexpectedDurationField(b)
@@ -1168,6 +1172,7 @@ export abstract class AbstractTemporalSqlBuilder<
             constant += c * factorC
         } else if (c instanceof SqlPart) {
             sql += (terms > 0 ? ' + ' : '') + this.durationFieldTerm(context, c, factorC)
+            multiplied ||= factorC !== 1
             terms++
         } else if (c !== undefined) {
             throw unexpectedDurationField(c)
@@ -1183,7 +1188,7 @@ export abstract class AbstractTemporalSqlBuilder<
         if (terms === 0) {
             return undefined
         }
-        return terms === 1 && !sql.endsWith(' * ' + factorA) && !sql.endsWith(' * ' + factorB) && !sql.endsWith(' * ' + factorC) ? sql : '(' + sql + ')'
+        return terms === 1 && !multiplied ? sql : '(' + sql + ')'
     }
     /**
      * The days a duration of fields of the query adds to a date, as Temporal adds it: its days (with its weeks) and the

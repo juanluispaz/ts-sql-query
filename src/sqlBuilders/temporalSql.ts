@@ -69,7 +69,11 @@ export function secondsWithFraction(seconds: string, nanoseconds: string): strin
     return nanoseconds === '0' ? seconds : seconds + ' + ' + nanoseconds + ' / 1000000000.0'
 }
 
-/** The SQL in parentheses, unless it is a name, a number or a parameter (with its sign), or it is in parentheses already */
+/**
+ * The SQL in parentheses, unless it is a name, a number or a parameter (with its sign), or it is in parentheses already.
+ * It reads the SQL because the parts of a duration of fields of the query reach it as text, composed by the temporal
+ * SQL builder from the SQL of each field; the parentheses inside a quoted text or name don't count
+ */
 export function groupedSql(sql: string | undefined): string | undefined {
     if (sql === undefined || /^-?[\w.$?@:"`]+$/.test(sql)) {
         return sql
@@ -77,9 +81,16 @@ export function groupedSql(sql: string | undefined): string | undefined {
     if (sql.startsWith('(') && sql.endsWith(')')) {
         // In parentheses already when the first one closes at the end
         let depth = 0
+        let quote: string | undefined = undefined
         for (let i = 0, length = sql.length; i < length; i++) {
             const char = sql[i]
-            if (char === '(') {
+            if (quote !== undefined) {
+                if (char === quote) {
+                    quote = undefined
+                }
+            } else if (char === "'" || char === '"' || char === '`') {
+                quote = char
+            } else if (char === '(') {
                 depth++
             } else if (char === ')') {
                 depth--

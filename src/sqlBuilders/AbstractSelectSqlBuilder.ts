@@ -1950,6 +1950,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                     aggregatedArrayColumns,
                     this.aggregateArrayWrappedValue(aggregatedArrayColumns, 'a_' + aggregateId + '_.result'),
                     context,
+                    true,
                 ) +
                 ')'
             )
@@ -1971,6 +1972,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                         column,
                         this.aggregateArrayWrappedValue(column, 'a_' + aggregateId + '_.' + this.escape(prop, true)),
                         context,
+                        true,
                     )
             }
 

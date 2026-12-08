@@ -160,8 +160,10 @@ begins the transaction when its `begin` throws. What still throws from the call 
 of an `InterceptorQueryRunner` (then the query isn't sent and `onQueryError` isn't called), and a query runner that
 isn't of the library wrapped by a `ChainedQueryRunner` (the function of a `MockQueryRunner` that throws rejects). A statement whose count isn't read (a procedure, a change of the schema, a configuration of
 the connection, a returning that collapsed, the statements of a transaction) goes through `executeWithoutCount`, by
-default `executeMutation`: every runner whose count can reject (a `select` as the last statement, mssql's NOCOUNT)
-overrides it to run the statement without reading the count, so only an insert, update or delete rejects. It counts the transactions
+default `executeMutation`: every runner whose count can reject (a `select` on mysql2 and mariadb, mssql's NOCOUNT) or
+that gives none for some statements overrides it to run the statement without reading the count, so only an insert,
+update or delete rejects; the SQLite runners that prepare statements run it with `exec` when it has no params, so SQL
+of several statements runs whole. It counts the transactions
 (`transactionLevel`) and follows the ones the database rolls back by itself (see [Transactions](#transactions)). A
 subclass begins, commits and rolls back in `doBeginTransaction`, `doCommit` and `doRollback`. Hooks with a default:
 `executeMutationReturning`, `executeProcedure`, `executeDatabaseSchemaModification`, `containsInsertReturningClause`,

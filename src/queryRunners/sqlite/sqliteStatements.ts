@@ -162,13 +162,25 @@ function isKeyword(sql: string, start: number, keyword: string): boolean {
 
 /**
  * The error of SQL of several statements executed as an insert, an update or a delete with a driver of SQLite that
- * doesn't give the number of rows the last one changed, before anything is executed
+ * doesn't give the result of the last one (its count, the id it inserted), before anything is executed
  */
 export function severalSqliteStatementsError(queryRunnerName: string): TsSqlProcessingError {
     return new TsSqlProcessingError(
         { reason: 'UNSUPPORTED_QUERY' },
         queryRunnerName +
-            " can't execute SQL of several statements as an insert, an update or a delete: its driver doesn't give the number of rows the last one changed. Nothing was executed: run each statement apart",
+            " can't execute SQL of several statements as an insert, an update or a delete: its driver doesn't give the result of the last one. Nothing was executed: run each statement apart",
+    )
+}
+
+/**
+ * The error of SQL of several statements with params with a driver of SQLite that prepares one statement, before
+ * anything is executed: the driver rejects the others or ignores them
+ */
+export function severalSqliteStatementsWithParamsError(queryRunnerName: string): TsSqlProcessingError {
+    return new TsSqlProcessingError(
+        { reason: 'UNSUPPORTED_QUERY' },
+        queryRunnerName +
+            " can't execute SQL of several statements with params: its driver prepares only one. Nothing was executed: run each statement apart, or SQL without params",
     )
 }
 

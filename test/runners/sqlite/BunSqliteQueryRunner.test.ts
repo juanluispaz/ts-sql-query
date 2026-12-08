@@ -12,6 +12,7 @@ for (const sync of [false, true]) {
     describeRunnerContract({
         label: sync ? 'BunSqliteQueryRunner (SynchronousPromise)' : 'BunSqliteQueryRunner',
         severalStatements: 'refused by the library',
+        severalStatementsWithParamsWithoutCount: 'refused by the library',
         selectAsAMutation: 'zero',
         errorScenarios: !sync,
         ...(sync ? {} : { errorFields: ['code', 'errno', 'byteOffset'] }),

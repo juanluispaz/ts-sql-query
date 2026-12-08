@@ -83,6 +83,12 @@ export interface RunnerContractOptions {
      */
     readonly severalStatements?: 'refused by the driver' | 'refused by the library'
     /**
+     * What a statement whose count isn't read (a change of the schema, a configuration) gives for SQL of several
+     * statements with params: by default they all run; refused by the library before anything runs when the driver runs
+     * only the first one or rejects more than one (a prepared statement: better-sqlite3, bun:sqlite, node:sqlite)
+     */
+    readonly severalStatementsWithParamsWithoutCount?: 'refused by the library'
+    /**
      * A query that reads rows, of SQL whose only select is followed by a statement without rows, gives the rows of the
      * select: the driver gives a set of rows only for each select, and doesn't tell that another statement ran (mssql)
      */
@@ -617,6 +623,61 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
                 }
             },
         )
+
+        test.skipIf(dialect.database !== 'sqlite')('configuration-of-several-statements-runs-them-all', async () => {
+            try {
+                await r().executeQuery(
+                    'executeConnectionConfiguration',
+                    'create table rt_cfg_a (x int); create table rt_cfg_b (x int)',
+                    [],
+                    createQueryContext(),
+                )
+                const created = await r().executeQuery(
+                    'selectOneColumnOneRow',
+                    "select count(*) from sqlite_master where name in ('rt_cfg_a', 'rt_cfg_b')",
+                    [],
+                    createQueryContext(),
+                )
+                expect(Number(created)).toBe(2)
+            } finally {
+                await r().executeQuery(
+                    'executeDatabaseSchemaModification',
+                    'drop table if exists rt_cfg_a; drop table if exists rt_cfg_b',
+                    [],
+                    createQueryContext(),
+                )
+            }
+        })
+
+        test.skipIf(dialect.database !== 'sqlite')('schema-modification-of-several-statements-with-params', async () => {
+            const before = await r().executeQuery(
+                'selectOneColumnManyRows',
+                'select amount from rt_probe where id in (1, 2) order by id',
+                [],
+                createQueryContext(),
+            )
+            const p: any[] = []
+            const sql = `update rt_probe set amount = ${addParam(r(), p, 5, 'int', false)} where id = 1; update rt_probe set amount = 9 where id = 2`
+            const outcome = await r()
+                .executeQuery('executeDatabaseSchemaModification', sql, p, contextOf(p))
+                .then(
+                    (result: unknown) => result,
+                    (e: unknown) => e,
+                )
+            const amounts = await r().executeQuery(
+                'selectOneColumnManyRows',
+                'select amount from rt_probe where id in (1, 2) order by id',
+                [],
+                createQueryContext(),
+            )
+            if (opts.severalStatementsWithParamsWithoutCount === 'refused by the library') {
+                expect(reasonOf(outcome)).toBe('UNSUPPORTED_QUERY')
+                expect(amounts).toEqual(before)
+            } else {
+                expect(outcome).toBeUndefined()
+                expect(amounts).toEqual([5, 9])
+            }
+        })
 
         test('select-of-several-statements-is-rejected', async () => {
             const error = await rejectionOf(

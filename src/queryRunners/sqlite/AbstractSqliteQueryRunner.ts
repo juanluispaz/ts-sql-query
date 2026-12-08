@@ -2,7 +2,12 @@ import type { DatabaseType, PromiseProvider } from '../QueryRunner.js'
 import type { QueryContext } from '../QueryContext.js'
 import { SqlTransactionQueryRunner } from '../SqlTransactionQueryRunner.js'
 import { nothing } from '../ManagedTransactionQueryRunner.js'
-import { hasSeveralSqliteStatements, severalSqliteStatementsError, severalSqliteStatementsReadError } from './sqliteStatements.js'
+import {
+    hasSeveralSqliteStatements,
+    severalSqliteStatementsError,
+    severalSqliteStatementsReadError,
+    severalSqliteStatementsWithParamsError,
+} from './sqliteStatements.js'
 
 /** The options every query runner of a synchronous SQLite driver has */
 export interface SqliteQueryRunnerOptions {
@@ -69,7 +74,9 @@ export interface SqliteRunResult {
  * node:sqlite, bun:sqlite): a subclass gives the rows of a query (queryRows) and the result of running a statement
  * (runStatement), each with the params as its driver binds them. Inside a transaction a statement isn't sent after the
  * database rolled the transaction back, and one that fails asks the driver whether the transaction is still open
- * (isTransactionOpenInTheDatabase).
+ * (isTransactionOpenInTheDatabase). A prepared statement takes one statement: better-sqlite3 rejects more than one, and
+ * node:sqlite and bun:sqlite run only the first and ignore the rest without an error. So SQL of several statements is
+ * refused before anything runs, but a statement whose count isn't read without params, which runs whole with exec.
  */
 export abstract class AbstractSqliteStatementQueryRunner<CONNECTION extends SqliteExecConnection> extends AbstractSqliteQueryRunner<CONNECTION> {
     /** The rows of the query, with its params */
@@ -78,8 +85,6 @@ export abstract class AbstractSqliteStatementQueryRunner<CONNECTION extends Sqli
     protected abstract runStatement(query: string, params: readonly unknown[]): SqliteRunResult
 
     protected executeQueryReturning(query: string, params: readonly unknown[], _context: QueryContext): Promise<unknown[]> {
-        // A prepared statement rejects more than one (better-sqlite3), or runs only the first one and ignores the rest
-        // without an error (node:sqlite, bun:sqlite)
         if (hasSeveralSqliteStatements(query)) {
             return this.createRejectedPromise(severalSqliteStatementsReadError(this.constructor.name))
         }
@@ -94,12 +99,22 @@ export abstract class AbstractSqliteStatementQueryRunner<CONNECTION extends Sqli
             return this.statementOfTheTransactionFailed(e)
         }
     }
-    protected override executeDatabaseSchemaModification(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
-        // A script of several statements, without params, runs whole with exec: a prepared statement rejects more than
-        // one (better-sqlite3), or runs only the first one and ignores the rest without an error (node:sqlite, bun:sqlite)
-        if (params.length > 0) {
-            return super.executeDatabaseSchemaModification(query, params, context)
+    protected executeMutation(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
+        if (hasSeveralSqliteStatements(query)) {
+            return this.createRejectedPromise(severalSqliteStatementsError(this.constructor.name))
         }
+        return this.runMutation(query, params)
+    }
+    protected override executeWithoutCount(query: string, params: readonly unknown[], _context: QueryContext): Promise<void> {
+        if (params.length === 0) {
+            return this.runScript(query)
+        }
+        if (hasSeveralSqliteStatements(query)) {
+            return this.createRejectedPromise(severalSqliteStatementsWithParamsError(this.constructor.name))
+        }
+        return this.runMutation(query, params).then(nothing)
+    }
+    private runScript(query: string): Promise<void> {
         const rejected = this.rejectWhenRolledBackByTheDatabase()
         if (rejected) {
             return rejected
@@ -110,17 +125,6 @@ export abstract class AbstractSqliteStatementQueryRunner<CONNECTION extends Sqli
         } catch (e) {
             return this.statementOfTheTransactionFailed(e)
         }
-    }
-    protected executeMutation(query: string, params: readonly unknown[], _context: QueryContext): Promise<number> {
-        // A prepared statement rejects more than one (better-sqlite3), or runs only the first one and ignores the rest
-        // without an error (node:sqlite, bun:sqlite)
-        if (hasSeveralSqliteStatements(query)) {
-            return this.createRejectedPromise(severalSqliteStatementsError(this.constructor.name))
-        }
-        return this.runMutation(query, params)
-    }
-    protected override executeWithoutCount(query: string, params: readonly unknown[], _context: QueryContext): Promise<void> {
-        return this.runMutation(query, params).then(nothing)
     }
     private runMutation(query: string, params: readonly unknown[]): Promise<number> {
         const rejected = this.rejectWhenRolledBackByTheDatabase()

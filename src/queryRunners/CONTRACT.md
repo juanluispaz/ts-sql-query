@@ -497,7 +497,12 @@ driver executes it and gives that count:
   rejects more than one), bun:sqlite and node:sqlite (theirs runs only the first and ignores the rest without an
   error) and Bun SQL SQLite (it runs all and gives the sum of their counts). SQL of several statements is told by a
   `;` outside a text, a quoted name, a comment and the body of a `create trigger` (whose statements end with `;`
-  too), followed by another statement, as SQLite separates them. A change of the schema without params still runs whole (`exec`, or Bun SQL itself).
+  too), followed by another statement, as SQLite separates them.
+
+SQL of several statements whose count isn't read (a change of the schema, a configuration of the connection, a
+procedure) runs whole on every runner whose driver executes it. On better-sqlite3, bun:sqlite and node:sqlite it runs
+with `exec` when it has no params; with params, whose prepared statement takes only one statement, it is refused by the
+library before anything is sent, with `UNSUPPORTED_QUERY` (bun:sqlite and node:sqlite ran only the first one).
 
 SQL of several statements executed as a query that reads rows (a select, or a statement with `returning`) is
 rejected with `UNSUPPORTED_QUERY`, never read as the rows of one of them:
@@ -519,7 +524,8 @@ Tests: `update-of-several-statements-gives-the-count-of-the-last`,
 `update-of-a-create-table-as-select-gives-the-rows-created`, `update-of-a-select-into-gives-the-rows-created`,
 `update-of-a-change-of-the-schema-gives-no-count`,
 `insert-of-several-statements-returning-the-last-inserted-id`, `procedure-that-gives-rows-runs` and
-`configuration-of-several-statements-whose-last-is-a-select-runs` of `test/runners/lib/runnerContract.ts` (every runner,
+`configuration-of-several-statements-whose-last-is-a-select-runs`,
+`configuration-of-several-statements-runs-them-all` and `schema-modification-of-several-statements-with-params` of `test/runners/lib/runnerContract.ts` (every runner,
 each with what its driver gives), and `test/runners/lib/severalStatements.ts` (mysql2 and mariadb with
 `multipleStatements`).
 

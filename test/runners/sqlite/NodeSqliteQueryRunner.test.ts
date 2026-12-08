@@ -25,6 +25,7 @@ for (const sync of [false, true]) {
     describeRunnerContract({
         label: sync ? 'NodeSqliteQueryRunner (SynchronousPromise)' : 'NodeSqliteQueryRunner',
         severalStatements: 'refused by the library',
+        severalStatementsWithParamsWithoutCount: 'refused by the library',
         selectAsAMutation: 'the count before',
         errorScenarios: !sync,
         ...(sync ? {} : { errorFields: ['code', 'errcode', 'errstr'] }),

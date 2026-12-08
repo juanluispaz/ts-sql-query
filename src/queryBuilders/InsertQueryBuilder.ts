@@ -935,7 +935,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> {
         const multiple = new Array(length)
         const columnsInfo = result.columnsInfoOfSets()
         for (let i = 0; i < length; i++) {
-            multiple[i] = flattenSets(columnsInfo, columns[i])
+            multiple[i] = flattenSets<unknown>(columnsInfo, columns[i])
         }
         result.multiple = multiple
         return new InsertQueryBuilderOf(result)

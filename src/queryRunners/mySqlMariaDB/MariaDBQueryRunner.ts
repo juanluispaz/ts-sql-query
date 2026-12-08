@@ -96,37 +96,26 @@ export class MariaDBQueryRunner extends DelegatedSetTransactionQueryRunner {
     }
 
     protected executeQueryReturning(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown[]> {
-        return (
-            this.rejectWhenRolledBackByTheDatabase() ||
-            this.connection
-                .query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params, context))
-                .then(mySqlMariaDBRowsOf<unknown[]>, this.statementOfTheTransactionFailed)
-        )
+        return this.query(query, params, context, mySqlMariaDBRowsOf<unknown[]>)
     }
     protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
-        return (
-            this.rejectWhenRolledBackByTheDatabase() ||
-            this.connection
-                .query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params, context))
-                .then(mySqlMariaDBAffectedRowsOf, this.statementOfTheTransactionFailed)
-        )
+        return this.query(query, params, context, mySqlMariaDBAffectedRowsOf)
     }
     protected override executeWithoutCount(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
-        return (
-            this.rejectWhenRolledBackByTheDatabase() ||
-            this.connection.query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params, context)).then(nothing, this.statementOfTheTransactionFailed)
-        )
+        return this.query(query, params, context, nothing)
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
         if (this.containsInsertReturningClause(query, context)) {
             return super.executeInsertReturningLastInsertedId(query, params, context)
         }
-
+        return this.query(query, params, context, mariaDBInsertIdOf)
+    }
+    private query<RESULT, T>(query: string, params: readonly unknown[], context: QueryContext, resultOf: (result: RESULT) => T): Promise<T> {
         return (
             this.rejectWhenRolledBackByTheDatabase() ||
             this.connection
-                .query(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params, context))
-                .then(mariaDBInsertIdOf, this.statementOfTheTransactionFailed)
+                .query<RESULT>(mariaDBQueryOptions(query), mySqlMariaDBDriverParams(params, context))
+                .then(resultOf, this.statementOfTheTransactionFailed)
         )
     }
     protected override isTransactionOpenInTheDatabase(error: unknown): boolean | undefined {

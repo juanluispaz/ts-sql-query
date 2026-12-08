@@ -5,6 +5,7 @@ import { nothing } from '../ManagedTransactionQueryRunner.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { assertDatabase } from '../AbstractQueryRunner.js'
+import { libraryQueryContextOf } from '../QueryContextImpl.js'
 import { getOracleDBErrorReason, isOracleDBError } from './errorMappers/OracleDBErrorMapper.js'
 import { isProcessInUtc, rejectSessionNotInDatabaseZone, type SessionTimeZone } from '../processTimeZone.js'
 import { oracleSessionTimeZone } from './oracleSessionTimeZone.js'
@@ -171,7 +172,7 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         // A multi-row INSERT is executed as an anonymous PL/SQL block, for
         // which Oracle doesn't populate rowsAffected; the SqlBuilder recorded
         // the affected-row count instead (see OracleSqlBuilder.buildInsertMultiple).
-        const forced = this.getForcedAffectedRowCount(context)
+        const forced = libraryQueryContextOf(context).forcedAffectedRowCount
         if (forced !== undefined) {
             return executed.then(() => forced)
         }

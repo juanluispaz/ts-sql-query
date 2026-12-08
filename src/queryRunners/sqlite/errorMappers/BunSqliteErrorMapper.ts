@@ -1,6 +1,6 @@
 import { propertyOf } from '../../../objects/plainObjects.js'
 import type { TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
-import { getSqliteEngineErrorReason, getSqliteErrorCodeNumber } from './SqliteErrorMapper.js'
+import { getSqliteEngineErrorReason, getSqliteErrorNumberOfBunError } from './SqliteErrorMapper.js'
 
 /** An error of bun:sqlite (its `SQLiteError` class), with the SQLite result code */
 interface BunSqliteError extends Error {
@@ -35,19 +35,7 @@ export function isBunSqliteError(error: unknown): boolean {
  * `getSqliteEngineErrorReason`.
  */
 function getBunSqliteEngineErrorReason(error: BunSqliteError): TsSqlErrorReason {
-    return getSqliteEngineErrorReason({ code: error.code, databaseErrorNumber: getBunSqliteErrorNumber(error), message: error.message })
-}
-
-/**
- * Gives the SQLite result code number of the error: its `errno` when it is a positive number, otherwise the number of
- * its `code`.
- */
-function getBunSqliteErrorNumber(error: BunSqliteError): number | undefined {
-    const errno = 'errno' in error ? error.errno : undefined
-    if (typeof errno === 'number' && errno > 0) {
-        return errno
-    }
-    return getSqliteErrorCodeNumber(error.code)
+    return getSqliteEngineErrorReason({ code: error.code, databaseErrorNumber: getSqliteErrorNumberOfBunError(error), message: error.message })
 }
 
 /**

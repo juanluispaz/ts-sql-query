@@ -5,13 +5,18 @@ import { utcDateText, utcTimeText } from '../../values/utcDateTimeText.js'
 import { plainTemporalText } from '../plainTemporalValues.js'
 import { postgreSqlInstantText } from './postgreSqlDateTimeText.js'
 import { durationIsoTextWithoutWeeks, isDurationValue } from '../../values/temporal/durationValues.js'
-import { postgreSqlZonedParam } from './postgreSqlParamMetadata.js'
 import type { QueryContext } from '../QueryContext.js'
 import type { ConnectionConfiguration } from '../QueryRunner.js'
 import type { MarkableParam } from '../queryRunnerParams.js'
 import { isDatabaseTimeZoneOutsideUtc } from '../processTimeZone.js'
 import { isInstantClass, isLocalDateTimeClass, isLocalTimeClass } from '../../typeSystem/familyQuestions.js'
 import { paramsReadByTheDriver } from '../queryRunnerParams.js'
+
+/**
+ * A localDateTime or a localTime of PostgreSQL with a databaseTimeZone other than UTC: sent as a timestamptz, which the
+ * database converts with its session (PostgreSqlConnection.transformValueToDB)
+ */
+const postgreSqlZonedParam: unique symbol = Symbol('ts-sql-query.postgreSqlZonedParam')
 
 /**
  * The PostgreSQL type a parameter is given where the position it is written in doesn't give it one (forceTypeCast):

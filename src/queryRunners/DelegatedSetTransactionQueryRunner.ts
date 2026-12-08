@@ -10,21 +10,16 @@ import type { BeginTransactionOpts } from './QueryRunner.js'
 export abstract class DelegatedSetTransactionQueryRunner extends ManagedTransactionQueryRunner {
     protected doBeginTransaction(opts: BeginTransactionOpts, context: QueryContext): Promise<void> {
         // It throws, before anything is sent, for an option the database doesn't offer
-        const sql = this.createSetTransactionQuery(opts)
-        if (!sql) {
+        const options = this.createBeginTransactionOptions(opts)
+        if (!options) {
             return this.beginTransactionInTheDriver(opts, context)
         }
-        return this.doSetTransaction(sql, opts, context).then(() => this.beginTransactionInTheDriver(opts, context))
+        return this.doSetTransaction('set transaction ' + options, opts, context).then(() => this.beginTransactionInTheDriver(opts, context))
     }
     /** Begins the transaction with the method of the driver */
     protected abstract beginTransactionInTheDriver(opts: BeginTransactionOpts, context: QueryContext): Promise<void>
     /** Runs the `set transaction` statement */
     protected doSetTransaction(sql: string, _opts: BeginTransactionOpts, context: QueryContext): Promise<void> {
         return this.executeWithoutCount(sql, [], context)
-    }
-    /** The `set transaction` statement with the isolation level and the access mode, or undefined without them */
-    protected createSetTransactionQuery(opts: BeginTransactionOpts): string | undefined {
-        const options = this.createBeginTransactionOptions(opts)
-        return options ? 'set transaction ' + options : undefined
     }
 }

@@ -185,6 +185,18 @@ export function getSqliteErrorCodeName(errorCode: number): string | undefined {
 }
 
 /**
+ * Gives the SQLite result code number of an error of the SQLite of Bun (`bun:sqlite` or Bun SQL): its `errno` when it
+ * is a positive number, otherwise the number of its `code`.
+ */
+export function getSqliteErrorNumberOfBunError(error: { readonly errno: number; readonly code?: string | undefined }): number | undefined {
+    const errno = error.errno
+    if (typeof errno === 'number' && errno > 0) {
+        return errno
+    }
+    return getSqliteErrorCodeNumber(error.code)
+}
+
+/**
  * Gives the number of the SQLite result code with that name, or `undefined` when there is no name or it isn't known.
  */
 export function getSqliteErrorCodeNumber(errorCode: string | undefined): number | undefined {

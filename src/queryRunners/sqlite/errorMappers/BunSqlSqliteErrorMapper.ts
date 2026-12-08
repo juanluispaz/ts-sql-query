@@ -1,5 +1,5 @@
 import type { TsSqlErrorReason } from '../../../errors/TsSqlErrorReason.js'
-import { getSqliteEngineErrorReason, getSqliteErrorCodeNumber } from './SqliteErrorMapper.js'
+import { getSqliteEngineErrorReason, getSqliteErrorNumberOfBunError } from './SqliteErrorMapper.js'
 import { isBunSqlErrorOf } from '../../bunSqlDriver.js'
 
 /** A generic error of Bun SQL (its `SQL.SQLError` class). */
@@ -43,7 +43,7 @@ export function isBunSqlSqliteError(error: unknown): boolean {
  */
 function getBunSqliteEngineErrorReason(error: BunSqliteError): TsSqlErrorReason {
     const code = error.code
-    const databaseErrorNumber = getBunSqliteErrorNumber(error)
+    const databaseErrorNumber = getSqliteErrorNumberOfBunError(error)
     switch (code) {
         case 'ERR_SQLITE_CONNECTION_CLOSED':
         case 'SQLITE_CONNECTION_CLOSED':
@@ -78,18 +78,6 @@ function getBunSqliteEngineErrorReason(error: BunSqliteError): TsSqlErrorReason 
         return getSqliteEngineErrorReason({ code, databaseErrorCode: code, databaseErrorNumber, message: error.message })
     }
     return { reason: 'SQL_UNKNOWN', databaseErrorCode: code, databaseErrorNumber, databaseErrorMessage: error.message }
-}
-
-/**
- * Gives the SQLite result code number of the error: its `errno` when it is a positive number, otherwise the number of
- * its `code`.
- */
-function getBunSqliteErrorNumber(error: BunSqliteError): number | undefined {
-    const errno = 'errno' in error ? error.errno : undefined
-    if (typeof errno === 'number' && errno > 0) {
-        return errno
-    }
-    return getSqliteErrorCodeNumber(error.code)
 }
 
 /**

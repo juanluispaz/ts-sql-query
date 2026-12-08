@@ -83,7 +83,6 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
             case 'executeProcedure':
                 return this.executeProcedure(query, params, context)
             case 'executeDatabaseSchemaModification':
-                return this.executeDatabaseSchemaModification(query, params, context)
             case 'executeConnectionConfiguration':
                 return this.executeWithoutCount(query, params, context)
             default:
@@ -117,10 +116,6 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
     protected executeProcedure(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
         return this.executeWithoutCount(query, params, context)
     }
-    /** Executes a statement that changes the schema of the database */
-    protected executeDatabaseSchemaModification(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
-        return this.executeWithoutCount(query, params, context)
-    }
     /**
      * Executes a statement whose number of changed rows isn't read: a procedure, a change of the schema, a
      * configuration of the connection, a returning that collapsed to nothing. By default as a mutation; a runner whose
@@ -143,13 +138,6 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
         } else {
             return /\sreturning\s/.test(query)
         }
-    }
-    /**
-     * The number of rows a statement changed when the driver can't tell it (Oracle's insert of several rows, a block
-     * of PL/SQL), as the SQL builder recorded it; undefined when the driver's own count is the one
-     */
-    protected getForcedAffectedRowCount(context: QueryContext): number | undefined {
-        return libraryQueryContextOf(context).forcedAffectedRowCount
     }
 
     executeBeginTransaction(opts: BeginTransactionOpts = [], context: QueryContext): Promise<void> {

@@ -27,7 +27,7 @@ export class SelectColumnReferenceNode extends ReceiverNode {
     override isConstValue(): boolean {
         return this.receiver.isConstValue()
     }
-    override getConstValue(): any {
+    override getConstValue(): unknown {
         return this.receiver.getConstValue()
     }
 }

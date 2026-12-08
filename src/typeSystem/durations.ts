@@ -15,7 +15,7 @@ import type {
 import type { DataTypeOf, AnyType, OperandOfType, OptionalityOf, SourceOf, ValueSource, DataTypeOfClass } from './base.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import { newSqlOperation2ValueSource, operation0, operation1 } from '../nodes/operations.js'
-import { isObjectLike } from '../objects/plainObjects.js'
+import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
 import { DoubleType, IntType } from './number.js'
 import { getOptionalType2 } from '../nodes/operands.js'
@@ -23,13 +23,7 @@ import { durationTotalOf } from './temporalOptions/durationTotal.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { computedTypeClassOf } from '../nodes/dataTypeClassOf.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
-import {
-    durationFieldNames,
-    hasDurationFieldOfTheQuery,
-    newDurationOfFieldsValueSource,
-    type DurationFieldName,
-    type DurationFieldsGiven,
-} from '../nodes/durationOfFields.js'
+import { durationFieldNames, hasDurationFieldOfTheQuery, newDurationOfFieldsValueSource, type DurationFieldName } from '../nodes/durationOfFields.js'
 import type { SqlOperationOptions, SqlOperationValues } from '../sqlBuilders/SqlBuilder.js'
 
 /** A field of a duration: an int */
@@ -61,11 +55,10 @@ export function durationArgument(duration: unknown, allowed: readonly DurationFi
     if (!isObjectLike(duration) || isValueSource(duration) || !hasDurationFieldOfTheQuery(duration)) {
         return duration
     }
-    const fields = duration as DurationFieldsGiven
     let sign = 0
     for (let i = 0, length = durationFieldNames.length; i < length; i++) {
         const name = durationFieldNames[i]!
-        const field = fields[name]
+        const field = propertyOf(duration, name)
         if (field === undefined) {
             continue
         }
@@ -95,7 +88,7 @@ export function durationArgument(duration: unknown, allowed: readonly DurationFi
             sign = fieldSign
         }
     }
-    return newDurationOfFieldsValueSource(fields, DurationType)
+    return newDurationOfFieldsValueSource(duration, DurationType)
 }
 
 /** The duration in a unit, as Temporal's `total`: a double */

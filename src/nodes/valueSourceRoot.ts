@@ -28,13 +28,13 @@ export class ValueSourceRoot extends LibraryObject implements NodeValueSource {
     isConstValue(): boolean {
         return this[impl].isConstValue()
     }
-    getConstValue(): any {
+    getConstValue(): unknown {
         return this[impl].getConstValue()
     }
-    allowWhen(when: boolean, error: string | Error): any {
+    allowWhen(when: boolean, error: string | Error): NodeValueSource {
         return allowWhenOf(this, when, error, 'allowWhen')
     }
-    disallowWhen(when: boolean, error: string | Error): any {
+    disallowWhen(when: boolean, error: string | Error): NodeValueSource {
         return allowWhenOf(this, !when, error, 'disallowWhen')
     }
 }
@@ -44,7 +44,7 @@ export function isValueSource(value: unknown): value is AnyValueSource {
     return value instanceof ValueSourceRoot
 }
 
-function allowWhenOf(vs: ValueSourceRoot, allowed: boolean, error: string | Error, functionName: 'allowWhen' | 'disallowWhen'): any {
+function allowWhenOf(vs: ValueSourceRoot, allowed: boolean, error: string | Error, functionName: 'allowWhen' | 'disallowWhen'): NodeValueSource {
     const processedError = typeof error === 'string' ? new TsSqlProcessingError({ reason: 'DISALLOWED', message: error, functionName }, error) : error
     return vs[impl].allowWhen(allowed, processedError) ?? newAllowWhenValueSource(allowed, processedError, vs, keptClassOf(vs, sameTypeClassOf(vs)))
 }

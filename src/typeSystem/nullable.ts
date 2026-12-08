@@ -21,6 +21,7 @@ import { asRequiredInOptionalObjectOf, ignoreWhenAsNullOf, onlyWhenOrNullOf, isV
 import { adaptedTypeClassOf, keptClassOf, sqlDataTypeOf, classOf, computedClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { isIntTypeClass } from './familyQuestions.js'
+import { propertyOf } from '../objects/plainObjects.js'
 
 /**
  * The data type of the value of a null replaced by a fallback: the data type of the value source, but a number widens
@@ -70,21 +71,19 @@ function samePlainValue(a: unknown, b: unknown): boolean {
     if (Array.isArray(b)) {
         return false
     }
-    const objectA = a as Record<string, unknown>
-    const objectB = b as Record<string, unknown>
     let properties = 0
-    for (const key in objectA) {
-        const value = objectA[key]
-        if (!Object.hasOwn(objectA, key) || value === undefined) {
+    for (const key in a) {
+        const value = propertyOf(a, key)
+        if (!Object.hasOwn(a, key) || value === undefined) {
             continue
         }
-        if (!samePlainValue(value, objectB[key])) {
+        if (!samePlainValue(value, propertyOf(b, key))) {
             return false
         }
         properties++
     }
-    for (const key in objectB) {
-        if (Object.hasOwn(objectB, key) && objectB[key] !== undefined) {
+    for (const key in b) {
+        if (Object.hasOwn(b, key) && propertyOf(b, key) !== undefined) {
             properties--
         }
     }

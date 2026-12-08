@@ -9,6 +9,7 @@ import { mergeOptional, type OptionalType } from '../typeSystem/valueSource.js'
 import { ValueSourceNode, type NodeValueSource, asNodeValueSource, newValueSource } from './ValueSourceNode.js'
 import { impl } from './impl.js'
 import { isValueSource } from './valueSourceRoot.js'
+import { propertyOf } from '../objects/plainObjects.js'
 import {
     type Discovery,
     SqlPart,
@@ -35,19 +36,18 @@ export type DurationFieldsGiven = { readonly [NAME in DurationFieldName]?: unkno
 
 /** Fields of the query: of a duration, or of a with */
 class DurationOfFieldsNode extends ValueSourceNode {
-    readonly durationFields: DurationFieldsGiven
+    readonly durationFields: { readonly [name: string]: unknown }
     /** The names of its fields: durationFieldNames or withFieldNames */
     readonly fieldNames: readonly string[]
 
     /** The fields are the user's object: the node keeps a copy with each field classified (`operandOf`) */
-    constructor(optionalType: OptionalType, durationFields: DurationFieldsGiven, fieldNames: readonly string[]) {
+    constructor(optionalType: OptionalType, durationFields: object, fieldNames: readonly string[]) {
         super(optionalType)
-        const given = durationFields as Record<string, unknown>
         const fields: Record<string, unknown> = {}
         for (let i = 0, length = fieldNames.length; i < length; i++) {
             const name = fieldNames[i]!
-            if (name in given) {
-                const operand = operandOf(given[name])
+            if (name in durationFields) {
+                const operand = operandOf(propertyOf(durationFields, name))
                 if (fieldNames === durationFieldNames && operand !== undefined && typeof operand !== 'number' && !(operand instanceof SqlPart)) {
                     throw unexpectedDurationField(operand)
                 }
@@ -61,28 +61,28 @@ class DurationOfFieldsNode extends ValueSourceNode {
         return sqlBuilder._durationOfFields(context, this)
     }
     override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
-        const fields = this.durationFields as Record<string, unknown>
+        const fields = this.durationFields
         const names = this.fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
             addWithsOf(fields[names[i]!], discovery, withs)
         }
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        const fields = this.durationFields as Record<string, unknown>
+        const fields = this.durationFields
         const names = this.fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
             registerTableOrViewOf(fields[names[i]!], discovery, requiredTablesOrViews)
         }
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        const fields = this.durationFields as Record<string, unknown>
+        const fields = this.durationFields
         const names = this.fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
             registerRequiredColumnOf(fields[names[i]!], discovery, requiredColumns, onlyForTablesOrViews)
         }
     }
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        const fields = this.durationFields as Record<string, unknown>
+        const fields = this.durationFields
         const names = this.fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
             const result = oldValuesOf(fields[names[i]!], discovery)
@@ -93,7 +93,7 @@ class DurationOfFieldsNode extends ValueSourceNode {
         return undefined
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        const fields = this.durationFields as Record<string, unknown>
+        const fields = this.durationFields
         const names = this.fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
             const result = valuesForInsertOf(fields[names[i]!], discovery)
@@ -104,7 +104,7 @@ class DurationOfFieldsNode extends ValueSourceNode {
         return undefined
     }
     override isAllowed(discovery: Discovery): boolean {
-        const fields = this.durationFields as Record<string, unknown>
+        const fields = this.durationFields
         const names = this.fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
             if (!isAllowedIn(fields[names[i]!], discovery)) {
@@ -114,7 +114,7 @@ class DurationOfFieldsNode extends ValueSourceNode {
         return true
     }
     override hasAggregation(discovery: Discovery): boolean {
-        const fields = this.durationFields as Record<string, unknown>
+        const fields = this.durationFields
         const names = this.fieldNames
         for (let i = 0, length = names.length; i < length; i++) {
             if (hasAggregationIn(fields[names[i]!], discovery)) {
@@ -125,9 +125,9 @@ class DurationOfFieldsNode extends ValueSourceNode {
     }
 }
 
-export function hasDurationFieldOfTheQuery(fields: DurationFieldsGiven): boolean {
+export function hasDurationFieldOfTheQuery(fields: object): boolean {
     for (let i = 0, length = durationFieldNames.length; i < length; i++) {
-        if (isValueSource(fields[durationFieldNames[i]!])) {
+        if (isValueSource(propertyOf(fields, durationFieldNames[i]!))) {
             return true
         }
     }
@@ -138,7 +138,7 @@ export function hasDurationFieldOfTheQuery(fields: DurationFieldsGiven): boolean
  * The duration of the fields given (checked by the caller), of the class given (a duration): optional when a field of
  * the query is
  */
-export function newDurationOfFieldsValueSource(fields: DurationFieldsGiven, typeClass: DataTypeClass): NodeValueSource {
+export function newDurationOfFieldsValueSource(fields: object, typeClass: DataTypeClass): NodeValueSource {
     return newFieldsOfQuery(fields, typeClass, durationFieldNames)
 }
 
@@ -152,17 +152,17 @@ export function newWithFieldsValueSource(fields: object, typeClass: DataTypeClas
 
 export function hasWithFieldOfTheQuery(fields: object): boolean {
     for (let i = 0, length = withFieldNames.length; i < length; i++) {
-        if (isValueSource((fields as Record<string, unknown>)[withFieldNames[i]!])) {
+        if (isValueSource(propertyOf(fields, withFieldNames[i]!))) {
             return true
         }
     }
     return false
 }
 
-function newFieldsOfQuery(fields: DurationFieldsGiven, typeClass: DataTypeClass, names: readonly string[]): NodeValueSource {
+function newFieldsOfQuery(fields: object, typeClass: DataTypeClass, names: readonly string[]): NodeValueSource {
     let optionalType: OptionalType = 'required'
     for (let i = 0, length = names.length; i < length; i++) {
-        const field = (fields as Record<string, unknown>)[names[i]!]
+        const field = propertyOf(fields, names[i]!)
         if (isValueSource(field)) {
             optionalType = mergeOptional(optionalType, asNodeValueSource(field)[impl].optionalType)
         }

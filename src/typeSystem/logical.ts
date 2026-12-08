@@ -10,7 +10,7 @@ import { newValueWhenNoValueValueSource, newBooleanValueWhenNoValueValueSource, 
 import { getOptionalType2 } from '../nodes/operands.js'
 import { newSqlOperation1ValueSource, operation0 } from '../nodes/operations.js'
 import { keptClassOf } from '../nodes/adaptedTypeClass.js'
-import { asNodeValueSource, nodeOf, ValueSourceNode } from '../nodes/ValueSourceNode.js'
+import { type NodeValueSource, asNodeValueSource, asPublicValueSource, nodeOf, ValueSourceNode } from '../nodes/ValueSourceNode.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { impl } from '../nodes/impl.js'
 
@@ -105,17 +105,17 @@ export abstract class BooleanConditionType extends BooleanType {
     static readonly [computedType] = BooleanType
 
     /** The implementation of `trueWhenNoValue` of a condition, declared in `IfType` and `AlwaysIfType`: a condition is a boolean at run time */
-    trueWhenNoValue(): any {
+    trueWhenNoValue(): NodeValueSource {
         const vs = asNodeValueSource(this)
         return newBooleanValueWhenNoValueValueSource('_true', vs, keptClassOf(vs, sameTypeClassOf(vs)), vs[impl].optionalType)
     }
     /** The implementation of `falseWhenNoValue` of a condition, declared in `IfType` and `AlwaysIfType`: a condition is a boolean at run time */
-    falseWhenNoValue(): any {
+    falseWhenNoValue(): NodeValueSource {
         const vs = asNodeValueSource(this)
         return newBooleanValueWhenNoValueValueSource('_false', vs, keptClassOf(vs, sameTypeClassOf(vs)), vs[impl].optionalType)
     }
     /** The implementation of `valueWhenNoValue` of a condition, declared in `IfType` and `AlwaysIfType`: a condition is a boolean at run time */
-    valueWhenNoValue(value: any): any {
+    valueWhenNoValue(value: boolean | LogicalOperand): unknown {
         const vs = asNodeValueSource(this)
         const nodeResult = vs[impl].valueWhenNoValue(value)
         if (nodeResult !== undefined) {
@@ -128,11 +128,12 @@ export abstract class BooleanConditionType extends BooleanType {
             return this.falseWhenNoValue()
         }
 
+        const valueWhenNoValue = asNodeValueSource(value)
         return newValueWhenNoValueValueSource(
-            value,
+            valueWhenNoValue,
             vs,
             keptClassOf(vs, sameTypeClassOf(vs)),
-            mergeOptional(vs[impl].optionalType, asNodeValueSource(value)[impl].optionalType),
+            mergeOptional(vs[impl].optionalType, valueWhenNoValue[impl].optionalType),
         )
     }
 }
@@ -295,7 +296,7 @@ export type AlwaysIfValueSource<SOURCE extends NSource, OPTIONAL_TYPE extends Op
 
 /** A condition, or a boolean value, used as a condition that always applies (the where of a query, the on of a join) */
 export function asAlwaysIfValueSource<VALUE extends LogicalOperand>(valueSource: VALUE): AlwaysIfValueSource<SourceOf<VALUE>, OptionalityOf<VALUE>> {
-    return valueSource as unknown as AlwaysIfValueSource<SourceOf<VALUE>, OptionalityOf<VALUE>>
+    return asPublicValueSource(asNodeValueSource(valueSource))
 }
 
 /** The node of a condition that always applies, and-ed with the one the query already has (its where, its having) */
@@ -310,5 +311,5 @@ export function andConditionNode(current: ValueSourceNode | undefined, condition
     if (!current) {
         return node
     }
-    return nodeOf((current.valueSource as unknown as AlwaysIfValueSource<any, any>).and(asAlwaysIfValueSource(condition)))
+    return nodeOf(asPublicValueSource<AlwaysIfValueSource<any, any>>(current.valueSource).and(asAlwaysIfValueSource(condition)))
 }

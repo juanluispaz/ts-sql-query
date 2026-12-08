@@ -400,9 +400,11 @@ export abstract class ZonedDateTimesType<VALUE_TYPE, TYPE_NAME extends string> e
             )
         }
         let onlyOffset = offsetField !== undefined
-        for (const name in fields as object) {
-            if (name !== 'offset' && (fields as Record<string, unknown>)[name] !== undefined) {
-                onlyOffset = false
+        if (isObjectLike(fields)) {
+            for (const name in fields) {
+                if (name !== 'offset' && propertyOf(fields, name) !== undefined) {
+                    onlyOffset = false
+                }
             }
         }
         const wall = onlyOffset

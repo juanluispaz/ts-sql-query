@@ -31,7 +31,7 @@ export abstract class ValueSourceBaseType<VALUE_TYPE> extends BaseType<VALUE_TYP
         value: VALUE,
     ): value is Extract<NarrowedToType<VALUE, TYPE>, VALUE>
     static is(value: unknown): boolean {
-        return value instanceof (this as abstract new (...args: any) => unknown)
+        return value instanceof this
     }
 
     /**

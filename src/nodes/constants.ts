@@ -137,7 +137,7 @@ abstract class ConstBaseNode extends ValueSourceNode {
     override isConstValue(): boolean {
         return true
     }
-    override getConstValue(): any {
+    override getConstValue(): unknown {
         return this.value
     }
     override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {

@@ -51,9 +51,9 @@ function invalid(typeName: string, value: unknown, message: string): TsSqlProces
 
 const unitsSmallerThanMonths = ['weeks', 'days', 'hours', 'minutes', 'seconds', 'milliseconds', 'microseconds', 'nanoseconds']
 
-function hasUnitsSmallerThanMonths(fields: Record<string, unknown>): boolean {
+function hasUnitsSmallerThanMonths(fields: object): boolean {
     for (let i = 0, length = unitsSmallerThanMonths.length; i < length; i++) {
-        const value = fields[unitsSmallerThanMonths[i]!]
+        const value = propertyOf(fields, unitsSmallerThanMonths[i]!)
         if (value !== undefined && value !== 0) {
             return true
         }
@@ -68,12 +68,11 @@ function hasUnitsSmallerThanMonths(fields: Record<string, unknown>): boolean {
 function yearMonthWithDuration(valueSource: AnyType, operation: '_addDuration' | '_subtractDuration', duration: unknown, options: unknown): NodeValueSource {
     isRejectingOverflow(options)
     duration = durationArgument(duration, yearMonthDurationFieldNames)
-    const fields = duration as Record<string, unknown> | null
     if (isValueSource(duration)) {
         // A duration of the query: the query fails when it has smaller units, as Temporal throws
         return operation1(valueSource, operation, duration, computedTypeClassOf(valueSource))
     }
-    if (!isObjectLike(fields) || hasUnitsSmallerThanMonths(fields)) {
+    if (!isObjectLike(duration) || hasUnitsSmallerThanMonths(duration)) {
         throw invalid('duration', duration, 'A month of a year adds a duration of years and months, given as a Temporal.Duration or its fields')
     }
     return operation1(valueSource, operation, duration, computedTypeClassOf(valueSource))

@@ -871,7 +871,7 @@ function overridesTransformValueFromDB(connection: object): boolean {
     if (parent === null || !('transformValueFromDB' in parent)) {
         return false
     }
-    return !Object.hasOwn((prototype as { constructor: object }).constructor, libraryConversionFromDB)
+    return !Object.hasOwn(prototype.constructor, libraryConversionFromDB)
 }
 
 // See README.md, "Executing a query and reading its rows": the query has SQL when it isn't empty

@@ -12,7 +12,7 @@ import { type Discovery, SqlPart } from './queryPart.js'
 export interface NodeValueSource extends AnyValueSource {
     readonly [impl]: ValueSourceNode
     isConstValue(): boolean
-    getConstValue(): any
+    getConstValue(): unknown
 }
 
 /** A value source whose node is of the class given */
@@ -61,7 +61,7 @@ export abstract class ValueSourceNode extends SqlPart {
     isConstValue(): boolean {
         return false
     }
-    getConstValue(): any {
+    getConstValue(): unknown {
         throw new TsSqlProcessingError({ reason: 'EXPRESSION_IS_NOT_CONST' }, 'You are trying to access to the const value when the expression is not const')
     }
 

@@ -16,6 +16,7 @@ import type {
 } from '../vocabulary/marks.js'
 import type { OperandOfType } from './base.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
+import { propertyOf } from '../objects/plainObjects.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 
 /**
@@ -223,7 +224,7 @@ export type AggregatedArrayMode = 'ResultObject' | 'InnerResultObject'
 
 /** The value source in a property of a table or view, or undefined when the property holds something else */
 export function getValueSourceOfObject(obj: AnyTableOrView, prop: string): AnyValueSource | undefined {
-    const result = (obj as unknown as { readonly [P: string]: unknown })[prop]
+    const result = propertyOf(obj, prop)
     if (!result) {
         return undefined
     }

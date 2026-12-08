@@ -5,7 +5,7 @@
 
 import { SqlPart } from '../../nodes/queryPart.js'
 import { daysInMonth } from '../../values/calendar.js'
-import { isObjectLike } from '../../objects/plainObjects.js'
+import { isObjectLike, propertyOf } from '../../objects/plainObjects.js'
 
 /**
  * A field of the query given to with (an int, like a column), as the node of its value source: its value is only known
@@ -84,9 +84,9 @@ function fieldOf(value: unknown): number | PlainTemporalFieldOfQuery | undefined
     return isFieldOfTheQuery(value) ? value : integerOf(value)
 }
 
-function someFieldGiven(names: readonly string[], given: Record<string, unknown>): boolean {
+function someFieldGiven(names: readonly string[], given: object): boolean {
     for (let i = 0, length = names.length; i < length; i++) {
-        if (given[names[i]!] !== undefined) {
+        if (propertyOf(given, names[i]!) !== undefined) {
             return true
         }
     }
@@ -115,7 +115,7 @@ export function plainTemporalFieldsOf(
     if (!isObjectLike(value)) {
         return undefined
     }
-    const given = value as Record<string, unknown>
+    const given = value
     const hasDate = fields !== 'time' && someFieldGiven(dateFieldNames, given)
     const hasTime = fields !== 'date' && someFieldGiven(timeFieldNames, given)
     if (!hasDate && !hasTime) {
@@ -125,9 +125,9 @@ export function plainTemporalFieldsOf(
     let month: number | PlainTemporalFieldOfQuery | undefined
     let day: number | PlainTemporalFieldOfQuery | undefined
     if (hasDate) {
-        year = fieldOf(given['year']) ?? inYear
-        month = fieldOf(given['month'])
-        const monthCode = given['monthCode']
+        year = fieldOf(propertyOf(given, 'year')) ?? inYear
+        month = fieldOf(propertyOf(given, 'month'))
+        const monthCode = propertyOf(given, 'monthCode')
         if (monthCode !== undefined) {
             const code = typeof monthCode === 'string' ? /^M(0[1-9]|1[0-2])$/.exec(monthCode) : null
             if (!code || (month !== undefined && month !== Number(code[1]))) {
@@ -135,7 +135,7 @@ export function plainTemporalFieldsOf(
             }
             month = Number(code[1])
         }
-        day = fieldOf(given['day'])
+        day = fieldOf(propertyOf(given, 'day'))
         if (isNaNField(year) || isNaNField(month) || isNaNField(day) || (typeof month === 'number' && month < 1) || (typeof day === 'number' && day < 1)) {
             return undefined
         }
@@ -156,12 +156,12 @@ export function plainTemporalFieldsOf(
     let microsecond: number | PlainTemporalFieldOfQuery | undefined
     let nanosecond: number | PlainTemporalFieldOfQuery | undefined
     if (hasTime) {
-        hour = fieldOf(given['hour'])
-        minute = fieldOf(given['minute'])
-        second = fieldOf(given['second'])
-        millisecond = fieldOf(given['millisecond'])
-        microsecond = fieldOf(given['microsecond'])
-        nanosecond = fieldOf(given['nanosecond'])
+        hour = fieldOf(propertyOf(given, 'hour'))
+        minute = fieldOf(propertyOf(given, 'minute'))
+        second = fieldOf(propertyOf(given, 'second'))
+        millisecond = fieldOf(propertyOf(given, 'millisecond'))
+        microsecond = fieldOf(propertyOf(given, 'microsecond'))
+        nanosecond = fieldOf(propertyOf(given, 'nanosecond'))
         if (isNaNField(hour) || isNaNField(minute) || isNaNField(second) || isNaNField(millisecond) || isNaNField(microsecond) || isNaNField(nanosecond)) {
             return undefined
         }

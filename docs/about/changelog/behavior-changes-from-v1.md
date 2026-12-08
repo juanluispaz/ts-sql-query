@@ -24,6 +24,7 @@ v1 emitted these wrong, or did what wasn't asked. Check any code that relied on 
 - `subSelectDistinctUsing(...)` emitted no `distinct`.
 - MySQL, MariaDB: a column of a table in `having` is written with the name of the table. These databases took it as the column of the select with the same name, and filtered by that value. **If that column isn't in the group by, the database rejects the query** ([docs](../../queries/aggregate-and-group-by.md#a-column-that-isnt-in-the-group-by-in-the-having)).
 - MySQL, MariaDB: `groupBy('alias')` of an expression with parameters is written with its position, `group by 1`. Don't add columns through `afterSelectKeyword` or `beforeColumns` in [`customizeQuery`](../../queries/sql-fragments.md#customizing-a-select) in those queries.
+- A table, view or `with` given a customization with `createTableOrViewCustomization` and then copied with `as`, `forUseInLeftJoin` or `forUseInLeftJoinAs` lost the customization: the copy read the rows of the table without it, a filter of the customization included. The copy now keeps it.
 
 **Writes:**
 
@@ -87,6 +88,10 @@ These returned a wrong value in v1, or depended on something they shouldn't. If 
 **A value that isn't a raw fragment where one goes:** in a customization of a query, a value that `rawFragment` didn't make (code without types, a value read from JSON) is rejected with `INVALID_VALUE_TO_SEND_TO_DATABASE` (`typeName` `'rawFragment'`); v1 failed with a `TypeError`.
 
 **A row of `Values` that isn't an object:** a `null` in the rows given to `Values.create` (code without types, rows read from JSON) is rejected with `INVALID_VALUE_TO_SEND_TO_DATABASE` (`typeName` `'row'`) when the values are created; v1 failed with a `TypeError` when the query was written.
+
+**A compound with something that isn't a select:** `union`, `intersect`, `except` and the like with a value that isn't a select (code without types, a value read from JSON) is rejected with `INVALID_VALUE_TO_SEND_TO_DATABASE` (`typeName` `'select'`); v1 failed with a `TypeError`.
+
+**A row that isn't an object:** a query runner of yours that gives a row that isn't an object makes the query reject with `INVALID_VALUE_RECEIVED_FROM_DATABASE` (`typeName` `'row'`), and an element of an aggregated array of objects that isn't an object in the JSON of the database is `INVALID_JSON_RECEIVED_FROM_DATABASE`; v1 failed with an error whose cause was a `TypeError`.
 
 **A property of the result whose name starts with whitespace (MySQL, MariaDB):** a query with one, like `select({ ' name': tCustomer.firstName })`, is rejected with `UNSUPPORTED_RESULT_COLUMN_NAME` when it is built, before anything is sent. These databases remove the whitespace at the beginning of an alias (a space, a tab, a line break), so the row had the column under another name: v1 left the property out without an error, or failed with `Expected a value as result of the column…` when its value was required.
 

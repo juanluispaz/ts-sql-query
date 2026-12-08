@@ -389,7 +389,7 @@ function conditionOf(result: unknown, value: unknown, column: string, key: strin
  */
 function operationFor(valueSource: AnyValueSource, operation: string, column: string, key: string): Operation {
     // Read here, as in rulesOf, not with propertyOf
-    const method = Reflect.get(valueSource, operation)
+    const method: unknown = Reflect.get(valueSource, operation)
     if (!isOperation(method)) {
         throw new TsSqlProcessingError(
             { reason: 'DYNAMIC_CONDITION_UNKNOWN_OPERATION', path: column, name: key },

@@ -652,7 +652,7 @@ export interface SelectExpression<FROM extends HasSource<any>, REQUIRED extends 
     /** The SQL of the query, as it is sent to the database, with the placeholders of its parameters */
     query: Gate<CLAUSES, NeedsColumns<CLAUSES, 'query'>, () => string>
     /** The values of the parameters of the query, in the order of their placeholders in `query()` */
-    params: Gate<CLAUSES, NeedsColumns<CLAUSES, 'params'>, () => any[]>
+    params: Gate<CLAUSES, NeedsColumns<CLAUSES, 'params'>, () => unknown[]>
 }
 
 /**
@@ -891,7 +891,7 @@ export interface CompoundSelectExpression<REQUIRED extends HasSource<any>, CLAUS
     /** The SQL of the query, as it is sent to the database, with the placeholders of its parameters */
     query(): string
     /** The values of the parameters of the query, in the order of their placeholders in `query()` */
-    params(): any[]
+    params(): unknown[]
 }
 
 export type SelectColumns<SOURCE extends NSource> = DataToProject<SOURCE>

@@ -2156,7 +2156,7 @@ interface InsertExpression {
     /** Returns the sql query to be executed in the database */
     query(): string
     /** Returns the required parameters by the sql query */
-    params(): any[]
+    params(): unknown[]
 
     // Returning methods, not available on MySQL. Inserting from a select, not available on Oracle either
     /**
@@ -2389,7 +2389,7 @@ interface UpdateExpression {
     /** Returns the sql query to be executed in the database */
     query(): string
     /** Returns the required parameters by the sql query */
-    params(): any[]
+    params(): unknown[]
 
     // Returning methods, not available on MySQL
     /**
@@ -2483,7 +2483,7 @@ interface DeleteExpression {
     /** Returns the sql query to be executed in the database */
     query(): string
     /** Returns the required parameters by the sql query */
-    params(): any[]
+    params(): unknown[]
 
     // Returning methods, not available on MySQL
     /**
@@ -2728,7 +2728,7 @@ interface SelectExpression {
     /** Returns the sql query to be executed in the database */
     query(): string
     /** Returns the required parameters by the sql query */
-    params(): any[]
+    params(): unknown[]
 
     /** After a compound operator it only accepts beforeQuery, afterQuery, beforeWithQuery, afterWithQuery, queryExecutionName and queryExecutionMetadata */
     customizeQuery(customization: {

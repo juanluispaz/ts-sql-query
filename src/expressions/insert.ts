@@ -81,7 +81,7 @@ export interface ExecutableInsert<TABLE extends HasSource<any>, USING extends Ha
     /** The SQL of the query, as it is sent to the database, with the placeholders of its parameters */
     query(): string
     /** The values of the parameters of the query, in the order of their placeholders in `query()` */
-    params(): any[]
+    params(): unknown[]
 }
 
 export interface ExecutableInsertReturningLastInsertedId<TABLE extends HasSource<any>, USING extends HasSource<any>, RESULT>
@@ -96,7 +96,7 @@ export interface ExecutableInsertReturningLastInsertedId<TABLE extends HasSource
     /** The SQL of the query, as it is sent to the database, with the placeholders of its parameters */
     query(): string
     /** The values of the parameters of the query, in the order of their placeholders in `query()` */
-    params(): any[]
+    params(): unknown[]
 }
 
 export interface CustomizableExecutableInsert<TABLE extends HasSource<any>, USING extends HasSource<any>> extends ExecutableInsert<TABLE, USING> {
@@ -1823,7 +1823,7 @@ export interface ExecutableInsertReturning<TABLE extends HasSource<any>, USING e
     /** The SQL of the query, as it is sent to the database, with the placeholders of its parameters */
     query(): string
     /** The values of the parameters of the query, in the order of their placeholders in `query()` */
-    params(): any[]
+    params(): unknown[]
 }
 
 export interface ComposableCustomizableExecutableInsert<
@@ -1868,7 +1868,7 @@ export interface ExecutableInsertReturningOptional<TABLE extends HasSource<any>,
     /** The SQL of the query, as it is sent to the database, with the placeholders of its parameters */
     query(): string
     /** The values of the parameters of the query, in the order of their placeholders in `query()` */
-    params(): any[]
+    params(): unknown[]
 }
 
 export interface ComposableCustomizableExecutableInsertOptional<

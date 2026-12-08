@@ -64,7 +64,7 @@ export interface ExecutableUpdate<TABLE extends HasSource<any>, USING extends Ha
     /** The SQL of the query, as it is sent to the database, with the placeholders of its parameters */
     query(): string
     /** The values of the parameters of the query, in the order of their placeholders in `query()` */
-    params(): any[]
+    params(): unknown[]
 }
 
 /*
@@ -420,7 +420,7 @@ export interface UpdateExpression<
     /** The SQL of the query, as it is sent to the database, with the placeholders of its parameters */
     query: Ready<TABLE, WHERE, SETS, 'query', () => string>
     /** The values of the parameters of the query, in the order of their placeholders in `query()` */
-    params: Ready<TABLE, WHERE, SETS, 'params', () => any[]>
+    params: Ready<TABLE, WHERE, SETS, 'params', () => unknown[]>
     /**
      * Raw SQL in fixed positions of the update (hooks), and a name and data for its execution: for what has no method,
      * like a hint. Called once, with all the hooks in the same object
@@ -606,7 +606,7 @@ export interface ExecutableUpdateReturning<TABLE extends HasSource<any>, USING e
     /** The SQL of the query, as it is sent to the database, with the placeholders of its parameters */
     query(): string
     /** The values of the parameters of the query, in the order of their placeholders in `query()` */
-    params(): any[]
+    params(): unknown[]
 }
 
 export interface CustomizableExecutableUpdateReturning<

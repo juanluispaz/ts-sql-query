@@ -45,7 +45,7 @@ export interface ExecutableDelete<TABLE extends HasSource<any>, USING extends Ha
     /** The SQL of the query, as it is sent to the database, with the placeholders of its parameters */
     query(): string
     /** The values of the parameters of the query, in the order of their placeholders in `query()` */
-    params(): any[]
+    params(): unknown[]
 }
 
 /*
@@ -125,7 +125,7 @@ export interface DeleteExpression<
     /** The SQL of the query, as it is sent to the database, with the placeholders of its parameters */
     query: WhereFirst<TABLE, WHERE, 'query', () => string>
     /** The values of the parameters of the query, in the order of their placeholders in `query()` */
-    params: WhereFirst<TABLE, WHERE, 'params', () => any[]>
+    params: WhereFirst<TABLE, WHERE, 'params', () => unknown[]>
     /**
      * Raw SQL in fixed positions of the delete (hooks), and a name and data for its execution: for what has no method,
      * like a hint. Called once, with all the hooks in the same object
@@ -232,7 +232,7 @@ export interface ExecutableDeleteReturning<TABLE extends HasSource<any>, USING e
     /** The SQL of the query, as it is sent to the database, with the placeholders of its parameters */
     query(): string
     /** The values of the parameters of the query, in the order of their placeholders in `query()` */
-    params(): any[]
+    params(): unknown[]
 }
 
 export interface ComposableCustomizableExecutableDelete<

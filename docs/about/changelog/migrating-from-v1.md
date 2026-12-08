@@ -220,6 +220,7 @@ See [grouping by every non-aggregated column](../../queries/aggregate-and-group-
 
 - `connection.average(...)` and `connection.averageDistinct(...)` always return `number`. Drop an annotation that says `bigint` or a type of yours.
 - Nested projections go up to [5 levels](../../queries/complex-projections.md), counting the object passed to `select`.
+- `params()` of a query gives `unknown[]` instead of `any[]`: check a parameter before using it as a given type, or cast it.
 
 ### Type adapters and the transforms of the connection
 

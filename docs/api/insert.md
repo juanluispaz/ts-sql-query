@@ -356,7 +356,7 @@ interface InsertExpression {
     /** Returns the sql query to be executed in the database */
     query(): string
     /** Returns the required parameters by the sql query */
-    params(): any[]
+    params(): unknown[]
 
     // Returning methods, not available on MySQL. Inserting from a select, not available on Oracle either
     /** 

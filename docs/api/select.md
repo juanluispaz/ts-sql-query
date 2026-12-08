@@ -176,7 +176,7 @@ interface SelectExpression {
     /** Returns the sql query to be executed in the database */
     query(): string
     /** Returns the required parameters by the sql query */
-    params(): any[]
+    params(): unknown[]
 
     /** After a compound operator it only accepts beforeQuery, afterQuery, beforeWithQuery, afterWithQuery, queryExecutionName and queryExecutionMetadata */
     customizeQuery(customization: {

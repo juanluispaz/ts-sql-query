@@ -528,8 +528,9 @@ ones with external dependencies (`generateExternalWith`). A `with` is written `n
 `recursive` where the database wants it (not on Oracle nor SQL Server); values are `name(columns) as (values (...),
 ...)`: MySQL needs `row(...)` for each row, PostgreSQL types each value, Oracle before 23.4 writes
 `select ... from dual union all ...`, SQL Server `name as (select * from (values ...) as name(columns))`. MySQL before
-8.0 has no `with`: each one is written inline as a derived table where it is used, and a recursive one or `values` is
-`UNSUPPORTED_QUERY`.
+8.0 has no `with`: each one is written inline as a derived table where it is used, with the name of the `with` as its
+alias (`appendTableOrViewNoAliasForFrom`, which `rawFragmentTableAlias` also gives to a customized `with`), and a
+recursive one or `values` is `UNSUPPORTED_QUERY`.
 
 MariaDB, MySQL and Oracle answer `usesInsertSupportWith()` with `false` (on MariaDB and MySQL a leading
 `with … insert into` is a syntax error): the `with` is written by the select of the insert.

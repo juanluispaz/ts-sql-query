@@ -35,7 +35,7 @@ export function constOperandOf(operand: SqlPart): ValueSourceNode | undefined {
     return operand instanceof ValueSourceNode && isConstNode(operand) ? operand : undefined
 }
 
-/** The instant of a zoned date and time kept as text, as an operand of a comparison (see _isZonedTextComparison) */
+/** The instant of a zoned date and time kept as text, as an operand of a comparison (see isZonedTextComparison) */
 export class ZonedTextInstantOperand extends SqlPart {
     readonly valueSource: SqlPart
     constructor(valueSource: SqlPart) {
@@ -216,7 +216,7 @@ export function largestFieldOf(duration: TemporalDuration): number {
     return 10
 }
 
-/** Whether the fields of a with are only an hour, a minute or a second, at least one (see _withWholeTime) */
+/** Whether the fields of a with are only an hour, a minute or a second, at least one (see withWholeTime) */
 export function withChangesOnlyWholeTime(given: PlainTemporalFields): boolean {
     return (
         given.year === undefined &&
@@ -262,7 +262,7 @@ export interface PlainTemporalDifferenceSql {
     readonly step: bigint
     /**
      * The nanoseconds of the unit the whole difference is counted in: a day for a date; for a time or a date and time,
-     * the smallest unit the database keeps (see _temporalTick), or a nanosecond for a step that isn't a multiple of it
+     * the smallest unit the database keeps (see temporalTick), or a nanosecond for a step that isn't a multiple of it
      */
     readonly tick: bigint
     /** Whether the whole difference is counted in nanoseconds, for a step that isn't a multiple of the unit of the database */

@@ -164,7 +164,7 @@ export function isComputedTextClass(typeClass: DataTypeClass): boolean {
 
 /**
  * The class of a value whose SQL is a date and time declared without zone (see the SQL builder's
- * _isDeclaredWithoutZone), in another data type of the same value (a localDateTime as an instant, an instant as its date
+ * isDeclaredWithoutZone), in another data type of the same value (a localDateTime as an instant, an instant as its date
  * and time): with that declaration, so the operations on it write it as it is too; the class of the data type otherwise.
  * Without the type adapter of the value, whose conversions are of its own data type
  */

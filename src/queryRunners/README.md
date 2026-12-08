@@ -242,7 +242,7 @@ The steps, from the SQL builder to the result. The context of the query is [§4 
 contract](./CONTRACT.md#4-the-context-of-the-query), and the query builder's side is in the
 [README of the query builders](../queryBuilders/README.md#executing-a-query-and-reading-its-rows).
 
-1. **While the SQL is built**, `_appendParam` of the SQL builder writes what the library knows of each parameter in
+1. **While the SQL is built**, `appendParam` of the SQL builder writes what the library knows of each parameter in
    the context of the query (its types, `forceTypeCast`, `isValueForColumn`) and calls `addParam(params, value,
    requestedType, context)`. The runner pushes the value and returns the placeholder, with the cast when it writes one. Every
    runner of the library delegates to its entry of `queryRunnerParamBindings`, the same function `MockQueryRunner`
@@ -328,7 +328,7 @@ nothing of what the runner reads.
   time it is asked: the original type, the requested one, the SQL data types, `forceTypeCast`, `isValueForColumn`, the
   metadata of the type adapters) and of the query: whether it has a returning clause (`containsInsertReturningClause`,
   `containsMutationReturningClause`), the affected row count the runner must give (`forcedAffectedRowCount`), the
-  metadata the type adapters keep for the query, the configuration of the connection (`_typeAdapterContextOf`,
+  metadata the type adapters keep for the query, the configuration of the connection (`typeAdapterContextOf`,
   which the binding of a parameter reads), and the columns of the result (below). A parameter added by hand to SQL the user writes gets its context from its
   binding in [`queryRunnerParams.ts`](./queryRunnerParams.ts), with the type given, if any, in the context of
   `createQueryContext()`; a `QueryContext` the user implemented is only read, so its parameters go without one.

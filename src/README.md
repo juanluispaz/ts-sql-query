@@ -74,9 +74,9 @@ only through the `__UNSUPPORTED__/*` path.
    [queryBuilders, "Building the SQL"](./queryBuilders/README.md#building-the-sql),
    [sqlBuilders, `SqlBuildContext`](./sqlBuilders/README.md#sqlbuildcontext-the-state-of-one-construction),
    [sqlBuilders, "How a select is written"](./sqlBuilders/README.md#how-a-select-is-written).
-5. **Each parameter.** `_appendValue` converts the value with `_transformParamToDB`, through the chain of
+5. **Each parameter.** `appendValue` converts the value with `transformParamToDB`, through the chain of
    conversions (`nextTypeAdapter`: type adapters, the data type class, the connection's `transformValueToDB`); then
-   `_appendParam` writes what the library knows of it in the context of the query, asks the query runner for its
+   `appendParam` writes what the library knows of it in the context of the query, asks the query runner for its
    placeholder with `addParam` (each runner's is its binding in `queryRunners/queryRunnerParams.ts`) and passes the
    placeholder through `transformPlaceholder`:
    [CONTRACT §1 "Sending"](./queryRunners/CONTRACT.md#sending),

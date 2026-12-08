@@ -350,7 +350,7 @@ and a reviver only sees the rounded value. The reviver's third argument (`contex
 primitive: the parse gives each number as its text, and the conversion of its data type (`bigint`, `int`, `double`,
 which accept text) reads it without loss. Without `context.source` it falls back to the plain parse. A
 database whose driver decodes a `json` column into JavaScript numbers before the library sees it gets its outermost
-aggregated array as text from the SQL builder (`_finalizeAggregatedArrayResult`, see the
+aggregated array as text from the SQL builder (`finalizeAggregatedArrayResult`, see the
 [README of the SQL builders](../sqlBuilders/README.md)), so the text reaches this parse.
 
 The reviver costs a call for every value of the JSON, so an aggregated array is parsed without it only when the

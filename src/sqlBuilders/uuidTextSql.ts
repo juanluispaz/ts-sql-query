@@ -8,7 +8,7 @@ import type { SelectData, SqlBuilder } from './SqlBuilder.js'
 import { selectDataOf } from '../nodes/inlineSelect.js'
 import { SqlPart } from '../nodes/queryPart.js'
 
-/** The text of a uuid written as a text, as an operand of a comparison (see _uuidTextComparedAsText) */
+/** The text of a uuid written as a text, as an operand of a comparison (see uuidTextComparedAsText) */
 export class UuidTextAsTextOperand extends SqlPart {
     readonly valueSource: SqlPart
     constructor(valueSource: SqlPart) {

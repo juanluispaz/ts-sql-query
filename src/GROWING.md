@@ -78,7 +78,7 @@ them in a module of their own, `connections/mySqlMariaDB/mySqlMariaDBSqlDataType
     word by word: the matrix and `test/runners/general/QuotedIdentifiers.test.ts` reach it only through the queries;
   - `<db>OperationsThatNeedParenthesis.ts`, spread from the base list of
     [`operationsThatNeedParenthesis.ts`](./sqlBuilders/operationsThatNeedParenthesis.ts), returned by
-    `_operationsThatNeedParenthesis` of the SQL builder.
+    `parenthesisedOperations` of the SQL builder.
 - **Rules.** A difference goes through a hook, never through a test of the class or the name of the database in the
   base; a yes/no of the database is a `_support…` method, a per-query decision a `_needs…`, a state of the construction
   a field of `SqlBuildContext` saved and restored. A version difference is one comparison with `compatibilityVersion`
@@ -248,8 +248,8 @@ on each database; the same rows everywhere; a Temporal operation follows Tempora
      column) and, for a new node, the matrix: an optional join used only by it, a `with` inside it, an aggregate inside it.
 3. **Its SQL.** The method in its group of `SqlOperation` ([`sqlBuilders/SqlBuilder.ts`](./sqlBuilders/SqlBuilder.ts)),
    the standard SQL in `AbstractSqlBuilder`, and an override only in the dialects that write it otherwise (`_abs` of
-   SQLite calls a function of the library for an exact decimal); its operands with `_appendSqlParenthesis` /
-   `_appendValueParenthesis`, and its entry in the lists of `_operationsThatNeedParenthesis` when its SQL is an
+   SQLite calls a function of the library for an exact decimal); its operands with `appendSqlParenthesis` /
+   `appendValueParenthesis`, and its entry in the lists of `parenthesisedOperations` when its SQL is an
    operator. A version difference is a comparison with `compatibilityVersion` in the override; an emulation that needs
    a function of the library goes behind `libraryFunctions`. See [sqlBuilders, "Extending it"](./sqlBuilders/README.md#extending-it).
    - **Finding the base method and every override.** `AbstractSqlBuilder` has some 7 000 lines in five files, a chain

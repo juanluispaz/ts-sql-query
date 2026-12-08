@@ -189,7 +189,7 @@ one (the rules are in [`src/CONVENTIONS.md`](../CONVENTIONS.md#1-library-objects
   the library), a fragment, a function call and a raw fragment their parameters, and the duration of fields of the
   query its fields. What the SQL builder reads from what the user declared (a projection, a group by, an order by, the
   values of a set or of a row of values) is a value source or a value of the user: it asks `isValueSource` there, passes
-  `nodeOf(...)` to what writes it, and classifies the values of a set or a row in `_appendSetValue`. `classOf`
+  `nodeOf(...)` to what writes it, and classifies the values of a set or a row in `appendSetValue`. `classOf`
   rejects a part at compile time: the class of the data type of a part is the one of its `valueSource`.
 - **The questions that decide** look at the class, never at a property of the value: `queryPartOf(value)` and
   `sqlPartOf(value)` give the part of an object of the library (or of a part), `isSelectQuery(value)`

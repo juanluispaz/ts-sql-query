@@ -72,13 +72,13 @@ interface SqliteConnectionConfiguration extends ConnectionConfiguration {
 
 export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfiguration> {
     declare [database]: 'sqlite'
-    protected override _operationsThatNeedParenthesis() {
+    protected override parenthesisedOperations() {
         return sqliteOperationsThatNeedParenthesis
     }
     private getDateTimeFormat(type: SqliteDateTimeFormatType): SqliteDateTimeFormat {
         return this.connectionConfiguration.getDateTimeFormat(type)
     }
-    protected _getUuidStrategy(): 'string' | 'uuid-extension' {
+    protected getUuidStrategy(): 'string' | 'uuid-extension' {
         // 'string as sent' stores a uuid as 'string' does; only the connection reads it otherwise
         const strategy = this.connectionConfiguration.uuidStrategy
         return strategy === 'string as sent' ? 'string' : strategy || 'uuid-extension'
@@ -136,7 +136,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
                 ' ' +
                 operator +
                 ' ' +
-                this.decimalKeySql(this._appendValue(value, context, typeClass, false))
+                this.decimalKeySql(this.appendValue(value, context, typeClass, false))
             )
         }
         return this.decimalCompare(context, valueSource, value, typeClass) + ' ' + operator + ' 0'
@@ -403,12 +403,12 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
             nullCheck = this._appendSql(valueSource, context, false) + ' is null'
         }
         if (this.canBeNull(value) && value instanceof SqlPart) {
-            const valueCheck = this._appendValue(value, context, typeClass, false) + ' is null'
+            const valueCheck = this.appendValue(value, context, typeClass, false) + ' is null'
             if (valueCheck !== nullCheck) {
                 nullCheck += (nullCheck ? ' or ' : '') + valueCheck
             }
         }
-        const call = functionName + '(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, typeClass, false) + ')'
+        const call = functionName + '(' + this._appendSql(valueSource, context, false) + ', ' + this.appendValue(value, context, typeClass, false) + ')'
         if (nullCheck) {
             return 'case when ' + nullCheck + ' then null else ' + call + ' end'
         }
@@ -420,7 +420,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
      */
     private decimalChoice(comparison: '<=' | '>=', context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         const first = this._appendSql(valueSource, context, false)
-        const second = this._appendValue(value, context, typeClass, false)
+        const second = this.appendValue(value, context, typeClass, false)
         let nullCheck = ''
         if (this.canBeNull(valueSource)) {
             nullCheck = first + ' is null'
@@ -443,7 +443,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         )
     }
     private decimalCompare(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        return this.decimalCmpSql(this._appendSql(valueSource, context, false), this._appendValue(value, context, typeClass, false))
+        return this.decimalCmpSql(this._appendSql(valueSource, context, false), this.appendValue(value, context, typeClass, false))
     }
     /**
      * Whether two exact decimal values are the same number: with the decimal extension's functions, by decimal_cmp;
@@ -456,7 +456,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
                 ' ' +
                 operator +
                 ' ' +
-                this.decimalKeySql(this._appendValue(value, context, typeClass, false))
+                this.decimalKeySql(this.appendValue(value, context, typeClass, false))
             )
         }
         if (this.usesDecimalExtensionFunctions() && !this.isCanonicalDecimalText()) {
@@ -467,7 +467,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
             ' ' +
             operator +
             ' ' +
-            this.decimalComparableText(value, this._appendValue(value, context, typeClass, false))
+            this.decimalComparableText(value, this.appendValue(value, context, typeClass, false))
         )
     }
     override _equals(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
@@ -523,7 +523,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
                     if (i > 0) {
                         result += ', '
                     }
-                    result += this.decimalKeySql(this._appendValue(value[i], context, typeClass, false))
+                    result += this.decimalKeySql(this.appendValue(value[i], context, typeClass, false))
                 }
                 return result + ')'
             }
@@ -533,7 +533,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
                     if (i > 0) {
                         result += not ? ' and ' : ' or '
                     }
-                    result += this.decimalCmpSql(first, this._appendValue(value[i], context, typeClass, false)) + (not ? ' <> 0' : ' = 0')
+                    result += this.decimalCmpSql(first, this.appendValue(value[i], context, typeClass, false)) + (not ? ' <> 0' : ' = 0')
                 }
                 return result + ')'
             }
@@ -543,7 +543,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
                     result += ', '
                 }
                 const item: unknown = value[i]
-                result += this.decimalComparableText(item, this._appendValue(item, context, typeClass, false))
+                result += this.decimalComparableText(item, this.appendValue(item, context, typeClass, false))
             }
             return result + ')'
         }
@@ -613,18 +613,18 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
             return (
                 this.decimalKeySql(this._appendSql(valueSource, context, false)) +
                 ' between ' +
-                this.decimalKeySql(this._appendValue(value, context, typeClass, false)) +
+                this.decimalKeySql(this.appendValue(value, context, typeClass, false)) +
                 ' and ' +
-                this.decimalKeySql(this._appendValue(value2, context, typeClass, false))
+                this.decimalKeySql(this.appendValue(value2, context, typeClass, false))
             )
         }
         if (isExactDecimalSql(typeClass)) {
             const first = this._appendSql(valueSource, context, false)
             return (
                 '(' +
-                this.decimalCmpSql(first, this._appendValue(value, context, typeClass, false)) +
+                this.decimalCmpSql(first, this.appendValue(value, context, typeClass, false)) +
                 ' >= 0 and ' +
-                this.decimalCmpSql(first, this._appendValue(value2, context, typeClass, false)) +
+                this.decimalCmpSql(first, this.appendValue(value2, context, typeClass, false)) +
                 ' <= 0)'
             )
         }
@@ -635,18 +635,18 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
             return (
                 this.decimalKeySql(this._appendSql(valueSource, context, false)) +
                 ' not between ' +
-                this.decimalKeySql(this._appendValue(value, context, typeClass, false)) +
+                this.decimalKeySql(this.appendValue(value, context, typeClass, false)) +
                 ' and ' +
-                this.decimalKeySql(this._appendValue(value2, context, typeClass, false))
+                this.decimalKeySql(this.appendValue(value2, context, typeClass, false))
             )
         }
         if (isExactDecimalSql(typeClass)) {
             const first = this._appendSql(valueSource, context, false)
             return (
                 'not (' +
-                this.decimalCmpSql(first, this._appendValue(value, context, typeClass, false)) +
+                this.decimalCmpSql(first, this.appendValue(value, context, typeClass, false)) +
                 ' >= 0 and ' +
-                this.decimalCmpSql(first, this._appendValue(value2, context, typeClass, false)) +
+                this.decimalCmpSql(first, this.appendValue(value2, context, typeClass, false)) +
                 ' <= 0)'
             )
         }
@@ -676,7 +676,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         }
         if (isExactDecimalSql(typeClass) && this.usesDecimalExtensionFunctions()) {
             // decimal_mul returns null for a null operand
-            return 'decimal_mul(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, typeClass, false) + ')'
+            return 'decimal_mul(' + this._appendSql(valueSource, context, false) + ', ' + this.appendValue(value, context, typeClass, false) + ')'
         }
         return super._multiply(context, valueSource, value, typeClass)
     }
@@ -729,9 +729,9 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         return this.isCustomDecimalValueSource(column)
     }
     /** With the decimal strategy 'decimal-functions', an exact decimal is ordered by its key, whose text orders as the number does */
-    protected override _appendOrderByColumnAlias(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
+    protected override appendOrderByColumnAlias(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
         if (context.orderByDecimalAsReal || !this.usesDecimalKeyFunctions() || !this.isDecimalOrderByEntry(entry, query)) {
-            return super._appendOrderByColumnAlias(entry, query, context)
+            return super.appendOrderByColumnAlias(entry, query, context)
         }
         context.orderByDecimalAsReal = true
         try {
@@ -744,7 +744,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
      * Without the functions of the library for the order, an exact decimal is ordered as the number by terms
      * written in SQL (see decimalOrderByTerms), the ordering of the entry applied to them
      */
-    protected override _appendOrderByEntryTerms(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string | undefined {
+    protected override appendOrderByEntryTerms(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string | undefined {
         if (context.orderByDecimalAsReal || this.usesDecimalKeyFunctions() || !this.isDecimalOrderByEntry(entry, query)) {
             return undefined
         }
@@ -765,8 +765,8 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         }
     }
     /** A compound query can only order by its columns: an expression of an exact decimal goes over a query that wraps it */
-    protected override _needsCompoundOrderByWrap(query: SelectData): boolean {
-        if (super._needsCompoundOrderByWrap(query)) {
+    protected override needsCompoundOrderByWrap(query: SelectData): boolean {
+        if (super.needsCompoundOrderByWrap(query)) {
             return true
         }
         const orderBy = query.orderBy
@@ -808,7 +808,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
      */
     private decimalIs(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         const first = this._appendSql(valueSource, context, false)
-        const second = this._appendValue(value, context, typeClass, false)
+        const second = this.appendValue(value, context, typeClass, false)
         if (this.usesDecimalKeyFunctions() && !this.isCanonicalDecimalText()) {
             // The keys are null for a null, and is compares the nulls too
             return this.decimalKeySql(first) + ' is ' + this.decimalKeySql(second)
@@ -833,7 +833,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
      * (`1.5` and `1.50`) as the same: the rows are compared by the grouping key of each exact decimal (see
      * decimalGroupingKey), and each group of equal rows gives one of them
      */
-    protected override _buildCompoundCore(
+    protected override buildCompoundCore(
         query: CompoundSelectData,
         context: SqlBuildContext,
         columnsForInsert: { [name: string]: DBColumn | undefined },
@@ -843,10 +843,10 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         const removesDuplicates = operator === 'union' || operator === 'intersect' || operator === 'except' || operator === 'minus'
         if (!removesDuplicates || this.isCanonicalDecimalText()) {
             // In a canonical text variant each select list gives the canonical texts, which the operator compares
-            return super._buildCompoundCore(query, context, columnsForInsert, isOutermostQuery)
+            return super.buildCompoundCore(query, context, columnsForInsert, isOutermostQuery)
         }
         if (!this.hasCustomDecimalColumn(query.columns)) {
-            return super._buildCompoundCore(query, context, columnsForInsert, isOutermostQuery)
+            return super.buildCompoundCore(query, context, columnsForInsert, isOutermostQuery)
         }
         const columns: FlatQueryColumns = {}
         flattenQueryColumns(query.columns, columns, '')
@@ -855,39 +855,39 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         let groupBy = ''
         let index = 0
         for (const property in columns) {
-            const alias = isOutermostQuery ? this._appendResultColumnAlias(index++, property, context) : this._appendColumnAlias(property, context)
+            const alias = isOutermostQuery ? this.appendResultColumnAlias(index++, property, context) : this.appendColumnAlias(property, context)
             selectColumns += (selectColumns ? ', ' : '') + firstAlias + '.' + alias + ' as ' + alias
             groupBy += (groupBy ? ', ' : '') + this.compoundRowKey(columns, property, firstAlias + '.' + alias)
         }
-        if (this._hasCustomizedColumns(query)) {
+        if (this.hasCustomizedColumns(query)) {
             // A customization adds columns of its own: every column is passed on; the rows are compared by the columns of
             // the select
             selectColumns = firstAlias + '.*'
         }
         if (operator === 'union') {
-            const first = this._buildSelectWithColumnsInfoForCompound(
+            const first = this.buildSelectWithColumnsInfoForCompound(
                 query.firstQuery,
                 context,
                 columnsForInsert,
                 isOutermostQuery,
-                this._compoundOperandNeedsGrouping(query.firstQuery, 'first', 'unionAll'),
+                this.compoundOperandNeedsGrouping(query.firstQuery, 'first', 'unionAll'),
             )
-            const second = this._buildSelectWithColumnsInfoForCompound(
+            const second = this.buildSelectWithColumnsInfoForCompound(
                 query.secondQuery,
                 context,
                 columnsForInsert,
                 isOutermostQuery,
-                this._compoundOperandNeedsGrouping(query.secondQuery, 'second', 'unionAll'),
+                this.compoundOperandNeedsGrouping(query.secondQuery, 'second', 'unionAll'),
             )
             return 'select ' + selectColumns + ' from (' + first + ' union all ' + second + ') as ' + firstAlias + ' group by ' + groupBy
         }
         const secondAlias = 'c_' + context.generateUnique() + '_'
-        const first = this._buildSelectWithColumnsInfo(query.firstQuery, context, columnsForInsert, isOutermostQuery)
-        const second = this._buildSelectWithColumnsInfo(query.secondQuery, context, columnsForInsert, isOutermostQuery)
+        const first = this.buildSelectWithColumnsInfo(query.firstQuery, context, columnsForInsert, isOutermostQuery)
+        const second = this.buildSelectWithColumnsInfo(query.secondQuery, context, columnsForInsert, isOutermostQuery)
         let sameRow = ''
         index = 0
         for (const property in columns) {
-            const alias = isOutermostQuery ? this._appendResultColumnAlias(index++, property, context) : this._appendColumnAlias(property, context)
+            const alias = isOutermostQuery ? this.appendResultColumnAlias(index++, property, context) : this.appendColumnAlias(property, context)
             sameRow +=
                 (sameRow ? ' and ' : '') +
                 this.compoundRowKey(columns, property, firstAlias + '.' + alias) +
@@ -983,7 +983,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         return super._round(context, valueSource)
     }
     // SQLite truncates a fractional scale of round
-    protected override _roundnTruncatesTheScale(): boolean {
+    protected override roundnTruncatesTheScale(): boolean {
         return true
     }
     override _roundn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
@@ -991,7 +991,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
             if (!this.usesDecimalExtensionFunctions()) {
                 this.decimalOperationNotExact('rounding')
             }
-            return 'tsq_decimal_round(' + this._appendSql(valueSource, context, false) + ', ' + this._appendRoundnScale(value, context, typeClass) + ')'
+            return 'tsq_decimal_round(' + this._appendSql(valueSource, context, false) + ', ' + this.appendRoundnScale(value, context, typeClass) + ')'
         }
         return super._roundn(context, valueSource, value, typeClass)
     }
@@ -1000,7 +1000,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
             if (!this.usesDecimalExtensionFunctions()) {
                 this.decimalOperationNotExact('modulo')
             }
-            return 'tsq_decimal_mod(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, typeClass, false) + ')'
+            return 'tsq_decimal_mod(' + this._appendSql(valueSource, context, false) + ', ' + this.appendValue(value, context, typeClass, false) + ')'
         }
         return super._modulo(context, valueSource, value, typeClass)
     }
@@ -1105,17 +1105,17 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
                 return this.unixMillisecondsAsDateTimeArgument(this._appendSql(valueSource, context, false), keepFraction) + modifier
             case 'Julian day as real number':
                 if (isTime) {
-                    return this._appendSqlParenthesis(valueSource, context, false) + ' + 2440587.5' + modifier
+                    return this.appendSqlParenthesis(valueSource, context, false) + ' + 2440587.5' + modifier
                 }
                 return this._appendSql(valueSource, context, false) + modifier
             default:
                 if (isTime && inApplicationZone) {
-                    return "'1970-01-01 ' || " + this._appendSqlParenthesis(valueSource, context, false) + modifier
+                    return "'1970-01-01 ' || " + this.appendSqlParenthesis(valueSource, context, false) + modifier
                 }
                 return this._appendSql(valueSource, context, false) + modifier
         }
     }
-    protected override _appendGroupBySelectColumn(
+    protected override appendGroupBySelectColumn(
         entry: AnyValueSource,
         selectColumn: SelectColumnSql,
         _context: SqlBuildContext,
@@ -1160,7 +1160,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
                 "': use its canonical text variant, like 'decimal-extension and tsq-functions with canonical text', remove the distinct, or group by the columns instead",
         )
     }
-    protected override _buildSelectGroupBy(
+    protected override buildSelectGroupBy(
         query: PlainSelectData,
         context: SqlBuildContext,
         isOutermostQuery: boolean,
@@ -1176,9 +1176,9 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
                 const entry = groupBy[i]!
                 const selectColumn = query.groupByColumnNames?.has(entry) ? selectColumnsSql?.get(entry) : undefined
                 if (selectColumn) {
-                    result += this._appendGroupBySelectColumn(entry, selectColumn, context, isOutermostQuery)
+                    result += this.appendGroupBySelectColumn(entry, selectColumn, context, isOutermostQuery)
                 } else {
-                    result += this.decimalGroupingKey(entry, this._appendSelectColumn(entry, context, undefined, isOutermostQuery))
+                    result += this.decimalGroupingKey(entry, this.appendSelectColumn(entry, context, undefined, isOutermostQuery))
                 }
             }
             if (query.distinct && selectColumnsSql && !this.isCanonicalDecimalText()) {
@@ -1217,20 +1217,20 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
     override _anyValue(context: SqlBuildContext, value: SqlPart): string {
         // SQLite has no any_value: a column outside an aggregate in a grouped query (a bare column) takes the value
         // of one of the rows of the group, which is what any_value means
-        return this._appendSqlParenthesis(value, context, false)
+        return this.appendSqlParenthesis(value, context, false)
     }
     override _isReservedKeyword(word: string): boolean {
         return isSqliteReservedWord(word)
     }
-    protected override _unquotedNameRun(): RegExp {
+    protected override unquotedNameRunPattern(): RegExp {
         return unquotedNameRun
     }
-    protected override _unquotedCollationName(): RegExp {
+    protected override unquotedCollationName(): RegExp {
         return collationName
     }
     // SQLite also reads `name` and [name] as the quotes of a name; a [name] ends at its first ], never doubled
-    protected override _endOfQuotedNamePart(identifier: string, i: number, alternativeQuotes: boolean): number {
-        const end = super._endOfQuotedNamePart(identifier, i, alternativeQuotes)
+    protected override endOfQuotedNamePartOfDialect(identifier: string, i: number, alternativeQuotes: boolean): number {
+        const end = super.endOfQuotedNamePartOfDialect(identifier, i, alternativeQuotes)
         if (end >= 0 || !alternativeQuotes) {
             return end
         }
@@ -1240,21 +1240,21 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         }
         return endOfQuotedNamePart(identifier, i, '`', '`')
     }
-    protected override _compoundIntersectHasPrecedence(): boolean {
+    protected override compoundIntersectHasPrecedence(): boolean {
         // Reads a chain of compound operators from left to right
         return false
     }
-    protected override _wrapCompoundArm(arm: string, _context: SqlBuildContext): string {
+    protected override wrapCompoundArm(arm: string, _context: SqlBuildContext): string {
         return 'select * from (' + arm + ')'
     }
     // SQLite accepts `col collate <name>` as a compound ORDER BY term (COLLATE
     // is a modifier on the result column) but rejects `lower(col)` (a function
     // call doesn't match a result column). So the collation form orders inline;
     // the `lower()` default still needs the `select * from (...)` wrapper.
-    protected override _supportCollateInCompoundOrderBy(): boolean {
+    protected override supportCollateInCompoundOrderBy(): boolean {
         return true
     }
-    protected override _needsCompoundNullsEmulationOrderByWrap(query: SelectData): boolean {
+    protected override needsCompoundNullsEmulationOrderByWrap(query: SelectData): boolean {
         // Below 3.30 the nulls are ordered by a `<col> is null` term, which the order by of a compound rejects ("ORDER
         // BY term does not match any column in the result set"): the compound goes over a wrapper
         if (this.connectionConfiguration.compatibilityVersion >= 3_030_000) {
@@ -1281,20 +1281,20 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         }
         return false
     }
-    protected override _supportOrderByColumnAliasInExpression(): boolean {
+    protected override supportOrderByColumnAliasInExpression(): boolean {
         // Inside an expression of the order by, SQLite takes a column of the from with the same name before the alias
         return false
     }
-    protected override _supportOrderByNullsFirstLast(): boolean {
+    protected override supportOrderByNullsFirstLast(): boolean {
         // Native from SQLite 3.30
         return this.connectionConfiguration.compatibilityVersion >= 3_030_000
     }
-    protected override _buildSelectLimitOffset(query: SelectData, context: SqlBuildContext): string {
+    protected override buildSelectLimitOffset(query: SelectData, context: SqlBuildContext): string {
         let result = ''
 
         const limit = query.limit
         if (limit !== null && limit !== undefined) {
-            result += ' limit ' + this._appendValue(limit, context, registeredDataType('int'), false)
+            result += ' limit ' + this.appendValue(limit, context, registeredDataType('int'), false)
         }
 
         const offset = query.offset
@@ -1303,28 +1303,28 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
                 // SQLite needs a limit before an offset
                 result += ' limit 2147483647'
             }
-            result += ' offset ' + this._appendValue(offset, context, registeredDataType('int'), false)
+            result += ' offset ' + this.appendValue(offset, context, registeredDataType('int'), false)
         }
         return result
     }
-    protected override _trueValue(): string {
+    protected override trueValue(): string {
         return '1'
     }
-    protected override _falseValue(): string {
+    protected override falseValue(): string {
         return '0'
     }
-    protected override _trueValueForCondition(): string {
+    protected override trueValueForCondition(): string {
         return '1'
     }
-    protected override _falseValueForCondition(): string {
+    protected override falseValueForCondition(): string {
         return '0'
     }
     // SQLite's LIKE has no default escape character, so the `\`-escaped wildcards
-    // produced by `_escapeLikeWildcard` need an explicit `escape '\'` clause.
-    protected override _likeEscape(): string {
+    // produced by `escapeLikeWildcard` need an explicit `escape '\'` clause.
+    protected override likeEscape(): string {
         return " escape '\\'"
     }
-    protected override _appendUpdateOldValueForUpdate(
+    protected override appendUpdateOldValueForUpdate(
         _query: UpdateData,
         _updatePrimaryKey: boolean,
         _requiredTables: Set<AnyTableOrView> | undefined,
@@ -1332,38 +1332,38 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
     ) {
         return ''
     }
-    protected override _buildInsertReturning(query: InsertData, context: SqlBuildContext): string {
+    protected override buildInsertReturning(query: InsertData, context: SqlBuildContext): string {
         if (this.connectionConfiguration.compatibilityVersion >= 3_035_000 || query.from || query.multiple || query.columns || query.onConflictUpdateSets) {
-            return super._buildInsertReturning(query, context)
+            return super.buildInsertReturning(query, context)
         }
-        this._setContainsInsertReturningClause(context, false)
+        this.setContainsInsertReturningClause(context, false)
         return ''
     }
     override _is(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isZonedTextComparison(typeClass)) {
+        if (this.isZonedTextComparison(typeClass)) {
             return this._is(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
         if (isExactDecimalSql(typeClass)) {
             return this.decimalIs(context, valueSource, value, typeClass)
         }
-        const sameBooleanColumns = this._sameBooleanColumnsComparison(context, valueSource, value, '', ' is ', '')
+        const sameBooleanColumns = this.sameBooleanColumnsComparison(context, valueSource, value, '', ' is ', '')
         if (sameBooleanColumns !== undefined) {
             return sameBooleanColumns
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' is ' + this._appendValueOperandParenthesis(value, context, typeClass)
+        return this.appendSqlParenthesis(valueSource, context, false) + ' is ' + this.appendValueOperandParenthesis(value, context, typeClass)
     }
     override _isNot(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isZonedTextComparison(typeClass)) {
+        if (this.isZonedTextComparison(typeClass)) {
             return this._isNot(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
         if (isExactDecimalSql(typeClass)) {
             return 'not ' + this.decimalIs(context, valueSource, value, typeClass)
         }
-        const sameBooleanColumns = this._sameBooleanColumnsComparison(context, valueSource, value, '', ' is not ', '')
+        const sameBooleanColumns = this.sameBooleanColumnsComparison(context, valueSource, value, '', ' is not ', '')
         if (sameBooleanColumns !== undefined) {
             return sameBooleanColumns
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' is not ' + this._appendValueOperandParenthesis(value, context, typeClass)
+        return this.appendSqlParenthesis(valueSource, context, false) + ' is not ' + this.appendValueOperandParenthesis(value, context, typeClass)
     }
     override _currentDate(_context: SqlBuildContext): string {
         const dateTimeFormat = this.getDateTimeFormat('date')
@@ -1473,7 +1473,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         }
     }
     override _valueWhenNull(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        return 'ifnull(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValueOperand(value, context, typeClass) + ')'
+        return 'ifnull(' + this._appendSql(valueSource, context, false) + ', ' + this.appendValueOperand(value, context, typeClass) + ')'
     }
     override _random(_context: SqlBuildContext): string {
         // SQLite's `random()` returns a uniform 64-bit signed integer
@@ -1494,7 +1494,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
             'min(' +
             this._appendSql(valueSource, context, false) +
             ', ' +
-            this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) +
+            this.appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this.operandNeedsTypeCast(typeClass, value)) +
             ')'
         )
     }
@@ -1506,7 +1506,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
             'max(' +
             this._appendSql(valueSource, context, false) +
             ', ' +
-            this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) +
+            this.appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this.operandNeedsTypeCast(typeClass, value)) +
             ')'
         )
     }
@@ -1550,7 +1550,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         return this._appendSql(valueSource, context, false)
     }
     /** The instant of a wall clock in UTC: in a local text when SQLite runs in the zone of the application, of that zone */
-    protected override _instantOfUtc(_context: SqlBuildContext, sql: string): string {
+    protected override instantOfUtc(_context: SqlBuildContext, sql: string): string {
         if (this.connectionConfiguration.sqliteRunsInApplicationTimeZone && isLocalTextFormat(this.getDateTimeFormat('dateTime'))) {
             return this.sqliteTemporalIn('dateTime', sql + ", 'localtime'")
         }
@@ -1599,11 +1599,11 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
     }
     override _toPlainMonthDay(context: SqlBuildContext, valueSource: SqlPart): string {
         // Its month and day in the reference year
-        return this.sqliteTemporalIn('date', "strftime('" + this._yearOfStoredMonthDays() + "-%m-%d', " + this.dateFunctionArgument(context, valueSource) + ')')
+        return this.sqliteTemporalIn('date', "strftime('" + this.yearOfStoredMonthDays() + "-%m-%d', " + this.dateFunctionArgument(context, valueSource) + ')')
     }
     override _toPlainYearMonth(context: SqlBuildContext, valueSource: SqlPart): string {
         // The first day of its month, and the days to the reference day
-        const day = this._dayOfStoredYearMonths()
+        const day = this.dayOfStoredYearMonths()
         return this.sqliteTemporalIn(
             'date',
             this.dateFunctionArgument(context, valueSource) + ", 'start of month'" + (day === 1 ? '' : ", '+" + (day - 1) + " days'"),
@@ -1624,7 +1624,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         if (format === 'Julian day as real number' || format === 'Unix time seconds as integer' || format === 'Unix time milliseconds as integer') {
             return '0'
         }
-        const value = this._appendSqlParenthesis(valueSource, context, false)
+        const value = this.appendSqlParenthesis(valueSource, context, false)
         return 'case when instr(' + value + ", '.') = 0 then 0 else cast(substr(" + value + " || '000000', instr(" + value + ", '.') + 4, 3) as integer) end"
     }
     override _toPlainDate(context: SqlBuildContext, valueSource: SqlPart): string {
@@ -1638,26 +1638,26 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
     }
     override _toPlainDateTimeAt(context: SqlBuildContext, valueSource: SqlPart, value: unknown, _typeClass: DataTypeClass): string {
         // The text of the date and the time joined, read by the date functions as one date and time
-        const time = value instanceof ValueSourceNode ? this.dateFunctionArgument(context, value) : this._appendPlainTimeOperand(context, value)
+        const time = value instanceof ValueSourceNode ? this.dateFunctionArgument(context, value) : this.appendPlainTimeOperand(context, value)
         return this.sqliteTemporalIn('dateTime', 'date(' + this.dateFunctionArgument(context, valueSource) + ") || ' ' || strftime('%H:%M:%f', " + time + ')')
     }
     /** SQLite has no type for a duration: it is kept as its ISO 8601 text */
-    protected override _supportNativeDurations(): boolean {
+    protected override supportNativeDurations(): boolean {
         return false
     }
-    protected override _durationRoundOfMonthOperand(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override durationRoundOfMonthOperand(context: SqlBuildContext, valueSource: SqlPart): string {
         return "strftime('%Y-%m-01', " + this.dateFunctionArgument(context, valueSource) + ')'
     }
-    protected override _durationRoundOfOperand(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override durationRoundOfOperand(context: SqlBuildContext, valueSource: SqlPart): string {
         // Its text, as the date functions read it, with its milliseconds
         return "strftime('%Y-%m-%d %H:%M:%f', " + this.dateFunctionArgument(context, valueSource) + ')'
     }
-    protected override _roundToFunction(value: string, step: string, mode: string): string {
+    protected override roundToFunction(value: string, step: string, mode: string): string {
         // The integer goes to the function and comes back as its text: a function written in JavaScript would read an
         // integer of more than 53 bits as a number, rounded
         return 'cast(tsq_round_to(cast(' + value + ' as text), ' + step + ", '" + mode + "') as integer)"
     }
-    protected override _truncatedDivision(dividend: string, divisor: string): string {
+    protected override truncatedDivision(dividend: string, divisor: string): string {
         // A cast to integer truncates toward zero, also a real
         return 'cast(' + dividend + ' / ' + divisor + ' as integer)'
     }
@@ -1668,74 +1668,74 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
      * days and the seconds. A time goes round at midnight. The digits below the millisecond are the ones the date
      * functions keep
      */
-    protected override _utcOfEpochSql(name: string, value: string, unitNanoseconds: string): string {
+    protected override utcOfEpochSql(name: string, value: string, unitNanoseconds: string): string {
         // The number as its text (a function would read an integer of more than 53 bits as a rounded number); the text of
         // the result in the format of the dates of the connection
         return this.sqliteTemporalIn('dateTime', name + '(cast(' + value + ' as text), ' + unitNanoseconds + ')')
     }
-    protected override _dateWithFunction(context: SqlBuildContext, valueSource: SqlPart, fields: string): string {
+    protected override dateWithFunction(context: SqlBuildContext, valueSource: SqlPart, fields: string): string {
         // Its text, as the date functions read it; the text of the result in the format of the dates of the connection
         return this.sqliteTemporalIn('date', "tsq_date_with(strftime('%Y-%m-%d', " + this.dateFunctionArgument(context, valueSource) + '), ' + fields + ')')
     }
-    protected override _plusDurationFunction(fields: 'date' | 'time' | 'timestamp' | 'instant', duration: SqlPart): string | undefined {
+    protected override plusDurationFunction(fields: 'date' | 'time' | 'timestamp' | 'instant', duration: SqlPart): string | undefined {
         // A duration kept as its text, added to a date, a date and time or an instant: its parts read once by the function
-        if (!this._isDurationKeptAsText(duration) || fields === 'time') {
+        if (!this.isDurationKeptAsText(duration) || fields === 'time') {
             return undefined
         }
         return fields === 'date' ? 'tsq_date_plus_duration' : fields === 'timestamp' ? 'tsq_datetime_plus_duration' : 'tsq_instant_plus_duration'
     }
-    protected override _plusDurationOperand(context: SqlBuildContext, valueSource: SqlPart, _fields: 'date' | 'time' | 'timestamp' | 'instant'): string {
+    protected override plusDurationOperand(context: SqlBuildContext, valueSource: SqlPart, _fields: 'date' | 'time' | 'timestamp' | 'instant'): string {
         // Its text, as the date functions read it, with its milliseconds
         return "strftime('%Y-%m-%d %H:%M:%f', " + this.dateFunctionArgument(context, valueSource) + ')'
     }
-    protected override _appendPlusDuration(
+    protected override appendPlusDuration(
         context: SqlBuildContext,
         valueSource: SqlPart,
         value: unknown,
         fields: 'date' | 'time' | 'timestamp' | 'instant',
         sign: 1 | -1,
     ): string | undefined {
-        const sum = super._appendPlusDuration(context, valueSource, value, fields, sign)
+        const sum = super.appendPlusDuration(context, valueSource, value, fields, sign)
         // The text the function gives, in the format of the dates of the connection
         return sum === undefined ? undefined : this.sqliteTemporalIn(fields === 'date' ? 'date' : 'dateTime', sum)
     }
-    protected override _appendWithDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass, sign: 1 | -1): string {
-        const fields = this._temporalFieldsOfDurationOperation(typeClass)
+    protected override appendWithDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass, sign: 1 | -1): string {
+        const fields = this.temporalFieldsOfDurationOperation(typeClass)
         let months: string | undefined
         let days: string | undefined
         let seconds: string | undefined
         if (!(value instanceof ValueSourceNode)) {
-            const constant = this._constantDurationParts(value, typeClass, fields, sign)
+            const constant = this.constantDurationParts(value, typeClass, fields, sign)
             if (isZeroDuration(constant)) {
                 return this._appendSql(valueSource, context, false)
             }
             const text = registeredDataType('string')
-            months = constant.months === 0 ? undefined : this._appendValue(constant.months + ' months', context, text, false)
-            days = constant.days === 0 ? undefined : this._appendValue(constant.days + ' days', context, text, false)
+            months = constant.months === 0 ? undefined : this.appendValue(constant.months + ' months', context, text, false)
+            days = constant.days === 0 ? undefined : this.appendValue(constant.days + ' days', context, text, false)
             seconds =
                 constant.seconds === 0 && constant.nanoseconds === 0
                     ? undefined
-                    : this._appendValue(secondsModifier(constant.seconds, constant.nanoseconds), context, text, false)
+                    : this.appendValue(secondsModifier(constant.seconds, constant.nanoseconds), context, text, false)
         } else {
             const duration = value
             if (durationFieldsOf(duration)) {
-                if (fields !== 'time' && this._durationHasPart(duration, 'M')) {
-                    months = '(' + this._signedDurationTextPart(context, duration, 'M', sign) + ") || ' months'"
+                if (fields !== 'time' && this.durationHasPart(duration, 'M')) {
+                    months = '(' + this.signedDurationTextPart(context, duration, 'M', sign) + ") || ' months'"
                 }
-                const hasSeconds = this._durationHasPart(duration, 'S')
+                const hasSeconds = this.durationHasPart(duration, 'S')
                 if (fields !== 'time') {
                     const allDays =
                         fields === 'date'
-                            ? this._signedDurationOfFieldsWholeDays(context, duration, sign)
-                            : this._durationHasPart(duration, 'D')
-                              ? this._signedDurationTextPart(context, duration, 'D', sign)
+                            ? this.signedDurationOfFieldsWholeDays(context, duration, sign)
+                            : this.durationHasPart(duration, 'D')
+                              ? this.signedDurationTextPart(context, duration, 'D', sign)
                               : undefined
                     days = allDays === undefined ? undefined : '(' + allDays + ") || ' days'"
                 }
                 if (fields !== 'date') {
-                    const hasNanoseconds = this._durationHasPart(duration, 'N')
-                    const secondsPart = hasSeconds ? this._signedDurationTextPart(context, duration, 'S', sign) : undefined
-                    const fraction = hasNanoseconds ? this._signedDurationTextPart(context, duration, 'N', sign) + ' / 1000000000.0' : undefined
+                    const hasNanoseconds = this.durationHasPart(duration, 'N')
+                    const secondsPart = hasSeconds ? this.signedDurationTextPart(context, duration, 'S', sign) : undefined
+                    const fraction = hasNanoseconds ? this.signedDurationTextPart(context, duration, 'N', sign) + ' / 1000000000.0' : undefined
                     const allSeconds = secondsPart === undefined ? fraction : fraction === undefined ? secondsPart : secondsPart + ' + ' + fraction
                     seconds = allSeconds === undefined ? undefined : '(' + allSeconds + ") || ' seconds'"
                 }
@@ -1744,17 +1744,17 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
                 }
             } else {
                 if (fields !== 'time') {
-                    months = '(' + this._signedDurationTextPart(context, duration, 'M', sign) + ") || ' months'"
+                    months = '(' + this.signedDurationTextPart(context, duration, 'M', sign) + ") || ' months'"
                     const wholeDays =
-                        fields === 'date' ? ' + ' + this._truncatedDivision(this._signedDurationTextPart(context, duration, 'S', sign), '86400') : ''
-                    days = '(' + this._signedDurationTextPart(context, duration, 'D', sign) + wholeDays + ") || ' days'"
+                        fields === 'date' ? ' + ' + this.truncatedDivision(this.signedDurationTextPart(context, duration, 'S', sign), '86400') : ''
+                    days = '(' + this.signedDurationTextPart(context, duration, 'D', sign) + wholeDays + ") || ' days'"
                 }
                 if (fields !== 'date') {
                     seconds =
                         '(' +
-                        this._signedDurationTextPart(context, duration, 'S', sign) +
+                        this.signedDurationTextPart(context, duration, 'S', sign) +
                         ' + ' +
-                        this._signedDurationTextPart(context, duration, 'N', sign) +
+                        this.signedDurationTextPart(context, duration, 'N', sign) +
                         " / 1000000000.0) || ' seconds'"
                 }
             }
@@ -1776,13 +1776,13 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         const modifiers = (days === undefined ? '' : ', ' + days) + (seconds === undefined ? '' : ', ' + seconds)
         return this.sqliteTemporalIn(fields === 'date' ? 'date' : 'dateTime', date + modifiers)
     }
-    protected override _integerPart(sql: string): string {
+    protected override integerPart(sql: string): string {
         return sql
     }
-    protected override _leastOf(value: string, other: string): string {
+    protected override leastOf(value: string, other: string): string {
         return 'min(' + value + ', ' + other + ')'
     }
-    protected override _greatestOf(value: string, other: string): string {
+    protected override greatestOf(value: string, other: string): string {
         return 'max(' + value + ', ' + other + ')'
     }
     /*
@@ -1793,29 +1793,29 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         return true
     }
     /** tsq_ci_replace, registered in the connection of the driver with the functions of the library (libraryFunctions) */
-    protected override _replaceAllInsensitiveFunction(): string | undefined {
-        return this._libraryFunctionsInstalled() ? 'tsq_ci_replace' : undefined
+    protected override replaceAllInsensitiveFunction(): string | undefined {
+        return this.libraryFunctionsInstalled() ? 'tsq_ci_replace' : undefined
     }
     // Without the functions of the library, SQLite has no way: its replace gives the text as it is
-    protected override _supportReplaceAllEmptyFind(): boolean {
-        return this._libraryFunctionsInstalled()
+    protected override supportReplaceAllEmptyFind(): boolean {
+        return this.libraryFunctionsInstalled()
     }
     // tsq_ci_replace puts the replacement at every position for an empty text to look for
-    protected override _replaceTextInsensitivePutsEmptyFind(): boolean {
-        return this._libraryFunctionsInstalled()
+    protected override replaceTextInsensitivePutsEmptyFind(): boolean {
+        return this.libraryFunctionsInstalled()
     }
-    protected override _replaceAllEmptyFind(context: SqlBuildContext, valueSource: SqlPart, value2: unknown, typeClass: DataTypeClass): string {
-        return 'tsq_ci_replace(' + this._appendSql(valueSource, context, false) + ", '', " + this._appendReplaceOperand(value2, context, typeClass) + ')'
+    protected override replaceAllEmptyFind(context: SqlBuildContext, valueSource: SqlPart, value2: unknown, typeClass: DataTypeClass): string {
+        return 'tsq_ci_replace(' + this._appendSql(valueSource, context, false) + ", '', " + this.appendReplaceOperand(value2, context, typeClass) + ')'
     }
     /** The date and time with its offset of the text of a zoned date and time, as the date functions take it */
     private sqliteZonedTextDateTime(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'substr(' + this._appendSql(valueSource, context, false) + ', 1, instr(' + this._appendSql(valueSource, context, false) + ", '[') - 1)"
     }
-    protected override _zonedTextUtc(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override zonedTextUtc(context: SqlBuildContext, valueSource: SqlPart): string {
         return this.sqliteTemporalIn('dateTime', this.sqliteZonedTextDateTime(context, valueSource))
     }
-    protected override _zonedTextWall(context: SqlBuildContext, valueSource: SqlPart): string {
-        if (this._libraryFunctionsInstalled()) {
+    protected override zonedTextWall(context: SqlBuildContext, valueSource: SqlPart): string {
+        if (this.libraryFunctionsInstalled()) {
             return this.sqliteTemporalIn('dateTime', 'tsq_zoned_wall(' + this._appendSql(valueSource, context, false) + ')')
         }
         // The date and time without its offset
@@ -1830,10 +1830,10 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
                 " like '%Z' then 1 else 6 end)",
         )
     }
-    protected override _zonedTextZone(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override zonedTextZone(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'rtrim(substr(' + this._appendSql(valueSource, context, false) + ', instr(' + this._appendSql(valueSource, context, false) + ", '[') + 1), ']')"
     }
-    protected override _zonedTextOffset(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override zonedTextOffset(context: SqlBuildContext, valueSource: SqlPart): string {
         return (
             'case when ' +
             this.sqliteZonedTextDateTime(context, valueSource) +
@@ -1842,7 +1842,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
             ', -6) end'
         )
     }
-    protected override _zonedTextOffsetNanoseconds(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override zonedTextOffsetNanoseconds(context: SqlBuildContext, valueSource: SqlPart): string {
         return (
             '(case when ' +
             this.sqliteZonedTextDateTime(context, valueSource) +
@@ -1855,7 +1855,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
             ', -2, 2) as integer) * 60) end * 1000000000)'
         )
     }
-    protected override _zonedTextMinOrMax(kind: 'min' | 'max', context: SqlBuildContext, value: SqlPart): string {
+    protected override zonedTextMinOrMax(kind: 'min' | 'max', context: SqlBuildContext, value: SqlPart): string {
         // The instant in UTC with its milliseconds, 23 characters, orders as the instants do
         return (
             'substr(' +
@@ -1867,27 +1867,27 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
             '), 24)'
         )
     }
-    protected override _daysInMonth(_context: SqlBuildContext, year: string, month: string): string {
+    protected override daysInMonth(_context: SqlBuildContext, year: string, month: string): string {
         return "cast(strftime('%d', printf('%04d-%02d-01', " + year + ', ' + month + "), '+1 months', '-1 days') as integer)"
     }
-    protected override _datePlusMonths(context: SqlBuildContext, valueSource: SqlPart, months: string): string {
+    protected override datePlusMonths(context: SqlBuildContext, valueSource: SqlPart, months: string): string {
         // From the first of the month: SQLite's `+N months` moves a day the month reached hasn't to the next one
         return this.sqliteTemporalIn('date', this.dateFunctionArgument(context, valueSource) + ", 'start of month', (" + months + ") || ' months'")
     }
-    protected override _makeDate(_context: SqlBuildContext, year: string, month: string, day: string): string {
+    protected override makeDate(_context: SqlBuildContext, year: string, month: string, day: string): string {
         return this.sqliteTemporalIn('date', "printf('%04d-%02d-%02d', " + year + ', ' + month + ', ' + day + ')')
     }
-    protected override _nanosecondOfSecond(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override nanosecondOfSecond(context: SqlBuildContext, valueSource: SqlPart): string {
         // The date functions of SQLite keep milliseconds
         return '(' + this._millisecond(context, valueSource) + ') * 1000000'
     }
-    protected override _makeTime(_context: SqlBuildContext, hour: string, minute: string, second: string, nanoseconds: string): string {
+    protected override makeTime(_context: SqlBuildContext, hour: string, minute: string, second: string, nanoseconds: string): string {
         return this.sqliteTemporalIn(
             'time',
-            "printf('%02d:%02d:%02d.%03d', " + hour + ', ' + minute + ', ' + second + ', ' + this._truncatedDivision(nanoseconds, '1000000') + ')',
+            "printf('%02d:%02d:%02d.%03d', " + hour + ', ' + minute + ', ' + second + ', ' + this.truncatedDivision(nanoseconds, '1000000') + ')',
         )
     }
-    protected override _makeTimestamp(
+    protected override makeTimestamp(
         _context: SqlBuildContext,
         year: string,
         month: string,
@@ -1912,7 +1912,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
                 ', ' +
                 second +
                 ', ' +
-                this._truncatedDivision(nanoseconds, '1000000') +
+                this.truncatedDivision(nanoseconds, '1000000') +
                 ')',
         )
     }
@@ -1920,61 +1920,53 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
      * The nanoseconds of the time of a difference as the function of JavaScript takes them: as their text, since a
      * driver gives an integer beyond 2^53 (a difference of more than 104 days) to a function as a rounded number
      */
-    protected override _bigintOfDurationField(sql: string): string {
+    protected override bigintOfDurationField(sql: string): string {
         // An integer: a driver may bind an int given as a value as a real
         return 'cast(' + sql + ' as integer)'
     }
-    protected override _durationTextTimeArgument(nanoseconds: string): string {
+    protected override durationTextTimeArgument(nanoseconds: string): string {
         return 'cast(' + nanoseconds + ' as text)'
     }
-    protected override _differenceTimeForTotal(context: SqlBuildContext, d: PlainTemporalDifferenceSql, afterWeeks: boolean): string {
+    protected override differenceTimeForTotal(context: SqlBuildContext, d: PlainTemporalDifferenceSql, afterWeeks: boolean): string {
         // Its nanoseconds as text, as tsq_duration_text takes them: a real when they overflowed the 64-bit integers
-        return '0, ' + this._durationTextTimeArgument(this._nanosecondsOfDifference(this._differenceTimeOfTotal(context, d, afterWeeks), d))
+        return '0, ' + this.durationTextTimeArgument(this.nanosecondsOfDifference(this.differenceTimeOfTotal(context, d, afterWeeks), d))
     }
-    protected override _differenceDateOf(context: SqlBuildContext, _d: PlainTemporalDifferenceSql, valueSource: SqlPart): string {
+    protected override differenceDateOf(context: SqlBuildContext, _d: PlainTemporalDifferenceSql, valueSource: SqlPart): string {
         // The text of the date, whatever the format the value is kept in
-        return this._dateOfValue(context, valueSource)
+        return this.dateOfValue(context, valueSource)
     }
-    protected override _daysBetween(_context: SqlBuildContext, to: string, from: string): string {
+    protected override daysBetween(_context: SqlBuildContext, to: string, from: string): string {
         return 'cast(julianday(' + to + ') - julianday(' + from + ') as integer)'
     }
-    protected override _addDaysToDate(_context: SqlBuildContext, date: string, days: string): string {
+    protected override addDaysToDate(_context: SqlBuildContext, date: string, days: string): string {
         return 'date(' + date + ', (' + days + ") || ' days')"
     }
-    protected override _nanosecondsSinceMidnight(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override nanosecondsSinceMidnight(context: SqlBuildContext, valueSource: SqlPart): string {
         // The date functions keep milliseconds
         const argument = this.dateFunctionArgument(context, valueSource)
         return 'cast(round((julianday(' + argument + ') - julianday(date(' + argument + '))) * 86400000) as integer) * 1000000'
     }
-    protected override _withWholeTime(
-        context: SqlBuildContext,
-        valueSource: SqlPart,
-        given: PlainTemporalConstantFields,
-        fields: 'time' | 'timestamp',
-    ): string {
+    protected override withWholeTime(context: SqlBuildContext, valueSource: SqlPart, given: PlainTemporalConstantFields, fields: 'time' | 'timestamp'): string {
         const value = this.dateFunctionArgument(context, valueSource)
-        return this.sqliteTemporalIn(
-            fields === 'time' ? 'time' : 'dateTime',
-            value + ', (' + this._withSeconds(context, valueSource, given) + ") || ' seconds'",
-        )
+        return this.sqliteTemporalIn(fields === 'time' ? 'time' : 'dateTime', value + ', (' + this.withSeconds(context, valueSource, given) + ") || ' seconds'")
     }
-    protected override _dateOfValue(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override dateOfValue(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'date(' + this.dateFunctionArgument(context, valueSource) + ')'
     }
-    protected override _timeOfNanoseconds(_context: SqlBuildContext, nanoseconds: string): string {
+    protected override timeOfNanoseconds(_context: SqlBuildContext, nanoseconds: string): string {
         return this.sqliteTemporalIn('time', "'00:00:00', ((" + nanoseconds + ") / 1000000000.0) || ' seconds'")
     }
-    protected override _dateTimeOfNanoseconds(_context: SqlBuildContext, date: string, nanoseconds: string): string {
+    protected override dateTimeOfNanoseconds(_context: SqlBuildContext, date: string, nanoseconds: string): string {
         return this.sqliteTemporalIn('dateTime', date + ', ((' + nanoseconds + ") / 1000000000.0) || ' seconds'")
     }
     /** The sign of a number from its comparisons, which are 0 or 1 (sign() is not in every version) */
-    protected override _signOf(value: string): string {
+    protected override signOf(value: string): string {
         return '((' + value + ' > 0) - (' + value + ' < 0))'
     }
     /** The whole difference of two times or dates and times: the milliseconds of their Julian days apart */
-    protected override _differenceTotal(context: SqlBuildContext, d: PlainTemporalDifferenceSql): string {
+    protected override differenceTotal(context: SqlBuildContext, d: PlainTemporalDifferenceSql): string {
         if (d.fields === 'date' || d.fields === 'yearMonth') {
-            return super._differenceTotal(context, d)
+            return super.differenceTotal(context, d)
         }
         return (
             'cast(round((julianday(' +
@@ -1985,59 +1977,59 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         )
     }
     /** The date and time functions keep milliseconds */
-    protected override _temporalTick(): bigint {
+    protected override temporalTick(): bigint {
         return 1000000n
     }
-    protected override _ticksSinceMidnight(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected override ticksSinceMidnight(context: SqlBuildContext, valueSource: SqlPart): string {
         const argument = this.dateFunctionArgument(context, valueSource)
         return 'cast(round((julianday(' + argument + ') - julianday(date(' + argument + '))) * 86400000) as integer)'
     }
-    protected override _timeOfDatabaseTicks(_context: SqlBuildContext, ticks: string): string {
+    protected override timeOfDatabaseTicks(_context: SqlBuildContext, ticks: string): string {
         return this.sqliteTemporalIn('time', "'00:00:00', ((" + ticks + ") / 1000.0) || ' seconds'")
     }
-    protected override _dateTimeOfDatabaseTicks(_context: SqlBuildContext, date: string, ticks: string): string {
+    protected override dateTimeOfDatabaseTicks(_context: SqlBuildContext, date: string, ticks: string): string {
         return this.sqliteTemporalIn('dateTime', date + ', ((' + ticks + ") / 1000.0) || ' seconds'")
     }
-    protected override _validDayOrError(context: SqlBuildContext, year: string, month: string, day: string): string {
+    protected override validDayOrError(context: SqlBuildContext, year: string, month: string, day: string): string {
         // SQLite has no date that fails: an integer overflow is the error
-        return 'case when ' + day + ' > ' + this._daysInMonth(context, year, month) + ' then abs(-9223372036854775807 - 1) else ' + day + ' end'
+        return 'case when ' + day + ' > ' + this.daysInMonth(context, year, month) + ' then abs(-9223372036854775807 - 1) else ' + day + ' end'
     }
-    protected override _textOrErrorWhen(context: SqlBuildContext, text: string, condition: string): string {
-        return this._valueOrErrorWhen(context, text, condition, 'date')
+    protected override textOrErrorWhen(context: SqlBuildContext, text: string, condition: string): string {
+        return this.valueOrErrorWhen(context, text, condition, 'date')
     }
-    protected override _valueOrErrorWhen(_context: SqlBuildContext, value: string, condition: string, _fields: 'date' | 'time' | 'timestamp'): string {
+    protected override valueOrErrorWhen(_context: SqlBuildContext, value: string, condition: string, _fields: 'date' | 'time' | 'timestamp'): string {
         // SQLite has no date that fails: an integer overflow is the error
         return 'case when ' + condition + ' then abs(-9223372036854775807 - 1) else ' + value + ' end'
     }
-    protected override _bigintOfInteger(sql: string): string {
+    protected override bigintOfInteger(sql: string): string {
         // An integer is of 64 bits
         return sql
     }
-    protected override _epochDate(): string {
+    protected override epochDate(): string {
         return "'1970-01-01'"
     }
     /** The result, or an error of the query when the day of the value isn't in the month the duration reaches */
-    protected override _appendWithDurationRejecting(
+    protected override appendWithDurationRejecting(
         context: SqlBuildContext,
         valueSource: SqlPart,
         value: unknown,
         typeClass: DataTypeClass,
         sign: 1 | -1,
     ): string {
-        const fields = this._temporalFieldsOfDurationOperation(typeClass)
+        const fields = this.temporalFieldsOfDurationOperation(typeClass)
         const result =
-            this._appendPlusDuration(context, valueSource, value, fields, sign) ?? this._appendWithDuration(context, valueSource, value, typeClass, sign)
-        if (fields === 'time' || !this._hasDurationMonths(value, typeClass, fields, sign)) {
+            this.appendPlusDuration(context, valueSource, value, fields, sign) ?? this.appendWithDuration(context, valueSource, value, typeClass, sign)
+        if (fields === 'time' || !this.hasDurationMonths(value, typeClass, fields, sign)) {
             return result
         }
-        if (this._libraryFunctionsInstalled()) {
+        if (this.libraryFunctionsInstalled()) {
             // The function fails for a day the month reached hasn't, and gives 0 otherwise
             const text = "strftime('%Y-%m-%d %H:%M:%f', " + this.dateFunctionArgument(context, valueSource) + ')'
             return (
                 'case when tsq_day_in_month_or_error(' +
                 text +
                 ', ' +
-                this._durationMonthsSql(context, value, typeClass, fields, sign) +
+                this.durationMonthsSql(context, value, typeClass, fields, sign) +
                 ') = 0 then ' +
                 result +
                 ' end'
@@ -2049,9 +2041,9 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
             ' * 12 + ' +
             this._month(context, valueSource) +
             ' - 1 + ' +
-            this._durationMonthsSql(context, value, typeClass, fields, sign) +
+            this.durationMonthsSql(context, value, typeClass, fields, sign) +
             ')'
-        const days = this._daysInMonth(context, this._truncatedDivision(monthIndex, '12'), '(' + this._integerRemainder(monthIndex, '12') + ' + 1)')
+        const days = this.daysInMonth(context, this.truncatedDivision(monthIndex, '12'), '(' + this.integerRemainder(monthIndex, '12') + ' + 1)')
         return 'case when ' + this._day(context, valueSource) + ' > ' + days + ' then abs(-9223372036854775807 - 1) else ' + result + ' end'
     }
     /**
@@ -2083,29 +2075,29 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         return "strftime('%Y-%m-%d" + (format.includes('T separator') ? 'T' : ' ') + time + zone + "', " + args + ')'
     }
     /** In a canonical text variant a computed exact decimal is stored in its canonical text */
-    protected override _appendValueForColumn(column: DBColumn, value: unknown, context: SqlBuildContext, forceTypeCast: boolean): string {
-        const sql = super._appendValueForColumn(column, value, context, forceTypeCast)
+    protected override appendValueForColumn(column: DBColumn, value: unknown, context: SqlBuildContext, forceTypeCast: boolean): string {
+        const sql = super.appendValueForColumn(column, value, context, forceTypeCast)
         if (value instanceof SqlPart && this.isCanonicalDecimalText() && this.isCustomDecimalValueSource(column)) {
             return this.canonicalDecimalSql(value, sql)
         }
         return sql
     }
-    protected override _appendParam(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected override appendParam(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (isExactDecimalSql(typeClass) && typeof value === 'string' && this.isCanonicalDecimalText()) {
             // In a canonical text variant an exact decimal is sent in its canonical text
             value = canonicalDecimalText(value)
         }
-        if (sqlFamilyOf(typeClass) === 'uuid' && this._getUuidStrategy() === 'uuid-extension') {
-            return 'uuid_blob(' + super._appendParam(value, context, typeClass, forceTypeCast) + ')'
+        if (sqlFamilyOf(typeClass) === 'uuid' && this.getUuidStrategy() === 'uuid-extension') {
+            return 'uuid_blob(' + super.appendParam(value, context, typeClass, forceTypeCast) + ')'
         }
-        return super._appendParam(value, context, typeClass, forceTypeCast)
+        return super.appendParam(value, context, typeClass, forceTypeCast)
     }
-    protected override _appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
+    protected override appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
         if (this.isCustomDecimalValueSource(value) && this.isCanonicalDecimalText()) {
             // In a canonical text variant a column of a select gives the canonical text of a computed exact decimal
             return this.canonicalDecimalSql(nodeOf(value), this._appendSql(nodeOf(value), context, false))
         }
-        if (isOutermostQuery && this._getUuidStrategy() === 'uuid-extension') {
+        if (isOutermostQuery && this.getUuidStrategy() === 'uuid-extension') {
             if (isUuidValueSource(asNodeValueSource(value))) {
                 return 'uuid_str(' + this._appendSql(nodeOf(value), context, false) + ')'
             }
@@ -2113,22 +2105,22 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         return this._appendSql(nodeOf(value), context, false)
     }
     override _asString(context: SqlBuildContext, valueSource: SqlPart): string {
-        if (this._getUuidStrategy() === 'string') {
+        if (this.getUuidStrategy() === 'string') {
             return this._appendSql(valueSource, context, false)
         }
         return 'uuid_str(' + this._appendSql(valueSource, context, false) + ')'
     }
-    protected override _jsonArrayAggregateFunction(): string {
+    protected override jsonArrayAggregateFunction(): string {
         return 'json_group_array'
     }
-    protected override _jsonArrayFunction(): string {
+    protected override jsonArrayFunction(): string {
         return 'json_array'
     }
-    protected override _jsonObjectFunction(_distinct: boolean): string {
+    protected override jsonObjectFunction(_distinct: boolean): string {
         return 'json_object'
     }
-    protected override _appendAggregateArrayValue(value: AnyValueSource, distinct: boolean, context: SqlBuildContext): string {
-        if (isUuidValueSource(asNodeValueSource(value)) && this._getUuidStrategy() === 'uuid-extension') {
+    protected override appendAggregateArrayValue(value: AnyValueSource, distinct: boolean, context: SqlBuildContext): string {
+        if (isUuidValueSource(asNodeValueSource(value)) && this.getUuidStrategy() === 'uuid-extension') {
             return 'uuid_str(' + this._appendSql(nodeOf(value), context, false) + ')'
         }
         if (this.isCustomDecimalValueSource(value) && (distinct || this.isCanonicalDecimalText())) {
@@ -2138,8 +2130,8 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteConnectionConfigu
         }
         return this._appendSql(nodeOf(value), context, false)
     }
-    protected override _aggregateArrayWrappedValue(value: AnyValueSource, sql: string): string {
-        if (isUuidValueSource(asNodeValueSource(value)) && this._getUuidStrategy() === 'uuid-extension') {
+    protected override aggregateArrayWrappedValue(value: AnyValueSource, sql: string): string {
+        if (isUuidValueSource(asNodeValueSource(value)) && this.getUuidStrategy() === 'uuid-extension') {
             return 'uuid_str(' + sql + ')'
         }
         return sql

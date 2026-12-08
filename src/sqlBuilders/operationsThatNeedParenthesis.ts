@@ -60,7 +60,7 @@ export const operationsThatNeedParenthesis: OperationsThatNeedParenthesis = {
     _zonedSubtractDurationRejecting: true,
     _zonedRoundToDay: true,
     // `<x> collate <name>` binds looser than the operators it is embedded in, so it needs wrapping when used as an
-    // operand (`(x collate name) = …`). The receiver's own parenthesis is handled by `_appendSqlParenthesis` inside
+    // operand (`(x collate name) = …`). The receiver's own parenthesis is handled by `appendSqlParenthesis` inside
     // `_collate`.
     _collate: true,
 }

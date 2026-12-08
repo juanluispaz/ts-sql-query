@@ -59,7 +59,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     readonly discovery: Discovery
     readonly discoveryOfThisQueryOnly: Discovery
     readonly discoveryOutsideAggregates: Discovery
-    /** The context of the type adapters for what is not part of a construction (see _typeAdapterContextOf) */
+    /** The context of the type adapters for what is not part of a construction (see typeAdapterContextOf) */
     private typeAdapterContext: TypeAdapterContextImpl | undefined
     /** The context of the type adapters for a value read from the database (see _transformValueFromDB) */
     private typeAdapterReadContext: TypeAdapterContextImpl | undefined
@@ -74,31 +74,31 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         this.typeAdapterReadContext = undefined
         this.readingValue = false
     }
-    protected _operationsThatNeedParenthesis(): OperationsThatNeedParenthesis {
+    protected parenthesisedOperations(): OperationsThatNeedParenthesis {
         return operationsThatNeedParenthesis
     }
     /** The name of a table or view as it is written in the query (a generated name gets the one it has there) */
-    protected _tableOrViewName(tableOrViewImpl: { readonly name: string; readonly generatedName: boolean }, context: SqlBuildContext): string {
+    protected tableOrViewName(tableOrViewImpl: { readonly name: string; readonly generatedName: boolean }, context: SqlBuildContext): string {
         return tableOrViewImpl.generatedName ? context.generatedNameOf(tableOrViewImpl.name) : tableOrViewImpl.name
     }
     /** Sets the table or view whose columns are written without its name; a dialect may refuse one */
-    protected _setSafeTableOrView(context: SqlBuildContext, tableOrView: AnyTableOrView | undefined): void {
+    protected setSafeTableOrView(context: SqlBuildContext, tableOrView: AnyTableOrView | undefined): void {
         context.safeTableOrView = tableOrView
     }
     /** The alias, in the wrapped select, of a column the wrapper converts when it passes on every column */
-    protected _resultConversionInnerAlias(property: string): string {
+    protected resultConversionInnerAlias(property: string): string {
         return property + '_tsq_raw'
     }
-    /** The column is converted in the outermost query (`_appendResultColumnProjection` changes it) */
-    protected _isConvertedResultColumn(value: AnyValueSource, context: SqlBuildContext): boolean {
-        return this._appendResultColumnProjection(value, '', context) !== ''
+    /** The column is converted in the outermost query (`appendResultColumnProjection` changes it) */
+    protected isConvertedResultColumn(value: AnyValueSource, context: SqlBuildContext): boolean {
+        return this.appendResultColumnProjection(value, '', context) !== ''
     }
     /**
      * The column is converted in the outermost query, and its converted SQL doesn't compare like the value
      * (its `comparison` is `'none'`): where the query compares it, it must use the value, not the converted SQL
      */
     private needsTheValueOfResultColumnToCompare(value: AnyValueSource, context: SqlBuildContext): boolean {
-        return this._isConvertedResultColumn(value, context) && this.projectionComparison(value, 'resultColumn') === 'none'
+        return this.isConvertedResultColumn(value, context) && this.projectionComparison(value, 'resultColumn') === 'none'
     }
     /**
      * The column is converted in the outermost query, and its converted SQL doesn't compare like the value of another
@@ -106,7 +106,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * other values, like the arms of a compound query, it must use the value
      */
     private needsTheValueOfResultColumnToCompareAcrossColumns(value: AnyValueSource, context: SqlBuildContext): boolean {
-        if (!this._isConvertedResultColumn(value, context)) {
+        if (!this.isConvertedResultColumn(value, context)) {
             return false
         }
         const comparison = this.projectionComparison(value, 'resultColumn')
@@ -117,39 +117,39 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * (its `comparison` isn't `'value'`): where the query orders it, it must use the value, not the converted SQL
      */
     private needsTheValueOfResultColumnToOrder(value: AnyValueSource, context: SqlBuildContext): boolean {
-        return this._isConvertedResultColumn(value, context) && this.projectionComparison(value, 'resultColumn') !== 'value'
+        return this.isConvertedResultColumn(value, context) && this.projectionComparison(value, 'resultColumn') !== 'value'
     }
     /** A select of the query, or of one of its compound queries, adds columns of its own (`beforeColumns`) */
-    protected _hasCustomizedColumns(query: SelectData): boolean {
+    protected hasCustomizedColumns(query: SelectData): boolean {
         if (query.type === 'compound') {
-            return this._hasCustomizedColumns(query.firstQuery) || this._hasCustomizedColumns(query.secondQuery)
+            return this.hasCustomizedColumns(query.firstQuery) || this.hasCustomizedColumns(query.secondQuery)
         }
         return !!query.customization?.beforeColumns
     }
     // Read in the query runner
-    protected _setContainsInsertReturningClause(context: SqlBuildContext, value: boolean | undefined): void {
+    protected setContainsInsertReturningClause(context: SqlBuildContext, value: boolean | undefined): void {
         context.queryContext.containsInsertReturningClause = value
     }
     // Read in the query runner. False when the returning of the outermost mutation is empty (`returning({})`): the
     // runner executes it as a plain mutation, because a statement without rows through the path that reads rows is
     // rejected by strict drivers (better-sqlite3) and answered with a result header by others (mysql2, mariadb)
-    protected _setContainsMutationReturningClause(context: SqlBuildContext, value: boolean | undefined): void {
+    protected setContainsMutationReturningClause(context: SqlBuildContext, value: boolean | undefined): void {
         context.queryContext.containsMutationReturningClause = value
     }
     // Read in the query runner, which gives it instead of the count of the driver: a count known while the query is
     // built that the driver doesn't give (see README.md, "Insert": Oracle's multi-row insert)
-    protected _setForcedAffectedRowCount(context: SqlBuildContext, value: number | undefined): void {
+    protected setForcedAffectedRowCount(context: SqlBuildContext, value: number | undefined): void {
         context.queryContext.forcedAffectedRowCount = value
     }
-    protected _ensureRootQuery(query: SelectData | InsertData | UpdateData | DeleteData, context: SqlBuildContext) {
+    protected ensureRootQuery(query: SelectData | InsertData | UpdateData | DeleteData, context: SqlBuildContext) {
         if (!context.rootQuery) {
             context.rootQuery = query
         }
     }
-    protected _isCurrentRootQuery(query: SelectData | InsertData | UpdateData | DeleteData, context: SqlBuildContext) {
+    protected isCurrentRootQuery(query: SelectData | InsertData | UpdateData | DeleteData, context: SqlBuildContext) {
         return context.rootQuery === query
     }
-    protected _resetRootQuery(query: SelectData | InsertData | UpdateData | DeleteData, context: SqlBuildContext) {
+    protected resetRootQuery(query: SelectData | InsertData | UpdateData | DeleteData, context: SqlBuildContext) {
         if (context.rootQuery === query) {
             context.rootQuery = undefined
         }
@@ -169,26 +169,26 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     _isReservedKeyword(_word: string): boolean {
         return false
     }
-    protected _identifierOpenQuote(): string {
+    protected identifierOpenQuote(): string {
         return '"'
     }
-    protected _identifierCloseQuote(): string {
+    protected identifierCloseQuote(): string {
         return '"'
     }
     /** The identifier quoted the way the database quotes one, with the closing quote doubled inside */
     _forceAsIdentifier(identifier: string): string {
-        const close = this._identifierCloseQuote()
+        const close = this.identifierCloseQuote()
         if (identifier.includes(close)) {
             identifier = identifier.replaceAll(close, close + close)
         }
-        return this._identifierOpenQuote() + identifier + close
+        return this.identifierOpenQuote() + identifier + close
     }
     /**
      * The identifier is already quoted the way the database quotes one (`"plan"`, or a name of several parts like
      * `"s"."T"` or `dbo.[Order]`): it is written as it is
      */
     _isQuotedIdentifier(identifier: string): boolean {
-        if (!identifier.includes(this._identifierOpenQuote())) {
+        if (!identifier.includes(this.identifierOpenQuote())) {
             return false
         }
         return this.nameParts(identifier, false) === 2
@@ -206,12 +206,12 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * without them (a column, an alias) a quoted part is only next to a dot or an end of the name
      */
     private nameParts(identifier: string, alternativeQuotes: boolean): 0 | 1 | 2 {
-        const unquotedRun = this._unquotedNameRun()
+        const unquotedRun = this.unquotedNameRunPattern()
         let result: 0 | 1 | 2 = 0
         let i = 0
         const length = identifier.length
         while (i < length) {
-            const end = this._endOfQuotedNamePart(identifier, i, alternativeQuotes)
+            const end = this.endOfQuotedNamePartOfDialect(identifier, i, alternativeQuotes)
             if (end >= 0) {
                 if (!alternativeQuotes && ((i > 0 && identifier[i - 1] !== '.') || (end < length && identifier[end] !== '.'))) {
                     return 0
@@ -239,7 +239,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * A sticky expression that matches a run of the characters the database accepts in a name without quotes, with the
      * dots between the parts of a name (see README.md, "No text ends early")
      */
-    protected _unquotedNameRun(): RegExp {
+    protected unquotedNameRunPattern(): RegExp {
         return unquotedNameRun
     }
     /**
@@ -247,36 +247,36 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * of `_forceAsIdentifier`, `alternativeQuotes` takes those the database also reads as the quotes of a name, where no
      * text inside can be read otherwise (see README.md, "No text ends early")
      */
-    protected _endOfQuotedNamePart(identifier: string, i: number, _alternativeQuotes: boolean): number {
-        return endOfQuotedNamePart(identifier, i, this._identifierOpenQuote(), this._identifierCloseQuote())
+    protected endOfQuotedNamePartOfDialect(identifier: string, i: number, _alternativeQuotes: boolean): number {
+        return endOfQuotedNamePart(identifier, i, this.identifierOpenQuote(), this.identifierCloseQuote())
     }
     /**
      * The name of an identifier without the quotes of the database, to compose another identifier with it (the alias
      * `<table>__<column>` of the old values of an update): `"plan"` is `plan`, `[s].[t]` is `s.t`
      */
-    protected _identifierWithoutQuotes(identifier: string): string {
-        const open = this._identifierOpenQuote()
-        const close = this._identifierCloseQuote()
+    protected identifierWithoutQuotes(identifier: string): string {
+        const open = this.identifierOpenQuote()
+        const close = this.identifierCloseQuote()
         let result = identifier.replaceAll(open, '')
         if (close !== open) {
             result = result.replaceAll(close, '')
         }
         return result
     }
-    protected _escape(identifier: string, strict: boolean, allowReservedKeyword?: boolean): string {
+    protected escape(identifier: string, strict: boolean, allowReservedKeyword?: boolean): string {
         return this.connectionConfiguration.escape(identifier, strict, allowReservedKeyword)
     }
     /** The name of the column escaped (strict), kept on the column */
-    protected _escapedColumnName(column: DBColumnValueSource): string {
+    protected escapedColumnName(column: DBColumnValueSource): string {
         const node = column[impl]
         if (!this.keepsEscapedNames) {
-            return this._escape(node.name, true)
+            return this.escape(node.name, true)
         }
         const connectionClassId = this.connectionClassId
         let kept = node.escapedNames
         let escaped = kept === undefined ? undefined : kept[connectionClassId]
         if (escaped === undefined) {
-            escaped = this._escape(node.name, true)
+            escaped = this.escape(node.name, true)
             if (kept === undefined) {
                 kept = []
                 node.escapedNames = kept
@@ -288,13 +288,13 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     /** The alias of the table or view escaped (strict), kept in its `[impl]` */
     private escapedTableOrViewAlias(tableOrViewImpl: TableOrViewImpl, as: string): string {
         if (!this.keepsEscapedNames) {
-            return this._escape(as, true)
+            return this.escape(as, true)
         }
         const connectionClassId = this.connectionClassId
         let kept = tableOrViewImpl.escapedAliases
         let escaped = kept === undefined ? undefined : kept[connectionClassId]
         if (escaped === undefined) {
-            escaped = this._escape(as, true)
+            escaped = this.escape(as, true)
             if (kept === undefined) {
                 kept = []
                 tableOrViewImpl.escapedAliases = kept
@@ -307,18 +307,18 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * The name of the table or view as it is written in the query, escaped; kept in its `[impl]` unless it is a
      * generated name
      */
-    protected _escapedTableOrViewName(tableOrViewImpl: TableOrViewImpl, context: SqlBuildContext): string {
+    protected escapedTableOrViewName(tableOrViewImpl: TableOrViewImpl, context: SqlBuildContext): string {
         if (tableOrViewImpl.generatedName) {
-            return this._escape(context.generatedNameOf(tableOrViewImpl.name), false)
+            return this.escape(context.generatedNameOf(tableOrViewImpl.name), false)
         }
         if (!this.keepsEscapedNames) {
-            return this._escape(tableOrViewImpl.name, false)
+            return this.escape(tableOrViewImpl.name, false)
         }
         const connectionClassId = this.connectionClassId
         let kept = tableOrViewImpl.escapedNames
         let escaped = kept === undefined ? undefined : kept[connectionClassId]
         if (escaped === undefined) {
-            escaped = this._escape(tableOrViewImpl.name, false)
+            escaped = this.escape(tableOrViewImpl.name, false)
             if (kept === undefined) {
                 kept = []
                 tableOrViewImpl.escapedNames = kept
@@ -327,17 +327,17 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         return escaped
     }
-    protected _needsParenthesis(value: SqlPart): boolean {
+    protected needsParenthesis(value: SqlPart): boolean {
         const operation = value.operationName()
         if (!operation) {
             return false
         }
-        if (this._operationsThatNeedParenthesis()[operation]) {
+        if (this.parenthesisedOperations()[operation]) {
             return true
         }
         return false
     }
-    protected _needsParenthesisExcluding(value: SqlPart, excluding: keyof SqlOperation): boolean {
+    protected needsParenthesisExcluding(value: SqlPart, excluding: keyof SqlOperation): boolean {
         const operation = value.operationName()
         if (!operation) {
             return false
@@ -345,7 +345,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         if (operation === excluding) {
             return false
         }
-        if (this._operationsThatNeedParenthesis()[operation]) {
+        if (this.parenthesisedOperations()[operation]) {
             return true
         }
         return false
@@ -354,19 +354,19 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         const nodeColumn = asDBColumnValueSource(column)
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
         if (isBooleanValueSource(nodeColumn) && typeAdapter instanceof CustomBooleanTypeAdapter) {
-            return '(' + this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context) + ')'
+            return '(' + this.appendRawColumnName(column, context) + ' = ' + this.appendLiteralValue(typeAdapter.trueValue, context) + ')'
         }
-        return this._appendRawColumnName(column, context)
+        return this.appendRawColumnName(column, context)
     }
     _appendColumnNameForCondition(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = asDBColumnValueSource(column)
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
         if (isBooleanValueSource(nodeColumn) && typeAdapter instanceof CustomBooleanTypeAdapter) {
-            return this._appendRawColumnName(column, context) + ' = ' + this._appendLiteralValue(typeAdapter.trueValue, context)
+            return this.appendRawColumnName(column, context) + ' = ' + this.appendLiteralValue(typeAdapter.trueValue, context)
         }
-        return this._appendRawColumnName(column, context)
+        return this.appendRawColumnName(column, context)
     }
-    protected _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
+    protected appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = asDBColumnValueSource(column)
         const tableOrView = nodeColumn[impl].tableOrView
         const tableOrViewImpl = tableOrViewImplOf(tableOrView)
@@ -376,95 +376,95 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         const fakeNamesOf = context.fakeNamesOf
 
         if (tableOrViewImpl.valuesForInsert) {
-            return this._appendRawColumnNameForValuesForInsert(column, context)
+            return this.appendRawColumnNameForValuesForInsert(column, context)
         }
 
         if (forceAliasFor === tableOrView && forceAliasAs) {
-            return this._escape(forceAliasAs, true) + '.' + this._escapedColumnName(nodeColumn)
+            return this.escape(forceAliasAs, true) + '.' + this.escapedColumnName(nodeColumn)
         }
 
         if (fakeNamesOf && fakeNamesOf.has(tableOrView)) {
             if (tableOrViewImpl.as) {
-                return this._escape('_old_', true) + '.' + this._escape(this._identifierWithoutQuotes(tableOrViewImpl.as + '__' + nodeColumn[impl].name), true)
+                return this.escape('_old_', true) + '.' + this.escape(this.identifierWithoutQuotes(tableOrViewImpl.as + '__' + nodeColumn[impl].name), true)
             } else {
                 return (
-                    this._escape('_old_', true) +
+                    this.escape('_old_', true) +
                     '.' +
-                    this._escape(this._identifierWithoutQuotes(this._tableOrViewName(tableOrViewImpl, context) + '__' + nodeColumn[impl].name), true)
+                    this.escape(this.identifierWithoutQuotes(this.tableOrViewName(tableOrViewImpl, context) + '__' + nodeColumn[impl].name), true)
                 )
             }
         }
 
         if (tableOrViewImpl.as) {
-            return this.escapedTableOrViewAlias(tableOrViewImpl, tableOrViewImpl.as) + '.' + this._escapedColumnName(nodeColumn)
+            return this.escapedTableOrViewAlias(tableOrViewImpl, tableOrViewImpl.as) + '.' + this.escapedColumnName(nodeColumn)
         } else if (context.safeTableOrView === tableOrView) {
-            return this._escapedColumnName(nodeColumn)
+            return this.escapedColumnName(nodeColumn)
         } else {
-            return this._escapedTableOrViewName(tableOrViewImpl, context) + '.' + this._escapedColumnName(nodeColumn)
+            return this.escapedTableOrViewName(tableOrViewImpl, context) + '.' + this.escapedColumnName(nodeColumn)
         }
     }
-    protected _appendRawColumnNameForValuesForInsert(column: DBColumn, _context: SqlBuildContext): string {
+    protected appendRawColumnNameForValuesForInsert(column: DBColumn, _context: SqlBuildContext): string {
         const nodeColumn = asDBColumnValueSource(column)
-        return 'excluded.' + this._escapedColumnName(nodeColumn)
+        return 'excluded.' + this.escapedColumnName(nodeColumn)
     }
     /** Writes a value of the declaration (the values of a `CustomBooleanTypeAdapter`) as a literal */
-    protected _appendLiteralValue(value: number | string, context: SqlBuildContext) {
+    protected appendLiteralValue(value: number | string, context: SqlBuildContext) {
         if (typeof value === 'number') {
             return '' + value
         } else {
-            return this._appendUnsafeLiteralValue(value, context)
+            return this.appendUnsafeLiteralValue(value, context)
         }
     }
     /** Writes the text as a literal with its quotes (and backslashes where they escape) doubled */
-    protected _appendUnsafeLiteralValue(value: string, _context: SqlBuildContext) {
-        return "'" + value.replaceAll('\\', this._literalBackslash()).replaceAll("'", "''") + "'"
+    protected appendUnsafeLiteralValue(value: string, _context: SqlBuildContext) {
+        return "'" + value.replaceAll('\\', this.literalBackslash()).replaceAll("'", "''") + "'"
     }
     /** How a backslash is written inside a string literal of the SQL */
-    protected _literalBackslash(): string {
+    protected literalBackslash(): string {
         return '\\'
     }
-    protected _getTableOrViewVisibleName(table: AnyTableOrView): string {
+    protected getTableOrViewVisibleName(table: AnyTableOrView): string {
         const t = tableOrViewImplOf(table)
-        let result = this._escape(t.name, false)
+        let result = this.escape(t.name, false)
         if (t.as) {
-            result += ' as ' + this._escape(t.as, true)
+            result += ' as ' + this.escape(t.as, true)
         }
         if (t.customizationName) {
             result += ' (customization name: ' + t.customizationName + ')'
         }
         return result
     }
-    protected _supportTableAliasWithAs(): boolean {
+    protected supportTableAliasWithAs(): boolean {
         return true
     }
-    protected _appendTableOrViewName(table: AnyTableOrView, context: SqlBuildContext): string {
+    protected appendTableOrViewName(table: AnyTableOrView, context: SqlBuildContext): string {
         const t = tableOrViewImplOf(table)
         if (t.template) {
-            return this._appendRawFragment(t.template, context)
+            return this.appendRawFragment(t.template, context)
         }
 
         const forceAliasFor = context.forceAliasFor
         const forceAliasAs = context.forceAliasAs
 
-        let result = this._appendTableOrViewNameForFrom(table, context)
+        let result = this.appendTableOrViewNameForFrom(table, context)
         if (forceAliasFor === table && forceAliasAs) {
-            if (this._supportTableAliasWithAs()) {
+            if (this.supportTableAliasWithAs()) {
                 result += ' as '
             } else {
                 result += ' '
             }
-            result += this._escape(forceAliasAs, true)
+            result += this.escape(forceAliasAs, true)
         } else if (t.as) {
-            if (this._supportTableAliasWithAs()) {
+            if (this.supportTableAliasWithAs()) {
                 result += ' as '
             } else {
                 result += ' '
             }
             result += this.escapedTableOrViewAlias(t, t.as)
         } else {
-            const alias = this._appendTableOrViewNoAliasForFrom(table, context)
+            const alias = this.appendTableOrViewNoAliasForFrom(table, context)
             if (alias) {
-                if (this._supportTableAliasWithAs()) {
+                if (this.supportTableAliasWithAs()) {
                     result += ' as '
                 } else {
                     result += ' '
@@ -474,31 +474,31 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         return result
     }
-    protected _appendTableOrViewNameForFrom(table: AnyTableOrView, context: SqlBuildContext): string {
+    protected appendTableOrViewNameForFrom(table: AnyTableOrView, context: SqlBuildContext): string {
         const t = tableOrViewImplOf(table)
-        return this._escapedTableOrViewName(t, context)
+        return this.escapedTableOrViewName(t, context)
     }
-    protected _appendTableOrViewNoAliasForFrom(_table: AnyTableOrView, _context: SqlBuildContext): string {
+    protected appendTableOrViewNoAliasForFrom(_table: AnyTableOrView, _context: SqlBuildContext): string {
         return ''
     }
     // The three hand the SQL builder itself to a part: written by the last link, the one that is a SqlBuilder
     // (README.md, "The chain of the base")
-    protected abstract _appendRawFragment(rawFragment: RawFragment<NSource>, context: SqlBuildContext): string
+    protected abstract appendRawFragment(rawFragment: RawFragment<NSource>, context: SqlBuildContext): string
     abstract _appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
-    protected abstract _appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
-    protected _appendSqlParenthesis(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
-        if (this._needsParenthesis(value)) {
+    protected abstract appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
+    protected appendSqlParenthesis(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
+        if (this.needsParenthesis(value)) {
             return '(' + this._appendSql(value, context, forceTypeCast) + ')'
         }
         return this._appendSql(value, context, forceTypeCast)
     }
-    protected _appendSqlParenthesisExcluding(value: SqlPart, context: SqlBuildContext, excluding: keyof SqlOperation, forceTypeCast: boolean): string {
-        if (this._needsParenthesisExcluding(value, excluding)) {
+    protected appendSqlParenthesisExcluding(value: SqlPart, context: SqlBuildContext, excluding: keyof SqlOperation, forceTypeCast: boolean): string {
+        if (this.needsParenthesisExcluding(value, excluding)) {
             return '(' + this._appendSql(value, context, forceTypeCast) + ')'
         }
         return this._appendSql(value, context, forceTypeCast)
     }
-    protected _appendSpreadValue(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected appendSpreadValue(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (value instanceof SqlPart) {
             return '(' + this._appendSql(value, context, forceTypeCast) + ')'
         }
@@ -507,31 +507,31 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
                 return '()'
             }
 
-            let arrayResult = '(' + this._appendValue(value[0], context, typeClass, forceTypeCast)
+            let arrayResult = '(' + this.appendValue(value[0], context, typeClass, forceTypeCast)
 
             for (let i = 1, length = value.length; i < length; i++) {
-                arrayResult += ', ' + this._appendValue(value[i], context, typeClass, forceTypeCast)
+                arrayResult += ', ' + this.appendValue(value[i], context, typeClass, forceTypeCast)
             }
             return arrayResult + ')'
         }
-        const adaptedValue = this._transformParamToDB(value, typeClass, context, forceTypeCast)
-        return '(' + this._appendParam(adaptedValue, context, typeClass, forceTypeCast) + ')'
+        const adaptedValue = this.transformParamToDB(value, typeClass, context, forceTypeCast)
+        return '(' + this.appendParam(adaptedValue, context, typeClass, forceTypeCast) + ')'
     }
-    protected _appendValue(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected appendValue(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (value instanceof SqlPart) {
             return this._appendSql(value, context, forceTypeCast)
         }
-        const adaptedValue = this._transformParamToDB(value, typeClass, context, forceTypeCast)
-        return this._appendParam(adaptedValue, context, typeClass, forceTypeCast)
+        const adaptedValue = this.transformParamToDB(value, typeClass, context, forceTypeCast)
+        return this.appendParam(adaptedValue, context, typeClass, forceTypeCast)
     }
-    protected _appendValueParenthesis(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected appendValueParenthesis(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (value instanceof SqlPart) {
-            return this._appendSqlParenthesis(value, context, forceTypeCast)
+            return this.appendSqlParenthesis(value, context, forceTypeCast)
         }
-        const adaptedValue = this._transformParamToDB(value, typeClass, context, forceTypeCast)
-        return this._appendParam(adaptedValue, context, typeClass, forceTypeCast)
+        const adaptedValue = this.transformParamToDB(value, typeClass, context, forceTypeCast)
+        return this.appendParam(adaptedValue, context, typeClass, forceTypeCast)
     }
-    protected _appendValueParenthesisExcluding(
+    protected appendValueParenthesisExcluding(
         value: unknown,
         context: SqlBuildContext,
         typeClass: DataTypeClass,
@@ -539,38 +539,38 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         forceTypeCast: boolean,
     ): string {
         if (value instanceof SqlPart) {
-            return this._appendSqlParenthesisExcluding(value, context, excluding, forceTypeCast)
+            return this.appendSqlParenthesisExcluding(value, context, excluding, forceTypeCast)
         }
-        const adaptedValue = this._transformParamToDB(value, typeClass, context, forceTypeCast)
-        return this._appendParam(adaptedValue, context, typeClass, forceTypeCast)
+        const adaptedValue = this.transformParamToDB(value, typeClass, context, forceTypeCast)
+        return this.appendParam(adaptedValue, context, typeClass, forceTypeCast)
     }
-    protected _appendConditionSqlParenthesis(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
-        if (this._needsParenthesis(value)) {
-            return '(' + this._appendConditionSql(value, context, forceTypeCast) + ')'
+    protected appendConditionSqlParenthesis(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
+        if (this.needsParenthesis(value)) {
+            return '(' + this.appendConditionSql(value, context, forceTypeCast) + ')'
         }
-        return this._appendConditionSql(value, context, forceTypeCast)
+        return this.appendConditionSql(value, context, forceTypeCast)
     }
-    protected _appendConditionValue(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected appendConditionValue(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (value instanceof SqlPart) {
-            return this._appendConditionSql(value, context, forceTypeCast)
+            return this.appendConditionSql(value, context, forceTypeCast)
         }
-        const adaptedValue = this._transformParamToDB(value, typeClass, context, forceTypeCast)
-        return this._appendConditionParam(adaptedValue, context, typeClass, forceTypeCast)
+        const adaptedValue = this.transformParamToDB(value, typeClass, context, forceTypeCast)
+        return this.appendConditionParam(adaptedValue, context, typeClass, forceTypeCast)
     }
-    protected _appendConditionValueParenthesis(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected appendConditionValueParenthesis(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (value instanceof SqlPart) {
-            return this._appendConditionSqlParenthesis(value, context, forceTypeCast)
+            return this.appendConditionSqlParenthesis(value, context, forceTypeCast)
         }
-        const adaptedValue = this._transformParamToDB(value, typeClass, context, forceTypeCast)
-        return this._appendConditionParam(adaptedValue, context, typeClass, forceTypeCast)
+        const adaptedValue = this.transformParamToDB(value, typeClass, context, forceTypeCast)
+        return this.appendConditionParam(adaptedValue, context, typeClass, forceTypeCast)
     }
     /**
      * The value as it is sent to the database (the transformValueToDB of its type adapter, or of the connection). With
      * the context of a construction, the value is the next parameter: the context of the type adapter points at it,
      * with forceTypeCast, and what the adapter writes applies to it; without one, the value is only looked at
      */
-    protected _transformParamToDB(value: unknown, typeClass: DataTypeClass, context?: SqlBuildContext, forceTypeCast: boolean = false): unknown {
-        const adapterContext = this._typeAdapterContextOf(context)
+    protected transformParamToDB(value: unknown, typeClass: DataTypeClass, context?: SqlBuildContext, forceTypeCast: boolean = false): unknown {
+        const adapterContext = this.typeAdapterContextOf(context)
         if (context) {
             const index = context.params.length
             adapterContext.prepareParam(context.queryContext.paramAt(index), index, forceTypeCast, typeClass, sqlDataTypeOf(typeClass))
@@ -591,7 +591,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * The context the type adapters receive: the one of the construction, or the one of the SQL builder for what is
      * not part of one (a value only looked at, a projection, a value read)
      */
-    protected _typeAdapterContextOf(context?: SqlBuildContext): TypeAdapterContextImpl {
+    protected typeAdapterContextOf(context?: SqlBuildContext): TypeAdapterContextImpl {
         if (context) {
             let result = context.typeAdapterContext
             if (!result) {
@@ -643,14 +643,14 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         context.prepareRead(typeClass, sqlDataTypeOf(typeClass), output ? this : undefined, valueSource, output ?? 'resultColumn', column)
         return this.nextTypeAdapter.transformValueFromDB(value, context)
     }
-    protected _appendParam(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected appendParam(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         // What the library knows of the parameter, for the query runner. Its value was transformed with the context of
         // the type adapter pointing at it, which then holds the type requested for it and whether the database receives
         // its type (forceTypeCast), which the type adapter can change, and what the adapter kept of it; a value added
         // without that is prepared here with its type and the forceTypeCast of the position
         const index = context.params.length
         const paramContext = context.queryContext.paramAt(index)
-        const adapterContext = this._typeAdapterContextOf(context)
+        const adapterContext = this.typeAdapterContextOf(context)
         if (adapterContext.index !== index) {
             adapterContext.prepareParam(paramContext, index, forceTypeCast, typeClass, sqlDataTypeOf(typeClass))
         }
@@ -671,7 +671,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * runner: the original type of the value, and as the type requested, the one the transformProjection of the value
      * requests for output, or without output (the value isn't converted) the original one
      */
-    protected _addOutParam(context: SqlBuildContext, name: string, value: AnyValueSource, output: ProjectionOutput | undefined): string {
+    protected addOutParam(context: SqlBuildContext, name: string, value: AnyValueSource, output: ProjectionOutput | undefined): string {
         const paramContext = context.queryContext.paramAt(context.params.length)
         const nodeValueSource = asNodeValueSource(value)
         paramContext.setOriginalType(unadaptedClassOf(classOf(nodeValueSource)))
@@ -683,12 +683,12 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         paramContext.forceTypeCast = false
         return this.queryRunner.addOutParam(context.params, name, paramContext.requestedType, context.queryContext)
     }
-    protected _appendConditionParam(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        return this._appendParam(value, context, typeClass, forceTypeCast)
+    protected appendConditionParam(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+        return this.appendParam(value, context, typeClass, forceTypeCast)
     }
-    protected _appendColumnAlias(name: string, context: SqlBuildContext): string {
-        if (!this._quoteColumnAliasToKeepItsCase()) {
-            return this._escape(name, true)
+    protected appendColumnAlias(name: string, context: SqlBuildContext): string {
+        if (!this.quoteColumnAliasToKeepItsCase()) {
+            return this.escape(name, true)
         }
         if (this._isQuotedIdentifier(name)) {
             // Already quoted by the user, the way the database quotes one
@@ -696,35 +696,35 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         if (!context.withGeneratedFinished || context.aggregateArrayWrapped) {
             // Not quoted in the with clause, nor in the query that wraps an aggregated array
-            return this._escape(name, true)
+            return this.escape(name, true)
         }
-        return this._appendColumnAliasKeepingItsCase(name)
+        return this.appendColumnAliasKeepingItsCase(name)
     }
     /**
      * The alias of a column of the select list (or the returning) of the outermost query, at that index: the one
      * addResultColumn gave it (see README.md, "The aliases of the result columns")
      */
-    protected _appendResultColumnAlias(index: number, name: string, context: SqlBuildContext): string {
+    protected appendResultColumnAlias(index: number, name: string, context: SqlBuildContext): string {
         const declared = this.writesTheDeclaredAlias(name, context) ? context.resultColumnAliasAt(index, name) : undefined
-        return declared ?? this._appendColumnAlias(name, context)
+        return declared ?? this.appendColumnAlias(name, context)
     }
     /** The alias of a column of the result of the outermost query referred to by its name, like in its order by */
-    protected _appendResultColumnAliasOf(name: string, context: SqlBuildContext): string {
+    protected appendResultColumnAliasOf(name: string, context: SqlBuildContext): string {
         const declared = this.writesTheDeclaredAlias(name, context) ? context.resultColumnAliasOf(name) : undefined
-        return declared ?? this._appendColumnAlias(name, context)
+        return declared ?? this.appendColumnAlias(name, context)
     }
     /** Not in a with clause, nor in the query that wraps an aggregated array, nor a name the user already quoted */
     private writesTheDeclaredAlias(name: string, context: SqlBuildContext): boolean {
-        return context.withGeneratedFinished && !context.aggregateArrayWrapped && !(this._quoteColumnAliasToKeepItsCase() && this._isQuotedIdentifier(name))
+        return context.withGeneratedFinished && !context.aggregateArrayWrapped && !(this.quoteColumnAliasToKeepItsCase() && this._isQuotedIdentifier(name))
     }
     _resultColumnAlias(name: string): string {
-        if (!this._quoteColumnAliasToKeepItsCase()) {
-            return this._escape(name, true)
+        if (!this.quoteColumnAliasToKeepItsCase()) {
+            return this.escape(name, true)
         }
         if (this._isQuotedIdentifier(name)) {
             return name
         }
-        return this._appendColumnAliasKeepingItsCase(name)
+        return this.appendColumnAliasKeepingItsCase(name)
     }
     _declareResultColumns(columns: QueryColumns | undefined, context: SqlBuildContext): void {
         const queryContext = context.queryContext
@@ -748,26 +748,26 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         context.resultColumnAliases = aliases
     }
     /** The database changes the case of an alias that isn't quoted (PostgreSQL lowers it, Oracle uppers it) */
-    protected _quoteColumnAliasToKeepItsCase(): boolean {
+    protected quoteColumnAliasToKeepItsCase(): boolean {
         return false
     }
-    /** The alias of a column, written to keep its case (see `_quoteColumnAliasToKeepItsCase`) */
-    protected _appendColumnAliasKeepingItsCase(name: string): string {
+    /** The alias of a column, written to keep its case (see `quoteColumnAliasToKeepItsCase`) */
+    protected appendColumnAliasKeepingItsCase(name: string): string {
         return this._forceAsIdentifier(name)
     }
     // The key of a column in a row returned by the database, for the databases that don't keep the whole alias
     _resultColumnKey(name: string): string {
         return name
     }
-    protected _appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
+    protected appendColumnValue(value: AnyValueSource, context: SqlBuildContext, isOutermostQuery: boolean): string {
         const sql = this._appendSql(nodeOf(value), context, false)
         // See README.md, "Aggregated arrays"
         if (isOutermostQuery && isValueSource(value) && isJsonDocumentSql(classOf(asNodeValueSource(value)))) {
-            return this._finalizeAggregatedArrayResult(sql)
+            return this.finalizeAggregatedArrayResult(sql)
         }
         return sql
     }
-    protected _finalizeAggregatedArrayResult(sql: string): string {
+    protected finalizeAggregatedArrayResult(sql: string): string {
         return sql
     }
     /**
@@ -776,14 +776,14 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * The column keeps its SQL in the group by, the having and the order by, which compare and order the value, not its
      * converted form.
      */
-    protected _appendResultColumnProjection(value: AnyValueSource, sql: string, context: SqlBuildContext): string {
+    protected appendResultColumnProjection(value: AnyValueSource, sql: string, context: SqlBuildContext): string {
         if (!isValueSource(value)) {
             return sql
         }
-        return this._appendResultColumnProjectionOfValueSource(value, sql, context)
+        return this.appendResultColumnProjectionOfValueSource(value, sql, context)
     }
-    /** `_appendResultColumnProjection` of a value already known to be a value source */
-    protected _appendResultColumnProjectionOfValueSource(value: AnyValueSource, sql: string, context: SqlBuildContext): string {
+    /** `appendResultColumnProjection` of a value already known to be a value source */
+    protected appendResultColumnProjectionOfValueSource(value: AnyValueSource, sql: string, context: SqlBuildContext): string {
         return this.appendValueSourceProjection(value, sql, 'resultColumn', sql ? context : undefined)
     }
     /**
@@ -795,26 +795,26 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * wrapped select (`a_N_.<prop>`), or in an aggregate without them (MariaDB orders inside the aggregate by the
      * expression of the column, not by the leaf).
      */
-    protected _appendAggregatedArrayValueProjection(value: AnyValueSource, sql: string, context?: SqlBuildContext): string {
+    protected appendAggregatedArrayValueProjection(value: AnyValueSource, sql: string, context?: SqlBuildContext): string {
         return this.appendValueProjection(value, sql, 'aggregatedArrayValue', context)
     }
-    /** The value inside the JSON of an aggregated array is converted (`_appendAggregatedArrayValueProjection` changes it) */
-    protected _isConvertedAggregatedArrayValue(value: AnyValueSource): boolean {
-        return this._appendAggregatedArrayValueProjection(value, '') !== ''
+    /** The value inside the JSON of an aggregated array is converted (`appendAggregatedArrayValueProjection` changes it) */
+    protected isConvertedAggregatedArrayValue(value: AnyValueSource): boolean {
+        return this.appendAggregatedArrayValueProjection(value, '') !== ''
     }
     /**
      * The value inside the JSON of an aggregated array is converted, and its converted SQL doesn't compare like the
      * value (its `comparison` is `'none'`)
      */
-    protected _needsTheValueOfAggregatedArrayValueToCompare(value: AnyValueSource): boolean {
-        return this._isConvertedAggregatedArrayValue(value) && this.projectionComparison(value, 'aggregatedArrayValue') === 'none'
+    protected needsTheValueOfAggregatedArrayValueToCompare(value: AnyValueSource): boolean {
+        return this.isConvertedAggregatedArrayValue(value) && this.projectionComparison(value, 'aggregatedArrayValue') === 'none'
     }
     /**
      * The value inside the JSON of an aggregated array is converted, and its converted SQL doesn't order like the
      * value (its `comparison` isn't `'value'`)
      */
-    protected _needsTheValueOfAggregatedArrayValueToOrder(value: AnyValueSource): boolean {
-        return this._isConvertedAggregatedArrayValue(value) && this.projectionComparison(value, 'aggregatedArrayValue') !== 'value'
+    protected needsTheValueOfAggregatedArrayValueToOrder(value: AnyValueSource): boolean {
+        return this.isConvertedAggregatedArrayValue(value) && this.projectionComparison(value, 'aggregatedArrayValue') !== 'value'
     }
     /**
      * How the SQL of `appendValueProjection` compares with the value, as the `transformProjection` of the type adapter
@@ -825,7 +825,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
             return 'value'
         }
         this.appendValueProjection(value, '', output)
-        return this._typeAdapterContextOf(undefined).comparison
+        return this.typeAdapterContextOf(undefined).comparison
     }
     /**
      * Writes in `into` the type of the value the SQL of `appendValueProjection` gives for `output`: the one its
@@ -833,7 +833,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * requests, also when it doesn't convert the SQL
      */
     _resolveRequestedTypeOfProjection(value: AnyValueSource, output: ProjectionOutput, into: QueryValueImpl): void {
-        const adapterContext = this._typeAdapterContextOf(undefined)
+        const adapterContext = this.typeAdapterContextOf(undefined)
         if (this.appendValueProjection(value, '', output) === '') {
             into.requestedType = into.originalType
             into.requestedSqlDataType = adapterContext.requestedSqlDataType
@@ -843,7 +843,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     }
     _resolveResultColumn(value: AnyValueSource, column: QueryResultColumnImpl): void {
         const nodeValueSource = asNodeValueSource(value)
-        const adapterContext = this._typeAdapterContextOf(undefined)
+        const adapterContext = this.typeAdapterContextOf(undefined)
         const sqlDataType = sqlDataTypeOf(classOf(nodeValueSource))
         adapterContext.prepareProjection(classOf(nodeValueSource), sqlDataType, 'resultColumn', undefined, column)
         // Not converted, the value leaves the database as its original type
@@ -865,20 +865,20 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     }
     /** `appendValueProjection` of a value already known to be a value source */
     private appendValueSourceProjection(value: AnyValueSource, sql: string, output: ProjectionOutput, context?: SqlBuildContext): string {
-        const adapterContext = this._typeAdapterContextOf(undefined)
+        const adapterContext = this.typeAdapterContextOf(undefined)
         const nodeValueSource = asNodeValueSource(value)
         adapterContext.prepareProjection(classOf(nodeValueSource), sqlDataTypeOf(classOf(nodeValueSource)), output, context?.queryContext)
         return this.nextTypeAdapter.transformProjection(sql, adapterContext)
     }
     /**
-     * The outermost query must be wrapped in a select that converts its columns (`_appendResultColumnProjection`),
+     * The outermost query must be wrapped in a select that converts its columns (`appendResultColumnProjection`),
      * because the conversion can't be written in the query itself: in the arms of a compound, a conversion would
      * change how the rows are compared, and the order by of the alias of a column would order the converted value.
      * True when a column of the query is converted and its conversion doesn't compare like the value of the other arm
      * (`needsTheValueOfResultColumnToCompareAcrossColumns`), or the order by names a column whose conversion doesn't
-     * order like the value (`_isOrderByAliasNeedingTheValue`); any other conversion is written in the query itself.
+     * order like the value (`isOrderByAliasNeedingTheValue`); any other conversion is written in the query itself.
      */
-    protected _needsResultConversionWrap(query: SelectData, context: SqlBuildContext): boolean {
+    protected needsResultConversionWrap(query: SelectData, context: SqlBuildContext): boolean {
         const queryColumns = query.columns
         if (!queryColumns) {
             return false
@@ -892,14 +892,14 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         const orderBy = query.orderBy
         if (orderBy) {
-            return this._hasOrderByAliasNeedingTheValue(orderBy, query, context)
+            return this.hasOrderByAliasNeedingTheValue(orderBy, query, context)
         }
         return false
     }
-    /** A column of the query, given flattened, is converted in the outermost query (`_isConvertedResultColumn`) */
-    protected _hasConvertedResultColumn(columns: FlatQueryColumns, context: SqlBuildContext): boolean {
+    /** A column of the query, given flattened, is converted in the outermost query (`isConvertedResultColumn`) */
+    protected hasConvertedResultColumn(columns: FlatQueryColumns, context: SqlBuildContext): boolean {
         for (const property in columns) {
-            if (this._isConvertedResultColumn(columns[property]!, context)) {
+            if (this.isConvertedResultColumn(columns[property]!, context)) {
                 return true
             }
         }
@@ -910,16 +910,16 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * compare the converted SQL of a column whose conversion doesn't compare like the value
      * (`needsTheValueOfResultColumnToCompare`, a distinct compares the values of each column with each other, so
      * `'columnEquality'` doesn't need it), or order by the converted SQL of a column named by the order by whose
-     * conversion doesn't order like the value (`_isOrderByAliasNeedingTheValue`). The distinct is applied to the values,
+     * conversion doesn't order like the value (`isOrderByAliasNeedingTheValue`). The distinct is applied to the values,
      * and the wrapper converts them.
      */
-    protected _needsDistinctConversionWrap(query: SelectData, columns: FlatQueryColumns, context: SqlBuildContext): boolean {
+    protected needsDistinctConversionWrap(query: SelectData, columns: FlatQueryColumns, context: SqlBuildContext): boolean {
         if (
             query.type !== 'plain' ||
             !query.distinct ||
             query.asInlineAggregatedArrayValue ||
             context.resultConversionDeferred ||
-            !this._isCurrentRootQuery(query, context)
+            !this.isCurrentRootQuery(query, context)
         ) {
             return false
         }
@@ -930,20 +930,20 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         const orderBy = query.orderBy
         if (orderBy) {
-            return this._hasOrderByAliasNeedingTheValue(orderBy, query, context)
+            return this.hasOrderByAliasNeedingTheValue(orderBy, query, context)
         }
         return false
     }
     /**
      * The distinct of `aggregateAsArrayDistinct` and `aggregateAsArrayOfOneColumnDistinct` is inside the JSON function
      * of the database, which compares what goes in the JSON: a value converted by a conversion that doesn't compare
-     * like the value (`_needsTheValueOfAggregatedArrayValueToCompare`) would be compared as its converted SQL. When the
+     * like the value (`needsTheValueOfAggregatedArrayValueToCompare`) would be compared as its converted SQL. When the
      * aggregate is the only column of a select that isn't grouped (one row, over every row of the from), the select is
      * written as the aggregate, without the distinct, over a select of the distinct values
      * (`select json_agg(<converted a_N_.result>) from (select distinct <value> as result from ...) a_N_`). Undefined
      * when that isn't the case, and the distinct stays inside the aggregate.
      */
-    protected _getDistinctAggregatedArrayToWrap(
+    protected getDistinctAggregatedArrayToWrap(
         query: SelectData,
         columns: FlatQueryColumns,
     ): { property: string; aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource } | undefined {
@@ -987,16 +987,16 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
             flattenQueryColumns(aggregatedArrayColumns, values, '')
         }
         for (const name in values) {
-            if (this._needsTheValueOfAggregatedArrayValueToCompare(values[name]!)) {
+            if (this.needsTheValueOfAggregatedArrayValueToCompare(values[name]!)) {
                 return { property, aggregatedArrayColumns }
             }
         }
         return undefined
     }
-    /** The columns of the select of the distinct values of an aggregated array (`_getDistinctAggregatedArrayToWrap`) */
-    protected _appendDistinctAggregatedArrayValues(aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, context: SqlBuildContext): string {
+    /** The columns of the select of the distinct values of an aggregated array (`getDistinctAggregatedArrayToWrap`) */
+    protected appendDistinctAggregatedArrayValues(aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource, context: SqlBuildContext): string {
         if (isValueSource(aggregatedArrayColumns)) {
-            return this._appendColumnValue(aggregatedArrayColumns, context, false) + ' as ' + this._appendColumnAlias('result', context)
+            return this.appendColumnValue(aggregatedArrayColumns, context, false) + ' as ' + this.appendColumnAlias('result', context)
         }
         const values: FlatQueryColumns = {}
         flattenQueryColumns(aggregatedArrayColumns, values, '')
@@ -1005,29 +1005,29 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
             if (result) {
                 result += ', '
             }
-            result += this._appendColumnValue(values[name]!, context, false) + ' as ' + this._appendColumnAlias(name, context)
+            result += this.appendColumnValue(values[name]!, context, false) + ' as ' + this.appendColumnAlias(name, context)
         }
         return result
     }
     /**
-     * The columns of the select that wraps a query to convert them (`_needsResultConversionWrap`), read from the
+     * The columns of the select that wraps a query to convert them (`needsResultConversionWrap`), read from the
      * wrapped query, whose alias is `wrapperAlias`.
      */
-    protected _appendResultConversionWrapperColumns(query: SelectData, context: SqlBuildContext, wrapperAlias: string): string {
+    protected appendResultConversionWrapperColumns(query: SelectData, context: SqlBuildContext, wrapperAlias: string): string {
         const columns: FlatQueryColumns = {}
         flattenQueryColumns(query.columns, columns, '')
         const withAllColumns = context.resultConversionWithAllColumns
         let result = ''
         let index = 0
         for (const property in columns) {
-            const alias = this._appendResultColumnAlias(index++, property, context)
+            const alias = this.appendResultColumnAlias(index++, property, context)
             if (withAllColumns) {
-                if (this._isConvertedResultColumn(columns[property]!, context)) {
+                if (this.isConvertedResultColumn(columns[property]!, context)) {
                     result +=
                         (result ? ', ' : '') +
-                        this._appendResultColumnProjection(
+                        this.appendResultColumnProjection(
                             columns[property]!,
-                            wrapperAlias + '.' + this._appendColumnAlias(this._resultConversionInnerAlias(property), context),
+                            wrapperAlias + '.' + this.appendColumnAlias(this.resultConversionInnerAlias(property), context),
                             context,
                         ) +
                         ' as ' +
@@ -1038,20 +1038,20 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
             if (result) {
                 result += ', '
             }
-            result += this._appendResultColumnProjection(columns[property]!, wrapperAlias + '.' + alias, context) + ' as ' + alias
+            result += this.appendResultColumnProjection(columns[property]!, wrapperAlias + '.' + alias, context) + ' as ' + alias
         }
         if (withAllColumns) {
             result += (result ? ', ' : '') + wrapperAlias + '.*'
         }
         return result
     }
-    protected _fromNoTable() {
+    protected fromNoTable() {
         return ''
     }
-    /** An entry of the order by needs the value of the column it names (`_isOrderByAliasNeedingTheValue`) */
-    protected _hasOrderByAliasNeedingTheValue(orderBy: OrderByEntry[], query: SelectData, context: SqlBuildContext): boolean {
+    /** An entry of the order by needs the value of the column it names (`isOrderByAliasNeedingTheValue`) */
+    protected hasOrderByAliasNeedingTheValue(orderBy: OrderByEntry[], query: SelectData, context: SqlBuildContext): boolean {
         for (let i = 0, length = orderBy.length; i < length; i++) {
-            if (this._isOrderByAliasNeedingTheValue(orderBy[i]!, query, context)) {
+            if (this.isOrderByAliasNeedingTheValue(orderBy[i]!, query, context)) {
                 return true
             }
         }
@@ -1061,7 +1061,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * The order by names a column of the select that is converted in the outermost query, and its conversion doesn't
      * order like the value (`needsTheValueOfResultColumnToOrder`): a bare alias would order by the converted value
      */
-    protected _isOrderByAliasNeedingTheValue(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): boolean {
+    protected isOrderByAliasNeedingTheValue(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): boolean {
         const expression = entry.expression
         if (typeof expression !== 'string') {
             return false

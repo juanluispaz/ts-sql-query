@@ -1,6 +1,6 @@
 /**
  * The date and time in UTC of the SQL of an instant computed in the query, when that SQL is `from_tz(<it>, '+00:00')`
- * (the instant of a date and time in UTC, see OracleSqlBuilder._instantOfUtc): its first argument, which taking the
+ * (the instant of a date and time in UTC, see OracleSqlBuilder.instantOfUtc): its first argument, which taking the
  * instant back to UTC (sys_extract_utc of its timestamp with time zone) would only give again; undefined otherwise
  */
 export function oracleUtcOfInstantOfUtc(sql: string): string | undefined {
@@ -28,7 +28,7 @@ export function oracleUtcOfInstantOfUtc(sql: string): string | undefined {
                 return i === sql.length - 1 ? sql.slice(start.length, sql.length - end.length) : undefined
             }
         } else if (character === ',' && depth === 1 && i !== sql.length - end.length) {
-            // A comma of from_tz before the one of its zone: not the form of _instantOfUtc
+            // A comma of from_tz before the one of its zone: not the form of instantOfUtc
             return undefined
         }
     }

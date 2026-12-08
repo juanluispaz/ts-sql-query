@@ -33,16 +33,16 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * The text of a uuid (`asString()`) keeps the type of the uuid of the database (SQL Server's uniqueidentifier,
      * MariaDB's native UUID): where it meets a text that isn't a uuid it must be converted to a text, in a column of a
      * compound query whose other arm has another text (the database gives the column the type of the uuid) and in a
-     * comparison (_uuidTextComparedAsText): SQL Server rejects the other text, MariaDB's native UUID makes it NULL
+     * comparison (uuidTextComparedAsText): SQL Server rejects the other text, MariaDB's native UUID makes it NULL
      */
-    protected _uuidTextKeepsTheUuidType(): boolean {
+    protected uuidTextKeepsTheUuidType(): boolean {
         return false
     }
-    /** The value is the text of a uuid that keeps the type of the uuid of the database (_uuidTextKeepsTheUuidType) */
-    protected _isUuidTextOfTheUuidType(value: unknown): boolean {
-        return this._uuidTextKeepsTheUuidType() && isUuidText(value)
+    /** The value is the text of a uuid that keeps the type of the uuid of the database (uuidTextKeepsTheUuidType) */
+    protected isUuidTextOfTheUuidType(value: unknown): boolean {
+        return this.uuidTextKeepsTheUuidType() && isUuidText(value)
     }
-    /** The text of a uuid written as a text where it meets a text that isn't a uuid (_uuidTextKeepsTheUuidType) */
+    /** The text of a uuid written as a text where it meets a text that isn't a uuid (uuidTextKeepsTheUuidType) */
     _appendUuidTextAsText(sql: string): string {
         return sql
     }
@@ -51,8 +51,8 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * text of the uuid is compared as a text. An equality with another uuid compares the uuids, as the column can be
      * read by its index.
      */
-    protected _uuidTextComparedAsText(valueSource: SqlPart, value: unknown, orders: boolean): boolean {
-        if (!this._uuidTextKeepsTheUuidType()) {
+    protected uuidTextComparedAsText(valueSource: SqlPart, value: unknown, orders: boolean): boolean {
+        if (!this.uuidTextKeepsTheUuidType()) {
             return false
         }
         if (isUuidText(valueSource)) {
@@ -60,8 +60,8 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         }
         return hasUuidText(value)
     }
-    /** The receiver of a comparison of the text of a uuid as a text (_uuidTextComparedAsText) */
-    protected _uuidTextAsTextReceiver(valueSource: SqlPart): SqlPart {
+    /** The receiver of a comparison of the text of a uuid as a text (uuidTextComparedAsText) */
+    protected uuidTextAsTextReceiver(valueSource: SqlPart): SqlPart {
         if (isUuidText(valueSource)) {
             return new UuidTextAsTextOperand(valueSource)
         }
@@ -74,19 +74,19 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     // SqlComparator0
     _isNull(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this.isValueKnownWhenTheQueryIsBuilt(valueSource)) {
-            return this._isNullWhenSent(valueSource, undefined) ? this._trueValueForCondition() : this._falseValueForCondition()
+            return this.isNullWhenSent(valueSource, undefined) ? this.trueValueForCondition() : this.falseValueForCondition()
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' is null'
+        return this.appendSqlParenthesis(valueSource, context, false) + ' is null'
     }
     _isNotNull(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this.isValueKnownWhenTheQueryIsBuilt(valueSource)) {
-            return this._isNullWhenSent(valueSource, undefined) ? this._falseValueForCondition() : this._trueValueForCondition()
+            return this.isNullWhenSent(valueSource, undefined) ? this.falseValueForCondition() : this.trueValueForCondition()
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' is not null'
+        return this.appendSqlParenthesis(valueSource, context, false) + ' is not null'
     }
     /**
      * Whether the value is known when the query is built (a constant), not one the database resolves; null and undefined
-     * are known too (`_isNullValue` tells them apart): a null check of such a value is settled while the query is built
+     * are known too (`isNullValue` tells them apart): a null check of such a value is settled while the query is built
      */
     private isValueKnownWhenTheQueryIsBuilt(value: unknown): boolean {
         if (value === null || value === undefined) {
@@ -99,7 +99,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * write it as what it means (the literal `''`, a like that matches every text), whatever the connection does with an
      * empty text it sends (`allowEmptyString`). See the README of this folder.
      */
-    protected _isEmptyTextKnownWhenTheQueryIsBuilt(value: unknown): boolean {
+    protected isEmptyTextKnownWhenTheQueryIsBuilt(value: unknown): boolean {
         if (value === '') {
             return true
         }
@@ -109,7 +109,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         const node = value.valueSource
         return node.isConstValue() && node.getConstValue() === ''
     }
-    protected _isNullValue(value: unknown): boolean {
+    protected isNullValue(value: unknown): boolean {
         if (value === null || value === undefined) {
             return true
         }
@@ -124,24 +124,24 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * that its conversion sends as null (the connection without `allowEmptyString`, unless a type adapter sends another
      * value). typeClass is the class a value that is not a value source is sent with. For a comparison with null
      * (`isNull`, the `is` of SQL Server); the text operations write an empty text as what it means instead
-     * (`_isEmptyTextKnownWhenTheQueryIsBuilt`)
+     * (`isEmptyTextKnownWhenTheQueryIsBuilt`)
      */
-    protected _isNullWhenSent(value: unknown, typeClass: DataTypeClass | undefined): boolean {
-        if (this._isNullValue(value)) {
+    protected isNullWhenSent(value: unknown, typeClass: DataTypeClass | undefined): boolean {
+        if (this.isNullValue(value)) {
             return true
         }
-        if (!this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+        if (!this.isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             return false
         }
-        return this._isNullSent(this.emptyTextSent(value, typeClass))
+        return this.isNullSent(this.emptyTextSent(value, typeClass))
     }
-    /** What the conversion of the position of an empty text known when the query is built sends (_isNullWhenSent) */
+    /** What the conversion of the position of an empty text known when the query is built sends (isNullWhenSent) */
     private emptyTextSent(value: unknown, typeClass: DataTypeClass | undefined): unknown {
         const valueClass = value instanceof ValueSourceNode ? classOf(value.valueSource) : typeClass
-        return this._transformParamToDB('', valueClass ?? registeredDataType('string'))
+        return this.transformParamToDB('', valueClass ?? registeredDataType('string'))
     }
     /** Whether the database takes the value sent as null */
-    protected _isNullSent(sent: unknown): boolean {
+    protected isNullSent(sent: unknown): boolean {
         return sent === null || sent === undefined
     }
     /**
@@ -149,17 +149,17 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * value already, so its null state is settled while the query is built and no runtime check
      * over it can ever change: only a value the database resolves needs one emitted.
      *
-     * Narrower than `_isOptionalValue`, which answers the DECLARED optionality — the one that
+     * Narrower than `isOptionalValue`, which answers the DECLARED optionality — the one that
      * governs the result type — and so still reports a constant holding a value as optional.
      */
-    protected _canBeNullWhenTheQueryRuns(value: unknown): boolean {
+    protected canBeNullWhenTheQueryRuns(value: unknown): boolean {
         if (this.isValueKnownWhenTheQueryIsBuilt(value)) {
-            return this._isNullValue(value)
+            return this.isNullValue(value)
         }
-        return this._isOptionalValue(value)
+        return this.isOptionalValue(value)
     }
-    protected _isOptionalValue(value: unknown): boolean {
-        if (this._isNullValue(value)) {
+    protected isOptionalValue(value: unknown): boolean {
+        if (this.isNullValue(value)) {
             return true
         }
         if (!(value instanceof ValueSourceNode)) {
@@ -168,21 +168,21 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         return value.optionalType !== 'required'
     }
     /** A concat of one operand: a `concat`, or a `concatIfValue`, which is its receiver when it has no value */
-    protected _isConcatOfOneOperand(node: unknown): node is SqlOperation1BaseNode {
+    protected isConcatOfOneOperand(node: unknown): node is SqlOperation1BaseNode {
         if (!(node instanceof SqlOperation1Node) && !(node instanceof SqlOperation1IfValueNode && node.receiverWhenNoValue)) {
             return false
         }
         return node.operation === '_concat'
     }
     /** Whether a concat of one operand leaves its operand out: a `concatIfValue` without a value */
-    protected _concatIgnoresItsOperand(node: SqlOperation1BaseNode): boolean {
+    protected concatIgnoresItsOperand(node: SqlOperation1BaseNode): boolean {
         return node instanceof SqlOperation1IfValueNode && !this._isValue(node.value)
     }
     /**
      * The comparison of two boolean columns with the same custom boolean type adapter, written over the values they
      * store (`before`, the first column, `between`, the second, `after`); undefined when the operands are not that
      */
-    protected _sameBooleanColumnsComparison(
+    protected sameBooleanColumnsComparison(
         context: SqlBuildContext,
         valueSource: SqlPart,
         value: unknown,
@@ -206,245 +206,243 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
             valueSourceTypeAdapter.trueValue === valueTypeAdapter.trueValue &&
             valueSourceTypeAdapter.falseValue === valueTypeAdapter.falseValue
         ) {
-            return before + this._appendRawColumnName(nodeValueSource, context) + between + this._appendRawColumnName(nodeValue, context) + after
+            return before + this.appendRawColumnName(nodeValueSource, context) + between + this.appendRawColumnName(nodeValue, context) + after
         }
         return undefined
     }
     // SqlComparator1
     _equals(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isZonedTextComparison(typeClass)) {
+        if (this.isZonedTextComparison(typeClass)) {
             return this._equals(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
-        if (this._uuidTextComparedAsText(valueSource, value, false)) {
-            return this._equals(context, this._uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
+        if (this.uuidTextComparedAsText(valueSource, value, false)) {
+            return this._equals(context, this.uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
         }
-        const sameBooleanColumns = this._sameBooleanColumnsComparison(context, valueSource, value, '', ' = ', '')
+        const sameBooleanColumns = this.sameBooleanColumnsComparison(context, valueSource, value, '', ' = ', '')
         if (sameBooleanColumns !== undefined) {
             return sameBooleanColumns
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' = ' + this._appendValueOperandParenthesis(value, context, typeClass)
+        return this.appendSqlParenthesis(valueSource, context, false) + ' = ' + this.appendValueOperandParenthesis(value, context, typeClass)
     }
     _notEquals(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isZonedTextComparison(typeClass)) {
+        if (this.isZonedTextComparison(typeClass)) {
             return this._notEquals(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
-        if (this._uuidTextComparedAsText(valueSource, value, false)) {
-            return this._notEquals(context, this._uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
+        if (this.uuidTextComparedAsText(valueSource, value, false)) {
+            return this._notEquals(context, this.uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
         }
-        const sameBooleanColumns = this._sameBooleanColumnsComparison(context, valueSource, value, '', ' <> ', '')
+        const sameBooleanColumns = this.sameBooleanColumnsComparison(context, valueSource, value, '', ' <> ', '')
         if (sameBooleanColumns !== undefined) {
             return sameBooleanColumns
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' <> ' + this._appendValueOperandParenthesis(value, context, typeClass)
+        return this.appendSqlParenthesis(valueSource, context, false) + ' <> ' + this.appendValueOperandParenthesis(value, context, typeClass)
     }
     _is(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isZonedTextComparison(typeClass)) {
+        if (this.isZonedTextComparison(typeClass)) {
             return this._is(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
-        const sameBooleanColumns = this._sameBooleanColumnsComparison(context, valueSource, value, '', ' is not distinct from ', '')
+        const sameBooleanColumns = this.sameBooleanColumnsComparison(context, valueSource, value, '', ' is not distinct from ', '')
         if (sameBooleanColumns !== undefined) {
             return sameBooleanColumns
         }
-        return (
-            this._appendSqlParenthesis(valueSource, context, false) + ' is not distinct from ' + this._appendValueOperandParenthesis(value, context, typeClass)
-        )
+        return this.appendSqlParenthesis(valueSource, context, false) + ' is not distinct from ' + this.appendValueOperandParenthesis(value, context, typeClass)
     }
     _isNot(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isZonedTextComparison(typeClass)) {
+        if (this.isZonedTextComparison(typeClass)) {
             return this._isNot(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
-        const sameBooleanColumns = this._sameBooleanColumnsComparison(context, valueSource, value, '', ' is distinct from ', '')
+        const sameBooleanColumns = this.sameBooleanColumnsComparison(context, valueSource, value, '', ' is distinct from ', '')
         if (sameBooleanColumns !== undefined) {
             return sameBooleanColumns
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' is distinct from ' + this._appendValueOperandParenthesis(value, context, typeClass)
+        return this.appendSqlParenthesis(valueSource, context, false) + ' is distinct from ' + this.appendValueOperandParenthesis(value, context, typeClass)
     }
     _equalsInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         const collation = this.connectionConfiguration.insensitiveCollation
         if (collation) {
             // The collate makes a text of the operand it follows (a native uuid too), not of the receiver
-            const receiver = this._uuidTextComparedAsText(valueSource, value, false) ? this._uuidTextAsTextReceiver(valueSource) : valueSource
+            const receiver = this.uuidTextComparedAsText(valueSource, value, false) ? this.uuidTextAsTextReceiver(valueSource) : valueSource
             return (
-                this._appendSqlParenthesis(receiver, context, false) +
+                this.appendSqlParenthesis(receiver, context, false) +
                 ' = ' +
-                this._appendValueParenthesis(value, context, typeClass, false) +
+                this.appendValueParenthesis(value, context, typeClass, false) +
                 ' collate ' +
-                this._collationName(collation)
+                this.appendCollationName(collation)
             )
         } else if (collation === '') {
-            if (this._uuidTextComparedAsText(valueSource, value, false)) {
-                return this._equalsInsensitive(context, this._uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
+            if (this.uuidTextComparedAsText(valueSource, value, false)) {
+                return this._equalsInsensitive(context, this.uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
             }
-            return this._appendSqlParenthesis(valueSource, context, false) + ' = ' + this._appendValueParenthesis(value, context, typeClass, false)
+            return this.appendSqlParenthesis(valueSource, context, false) + ' = ' + this.appendValueParenthesis(value, context, typeClass, false)
         } else {
-            return 'lower(' + this._appendSql(valueSource, context, false) + ') = lower(' + this._appendValue(value, context, typeClass, false) + ')'
+            return 'lower(' + this._appendSql(valueSource, context, false) + ') = lower(' + this.appendValue(value, context, typeClass, false) + ')'
         }
     }
     _notEqualsInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         const collation = this.connectionConfiguration.insensitiveCollation
         if (collation) {
             // The collate makes a text of the operand it follows (a native uuid too), not of the receiver
-            const receiver = this._uuidTextComparedAsText(valueSource, value, false) ? this._uuidTextAsTextReceiver(valueSource) : valueSource
+            const receiver = this.uuidTextComparedAsText(valueSource, value, false) ? this.uuidTextAsTextReceiver(valueSource) : valueSource
             return (
-                this._appendSqlParenthesis(receiver, context, false) +
+                this.appendSqlParenthesis(receiver, context, false) +
                 ' <> ' +
-                this._appendValueParenthesis(value, context, typeClass, false) +
+                this.appendValueParenthesis(value, context, typeClass, false) +
                 ' collate ' +
-                this._collationName(collation)
+                this.appendCollationName(collation)
             )
         } else if (collation === '') {
-            if (this._uuidTextComparedAsText(valueSource, value, false)) {
-                return this._notEqualsInsensitive(context, this._uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
+            if (this.uuidTextComparedAsText(valueSource, value, false)) {
+                return this._notEqualsInsensitive(context, this.uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
             }
-            return this._appendSqlParenthesis(valueSource, context, false) + ' <> ' + this._appendValueParenthesis(value, context, typeClass, false)
+            return this.appendSqlParenthesis(valueSource, context, false) + ' <> ' + this.appendValueParenthesis(value, context, typeClass, false)
         } else {
-            return 'lower(' + this._appendSql(valueSource, context, false) + ') <> lower(' + this._appendValue(value, context, typeClass, false) + ')'
+            return 'lower(' + this._appendSql(valueSource, context, false) + ') <> lower(' + this.appendValue(value, context, typeClass, false) + ')'
         }
     }
     _lessThan(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isZonedTextComparison(typeClass)) {
+        if (this.isZonedTextComparison(typeClass)) {
             return this._lessThan(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
-        if (this._uuidTextComparedAsText(valueSource, value, true)) {
-            return this._lessThan(context, this._uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
+        if (this.uuidTextComparedAsText(valueSource, value, true)) {
+            return this._lessThan(context, this.uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' < ' + this._appendValueOperandParenthesis(value, context, typeClass)
+        return this.appendSqlParenthesis(valueSource, context, false) + ' < ' + this.appendValueOperandParenthesis(value, context, typeClass)
     }
     _greaterThan(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isZonedTextComparison(typeClass)) {
+        if (this.isZonedTextComparison(typeClass)) {
             return this._greaterThan(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
-        if (this._uuidTextComparedAsText(valueSource, value, true)) {
-            return this._greaterThan(context, this._uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
+        if (this.uuidTextComparedAsText(valueSource, value, true)) {
+            return this._greaterThan(context, this.uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' > ' + this._appendValueOperandParenthesis(value, context, typeClass)
+        return this.appendSqlParenthesis(valueSource, context, false) + ' > ' + this.appendValueOperandParenthesis(value, context, typeClass)
     }
     _lessOrEqual(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isZonedTextComparison(typeClass)) {
+        if (this.isZonedTextComparison(typeClass)) {
             return this._lessOrEqual(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
-        if (this._uuidTextComparedAsText(valueSource, value, true)) {
-            return this._lessOrEqual(context, this._uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
+        if (this.uuidTextComparedAsText(valueSource, value, true)) {
+            return this._lessOrEqual(context, this.uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' <= ' + this._appendValueOperandParenthesis(value, context, typeClass)
+        return this.appendSqlParenthesis(valueSource, context, false) + ' <= ' + this.appendValueOperandParenthesis(value, context, typeClass)
     }
     _greaterOrEqual(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isZonedTextComparison(typeClass)) {
+        if (this.isZonedTextComparison(typeClass)) {
             return this._greaterOrEqual(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
-        if (this._uuidTextComparedAsText(valueSource, value, true)) {
-            return this._greaterOrEqual(context, this._uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
+        if (this.uuidTextComparedAsText(valueSource, value, true)) {
+            return this._greaterOrEqual(context, this.uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' >= ' + this._appendValueOperandParenthesis(value, context, typeClass)
+        return this.appendSqlParenthesis(valueSource, context, false) + ' >= ' + this.appendValueOperandParenthesis(value, context, typeClass)
     }
     _in(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isZonedTextComparison(typeClass)) {
+        if (this.isZonedTextComparison(typeClass)) {
             return this._in(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
-        if (this._uuidTextComparedAsText(valueSource, value, false)) {
-            return this._in(context, this._uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
+        if (this.uuidTextComparedAsText(valueSource, value, false)) {
+            return this._in(context, this.uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
         }
         // `<x> in ()` is invalid SQL on every engine: an empty list never matches
         if (Array.isArray(value) && value.length <= 0) {
-            return this._falseValueForCondition()
+            return this.falseValueForCondition()
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' in ' + this.appendSpreadValueOperand(value, context, typeClass)
+        return this.appendSqlParenthesis(valueSource, context, false) + ' in ' + this.appendSpreadValueOperand(value, context, typeClass)
     }
     _notIn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isZonedTextComparison(typeClass)) {
+        if (this.isZonedTextComparison(typeClass)) {
             return this._notIn(context, new ZonedTextInstantOperand(valueSource), zonedTextInstantValue(value), registeredDataType('instant'))
         }
-        if (this._uuidTextComparedAsText(valueSource, value, false)) {
-            return this._notIn(context, this._uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
+        if (this.uuidTextComparedAsText(valueSource, value, false)) {
+            return this._notIn(context, this.uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
         }
         // `<x> not in ()` is invalid SQL on every engine: an empty list excludes nothing
         if (Array.isArray(value) && value.length <= 0) {
-            return this._trueValueForCondition()
+            return this.trueValueForCondition()
         }
-        return this._appendSqlParenthesis(valueSource, context, false) + ' not in ' + this.appendSpreadValueOperand(value, context, typeClass)
+        return this.appendSqlParenthesis(valueSource, context, false) + ' not in ' + this.appendSpreadValueOperand(value, context, typeClass)
     }
-    // The escape clause of the like predicates: `_escapeLikeWildcard` escapes with `\`, which is already the escape of
+    // The escape clause of the like predicates: `escapeLikeWildcard` escapes with `\`, which is already the escape of
     // like on PostgreSQL, MySQL and MariaDB; SQLite and Oracle must declare it. SQL Server overrides the predicates instead
-    protected _likeEscape(): string {
+    protected likeEscape(): string {
         return ''
     }
     /**
      * The name of a collation of the configuration or of `collate`: as it is when it is made of the characters of the
      * names of collations of the database, otherwise quoted as an identifier (the database says if it exists)
      */
-    protected _collationName(collation: string): string {
-        if (this._unquotedCollationName().test(collation)) {
+    protected appendCollationName(collation: string): string {
+        if (this.unquotedCollationName().test(collation)) {
             return collation
         }
         return this._forceAsIdentifier(collation)
     }
     /** An expression that matches a whole name of a collation the database accepts without quotes */
-    protected _unquotedCollationName(): RegExp {
+    protected unquotedCollationName(): RegExp {
         return collationName
     }
     /** The `collate` the insensitive like predicates write after the pattern: none without the name of a collation */
     private insensitiveCollate(collation: string | undefined): string {
-        return collation ? ' collate ' + this._collationName(collation) : ''
+        return collation ? ' collate ' + this.appendCollationName(collation) : ''
     }
     /**
      * The database compares a like case-insensitively without folding the case of both sides (`ilike`): the insensitive
      * like predicates use it when no collation is configured
      */
-    protected _supportILike(): boolean {
+    protected supportILike(): boolean {
         return false
     }
     /** The operator of the insensitive like predicates, negated or not, with the spaces around it */
     private likeInsensitiveOperator(negated: boolean): string {
-        if (this._supportILike()) {
+        if (this.supportILike()) {
             return negated ? ' not ilike ' : ' ilike '
         }
         return negated ? ' not like ' : ' like '
     }
     _like(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        return this._appendSqlParenthesis(valueSource, context, false) + ' like ' + this._appendValue(value, context, typeClass, false) + this._likeEscape()
+        return this.appendSqlParenthesis(valueSource, context, false) + ' like ' + this.appendValue(value, context, typeClass, false) + this.likeEscape()
     }
     _notLike(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        return this._appendSqlParenthesis(valueSource, context, false) + ' not like ' + this._appendValue(value, context, typeClass, false) + this._likeEscape()
+        return this.appendSqlParenthesis(valueSource, context, false) + ' not like ' + this.appendValue(value, context, typeClass, false) + this.likeEscape()
     }
     _likeInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         const collation = this.connectionConfiguration.insensitiveCollation
-        if (collation || collation === '' || this._supportILike()) {
+        if (collation || collation === '' || this.supportILike()) {
             return (
-                this._appendSqlParenthesis(valueSource, context, false) +
+                this.appendSqlParenthesis(valueSource, context, false) +
                 this.likeInsensitiveOperator(false) +
-                this._appendValueParenthesis(value, context, typeClass, false) +
+                this.appendValueParenthesis(value, context, typeClass, false) +
                 this.insensitiveCollate(collation) +
-                this._likeEscape()
+                this.likeEscape()
             )
         } else {
             return (
                 'lower(' +
                 this._appendSql(valueSource, context, false) +
                 ') like lower(' +
-                this._appendValue(value, context, typeClass, false) +
+                this.appendValue(value, context, typeClass, false) +
                 ')' +
-                this._likeEscape()
+                this.likeEscape()
             )
         }
     }
     _notLikeInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         const collation = this.connectionConfiguration.insensitiveCollation
-        if (collation || collation === '' || this._supportILike()) {
+        if (collation || collation === '' || this.supportILike()) {
             return (
-                this._appendSqlParenthesis(valueSource, context, false) +
+                this.appendSqlParenthesis(valueSource, context, false) +
                 this.likeInsensitiveOperator(true) +
-                this._appendValueParenthesis(value, context, typeClass, false) +
+                this.appendValueParenthesis(value, context, typeClass, false) +
                 this.insensitiveCollate(collation) +
-                this._likeEscape()
+                this.likeEscape()
             )
         } else {
             return (
                 'lower(' +
                 this._appendSql(valueSource, context, false) +
                 ') not like lower(' +
-                this._appendValue(value, context, typeClass, false) +
+                this.appendValue(value, context, typeClass, false) +
                 ')' +
-                this._likeEscape()
+                this.likeEscape()
             )
         }
     }
@@ -453,7 +451,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * `libraryFunctions` every concatenation goes through the function of the library. `_concat` and the affix patterns
      * must move together: an affix predicate that propagates null where `concat` doesn't would be inconsistent
      */
-    protected _concatSql(left: string, right: string): string {
+    protected concatSql(left: string, right: string): string {
         return left + ' || ' + right
     }
     /**
@@ -462,247 +460,241 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * so a dialect can write it more than once, each time with its own parameter: Oracle propagates a null term with
      * `case when <term> is null then null else <term> || '%' end`
      */
-    protected _likePatternStartingWith(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, fold: boolean): string {
-        const term = this._escapeLikeWildcard(value, context, typeClass, false)
+    protected likePatternStartingWith(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, fold: boolean): string {
+        const term = this.escapeLikeWildcard(value, context, typeClass, false)
         return fold ? 'lower(' + term + " || '%')" : '(' + term + " || '%')"
     }
-    protected _likePatternEndingWith(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, fold: boolean): string {
-        const term = this._escapeLikeWildcard(value, context, typeClass, false)
+    protected likePatternEndingWith(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, fold: boolean): string {
+        const term = this.escapeLikeWildcard(value, context, typeClass, false)
         return fold ? "lower('%' || " + term + ')' : "('%' || " + term + ')'
     }
-    protected _likePatternContaining(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, fold: boolean): string {
-        const term = this._escapeLikeWildcard(value, context, typeClass, false)
+    protected likePatternContaining(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, fold: boolean): string {
+        const term = this.escapeLikeWildcard(value, context, typeClass, false)
         return fold ? "lower('%' || " + term + " || '%')" : "('%' || " + term + " || '%')"
     }
     /** An affix predicate with an empty text: true for every text (`not`: false), null for a null text */
     private likeAnyText(context: SqlBuildContext, valueSource: SqlPart, negated: boolean): string {
-        return this._appendSqlParenthesis(valueSource, context, false) + (negated ? " not like '%'" : " like '%'")
+        return this.appendSqlParenthesis(valueSource, context, false) + (negated ? " not like '%'" : " like '%'")
     }
     _startsWith(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+        if (this.isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             return this.likeAnyText(context, valueSource, false)
         }
         return (
-            this._appendSqlParenthesis(valueSource, context, false) +
+            this.appendSqlParenthesis(valueSource, context, false) +
             ' like ' +
-            this._likePatternStartingWith(context, value, typeClass, false) +
-            this._likeEscape()
+            this.likePatternStartingWith(context, value, typeClass, false) +
+            this.likeEscape()
         )
     }
     _notStartsWith(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+        if (this.isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             return this.likeAnyText(context, valueSource, true)
         }
         return (
-            this._appendSqlParenthesis(valueSource, context, false) +
+            this.appendSqlParenthesis(valueSource, context, false) +
             ' not like ' +
-            this._likePatternStartingWith(context, value, typeClass, false) +
-            this._likeEscape()
+            this.likePatternStartingWith(context, value, typeClass, false) +
+            this.likeEscape()
         )
     }
     _endsWith(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+        if (this.isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             return this.likeAnyText(context, valueSource, false)
         }
         return (
-            this._appendSqlParenthesis(valueSource, context, false) +
-            ' like ' +
-            this._likePatternEndingWith(context, value, typeClass, false) +
-            this._likeEscape()
+            this.appendSqlParenthesis(valueSource, context, false) + ' like ' + this.likePatternEndingWith(context, value, typeClass, false) + this.likeEscape()
         )
     }
     _notEndsWith(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+        if (this.isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             return this.likeAnyText(context, valueSource, true)
         }
         return (
-            this._appendSqlParenthesis(valueSource, context, false) +
+            this.appendSqlParenthesis(valueSource, context, false) +
             ' not like ' +
-            this._likePatternEndingWith(context, value, typeClass, false) +
-            this._likeEscape()
+            this.likePatternEndingWith(context, value, typeClass, false) +
+            this.likeEscape()
         )
     }
     _startsWithInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+        if (this.isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             return this.likeAnyText(context, valueSource, false)
         }
-        return this._startsWithInsensitiveText(context, valueSource, value, typeClass)
+        return this.startsWithInsensitiveText(context, valueSource, value, typeClass)
     }
-    protected _startsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
+    protected startsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         const collation = this.connectionConfiguration.insensitiveCollation
-        if (collation || collation === '' || this._supportILike()) {
+        if (collation || collation === '' || this.supportILike()) {
             return (
-                this._appendSqlParenthesis(valueSource, context, false) +
+                this.appendSqlParenthesis(valueSource, context, false) +
                 this.likeInsensitiveOperator(false) +
-                this._likePatternStartingWith(context, value, typeClass, false) +
+                this.likePatternStartingWith(context, value, typeClass, false) +
                 this.insensitiveCollate(collation) +
-                this._likeEscape()
+                this.likeEscape()
             )
         } else {
             return (
                 'lower(' +
                 this._appendSql(valueSource, context, false) +
                 ') like ' +
-                this._likePatternStartingWith(context, value, typeClass, true) +
-                this._likeEscape()
+                this.likePatternStartingWith(context, value, typeClass, true) +
+                this.likeEscape()
             )
         }
     }
     _notStartsWithInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+        if (this.isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             return this.likeAnyText(context, valueSource, true)
         }
-        return this._notStartsWithInsensitiveText(context, valueSource, value, typeClass)
+        return this.notStartsWithInsensitiveText(context, valueSource, value, typeClass)
     }
-    protected _notStartsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
+    protected notStartsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         const collation = this.connectionConfiguration.insensitiveCollation
-        if (collation || collation === '' || this._supportILike()) {
+        if (collation || collation === '' || this.supportILike()) {
             return (
-                this._appendSqlParenthesis(valueSource, context, false) +
+                this.appendSqlParenthesis(valueSource, context, false) +
                 this.likeInsensitiveOperator(true) +
-                this._likePatternStartingWith(context, value, typeClass, false) +
+                this.likePatternStartingWith(context, value, typeClass, false) +
                 this.insensitiveCollate(collation) +
-                this._likeEscape()
+                this.likeEscape()
             )
         } else {
             return (
                 'lower(' +
                 this._appendSql(valueSource, context, false) +
                 ') not like ' +
-                this._likePatternStartingWith(context, value, typeClass, true) +
-                this._likeEscape()
+                this.likePatternStartingWith(context, value, typeClass, true) +
+                this.likeEscape()
             )
         }
     }
     _endsWithInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+        if (this.isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             return this.likeAnyText(context, valueSource, false)
         }
-        return this._endsWithInsensitiveText(context, valueSource, value, typeClass)
+        return this.endsWithInsensitiveText(context, valueSource, value, typeClass)
     }
-    protected _endsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
+    protected endsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         const collation = this.connectionConfiguration.insensitiveCollation
-        if (collation || collation === '' || this._supportILike()) {
+        if (collation || collation === '' || this.supportILike()) {
             return (
-                this._appendSqlParenthesis(valueSource, context, false) +
+                this.appendSqlParenthesis(valueSource, context, false) +
                 this.likeInsensitiveOperator(false) +
-                this._likePatternEndingWith(context, value, typeClass, false) +
+                this.likePatternEndingWith(context, value, typeClass, false) +
                 this.insensitiveCollate(collation) +
-                this._likeEscape()
+                this.likeEscape()
             )
         } else {
             return (
                 'lower(' +
                 this._appendSql(valueSource, context, false) +
                 ') like ' +
-                this._likePatternEndingWith(context, value, typeClass, true) +
-                this._likeEscape()
+                this.likePatternEndingWith(context, value, typeClass, true) +
+                this.likeEscape()
             )
         }
     }
     _notEndsWithInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+        if (this.isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             return this.likeAnyText(context, valueSource, true)
         }
-        return this._notEndsWithInsensitiveText(context, valueSource, value, typeClass)
+        return this.notEndsWithInsensitiveText(context, valueSource, value, typeClass)
     }
-    protected _notEndsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
+    protected notEndsWithInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         const collation = this.connectionConfiguration.insensitiveCollation
-        if (collation || collation === '' || this._supportILike()) {
+        if (collation || collation === '' || this.supportILike()) {
             return (
-                this._appendSqlParenthesis(valueSource, context, false) +
+                this.appendSqlParenthesis(valueSource, context, false) +
                 this.likeInsensitiveOperator(true) +
-                this._likePatternEndingWith(context, value, typeClass, false) +
+                this.likePatternEndingWith(context, value, typeClass, false) +
                 this.insensitiveCollate(collation) +
-                this._likeEscape()
+                this.likeEscape()
             )
         } else {
             return (
                 'lower(' +
                 this._appendSql(valueSource, context, false) +
                 ') not like ' +
-                this._likePatternEndingWith(context, value, typeClass, true) +
-                this._likeEscape()
+                this.likePatternEndingWith(context, value, typeClass, true) +
+                this.likeEscape()
             )
         }
     }
     _contains(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+        if (this.isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             return this.likeAnyText(context, valueSource, false)
         }
         return (
-            this._appendSqlParenthesis(valueSource, context, false) +
-            ' like ' +
-            this._likePatternContaining(context, value, typeClass, false) +
-            this._likeEscape()
+            this.appendSqlParenthesis(valueSource, context, false) + ' like ' + this.likePatternContaining(context, value, typeClass, false) + this.likeEscape()
         )
     }
     _notContains(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+        if (this.isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             return this.likeAnyText(context, valueSource, true)
         }
         return (
-            this._appendSqlParenthesis(valueSource, context, false) +
+            this.appendSqlParenthesis(valueSource, context, false) +
             ' not like ' +
-            this._likePatternContaining(context, value, typeClass, false) +
-            this._likeEscape()
+            this.likePatternContaining(context, value, typeClass, false) +
+            this.likeEscape()
         )
     }
     _containsInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+        if (this.isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             return this.likeAnyText(context, valueSource, false)
         }
-        return this._containsInsensitiveText(context, valueSource, value, typeClass)
+        return this.containsInsensitiveText(context, valueSource, value, typeClass)
     }
-    protected _containsInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
+    protected containsInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         const collation = this.connectionConfiguration.insensitiveCollation
-        if (collation || collation === '' || this._supportILike()) {
+        if (collation || collation === '' || this.supportILike()) {
             return (
-                this._appendSqlParenthesis(valueSource, context, false) +
+                this.appendSqlParenthesis(valueSource, context, false) +
                 this.likeInsensitiveOperator(false) +
-                this._likePatternContaining(context, value, typeClass, false) +
+                this.likePatternContaining(context, value, typeClass, false) +
                 this.insensitiveCollate(collation) +
-                this._likeEscape()
+                this.likeEscape()
             )
         } else {
             return (
                 'lower(' +
                 this._appendSql(valueSource, context, false) +
                 ') like ' +
-                this._likePatternContaining(context, value, typeClass, true) +
-                this._likeEscape()
+                this.likePatternContaining(context, value, typeClass, true) +
+                this.likeEscape()
             )
         }
     }
     _notContainsInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+        if (this.isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             return this.likeAnyText(context, valueSource, true)
         }
-        return this._notContainsInsensitiveText(context, valueSource, value, typeClass)
+        return this.notContainsInsensitiveText(context, valueSource, value, typeClass)
     }
-    protected _notContainsInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
+    protected notContainsInsensitiveText(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         const collation = this.connectionConfiguration.insensitiveCollation
-        if (collation || collation === '' || this._supportILike()) {
+        if (collation || collation === '' || this.supportILike()) {
             return (
-                this._appendSqlParenthesis(valueSource, context, false) +
+                this.appendSqlParenthesis(valueSource, context, false) +
                 this.likeInsensitiveOperator(true) +
-                this._likePatternContaining(context, value, typeClass, false) +
+                this.likePatternContaining(context, value, typeClass, false) +
                 this.insensitiveCollate(collation) +
-                this._likeEscape()
+                this.likeEscape()
             )
         } else {
             return (
                 'lower(' +
                 this._appendSql(valueSource, context, false) +
                 ') not like ' +
-                this._likePatternContaining(context, value, typeClass, true) +
-                this._likeEscape()
+                this.likePatternContaining(context, value, typeClass, true) +
+                this.likeEscape()
             )
         }
     }
     // SqlComparator2
     _between(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
-        if (this._isZonedTextComparison(typeClass)) {
+        if (this.isZonedTextComparison(typeClass)) {
             return this._between(
                 context,
                 new ZonedTextInstantOperand(valueSource),
@@ -711,8 +703,8 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
                 registeredDataType('instant'),
             )
         }
-        if (this._uuidTextComparedAsText(valueSource, value, true) || this._uuidTextComparedAsText(valueSource, value2, true)) {
-            return this._between(context, this._uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), uuidTextAsTextValue(value2), typeClass)
+        if (this.uuidTextComparedAsText(valueSource, value, true) || this.uuidTextComparedAsText(valueSource, value2, true)) {
+            return this._between(context, this.uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), uuidTextAsTextValue(value2), typeClass)
         }
         // Both bounds are compared against the SAME receiver, so they are widened together: one
         // fractional bound decides the data type of the pair.
@@ -720,15 +712,15 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         const boundClass = valueOperandClassOf(typeClass, bounds)
         const boundNeedsTypeCast = this.operandClassNeedsTypeCast(typeClass, boundClass)
         return (
-            this._appendSqlParenthesis(valueSource, context, false) +
+            this.appendSqlParenthesis(valueSource, context, false) +
             ' between ' +
-            this._appendValueParenthesis(value, context, boundClass, boundNeedsTypeCast) +
+            this.appendValueParenthesis(value, context, boundClass, boundNeedsTypeCast) +
             ' and ' +
-            this._appendValueParenthesis(value2, context, boundClass, boundNeedsTypeCast)
+            this.appendValueParenthesis(value2, context, boundClass, boundNeedsTypeCast)
         )
     }
     _notBetween(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
-        if (this._isZonedTextComparison(typeClass)) {
+        if (this.isZonedTextComparison(typeClass)) {
             return this._notBetween(
                 context,
                 new ZonedTextInstantOperand(valueSource),
@@ -737,8 +729,8 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
                 registeredDataType('instant'),
             )
         }
-        if (this._uuidTextComparedAsText(valueSource, value, true) || this._uuidTextComparedAsText(valueSource, value2, true)) {
-            return this._notBetween(context, this._uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), uuidTextAsTextValue(value2), typeClass)
+        if (this.uuidTextComparedAsText(valueSource, value, true) || this.uuidTextComparedAsText(valueSource, value2, true)) {
+            return this._notBetween(context, this.uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), uuidTextAsTextValue(value2), typeClass)
         }
         // Both bounds are compared against the SAME receiver, so they are widened together: one
         // fractional bound decides the data type of the pair.
@@ -746,11 +738,11 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         const boundClass = valueOperandClassOf(typeClass, bounds)
         const boundNeedsTypeCast = this.operandClassNeedsTypeCast(typeClass, boundClass)
         return (
-            this._appendSqlParenthesis(valueSource, context, false) +
+            this.appendSqlParenthesis(valueSource, context, false) +
             ' not between ' +
-            this._appendValueParenthesis(value, context, boundClass, boundNeedsTypeCast) +
+            this.appendValueParenthesis(value, context, boundClass, boundNeedsTypeCast) +
             ' and ' +
-            this._appendValueParenthesis(value2, context, boundClass, boundNeedsTypeCast)
+            this.appendValueParenthesis(value2, context, boundClass, boundNeedsTypeCast)
         )
     }
     // SqlOperationStatic0
@@ -780,48 +772,48 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     _default(_context: SqlBuildContext): string {
         return 'default'
     }
-    protected _trueValue(): string {
+    protected trueValue(): string {
         return 'true'
     }
     _true(_context: SqlBuildContext): string {
-        return this._trueValue()
+        return this.trueValue()
     }
-    protected _trueValueForCondition(): string {
+    protected trueValueForCondition(): string {
         return 'true'
     }
     _trueForCondition(_context: SqlBuildContext): string {
-        return this._trueValueForCondition()
+        return this.trueValueForCondition()
     }
-    protected _falseValue(): string {
+    protected falseValue(): string {
         return 'false'
     }
     _false(_context: SqlBuildContext): string {
-        return this._falseValue()
+        return this.falseValue()
     }
-    protected _falseValueForCondition(): string {
+    protected falseValueForCondition(): string {
         return 'false'
     }
     _falseForCondition(_context: SqlBuildContext): string {
-        return this._falseValueForCondition()
+        return this.falseValueForCondition()
     }
     // SqlOperationStatic01
     _const(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        return this._appendValue(value, context, typeClass, forceTypeCast)
+        return this.appendValue(value, context, typeClass, forceTypeCast)
     }
     _constForCondition(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        return this._appendConditionValue(value, context, typeClass, forceTypeCast)
+        return this.appendConditionValue(value, context, typeClass, forceTypeCast)
     }
     _exists(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        return 'exists(' + this._appendValue(value, context, typeClass, forceTypeCast) + ')'
+        return 'exists(' + this.appendValue(value, context, typeClass, forceTypeCast) + ')'
     }
     _notExists(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        return 'not exists(' + this._appendValue(value, context, typeClass, forceTypeCast) + ')'
+        return 'not exists(' + this.appendValue(value, context, typeClass, forceTypeCast) + ')'
     }
     // INTERNAL to the builders, deliberately NOT on the `SqlBuilder` interface: it is only ever reached as
-    // `this._escapeLikeWildcard(...)` from the `like`/`startsWith`/`contains` emitters, and dialects override it. Its
+    // `this.escapeLikeWildcard(...)` from the `like`/`startsWith`/`contains` emitters, and dialects override it. Its
     // argument order (`value` first) differs from every interface-dispatched op, so exposing it would let a value
     // source be built over it and emit its arguments in the wrong order.
-    protected _escapeLikeWildcard(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected escapeLikeWildcard(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (typeof value === 'string') {
             let text = value
             if (likeWildcardOrEscape.test(text)) {
@@ -829,12 +821,12 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
                 text = text.replaceAll('%', '\\%')
                 text = text.replaceAll('_', '\\_')
             }
-            return this._appendValue(text, context, typeClass, forceTypeCast)
+            return this.appendValue(text, context, typeClass, forceTypeCast)
         } else {
-            const backslash = this._literalBackslash()
+            const backslash = this.literalBackslash()
             return (
                 'replace(replace(replace(' +
-                this._appendValue(value, context, typeClass, forceTypeCast) +
+                this.appendValue(value, context, typeClass, forceTypeCast) +
                 ", '" +
                 backslash +
                 "', '" +
@@ -850,23 +842,23 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     }
     // SqlFunction0
     _negate(context: SqlBuildContext, valueSource: SqlPart): string {
-        const sql = this._appendConditionSql(valueSource, context, false)
+        const sql = this.appendConditionSql(valueSource, context, false)
         if (!sql) {
             return sql
         }
-        if (sql === this._trueValueForCondition()) {
-            return this._falseValueForCondition()
-        } else if (sql === this._falseValueForCondition()) {
-            return this._trueValueForCondition()
+        if (sql === this.trueValueForCondition()) {
+            return this.falseValueForCondition()
+        } else if (sql === this.falseValueForCondition()) {
+            return this.trueValueForCondition()
         }
 
-        if (this._needsParenthesis(valueSource)) {
+        if (this.needsParenthesis(valueSource)) {
             return 'not (' + sql + ')'
         }
         return 'not ' + sql
     }
     _collate(context: SqlBuildContext, valueSource: SqlPart, collation: string): string {
-        return this._appendSqlParenthesis(valueSource, context, false) + ' collate ' + this._collationName(collation)
+        return this.appendSqlParenthesis(valueSource, context, false) + ' collate ' + this.appendCollationName(collation)
     }
     _toLowerCase(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'lower(' + this._appendSql(valueSource, context, false) + ')'
@@ -903,7 +895,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * telling them apart asks here instead of guessing from the emitted string. **When the
      * kind is `unknown` the caller must take the safe branch**, which is always to cast.
      */
-    protected _numericKindOf(operand: unknown): 'approximate' | 'exact' | 'unknown' {
+    protected numericDataTypeOf(operand: unknown): 'approximate' | 'exact' | 'unknown' {
         if (!(operand instanceof ValueSourceNode)) {
             return 'unknown'
         }
@@ -916,24 +908,24 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
                 return 'unknown'
         }
     }
-    protected _appendCastAsDouble(sql: string): string {
+    protected appendCastAsDouble(sql: string): string {
         return 'cast(' + sql + ' as real)'
     }
-    protected _appendCastAsInteger(sql: string): string {
+    protected appendCastAsInteger(sql: string): string {
         return 'cast(' + sql + ' as integer)'
     }
     _asDouble(context: SqlBuildContext, valueSource: SqlPart): string {
-        return this._appendCastAsDouble(this._appendSqlParenthesis(valueSource, context, false))
+        return this.appendCastAsDouble(this.appendSqlParenthesis(valueSource, context, false))
     }
     _asInt(context: SqlBuildContext, valueSource: SqlPart): string {
         // The value is rounded first (the declared type is an integer one) and then cast,
         // so the emitted SQL type matches the type declared to the user. Without the cast
         // the expression stays a floating point one, and any later integer arithmetic is
         // computed in floating point, silently losing precision beyond 2^53.
-        return this._appendCastAsInteger(this._round(context, valueSource))
+        return this.appendCastAsInteger(this._round(context, valueSource))
     }
     _asBigint(context: SqlBuildContext, valueSource: SqlPart): string {
-        return this._appendCastAsInteger(this._round(context, valueSource))
+        return this.appendCastAsInteger(this._round(context, valueSource))
     }
     _abs(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'abs(' + this._appendSql(valueSource, context, false) + ')'
@@ -968,9 +960,9 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         // approximate (floating point) literal. Written as `1.0 / 3.0` it is an exact
         // literal on MySQL / MariaDB (DECIMAL) and SQL Server (numeric), where the division
         // truncates to a handful of decimals and the exponent loses most of its digits.
-        return 'sign(' + this._appendSql(valueSource, context, false) + ') * power(' + this._cbrtRadicand(context, valueSource) + ', 1.0e0 / 3.0e0)'
+        return 'sign(' + this._appendSql(valueSource, context, false) + ') * power(' + this.cbrtRadicand(context, valueSource) + ', 1.0e0 / 3.0e0)'
     }
-    protected _cbrtRadicand(context: SqlBuildContext, valueSource: SqlPart): string {
+    protected cbrtRadicand(context: SqlBuildContext, valueSource: SqlPart): string {
         return 'abs(' + this._appendSql(valueSource, context, false) + ')'
     }
     _sign(context: SqlBuildContext, valueSource: SqlPart): string {
@@ -1004,7 +996,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         )
     }
     /** The function of the library that replaces ignoring the case of the text, when the database has one (SQLite) */
-    protected _replaceAllInsensitiveFunction(): string | undefined {
+    protected replaceAllInsensitiveFunction(): string | undefined {
         return undefined
     }
     /** Whether a zonedDateTime is kept as its RFC 9557 text: its SQL is that text */
@@ -1015,16 +1007,16 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * A comparison of a zoned date and time kept as text (see _zonedKeptAsText), which is the comparison of their
      * instants, as on the databases with zones and as Temporal's compare (its text compares its wall clock)
      */
-    protected _isZonedTextComparison(typeClass: DataTypeClass): boolean {
+    protected isZonedTextComparison(typeClass: DataTypeClass): boolean {
         return this._zonedKeptAsText() && isZonedDateTimeClass(typeClass)
     }
     /** The text of a uuid */
     _asString(context: SqlBuildContext, valueSource: SqlPart): string {
-        return this._appendSqlParenthesis(valueSource, context, false)
+        return this.appendSqlParenthesis(valueSource, context, false)
     }
     _asNullValue(context: SqlBuildContext, typeClass: DataTypeClass): string {
         // The literal null is not a parameter
-        const adapterContext = this._typeAdapterContextOf(context)
+        const adapterContext = this.typeAdapterContextOf(context)
         adapterContext.prepareParam(undefined, undefined, false, typeClass, sqlDataTypeOf(typeClass))
         adapterContext.valueSentToDB = null
         const result = this.nextTypeAdapter.transformPlaceholder('null', adapterContext)
@@ -1037,26 +1029,26 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     }
     // SqlFunction1
     _valueWhenNull(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        return 'coalesce(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValueOperand(value, context, typeClass) + ')'
+        return 'coalesce(' + this._appendSql(valueSource, context, false) + ', ' + this.appendValueOperand(value, context, typeClass) + ')'
     }
     _nullIfValue(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        return 'nullif(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValueOperand(value, context, typeClass) + ')'
+        return 'nullif(' + this._appendSql(valueSource, context, false) + ', ' + this.appendValueOperand(value, context, typeClass) + ')'
     }
     _and(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         context.resultingOperation = undefined
-        const sql = this._appendConditionSql(valueSource, context, false)
+        const sql = this.appendConditionSql(valueSource, context, false)
         const op = context.resultingOperation
         context.resultingOperation = undefined
         // With nothing on the left the value stands alone, and in a select it needs its type as any other value
-        const sql2 = this._appendConditionValue(value, context, typeClass, !sql)
+        const sql2 = this.appendConditionValue(value, context, typeClass, !sql)
         const op2 = context.resultingOperation
         context.resultingOperation = undefined
-        if (!sql || sql === this._trueValueForCondition()) {
-            // sql === this._trueValueForCondition() reduce unnecesary ands allowing dynamic queries
+        if (!sql || sql === this.trueValueForCondition()) {
+            // sql === this.trueValueForCondition() reduce unnecesary ands allowing dynamic queries
             context.resultingOperation = op2
             return sql2
-        } else if (!sql2 || sql2 === this._trueValueForCondition()) {
-            // sql2 === this._trueValueForCondition() reduce unnecesary ands allowing dynamic queries
+        } else if (!sql2 || sql2 === this.trueValueForCondition()) {
+            // sql2 === this.trueValueForCondition() reduce unnecesary ands allowing dynamic queries
             context.resultingOperation = op
             return sql
         } else {
@@ -1078,19 +1070,19 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     }
     _or(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         context.resultingOperation = undefined
-        const sql = this._appendConditionSql(valueSource, context, false)
+        const sql = this.appendConditionSql(valueSource, context, false)
         const op = context.resultingOperation
         context.resultingOperation = undefined
         // With nothing on the left the value stands alone, and in a select it needs its type as any other value
-        const sql2 = this._appendConditionValue(value, context, typeClass, !sql)
+        const sql2 = this.appendConditionValue(value, context, typeClass, !sql)
         const op2 = context.resultingOperation
         context.resultingOperation = undefined
-        if (!sql || sql === this._falseValueForCondition()) {
-            // !sql || sql === this._falseValueForCondition() reduce unnecesary ors allowing dynamic queries
+        if (!sql || sql === this.falseValueForCondition()) {
+            // !sql || sql === this.falseValueForCondition() reduce unnecesary ors allowing dynamic queries
             context.resultingOperation = op2
             return sql2
-        } else if (!sql2 || sql2 === this._falseValueForCondition()) {
-            // !sql2 || sql2 === this._falseValueForCondition() reduce unnecesary ors allowing dynamic queries
+        } else if (!sql2 || sql2 === this.falseValueForCondition()) {
+            // !sql2 || sql2 === this.falseValueForCondition() reduce unnecesary ors allowing dynamic queries
             context.resultingOperation = op
             return sql
         } else {
@@ -1111,28 +1103,28 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         }
     }
     _concat(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        return this._concatSql(
-            this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource) ? "''" : this._appendSqlParenthesisExcluding(valueSource, context, '_concat', false),
-            this._isEmptyTextKnownWhenTheQueryIsBuilt(value) ? "''" : this._appendValueParenthesisExcluding(value, context, typeClass, '_concat', false),
+        return this.concatSql(
+            this.isEmptyTextKnownWhenTheQueryIsBuilt(valueSource) ? "''" : this.appendSqlParenthesisExcluding(valueSource, context, '_concat', false),
+            this.isEmptyTextKnownWhenTheQueryIsBuilt(value) ? "''" : this.appendValueParenthesisExcluding(value, context, typeClass, '_concat', false),
         )
     }
     /**
      * `concatIgnoringNull`: a null operand counts as the empty text. An operand null when the query is built is dropped;
-     * the rest is written by `_appendConcatIgnoringNull`. The append excludes this operation from parenthesis, so a
+     * the rest is written by `appendConcatIgnoringNull`. The append excludes this operation from parenthesis, so a
      * chain renders through this method again and stays flat
      */
     _concatIgnoringNull(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        if (this._isNullValue(value)) {
-            if (this._isNullValue(valueSource)) {
+        if (this.isNullValue(value)) {
+            if (this.isNullValue(valueSource)) {
                 // Nothing left to concatenate: the empty string is what the operation answers.
                 return "''"
             }
-            return this._appendSqlParenthesisExcluding(valueSource, context, '_concatIgnoringNull', false)
+            return this.appendSqlParenthesisExcluding(valueSource, context, '_concatIgnoringNull', false)
         }
-        if (this._isNullValue(valueSource)) {
-            return this._appendValueParenthesisExcluding(value, context, typeClass, '_concatIgnoringNull', false)
+        if (this.isNullValue(valueSource)) {
+            return this.appendValueParenthesisExcluding(value, context, typeClass, '_concatIgnoringNull', false)
         }
-        return this._appendConcatIgnoringNull(context, valueSource, value, typeClass)
+        return this.appendConcatIgnoringNull(context, valueSource, value, typeClass)
     }
     /**
      * Glues two operands that both survived the build-time NULL check above — the only part of
@@ -1146,22 +1138,22 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * one, and because PostgreSQL declares `concat` STABLE, which bars it from an expression index
      * or a generated column.
      */
-    protected _appendConcatIgnoringNull(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
+    protected appendConcatIgnoringNull(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         let left: string
-        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(valueSource)) {
+        if (this.isEmptyTextKnownWhenTheQueryIsBuilt(valueSource)) {
             left = "''"
         } else {
-            left = this._appendSqlParenthesisExcluding(valueSource, context, '_concatIgnoringNull', false)
-            if (this._isOptionalValue(valueSource)) {
+            left = this.appendSqlParenthesisExcluding(valueSource, context, '_concatIgnoringNull', false)
+            if (this.isOptionalValue(valueSource)) {
                 left = 'coalesce(' + left + ", '')"
             }
         }
         let right: string
-        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+        if (this.isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             right = "''"
         } else {
-            right = this._appendValueParenthesisExcluding(value, context, typeClass, '_concatIgnoringNull', false)
-            if (this._isOptionalValue(value)) {
+            right = this.appendValueParenthesisExcluding(value, context, typeClass, '_concatIgnoringNull', false)
+            if (this.isOptionalValue(value)) {
                 right = 'coalesce(' + right + ", '')"
             }
         }
@@ -1188,18 +1180,18 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
                 // SQLite counts a negative start from the end and clamps an out-of-range one
                 // to the whole string, which is exactly `String.prototype.substr`.
                 return (
-                    'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value, context, registeredDataType('int'), false) + ')'
+                    'substr(' + this._appendSql(valueSource, context, false) + ', ' + this.appendValue(value, context, registeredDataType('int'), false) + ')'
                 )
             }
             return (
-                'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(value + 1, context, registeredDataType('int'), false) + ')'
+                'substr(' + this._appendSql(valueSource, context, false) + ', ' + this.appendValue(value + 1, context, registeredDataType('int'), false) + ')'
             )
         } else {
             return (
                 'substr(' +
                 this._appendSql(valueSource, context, false) +
                 ', ' +
-                this._appendValueParenthesis(value, context, registeredDataType('int'), false) +
+                this.appendValueParenthesis(value, context, registeredDataType('int'), false) +
                 ' + 1)'
             )
         }
@@ -1211,14 +1203,14 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
             // the emitted SQL is the same one a 0 would have produced.
             const start = value < 0 ? 0 : value
             return (
-                'substr(' + this._appendSql(valueSource, context, false) + ', ' + this._appendValue(start + 1, context, registeredDataType('int'), false) + ')'
+                'substr(' + this._appendSql(valueSource, context, false) + ', ' + this.appendValue(start + 1, context, registeredDataType('int'), false) + ')'
             )
         } else {
             return (
                 'substr(' +
                 this._appendSql(valueSource, context, false) +
                 ', ' +
-                this._appendValueParenthesis(value, context, registeredDataType('int'), false) +
+                this.appendValueParenthesis(value, context, registeredDataType('int'), false) +
                 ' + 1)'
             )
         }
@@ -1230,27 +1222,27 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * (`int4 = $n` pins `$n` to int4) and refuses the fraction before it sees the value; only PostgreSQL acts on
      * `forceTypeCast`, so every other dialect writes the same SQL
      */
-    protected _operandNeedsTypeCast(typeClass: DataTypeClass, value: unknown): boolean {
+    protected operandNeedsTypeCast(typeClass: DataTypeClass, value: unknown): boolean {
         return this.operandClassNeedsTypeCast(typeClass, valueOperandClassOf(typeClass, value))
     }
-    /** Whether a value of the class given, in an operation of the data type of typeClass, needs its type written: see _operandNeedsTypeCast */
+    /** Whether a value of the class given, in an operation of the data type of typeClass, needs its type written: see operandNeedsTypeCast */
     private operandClassNeedsTypeCast(typeClass: DataTypeClass, operandClass: DataTypeClass): boolean {
         return operandClass !== typeClass && isIntegerSql(typeClass) && sqlFamilyOf(operandClass) === 'approximate numeric'
     }
     /** A value given to an operation of the data type of typeClass (`equals`, `in`, `valueWhenNull`, ...), sent with its operand class */
-    protected _appendValueOperand(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass): string {
+    protected appendValueOperand(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass): string {
         const operandClass = valueOperandClassOf(typeClass, value)
-        return this._appendValue(value, context, operandClass, this.operandClassNeedsTypeCast(typeClass, operandClass))
+        return this.appendValue(value, context, operandClass, this.operandClassNeedsTypeCast(typeClass, operandClass))
     }
-    protected _appendValueOperandParenthesis(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass): string {
+    protected appendValueOperandParenthesis(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass): string {
         const operandClass = valueOperandClassOf(typeClass, value)
-        return this._appendValueParenthesis(value, context, operandClass, this.operandClassNeedsTypeCast(typeClass, operandClass))
+        return this.appendValueParenthesis(value, context, operandClass, this.operandClassNeedsTypeCast(typeClass, operandClass))
     }
     private appendSpreadValueOperand(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass): string {
         const operandClass = valueOperandClassOf(typeClass, value)
-        return this._appendSpreadValue(value, context, operandClass, this.operandClassNeedsTypeCast(typeClass, operandClass))
+        return this.appendSpreadValue(value, context, operandClass, this.operandClassNeedsTypeCast(typeClass, operandClass))
     }
-    protected _moduloRequiresFloatHandling(typeClass: DataTypeClass, value: unknown): boolean {
+    protected moduloRequiresFloatHandling(typeClass: DataTypeClass, value: unknown): boolean {
         // `_modulo` only receives the receiver's column type, but the
         // overloaded-number dispatcher promotes the result to `double` whenever
         // either operand is a floating-point value (a `double` or `RealsType`
@@ -1273,7 +1265,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
             'power(' +
             this._appendSql(valueSource, context, false) +
             ', ' +
-            this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) +
+            this.appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this.operandNeedsTypeCast(typeClass, value)) +
             ')'
         )
     }
@@ -1283,14 +1275,14 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         // — base first. SQL Server's LOG is `LOG(value, base)` and overrides this method.
         return (
             'log(' +
-            this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) +
+            this.appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this.operandNeedsTypeCast(typeClass, value)) +
             ', ' +
             this._appendSql(valueSource, context, false) +
             ')'
         )
     }
     _roundn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
-        return 'round(' + this._appendSql(valueSource, context, false) + ', ' + this._appendRoundnScale(value, context, typeClass) + ')'
+        return 'round(' + this._appendSql(valueSource, context, false) + ', ' + this.appendRoundnScale(value, context, typeClass) + ')'
     }
     /**
      * The scale of roundn is a whole number of decimals, which TypeScript can't express: a number whose value sent to
@@ -1298,10 +1290,10 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * rule of round), as an int, so every database receives the same scale. Anything else is kept, and everything with
      * usePlatformDependentRound
      */
-    protected _roundnScale(value: unknown, typeClass: DataTypeClass): { value: unknown; typeClass: DataTypeClass } {
+    protected roundnScale(value: unknown, typeClass: DataTypeClass): { value: unknown; typeClass: DataTypeClass } {
         const argumentClass = arithmeticOperandClassOf(typeClass, value)
         if (typeof value === 'number' && !this.connectionConfiguration.usePlatformDependentRound) {
-            const sent = this._transformParamToDB(value, argumentClass)
+            const sent = this.transformParamToDB(value, argumentClass)
             if (typeof sent === 'number' && Number.isFinite(sent) && !Number.isInteger(sent)) {
                 return { value: Math.sign(sent) * Math.round(Math.abs(sent)), typeClass: registeredDataType('int') }
             }
@@ -1312,39 +1304,39 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * The database truncates a fractional scale of round (SQLite, SQL Server, Oracle) instead of rounding it as the
      * other databases do: a scale that is a value source and isn't an integer is written rounded
      */
-    protected _roundnTruncatesTheScale(): boolean {
+    protected roundnTruncatesTheScale(): boolean {
         return false
     }
     /** The SQL that rounds an expression to an integer, for the scale of roundn */
-    protected _appendRoundToInteger(sql: string): string {
+    protected appendRoundToInteger(sql: string): string {
         return 'round(' + sql + ')'
     }
     /** The operand is an integer as sent to the database: a number, a constant or a value source of an integer type */
-    protected _isIntegerOperand(value: unknown, typeClass: DataTypeClass): boolean {
+    protected isIntegerOperand(value: unknown, typeClass: DataTypeClass): boolean {
         // As sent to the database: a type adapter can turn a fractional number into an integer one
         if (typeof value === 'number') {
-            return Number.isInteger(this._transformParamToDB(value, typeClass))
+            return Number.isInteger(this.transformParamToDB(value, typeClass))
         }
         if (value instanceof ValueSourceNode) {
             const nodeValue = value.valueSource
             if (nodeValue.isConstValue()) {
-                return Number.isInteger(this._transformParamToDB(nodeValue.getConstValue(), classOf(nodeValue)))
+                return Number.isInteger(this.transformParamToDB(nodeValue.getConstValue(), classOf(nodeValue)))
             }
             return isIntegerSql(classOf(nodeValue))
         }
         return false
     }
     /** The scale of roundn: a fractional number is rounded, and a value source that isn't an integer where the database truncates it */
-    protected _appendRoundnScale(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass): string {
-        const scale = this._roundnScale(value, typeClass)
-        const sql = this._appendValue(scale.value, context, scale.typeClass, false)
+    protected appendRoundnScale(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass): string {
+        const scale = this.roundnScale(value, typeClass)
+        const sql = this.appendValue(scale.value, context, scale.typeClass, false)
         if (
-            this._roundnTruncatesTheScale() &&
+            this.roundnTruncatesTheScale() &&
             !this.connectionConfiguration.usePlatformDependentRound &&
             scale.value instanceof ValueSourceNode &&
-            !this._isIntegerOperand(scale.value, scale.typeClass)
+            !this.isIntegerOperand(scale.value, scale.typeClass)
         ) {
-            return this._appendRoundToInteger(sql)
+            return this.appendRoundToInteger(sql)
         }
         return sql
     }
@@ -1353,7 +1345,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
             'least(' +
             this._appendSql(valueSource, context, false) +
             ', ' +
-            this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) +
+            this.appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this.operandNeedsTypeCast(typeClass, value)) +
             ')'
         )
     }
@@ -1362,7 +1354,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
             'greatest(' +
             this._appendSql(valueSource, context, false) +
             ', ' +
-            this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) +
+            this.appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this.operandNeedsTypeCast(typeClass, value)) +
             ')'
         )
     }
@@ -1382,9 +1374,9 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      *   - both required → `<inner>` (no CASE — nothing can be null).
      *   - one optional  → `case when <that one> is null then null else <inner> end`.
      *   - both optional → `case when a is null or b is null then null else <inner> end`.
-     * `<inner>` is `_minAndMaxValueSelection` — the bare `least`/`greatest` here (the coherent
+     * `<inner>` is `minAndMaxValueSelection` — the bare `least`/`greatest` here (the coherent
      * base form); `functionName` is `'least'` for the smaller value, `'greatest'` for the
-     * larger. SQL Server overrides `_minAndMaxValueSelection` to emulate the pair with `iif`
+     * larger. SQL Server overrides `minAndMaxValueSelection` to emulate the pair with `iif`
      * on versions where `least`/`greatest` do not exist, so the poison CASE built here stays
      * dialect-agnostic while each server still emits SQL it accepts.
      *
@@ -1398,7 +1390,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * is settled while the query is built — and the user-function opt-in exists for the rare
      * expensive value-source receiver.
      */
-    protected _minAndMaxValueBetweenTwoValuesPoisoningNull(
+    protected minAndMaxValueBetweenTwoValuesPoisoningNull(
         context: SqlBuildContext,
         valueSource: SqlPart,
         value: unknown,
@@ -1410,7 +1402,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         const argumentNeedsTypeCast = this.operandClassNeedsTypeCast(typeClass, argumentClass)
         if (this.connectionConfiguration.ignoreNullInMinAndMaxValue) {
             // Opt-out: keep the engine's native least/greatest, which ignores a NULL operand.
-            return this._minAndMaxValueSelection(context, valueSource, value, argumentClass, functionName, argumentNeedsTypeCast)
+            return this.minAndMaxValueSelection(context, valueSource, value, argumentClass, functionName, argumentNeedsTypeCast)
         }
         if (userFunction) {
             // Opt-in: a user-provided null-propagating function; it poisons NULL itself, no CASE.
@@ -1419,21 +1411,21 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
                 '(' +
                 this._appendSql(valueSource, context, false) +
                 ', ' +
-                this._appendValue(value, context, argumentClass, argumentNeedsTypeCast) +
+                this.appendValue(value, context, argumentClass, argumentNeedsTypeCast) +
                 ')'
             )
         }
-        if (this._isNullValue(valueSource) || this._isNullValue(value)) {
+        if (this.isNullValue(valueSource) || this.isNullValue(value)) {
             // A NULL operand poisons the result, and this operand is already known to be NULL
             // here, so the result is NULL: asking the database to compute a value it cannot
             // reach is pure noise.
             return this._asNullValue(context, argumentClass)
         }
-        const receiverOptional = this._canBeNullWhenTheQueryRuns(valueSource)
-        const operandOptional = value instanceof SqlPart && this._canBeNullWhenTheQueryRuns(value)
+        const receiverOptional = this.canBeNullWhenTheQueryRuns(valueSource)
+        const operandOptional = value instanceof SqlPart && this.canBeNullWhenTheQueryRuns(value)
         if (!receiverOptional && !operandOptional) {
             // Nothing can be null, emit the bare native form.
-            return this._minAndMaxValueSelection(context, valueSource, value, argumentClass, functionName, argumentNeedsTypeCast)
+            return this.minAndMaxValueSelection(context, valueSource, value, argumentClass, functionName, argumentNeedsTypeCast)
         }
         // Build the null check first so its parameters are appended before the inner's.
         let nullCheck = receiverOptional ? this._isNull(context, valueSource) : ''
@@ -1444,7 +1436,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
             'case when ' +
             nullCheck +
             ' then null else ' +
-            this._minAndMaxValueSelection(context, valueSource, value, argumentClass, functionName, argumentNeedsTypeCast) +
+            this.minAndMaxValueSelection(context, valueSource, value, argumentClass, functionName, argumentNeedsTypeCast) +
             ' end'
         )
     }
@@ -1454,7 +1446,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * by any dialect that keeps `least`/`greatest`). SQL Server overrides this to emulate
      * the pair with `iif` on the versions where `least`/`greatest` do not exist.
      */
-    protected _minAndMaxValueSelection(
+    protected minAndMaxValueSelection(
         context: SqlBuildContext,
         valueSource: SqlPart,
         value: unknown,
@@ -1467,40 +1459,40 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
             '(' +
             this._appendSql(valueSource, context, false) +
             ', ' +
-            this._appendValue(value, context, argumentClass, argumentNeedsTypeCast) +
+            this.appendValue(value, context, argumentClass, argumentNeedsTypeCast) +
             ')'
         )
     }
     _add(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         return (
-            this._appendSqlParenthesisExcluding(valueSource, context, '_add', false) +
+            this.appendSqlParenthesisExcluding(valueSource, context, '_add', false) +
             ' + ' +
-            this._appendValueParenthesisExcluding(
+            this.appendValueParenthesisExcluding(
                 value,
                 context,
                 arithmeticOperandClassOf(typeClass, value),
                 '_add',
-                this._operandNeedsTypeCast(typeClass, value),
+                this.operandNeedsTypeCast(typeClass, value),
             )
         )
     }
     _subtract(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         return (
-            this._appendSqlParenthesisExcluding(valueSource, context, '_subtract', false) +
+            this.appendSqlParenthesisExcluding(valueSource, context, '_subtract', false) +
             ' - ' +
-            this._appendValueParenthesis(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+            this.appendValueParenthesis(value, context, arithmeticOperandClassOf(typeClass, value), this.operandNeedsTypeCast(typeClass, value))
         )
     }
     _multiply(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         return (
-            this._appendSqlParenthesisExcluding(valueSource, context, '_multiply', false) +
+            this.appendSqlParenthesisExcluding(valueSource, context, '_multiply', false) +
             ' * ' +
-            this._appendValueParenthesisExcluding(
+            this.appendValueParenthesisExcluding(
                 value,
                 context,
                 arithmeticOperandClassOf(typeClass, value),
                 '_multiply',
-                this._operandNeedsTypeCast(typeClass, value),
+                this.operandNeedsTypeCast(typeClass, value),
             )
         )
     }
@@ -1512,18 +1504,18 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         // SQL Server). A single floating point operand makes the whole division floating
         // point on every dialect, so the cast is emitted only when neither operand is
         // already known to be one.
-        const dividend = this._appendSqlParenthesis(valueSource, context, false)
-        const divisor = this._appendValueParenthesis(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
-        if (this._numericKindOf(valueSource) === 'approximate' || this._numericKindOf(value) === 'approximate') {
+        const dividend = this.appendSqlParenthesis(valueSource, context, false)
+        const divisor = this.appendValueParenthesis(value, context, arithmeticOperandClassOf(typeClass, value), this.operandNeedsTypeCast(typeClass, value))
+        if (this.numericDataTypeOf(valueSource) === 'approximate' || this.numericDataTypeOf(value) === 'approximate') {
             return dividend + ' / ' + divisor
         }
-        return this._appendCastAsDouble(dividend) + ' / ' + divisor
+        return this.appendCastAsDouble(dividend) + ' / ' + divisor
     }
     _modulo(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         return (
-            this._appendSqlParenthesis(valueSource, context, false) +
+            this.appendSqlParenthesis(valueSource, context, false) +
             ' % ' +
-            this._appendValueParenthesis(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value))
+            this.appendValueParenthesis(value, context, arithmeticOperandClassOf(typeClass, value), this.operandNeedsTypeCast(typeClass, value))
         )
     }
     _atan2(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
@@ -1531,7 +1523,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
             'atan2(' +
             this._appendSql(valueSource, context, false) +
             ', ' +
-            this._appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this._operandNeedsTypeCast(typeClass, value)) +
+            this.appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this.operandNeedsTypeCast(typeClass, value)) +
             ')'
         )
     }
@@ -1543,14 +1535,14 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * means "all but the last character"). A literal count is clamped here, at build time.
      * A value-source count keeps its own value: see LIMITATIONS.md.
      */
-    protected _clampSubstrCount(count: unknown): unknown {
+    protected clampSubstrCount(count: unknown): unknown {
         if (typeof count === 'number' && count < 0) {
             return 0
         }
         return count
     }
     _substr(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
-        value2 = this._clampSubstrCount(value2)
+        value2 = this.clampSubstrCount(value2)
         if (typeof value === 'number') {
             if (value < 0) {
                 // The 3-argument form does NOT clamp an out-of-range negative start the way
@@ -1563,9 +1555,9 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
                     'substr(substr(' +
                     this._appendSql(valueSource, context, false) +
                     ', ' +
-                    this._appendValue(value, context, registeredDataType('int'), false) +
+                    this.appendValue(value, context, registeredDataType('int'), false) +
                     '), 1, ' +
-                    this._appendValue(value2, context, registeredDataType('int'), false) +
+                    this.appendValue(value2, context, registeredDataType('int'), false) +
                     ')'
                 )
             }
@@ -1573,9 +1565,9 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
                 'substr(' +
                 this._appendSql(valueSource, context, false) +
                 ', ' +
-                this._appendValue(value + 1, context, registeredDataType('int'), false) +
+                this.appendValue(value + 1, context, registeredDataType('int'), false) +
                 ', ' +
-                this._appendValue(value2, context, registeredDataType('int'), false) +
+                this.appendValue(value2, context, registeredDataType('int'), false) +
                 ')'
             )
         } else {
@@ -1583,9 +1575,9 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
                 'substr(' +
                 this._appendSql(valueSource, context, false) +
                 ', ' +
-                this._appendValueParenthesis(value, context, registeredDataType('int'), false) +
+                this.appendValueParenthesis(value, context, registeredDataType('int'), false) +
                 ' + 1, ' +
-                this._appendValue(value2, context, registeredDataType('int'), false) +
+                this.appendValue(value2, context, registeredDataType('int'), false) +
                 ')'
             )
         }
@@ -1594,14 +1586,14 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         if (typeof value === 'number' && typeof value2 === 'number') {
             // `String.prototype.substring` clamps both indexes to 0 and swaps them when start > end (`'abcdef'.substring(2, 0)`
             // is 'ab'); a negative length is rejected by PostgreSQL ("negative substring length not allowed")
-            const [start, end] = this._clampAndOrderSubstringBounds(value, value2)
+            const [start, end] = this.clampAndOrderSubstringBounds(value, value2)
             return (
                 'substr(' +
                 this._appendSql(valueSource, context, false) +
                 ', ' +
-                this._appendValue(start + 1, context, registeredDataType('int'), false) +
+                this.appendValue(start + 1, context, registeredDataType('int'), false) +
                 ', ' +
-                this._appendValue(end - start, context, registeredDataType('int'), false) +
+                this.appendValue(end - start, context, registeredDataType('int'), false) +
                 ')'
             )
         }
@@ -1612,7 +1604,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
                     'substr(' +
                     this._appendSql(valueSource, context, false) +
                     ', 1, ' +
-                    this._appendValue(value2, context, registeredDataType('int'), false) +
+                    this.appendValue(value2, context, registeredDataType('int'), false) +
                     ')'
                 )
             }
@@ -1620,11 +1612,11 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
                 'substr(' +
                 this._appendSql(valueSource, context, false) +
                 ', ' +
-                this._appendValue(start + 1, context, registeredDataType('int'), false) +
+                this.appendValue(start + 1, context, registeredDataType('int'), false) +
                 ', ' +
-                this._appendValue(value2, context, registeredDataType('int'), false) +
+                this.appendValue(value2, context, registeredDataType('int'), false) +
                 ' - ' +
-                this._appendValue(start, context, registeredDataType('int'), false) +
+                this.appendValue(start, context, registeredDataType('int'), false) +
                 ')'
             )
         } else {
@@ -1632,11 +1624,11 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
                 'substr(' +
                 this._appendSql(valueSource, context, false) +
                 ', ' +
-                this._appendValueParenthesis(value, context, registeredDataType('int'), false) +
+                this.appendValueParenthesis(value, context, registeredDataType('int'), false) +
                 ' + 1, ' +
-                this._appendValue(value2, context, registeredDataType('int'), false) +
+                this.appendValue(value2, context, registeredDataType('int'), false) +
                 ' - ' +
-                this._appendValue(value, context, registeredDataType('int'), false) +
+                this.appendValue(value, context, registeredDataType('int'), false) +
                 ')'
             )
         }
@@ -1645,19 +1637,19 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * `String.prototype.substring`'s index handling: each index is clamped to 0, and the two
      * are swapped when start > end. Both indexes must be known at build time.
      */
-    protected _clampAndOrderSubstringBounds(start: number, end: number): [number, number] {
+    protected clampAndOrderSubstringBounds(start: number, end: number): [number, number] {
         const s = start < 0 ? 0 : start
         const e = end < 0 ? 0 : end
         return s > e ? [e, s] : [s, e]
     }
     _replaceAll(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
-        return this._replaceAllOrEmptyFind(context, valueSource, value, value2, typeClass, false)
+        return this.replaceAllOrEmptyFind(context, valueSource, value, value2, typeClass, false)
     }
     _replaceAllInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
-        return this._replaceAllOrEmptyFind(context, valueSource, value, value2, typeClass, true)
+        return this.replaceAllOrEmptyFind(context, valueSource, value, value2, typeClass, true)
     }
     /** See README.md, "`replaceAll` with an empty text to look for" */
-    protected _replaceAllOrEmptyFind(
+    protected replaceAllOrEmptyFind(
         context: SqlBuildContext,
         valueSource: SqlPart,
         value: unknown,
@@ -1665,103 +1657,103 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         typeClass: DataTypeClass,
         insensitive: boolean,
     ): string {
-        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
-            if (this._supportReplaceAllEmptyFind()) {
-                return this._replaceAllEmptyFind(context, valueSource, value2, typeClass)
+        if (this.isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+            if (this.supportReplaceAllEmptyFind()) {
+                return this.replaceAllEmptyFind(context, valueSource, value2, typeClass)
             }
-            return this._replaceText(context, valueSource, value, value2, typeClass)
+            return this.replaceText(context, valueSource, value, value2, typeClass)
         }
         if (
             this.connectionConfiguration.allowEmptyString &&
             value instanceof ValueSourceNode &&
             !this.isValueKnownWhenTheQueryIsBuilt(value) &&
-            !(insensitive && this._replaceTextInsensitivePutsEmptyFind()) &&
-            this._supportReplaceAllEmptyFind()
+            !(insensitive && this.replaceTextInsensitivePutsEmptyFind()) &&
+            this.supportReplaceAllEmptyFind()
         ) {
-            const condition = this._emptyTextCondition(context, value, typeClass)
+            const condition = this.emptyTextCondition(context, value, typeClass)
             if (condition !== undefined) {
-                const emptyFind = this._replaceAllEmptyFind(context, valueSource, value2, typeClass)
+                const emptyFind = this.replaceAllEmptyFind(context, valueSource, value2, typeClass)
                 const replace = insensitive
-                    ? this._replaceTextInsensitive(context, valueSource, value, value2, typeClass)
-                    : this._replaceText(context, valueSource, value, value2, typeClass)
+                    ? this.replaceTextInsensitive(context, valueSource, value, value2, typeClass)
+                    : this.replaceText(context, valueSource, value, value2, typeClass)
                 return 'case when ' + condition + ' then ' + emptyFind + ' else ' + replace + ' end'
             }
         }
         return insensitive
-            ? this._replaceTextInsensitive(context, valueSource, value, value2, typeClass)
-            : this._replaceText(context, valueSource, value, value2, typeClass)
+            ? this.replaceTextInsensitive(context, valueSource, value, value2, typeClass)
+            : this.replaceText(context, valueSource, value, value2, typeClass)
     }
-    /** Whether the database can put the replacement at every position of a text (`_replaceAllEmptyFind`) */
-    protected _supportReplaceAllEmptyFind(): boolean {
+    /** Whether the database can put the replacement at every position of a text (`replaceAllEmptyFind`) */
+    protected supportReplaceAllEmptyFind(): boolean {
         return false
     }
     /** The text with the replacement at every position, also at the start and at the end: `'aBcb'` and `'X'` give `'XaXBXcXbX'` */
-    protected _replaceAllEmptyFind(context: SqlBuildContext, valueSource: SqlPart, value2: unknown, typeClass: DataTypeClass): string {
-        return this._replaceText(context, valueSource, '', value2, typeClass)
+    protected replaceAllEmptyFind(context: SqlBuildContext, valueSource: SqlPart, value2: unknown, typeClass: DataTypeClass): string {
+        return this.replaceText(context, valueSource, '', value2, typeClass)
     }
     /** The condition true when a text of the query is empty, or undefined when the database doesn't tell it from null */
-    protected _emptyTextCondition(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string | undefined {
-        return 'length(' + this._appendValue(value, context, typeClass, false) + ') = 0'
+    protected emptyTextCondition(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string | undefined {
+        return 'length(' + this.appendValue(value, context, typeClass, false) + ') = 0'
     }
     /** Whether the case-insensitive replace already puts the replacement at every position for an empty text to look for */
-    protected _replaceTextInsensitivePutsEmptyFind(): boolean {
+    protected replaceTextInsensitivePutsEmptyFind(): boolean {
         return false
     }
-    protected _replaceText(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
+    protected replaceText(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
         return (
             'replace(' +
             this._appendSql(valueSource, context, false) +
             ', ' +
-            this._appendReplaceOperand(value, context, typeClass) +
+            this.appendReplaceOperand(value, context, typeClass) +
             ', ' +
-            this._appendReplaceOperand(value2, context, typeClass) +
+            this.appendReplaceOperand(value2, context, typeClass) +
             ')'
         )
     }
     /** The text to look for or the replacement of a replace: an empty text known when the query is built is the literal `''` */
-    protected _appendReplaceOperand(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass): string {
-        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+    protected appendReplaceOperand(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass): string {
+        if (this.isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             return "''"
         }
-        return this._appendValue(value, context, typeClass, false)
+        return this.appendValue(value, context, typeClass, false)
     }
     /**
      * Case-insensitive `replaceAll`. The base form is the SQLite behaviour: emit the
-     * function of the library (`_replaceAllInsensitiveFunction`) when the connection has it, and
+     * function of the library (`replaceAllInsensitiveFunction`) when the connection has it, and
      * otherwise fall back to plain case-sensitive `replace(...)` — documented, never an
      * error. The engines whose `REPLACE`/`REGEXP_REPLACE` can fold case override this:
      * SQL Server / Oracle (collation-driven), MySQL / MariaDB / PostgreSQL (regex-driven).
      */
-    protected _replaceTextInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
-        const fn = this._replaceAllInsensitiveFunction()
+    protected replaceTextInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
+        const fn = this.replaceAllInsensitiveFunction()
         if (fn) {
             return (
                 fn +
                 '(' +
                 this._appendSql(valueSource, context, false) +
                 ', ' +
-                this._appendReplaceOperand(value, context, typeClass) +
+                this.appendReplaceOperand(value, context, typeClass) +
                 ', ' +
-                this._appendReplaceOperand(value2, context, typeClass) +
+                this.appendReplaceOperand(value2, context, typeClass) +
                 ')'
             )
         }
-        return this._replaceText(context, valueSource, value, value2, typeClass)
+        return this.replaceText(context, valueSource, value, value2, typeClass)
     }
     /**
      * Escape a search term for use as a regular-expression pattern in the regex-driven
      * `replaceAllInsensitive` engines (MySQL / MariaDB / PostgreSQL). Mirrors
-     * `_escapeLikeWildcard`: a known string literal is escaped in JS at build time (the
+     * `escapeLikeWildcard`: a known string literal is escaped in JS at build time (the
      * regex metacharacter set) and bound as a parameter; a value source is escaped at the
      * SQL level with nested `replace(...)`. The backslash is escaped first so the
      * backslashes added for the other metacharacters are not doubled again.
      */
-    protected _escapeRegexpForReplace(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected escapeRegexpForReplace(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (typeof value === 'string') {
-            return this._appendValue(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), context, typeClass, forceTypeCast)
+            return this.appendValue(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), context, typeClass, forceTypeCast)
         }
-        const backslash = this._literalBackslash()
-        let sql = this._appendRegexpTextToEscape(value, context, typeClass, forceTypeCast)
+        const backslash = this.literalBackslash()
+        let sql = this.appendRegexpTextToEscape(value, context, typeClass, forceTypeCast)
         sql = 'replace(' + sql + ", '" + backslash + "', '" + backslash + backslash + "')"
         const metachars = '.*+?^${}()|[]'
         for (let i = 0, length = metachars.length; i < length; i++) {
@@ -1772,7 +1764,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     }
     /**
      * Escape the REPLACEMENT string of the regex-driven `replaceAllInsensitive`
-     * (PostgreSQL / MySQL / MariaDB) — the twin of {@link _escapeRegexpForReplace} for the
+     * (PostgreSQL / MySQL / MariaDB) — the twin of {@link escapeRegexpForReplace} for the
      * search term. In `regexp_replace(src, pattern, replacement, …)` the replacement is NOT
      * literal the way `replaceAll`'s is: on PostgreSQL and MariaDB a backslash starts a
      * substitution (`\1` is a backreference, `\&` the whole match); MySQL's ICU engine adds
@@ -1780,26 +1772,26 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * interpreted, so `replaceAllInsensitive` would diverge from `replaceAll` (always literal)
      * and from its case-sensitive twin. Escaping keeps the replacement literal on both.
      * Base = PostgreSQL / MariaDB: only the backslash is a metacharacter. MySQL adds `$`.
-     * Mirrors {@link _escapeRegexpForReplace}: a string literal is escaped in JS at build time
+     * Mirrors {@link escapeRegexpForReplace}: a string literal is escaped in JS at build time
      * (bound as a param); a value source is escaped at the SQL level with nested `replace`. An empty text known when the
      * query is built is the literal `''`.
      */
-    protected _escapeRegexpReplacement(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        if (this._isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
+    protected escapeRegexpReplacement(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+        if (this.isEmptyTextKnownWhenTheQueryIsBuilt(value)) {
             return "''"
         }
-        return this._escapeRegexpReplacementText(value, context, typeClass, forceTypeCast)
+        return this.escapeRegexpReplacementText(value, context, typeClass, forceTypeCast)
     }
-    protected _escapeRegexpReplacementText(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+    protected escapeRegexpReplacementText(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         if (typeof value === 'string') {
-            return this._appendValue(value.replaceAll('\\', '\\\\'), context, typeClass, forceTypeCast)
+            return this.appendValue(value.replaceAll('\\', '\\\\'), context, typeClass, forceTypeCast)
         }
-        const backslash = this._literalBackslash()
-        return 'replace(' + this._appendRegexpTextToEscape(value, context, typeClass, forceTypeCast) + ", '" + backslash + "', '" + backslash + backslash + "')"
+        const backslash = this.literalBackslash()
+        return 'replace(' + this.appendRegexpTextToEscape(value, context, typeClass, forceTypeCast) + ", '" + backslash + "', '" + backslash + backslash + "')"
     }
     /** A text of the query escaped in the SQL for regexp_replace, as it is written inside the replace that escapes it */
-    protected _appendRegexpTextToEscape(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
-        return this._appendValue(value, context, typeClass, forceTypeCast)
+    protected appendRegexpTextToEscape(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
+        return this.appendValue(value, context, typeClass, forceTypeCast)
     }
     _typedConst(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string {
         // A const that must carry its type (see _typedOperand)
@@ -1813,13 +1805,13 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         // operands (see PostgreSqlSqlBuilder); no other database needs it
         return operand
     }
-    protected _forceTypeCastInCallArguments(): boolean {
+    protected forceTypeCastInCallArguments(): boolean {
         // The argument types decide which overload of a function or procedure the database calls
         return false
     }
     _buildCallProcedure(context: SqlBuildContext, procedureName: string, procedureParams: readonly AnyValueSource[]): string {
-        const forceTypeCast = this._forceTypeCastInCallArguments()
-        let result = 'call ' + this._escape(procedureName, false, true) + '('
+        const forceTypeCast = this.forceTypeCastInCallArguments()
+        let result = 'call ' + this.escape(procedureName, false, true) + '('
         for (let i = 0, length = procedureParams.length; i < length; i++) {
             result += (i > 0 ? ', ' : '') + this._appendSql(nodeOf(procedureParams[i]!), context, forceTypeCast)
         }
@@ -1828,15 +1820,15 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     }
     /*
      * The function is selected as any other value of a select, so its result is converted by its type as a column is
-     * (`_appendColumnValue`): the uuid of a database that doesn't store it as text is read as text, as its parameters
+     * (`appendColumnValue`): the uuid of a database that doesn't store it as text is read as text, as its parameters
      * are sent in the form it's stored
      */
     _buildCallFunction(context: SqlBuildContext, functionCall: AnyValueSource): string {
-        return 'select ' + this._appendResultColumnProjection(functionCall, this._appendColumnValue(functionCall, context, true), context)
+        return 'select ' + this.appendResultColumnProjection(functionCall, this.appendColumnValue(functionCall, context, true), context)
     }
     _appendFunctionCall(context: SqlBuildContext, functionName: string, functionParams: readonly SqlPart[]): string {
-        const forceTypeCast = this._forceTypeCastInCallArguments()
-        let result = this._escape(functionName, false, true) + '('
+        const forceTypeCast = this.forceTypeCastInCallArguments()
+        let result = this.escape(functionName, false, true) + '('
         for (let i = 0, length = functionParams.length; i < length; i++) {
             result += (i > 0 ? ', ' : '') + this._appendSql(functionParams[i]!, context, forceTypeCast)
         }
@@ -1850,14 +1842,14 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         let result = ''
         for (let i = 0, length = sqlParams.length; i < length; i++) {
             result += sql[i]
-            result += this._appendFragmentParam(sqlParams[i]!, context)
+            result += this.appendFragmentParam(sqlParams[i]!, context)
         }
         result += sql[sql.length - 1]
         return result
     }
     /** A value of a fragment (`fragment.sql`), written where the user's SQL puts it */
-    protected _appendFragmentParam(value: SqlPart, context: SqlBuildContext): string {
-        return this._appendConditionSql(value, context, false)
+    protected appendFragmentParam(value: SqlPart, context: SqlBuildContext): string {
+        return this.appendConditionSql(value, context, false)
     }
     _rawFragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly SqlPart[]): string {
         if (sqlParams.length <= 0) {
@@ -1866,28 +1858,28 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         let result = ''
         for (let i = 0, length = sqlParams.length; i < length; i++) {
             result += sql[i]
-            result += this._appendRawFragmentParam(sqlParams[i]!, context)
+            result += this.appendRawFragmentParam(sqlParams[i]!, context)
         }
         result += sql[sql.length - 1]
         return result
     }
     /** A value or a query of a raw fragment (`rawFragment`), written where the user's SQL puts it */
-    protected _appendRawFragmentParam(value: SqlPart, context: SqlBuildContext): string {
+    protected appendRawFragmentParam(value: SqlPart, context: SqlBuildContext): string {
         return this._appendSql(value, context, false)
     }
     _rawFragmentTableName(context: SqlBuildContext, tableOrView: AnyTableOrView): string {
-        return this._appendTableOrViewNameForFrom(tableOrView, context)
+        return this.appendTableOrViewNameForFrom(tableOrView, context)
     }
     _rawFragmentTableAlias(context: SqlBuildContext, tableOrView: AnyTableOrView): string {
         const forceAliasFor = context.forceAliasFor
         const forceAliasAs = context.forceAliasAs
         const as = tableOrViewImplOf(tableOrView).as
-        const prefix = this._supportTableAliasWithAs() ? 'as ' : ''
+        const prefix = this.supportTableAliasWithAs() ? 'as ' : ''
 
         if (forceAliasFor === tableOrView && forceAliasAs) {
-            return prefix + this._escape(forceAliasAs, true)
+            return prefix + this.escape(forceAliasAs, true)
         } else if (as) {
-            return prefix + this._escape(as, true)
+            return prefix + this.escape(as, true)
         }
         return ''
     }
@@ -1902,20 +1894,20 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     }
     _max(context: SqlBuildContext, value: SqlPart): string {
         if (this._zonedKeptAsText() && value instanceof ValueSourceNode && isZonedDateTimeClass(classOf(value.valueSource))) {
-            return this._zonedTextMinOrMax('max', context, value)
+            return this.zonedTextMinOrMax('max', context, value)
         }
         // A uuid doesn't order as its text: its text is compared as a text, as on the other databases
-        if (this._isUuidTextOfTheUuidType(value)) {
+        if (this.isUuidTextOfTheUuidType(value)) {
             return 'max(' + this._appendUuidTextAsText(this._appendSql(value, context, false)) + ')'
         }
         return 'max(' + this._appendSql(value, context, false) + ')'
     }
     _min(context: SqlBuildContext, value: SqlPart): string {
         if (this._zonedKeptAsText() && value instanceof ValueSourceNode && isZonedDateTimeClass(classOf(value.valueSource))) {
-            return this._zonedTextMinOrMax('min', context, value)
+            return this.zonedTextMinOrMax('min', context, value)
         }
         // A uuid doesn't order as its text: its text is compared as a text, as on the other databases
-        if (this._isUuidTextOfTheUuidType(value)) {
+        if (this.isUuidTextOfTheUuidType(value)) {
             return 'min(' + this._appendUuidTextAsText(this._appendSql(value, context, false)) + ')'
         }
         return 'min(' + this._appendSql(value, context, false) + ')'
@@ -1924,7 +1916,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * min or max of a zoned date and time kept as text, by its instant as Temporal's compare: of a text of fixed width of
      * its instant followed by its text, the text after it (of the same instant in two zones, either one)
      */
-    protected _zonedTextMinOrMax(_kind: 'min' | 'max', _context: SqlBuildContext, _value: SqlPart): string {
+    protected zonedTextMinOrMax(_kind: 'min' | 'max', _context: SqlBuildContext, _value: SqlPart): string {
         return this._zonedDateTimeUnsupported()
     }
     _sum(context: SqlBuildContext, value: SqlPart): string {
@@ -1946,8 +1938,8 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         // `average` gives a double, but an engine averaging an exact operand answers in an exact type and loses part of the
         // fraction: SQL Server truncates to the integer (`avg({1, 2, 4})` is `2`), MySQL and MariaDB cut the decimal at
         // div_precision_increment decimals (`1.6667`)
-        if (this._numericKindOf(value) === 'exact') {
-            return this._appendCastAsDouble(this._appendSql(value, context, false))
+        if (this.numericDataTypeOf(value) === 'exact') {
+            return this.appendCastAsDouble(this._appendSql(value, context, false))
         }
         return this._appendSql(value, context, false)
     }
@@ -1961,7 +1953,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
                 'group_concat(' +
                 this._appendSql(value, context, false) +
                 ', ' +
-                this._appendValue(separator, context, registeredDataType('string'), false) +
+                this.appendValue(separator, context, registeredDataType('string'), false) +
                 ')'
             )
         }
@@ -1976,7 +1968,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
                 'group_concat(distinct ' +
                 this._appendSql(value, context, false) +
                 ', ' +
-                this._appendValue(separator, context, registeredDataType('string'), false) +
+                this.appendValue(separator, context, registeredDataType('string'), false) +
                 ')'
             )
         }

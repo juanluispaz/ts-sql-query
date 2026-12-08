@@ -21,18 +21,18 @@ interface MariaDBConnectionConfiguration extends ConnectionConfiguration {
 export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBConnectionConfiguration> {
     // MariaDB 10.5+ reads a column of the row in its on duplicate key update with a subquery over a derived table of
     // the table (measured on 10.5.29 and 13.0.2; 10.4 and 10.3 reject the outer reference, 1054)
-    protected override _supportOldRowReadInOnDuplicateKeyUpdate(): boolean {
+    protected override supportOldRowReadInOnDuplicateKeyUpdate(): boolean {
         return this.connectionConfiguration.compatibilityVersion >= 10_005_000
     }
     declare [database]: 'mariaDB'
     // MariaDB 10.4.0 added DOUBLE as a cast target.
-    protected override _supportCastAsDouble(): boolean {
+    protected override supportCastAsDouble(): boolean {
         return this.connectionConfiguration.compatibilityVersion >= 10_004_000
     }
     override _isReservedKeyword(word: string): boolean {
         return isMariaDBReservedWord(word)
     }
-    protected _getUuidStrategy(): 'string' | 'uuid' {
+    protected getUuidStrategy(): 'string' | 'uuid' {
         // 'string as sent' stores a uuid as 'string' does; only the connection reads it otherwise
         const strategy = this.connectionConfiguration.uuidStrategy
         return strategy === 'string as sent' ? 'string' : strategy || 'uuid'
@@ -43,7 +43,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBCon
      * Where the text of a uuid is written as a char: README.md, "The text of a uuid in a comparison".
      */
     private hasNativeUuid(): boolean {
-        return this._getUuidStrategy() === 'uuid' && this.connectionConfiguration.compatibilityVersion >= 10_007_000
+        return this.getUuidStrategy() === 'uuid' && this.connectionConfiguration.compatibilityVersion >= 10_007_000
     }
     // The text of a constant uuid is its parameter, sent as a text: it has no UUID type to convert
     private isNonConstantUuidText(value: unknown): boolean {
@@ -73,7 +73,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBCon
         typeClass: DataTypeClass,
     ): string {
         const receiver = this._appendSql(valueSource, context, false)
-        const operand = this._appendValueOperand(value, context, typeClass)
+        const operand = this.appendValueOperand(value, context, typeClass)
         return (
             functionStart +
             (this.isNonConstantUuidText(valueSource) ? this.appendUuidTextAsChar(receiver) : receiver) +
@@ -82,66 +82,66 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBCon
             ')'
         )
     }
-    protected override _isUuidTextOfTheUuidType(value: unknown): boolean {
+    protected override isUuidTextOfTheUuidType(value: unknown): boolean {
         return this.hasNativeUuid() && this.isNonConstantUuidText(value)
     }
-    protected override _uuidTextKeepsTheUuidType(): boolean {
+    protected override uuidTextKeepsTheUuidType(): boolean {
         return this.hasNativeUuid()
     }
     override _appendUuidTextAsText(sql: string): string {
         return this.appendUuidTextAsChar(sql)
     }
-    protected override _appendFragmentParam(value: SqlPart, context: SqlBuildContext): string {
+    protected override appendFragmentParam(value: SqlPart, context: SqlBuildContext): string {
         // The SQL around a value of a fragment is the user's: a uuid text is written as a char
         if (this.hasNativeUuid() && this.isNonConstantUuidText(value)) {
-            return this.appendUuidTextAsChar(this._appendConditionSql(value, context, false))
+            return this.appendUuidTextAsChar(this.appendConditionSql(value, context, false))
         }
-        return super._appendFragmentParam(value, context)
+        return super.appendFragmentParam(value, context)
     }
-    protected override _appendRawFragmentParam(value: SqlPart, context: SqlBuildContext): string {
+    protected override appendRawFragmentParam(value: SqlPart, context: SqlBuildContext): string {
         if (this.hasNativeUuid() && this.isNonConstantUuidText(value)) {
             return this.appendUuidTextAsChar(this._appendSql(value, context, false))
         }
-        return super._appendRawFragmentParam(value, context)
+        return super.appendRawFragmentParam(value, context)
     }
-    protected override _supportOrderByWhenAggregateArray(): boolean {
+    protected override supportOrderByWhenAggregateArray(): boolean {
         return true
     }
-    protected override _supportLimitWhenAggregateArray(): boolean {
+    protected override supportLimitWhenAggregateArray(): boolean {
         return true
     }
-    protected override _appendRawColumnNameForValuesForInsert(column: DBColumn, _context: SqlBuildContext): string {
+    protected override appendRawColumnNameForValuesForInsert(column: DBColumn, _context: SqlBuildContext): string {
         // MariaDB 10.3 renamed VALUES() to VALUE() (MDEV-12172); VALUES() still works in on duplicate key update
         if (this.connectionConfiguration.compatibilityVersion >= 10_003_003) {
             const nodeColumn = asDBColumnValueSource(column)
-            return 'value(' + this._escapedColumnName(nodeColumn) + ')'
+            return 'value(' + this.escapedColumnName(nodeColumn) + ')'
         }
-        return super._appendRawColumnNameForValuesForInsert(column, _context)
+        return super.appendRawColumnNameForValuesForInsert(column, _context)
     }
-    protected override _appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
+    protected override appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
         // MariaDB 13.0.1 reads the value before the update with OLD_VALUE(col) in the returning (MDEV-5092)
         if (this.connectionConfiguration.compatibilityVersion >= 13_000_001) {
             const nodeColumn = asDBColumnValueSource(column)
             const tableOrView = nodeColumn[impl].tableOrView
             if (tableOrViewImplOf(tableOrView).oldValues) {
-                return 'old_value(' + this._escapedColumnName(nodeColumn) + ')'
+                return 'old_value(' + this.escapedColumnName(nodeColumn) + ')'
             }
         }
-        return super._appendRawColumnName(column, context)
+        return super.appendRawColumnName(column, context)
     }
     override _nextSequenceValue(_context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass): string {
         // The function form, not NEXT VALUE FOR: it takes an escaped identifier
-        return 'nextval(' + this._escape(sequenceName, false) + ')'
+        return 'nextval(' + this.escape(sequenceName, false) + ')'
     }
     override _currentSequenceValue(_context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass): string {
         // lastval(seq): the last nextval(seq) of the connection, as currval() of PostgreSQL
-        return 'lastval(' + this._escape(sequenceName, false) + ')'
+        return 'lastval(' + this.escape(sequenceName, false) + ')'
     }
-    protected override _buildInsertReturning(query: InsertData, context: SqlBuildContext): string {
+    protected override buildInsertReturning(query: InsertData, context: SqlBuildContext): string {
         if (this.connectionConfiguration.compatibilityVersion >= 10_005_000 || query.from || query.multiple || query.columns || query.onConflictUpdateSets) {
-            return super._buildInsertReturning(query, context)
+            return super.buildInsertReturning(query, context)
         }
-        this._setContainsInsertReturningClause(context, false)
+        this.setContainsInsertReturningClause(context, false)
         return ''
     }
     /**
@@ -149,17 +149,17 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBCon
      * converted value: MariaDB doesn't see a column of the outer query inside a derived table (error 1054, `Unknown
      * column`), so a correlated select can't be written over a select of the distinct values
      */
-    protected override _getDistinctAggregatedArrayToWrap(_query: SelectData, _columns: FlatQueryColumns): undefined {
+    protected override getDistinctAggregatedArrayToWrap(_query: SelectData, _columns: FlatQueryColumns): undefined {
         return undefined
     }
-    protected override _appendAggregateArrayClauses(query: SelectData | undefined, context: SqlBuildContext): string {
+    protected override appendAggregateArrayClauses(query: SelectData | undefined, context: SqlBuildContext): string {
         let result = ''
         if (query && query.asInlineAggregatedArrayValue && !context.aggregateArrayWrapped) {
-            if (this._supportOrderByWhenAggregateArray()) {
-                result += this._buildAggregateArrayOrderBy(query, context, true)
+            if (this.supportOrderByWhenAggregateArray()) {
+                result += this.buildAggregateArrayOrderBy(query, context, true)
             }
-            if (this._supportLimitWhenAggregateArray()) {
-                result += this._buildSelectLimitOffset(query, context)
+            if (this.supportLimitWhenAggregateArray()) {
+                result += this.buildSelectLimitOffset(query, context)
             }
         }
         return result

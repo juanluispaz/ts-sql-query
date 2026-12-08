@@ -551,6 +551,8 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         // A select inside the order by of a wrapper orders by its own columns, not by the aliases of the wrapper
         const oldOrderByOnWrapper = context.orderByOnWrapper
         context.orderByOnWrapper = false
+        const oldNamesResultColumns = context.namesResultColumns
+        context.namesResultColumns = isOutermostQuery
 
         const customization = query.customization
         const needAggregateArrayWrapper = this._needAggregateArrayWrapper(query, context)
@@ -636,6 +638,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             context.withGeneratedFinished = oldWithGeneratedFinished
             context.aggregateArrayWrapped = oldAggregateArrayWrapped
             context.orderByOnWrapper = oldOrderByOnWrapper
+            context.namesResultColumns = oldNamesResultColumns
             return selectQuery
         }
 
@@ -944,6 +947,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         context.withGeneratedFinished = oldWithGeneratedFinished
         context.aggregateArrayWrapped = oldAggregateArrayWrapped
         context.orderByOnWrapper = oldOrderByOnWrapper
+        context.namesResultColumns = oldNamesResultColumns
         return selectQuery
     }
     protected _appendSelectColumn(value: AnyValueSource, context: SqlBuildContext, columnForInsert: DBColumn | undefined, isOutermostQuery: boolean): string {
@@ -1205,9 +1209,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                     'Column ' + valueForMessage(expression) + ' included in the order by not found in the select clause',
                 )
             }
-            return this._isCurrentRootQuery(query, context)
-                ? this._appendResultColumnAliasOf(expression, context)
-                : this._appendColumnAlias(expression, context)
+            return context.namesResultColumns ? this._appendResultColumnAliasOf(expression, context) : this._appendColumnAlias(expression, context)
         } else if (isValueSource(expression)) {
             const result = this._appendSql(nodeOf(expression), context, false)
             return result

@@ -1,7 +1,9 @@
 // The alias of each column of the result of a query of the library is the one addResultColumn of its query runner
 // gives, written wherever the SQL names that column (the arms of a compound select, its order by, the returning of an
-// insert), and only there: a select inside the query keeps the aliases of the library. SQL written by hand with the context of the connection gets the alias the library writes; with the loose
-// context, the name always quoted.
+// insert), and only there: a select inside the query keeps the aliases of the library. A reference to a column of the
+// result (the order by of an arm or of a compound inside the compound, the having of MySQL and MariaDB) uses the alias
+// its list writes. SQL written by hand with the context of the connection gets the alias the library writes; with the
+// loose context, the name always quoted.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { MockQueryRunner, Table, createQueryContext, type DataTypeClass, type DataTypeName, type QueryContext } from '#ts-sql-query'
@@ -13,8 +15,17 @@ import { SqliteConnection } from '#ts-sql-query/sqlite'
 import { MariaDBConnection } from '#ts-sql-query/mariadb'
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
+class MySqlDBConnection extends MySqlConnection<'MySqlDBConnection'> {}
 
 const tCustomer = new (class TCustomer extends Table<DBConnection, 'TCustomer'> {
+    id = this.primaryKey('id', 'int')
+    firstName = this.column('first_name', 'string')
+    constructor() {
+        super('customer')
+    }
+})()
+
+const tMySqlCustomer = new (class TMySqlCustomer extends Table<MySqlDBConnection, 'TMySqlCustomer'> {
     id = this.primaryKey('id', 'int')
     firstName = this.column('first_name', 'string')
     constructor() {
@@ -28,7 +39,17 @@ class UpperCaseAliasRunner extends MockQueryRunner {
     override addResultColumn(name: string, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {
         super.addResultColumn(name, type, context)
         this.declared.push(name)
-        return '"' + name.toUpperCase() + '"'
+        return this.quote(name.toUpperCase())
+    }
+    quote(name: string): string {
+        return '"' + name + '"'
+    }
+}
+
+/** The same, quoted as MySQL and MariaDB quote a name */
+class UpperCaseBacktickAliasRunner extends UpperCaseAliasRunner {
+    override quote(name: string): string {
+        return '`' + name + '`'
     }
 }
 
@@ -53,6 +74,59 @@ describe('ResultColumnAliases', () => {
         ])
         // Declared once for each construction, in the order of the columns of the result
         expect(runner.declared).toEqual(['id', 'name', 'id'])
+    })
+
+    test('a-reference-to-a-column-of-the-result-uses-the-alias-its-list-writes', async () => {
+        const queries: string[] = []
+        const conn = new DBConnection(
+            new UpperCaseAliasRunner((_type, query) => {
+                queries.push(query)
+                return []
+            }),
+        )
+        // An arm that orders and limits is written apart, with its own order by
+        await conn
+            .selectFrom(tCustomer)
+            .select({ id: tCustomer.id, name: tCustomer.firstName })
+            .orderBy('name')
+            .limit(1)
+            .union(conn.selectFrom(tCustomer).select({ id: tCustomer.id, name: tCustomer.firstName }))
+            .executeSelectMany()
+        // A compound inside the compound, with its own order by
+        await conn
+            .selectFrom(tCustomer)
+            .select({ id: tCustomer.id, name: tCustomer.firstName })
+            .union(
+                conn
+                    .selectFrom(tCustomer)
+                    .select({ id: tCustomer.id, name: tCustomer.firstName })
+                    .intersect(conn.selectFrom(tCustomer).select({ id: tCustomer.id, name: tCustomer.firstName }))
+                    .orderBy('id')
+                    .limit(2),
+            )
+            .executeSelectMany()
+        const mySqlQueries: string[] = []
+        const mySqlConn = new MySqlDBConnection(
+            new UpperCaseBacktickAliasRunner(
+                (_type, query) => {
+                    mySqlQueries.push(query)
+                    return []
+                },
+                { database: 'mySql' },
+            ),
+        )
+        // The having of MySQL and MariaDB refers to a column of the select by its alias
+        await mySqlConn
+            .selectFrom(tMySqlCustomer)
+            .select({ name: tMySqlCustomer.firstName, customers: mySqlConn.countAll() })
+            .groupBy('name')
+            .having((columns) => columns.name.notEquals('a'))
+            .executeSelectMany()
+        expect(queries).toEqual([
+            '(select id as "ID", first_name as "NAME" from customer order by "NAME" limit $1) union select id as "ID", first_name as "NAME" from customer',
+            'select id as "ID", first_name as "NAME" from customer union (select id as "ID", first_name as "NAME" from customer intersect select id as "ID", first_name as "NAME" from customer order by "ID" limit $1)',
+        ])
+        expect(mySqlQueries).toEqual(['select first_name as `NAME`, count(*) as `CUSTOMERS` from customer group by first_name having `NAME` <> ?'])
     })
 
     test('a-select-that-isnt-the-outermost-query-keeps-the-aliases-of-the-library', async () => {

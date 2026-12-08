@@ -27,6 +27,8 @@ export class SqlBuildContext {
     resultConversionWrapperAlias: string | undefined
     resultConversionWithAllColumns: boolean
     orderByOnWrapper: boolean
+    /** The select being written names its columns with the aliases of the result (the outermost query and its arms) */
+    namesResultColumns: boolean
     forceAliasFor: AnyTableOrView | undefined
     forceAliasAs: string | undefined
     fakeNamesOf: Set<AnyTableOrView> | undefined
@@ -63,6 +65,7 @@ export class SqlBuildContext {
         this.resultConversionWrapperAlias = undefined
         this.resultConversionWithAllColumns = false
         this.orderByOnWrapper = false
+        this.namesResultColumns = false
         this.forceAliasFor = undefined
         this.forceAliasAs = undefined
         this.fakeNamesOf = undefined

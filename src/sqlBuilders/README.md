@@ -120,6 +120,7 @@ the data of the query keeps for its executions.
 | `safeTableOrView` | The table whose columns are written without its name: the only table of a from without joins, the table of an insert, of an update or a delete without from/using/joins | Each `_build…` sets it through `_setSafeTableOrView` and restores the previous one; a compound select, every order by and the on conflict set it to none. A dialect may refuse one (MySQL before 8.0: a `with`, written inline) |
 | `orderBySafeTableOrView` | The safe table of the select clause, kept while the order by is written: a term that wraps a column of the select in an expression writes it as the select list does | `_buildSelectWithColumnsInfo`, around `_buildSelectOrderBy` |
 | `selectColumnsSql` | The SQL of each column of the select being written, with the range of params it consumed | Set around the having and the order by of the select that wrote them |
+| `namesResultColumns` | The select being written names its columns with the aliases of the result: the outermost query and the arms of its compound (`isOutermostQuery`), so its order by and the having of MySQL and MariaDB refer to them by those aliases | `_buildSelectWithColumnsInfo` sets it to its `isOutermostQuery` and restores it at its end |
 | `orderByOnWrapper` | The order by being written is the one of a select that wraps the query: its names are columns of the wrapper | Set to `true` around the order by over a wrapper (and, on SQL Server, around the order by of a compound inside the wrapper of an aggregated array); **every select starts with it `false` and restores it at its end**, so a select used as a value inside that order by orders by its own columns |
 | `resultConversionDeferred`, `resultConversionWrapperAlias`, `resultConversionWithAllColumns` | The columns are converted by a select that wraps the query (see "The conversion of the result columns" below): the inner select writes them as they are; the alias of the wrapper; whether the wrapper also passes on every other column (`wrapper.*`, when a customization adds columns) | `_buildSelectWithColumnsInfo`, saved and restored around the part they apply to |
 | `forceAliasFor`, `forceAliasAs` | A table written with another alias: the target of an update with old values (`_new_`), the old values subquery (`_old_`), `inserted` / `deleted` in an output of SQL Server, the table name in the on duplicate key update of MySQL 8.0.19+ | Set and restored by the method that writes that part |
@@ -427,12 +428,14 @@ index (`_appendResultColumnAlias(index, name)`, `resultColumnAliasAt`: the selec
 that is the outermost query, a returning or an output clause, the select that wraps the query to convert its columns,
 SQLite's wrapper of a compound with exact decimals), and the few references by name to a column of the outermost query
 look it up (`_appendResultColumnAliasOf(name)`, `resultColumnAliasOf`: its order by, the column of the distinct values
-of an aggregated array). Every other alias, a select inside the query too (a subquery, the select of an
+of an aggregated array). A reference to a column of a select whose list writes those aliases uses them too
+(`namesResultColumns`): the order by of an arm written apart or of a compound inside the compound, and the having of
+MySQL and MariaDB, by its position (`_appendResultColumnAlias`). Every other alias, a select inside the query too (a subquery, the select of an
 `insert … select`, a `with`, the inner alias `<name>_tsq_raw` of the conversion wrapper), is written by
 `_appendColumnAlias` with the rule of the SQL builder, which is also the one of `_resultColumnAlias`, the alias the
 runners of the library return: a query of the library writes the same SQL whoever writes its aliases, and a query
 runner that keeps its contract (the key of the row stays the name) gives an alias that names the same column as the
-rule of the library, so a reference written with that rule (the having of MySQL and MariaDB) finds it
+rule of the library
 ([`ResultColumnAliases.test.ts`](../../test/runners/general/ResultColumnAliases.test.ts)).
 
 ### The conversion of the result columns

@@ -1,5 +1,6 @@
 import type { DatabaseType } from '../queryRunners/QueryRunner.js'
 import type { SqlDataType, SqlDataTypeNative } from './SqlDataType.js'
+import { hiddenOf } from '../objects/hiddenProperties.js'
 
 /**
  * The parts of the name of a type as a database writes it: `key`, the words in lower case and one space apart, without
@@ -144,9 +145,10 @@ const connectionClassIdKey: unique symbol = Symbol('ts-sql-query.connectionClass
 let nextConnectionClassId = 0
 
 export function connectionClassIdOf(connection: object): number {
-    const connectionClass = connection.constructor as { [connectionClassIdKey]?: number }
-    if (Object.hasOwn(connectionClass, connectionClassIdKey)) {
-        return connectionClass[connectionClassIdKey]!
+    const connectionClass: object = connection.constructor
+    const kept = Object.hasOwn(connectionClass, connectionClassIdKey) ? hiddenOf<number>(connectionClass, connectionClassIdKey) : undefined
+    if (kept !== undefined) {
+        return kept
     }
     const id = nextConnectionClassId++
     Object.defineProperty(connectionClass, connectionClassIdKey, { value: id })
@@ -159,13 +161,13 @@ export function connectionClassIdOf(connection: object): number {
  * JSON.stringify and a comparison don't see it)
  */
 export function keptNativeSqlDataType(sqlDataType: SqlDataType, connectionClassId: number): string | null | undefined {
-    const cache = (sqlDataType as { [nativeCacheKey]?: (string | null | undefined)[] })[nativeCacheKey]
+    const cache = hiddenOf<(string | null | undefined)[]>(sqlDataType, nativeCacheKey)
     return cache === undefined ? undefined : cache[connectionClassId]
 }
 
 /** Keeps the native name of the SQL data type for that class of connection; a SQL data type that can't be extended (frozen) keeps nothing */
 export function keepNativeSqlDataType(sqlDataType: SqlDataType, connectionClassId: number, native: string | undefined): void {
-    let cache = (sqlDataType as { [nativeCacheKey]?: (string | null | undefined)[] })[nativeCacheKey]
+    let cache = hiddenOf<(string | null | undefined)[]>(sqlDataType, nativeCacheKey)
     if (cache === undefined) {
         if (!Object.isExtensible(sqlDataType)) {
             return
@@ -181,13 +183,13 @@ export function keepNativeSqlDataType(sqlDataType: SqlDataType, connectionClassI
  * data type itself, hidden, as the native name: null when there is nothing, undefined when it isn't kept yet
  */
 export function keptDerivedOfSqlDataType<T>(sqlDataType: SqlDataType, key: symbol, connectionClassId: number): T | null | undefined {
-    const cache = Object.hasOwn(sqlDataType, key) ? (sqlDataType as unknown as { [key: symbol]: (T | null | undefined)[] })[key] : undefined
+    const cache = Object.hasOwn(sqlDataType, key) ? hiddenOf<(T | null | undefined)[]>(sqlDataType, key) : undefined
     return cache === undefined ? undefined : cache[connectionClassId]
 }
 
 /** Keeps what a query runner derives from a SQL data type for that class of connection (see keptDerivedOfSqlDataType) */
 export function keepDerivedOfSqlDataType<T>(sqlDataType: SqlDataType, key: symbol, connectionClassId: number, derived: T | undefined): void {
-    let cache = Object.hasOwn(sqlDataType, key) ? (sqlDataType as unknown as { [key: symbol]: (T | null | undefined)[] })[key] : undefined
+    let cache = Object.hasOwn(sqlDataType, key) ? hiddenOf<(T | null | undefined)[]>(sqlDataType, key) : undefined
     if (cache === undefined) {
         if (!Object.isExtensible(sqlDataType)) {
             return

@@ -2,6 +2,7 @@ import type { BeginTransactionOpts, CommitOpts, ExecutableQueryType, QueryRunner
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { AbstractQueryRunner } from './AbstractQueryRunner.js'
 import { createQueryContext, type QueryContext } from './QueryContext.js'
+import { hiddenOf } from '../objects/hiddenProperties.js'
 
 /**
  * The base of a query runner over a pool of a driver. Outside a transaction, each query takes a connection of the pool,
@@ -197,7 +198,7 @@ export abstract class AbstractPoolQueryRunner extends AbstractQueryRunner {
                 'Forbidden concurrent usage of the query runner was detected when it tried to get a database connection from the pool',
             )
         }
-        let use = (queryRunner as { [connectionUseKey]?: ConnectionUse | undefined })[connectionUseKey]
+        let use = hiddenOf<ConnectionUse>(queryRunner, connectionUseKey)
         // One still in use (a query outside the transaction that took it, on a pool that gives the same query runner
         // again) isn't taken: a new one counts the queries of this use
         if (use === undefined || use.poolQueryRunner !== this || !use.released) {
@@ -310,7 +311,7 @@ const queryRunnerOfTheConnectionKey: unique symbol = Symbol('ts-sql-query.queryR
 
 /** The query runner an earlier query kept on the connection of the pool with keepQueryRunnerOn */
 export function queryRunnerKeptOn(connection: object): QueryRunner | undefined {
-    return (connection as { [queryRunnerOfTheConnectionKey]?: QueryRunner | undefined })[queryRunnerOfTheConnectionKey]
+    return hiddenOf<QueryRunner>(connection, queryRunnerOfTheConnectionKey)
 }
 
 /**

@@ -1,4 +1,5 @@
 import type { TypeAdapter } from './TypeAdapter.js'
+import { hiddenOf } from '../objects/hiddenProperties.js'
 
 /**
  * A question a type adapter of the library answers, keyed by this symbol, for the type system: whether the result of
@@ -6,11 +7,7 @@ import type { TypeAdapter } from './TypeAdapter.js'
  */
 export const keptByValueWhenNull: unique symbol = Symbol('ts-sql-query.keptByValueWhenNull')
 
-interface AdapterKeptByValueWhenNull {
-    [keptByValueWhenNull]?(fallbackAdapter: TypeAdapter | undefined): boolean
-}
-
 export function adapterKeptByValueWhenNull(adapter: TypeAdapter, fallbackAdapter: TypeAdapter | undefined): boolean {
-    const question = (adapter as AdapterKeptByValueWhenNull)[keptByValueWhenNull]
+    const question = hiddenOf<(this: TypeAdapter, fallbackAdapter: TypeAdapter | undefined) => boolean>(adapter, keptByValueWhenNull)
     return question === undefined || question.call(adapter, fallbackAdapter)
 }

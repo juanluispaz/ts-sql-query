@@ -13,7 +13,7 @@
 
 import { join } from 'node:path'
 import * as ts from 'typescript/ast'
-import { type API, type Checker, type Program, TypeFlags } from 'typescript/async'
+import { type API, type Checker, type Program, type Type, TypeFlags } from 'typescript/async'
 import { openProgram, openTsApi } from '../../lib/tsApi.js'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import { ROOT, SRC, modulesIn, srcPath } from '../lib/srcModules.js'
@@ -46,8 +46,10 @@ function hasModifier(member: ts.ClassElement, kind: ts.SyntaxKind): boolean {
     return (member as { readonly modifiers?: readonly ts.Node[] }).modifiers?.some((modifier) => modifier.kind === kind) ?? false
 }
 
-function nameOf(member: ts.ClassElement | ts.TypeElement): string | undefined {
-    return member.name && ts.isIdentifier(member.name) ? member.name.text : undefined
+/** The name of a member written as an identifier (not a computed key nor a constructor) */
+function nameOf(member: ts.Node): string | undefined {
+    const name = 'name' in member ? (member.name as ts.Node | undefined) : undefined
+    return name && ts.isIdentifier(name) ? name.text : undefined
 }
 
 interface Boundary {
@@ -62,7 +64,7 @@ async function readBoundary(program: Program, checker: Checker): Promise<Boundar
     const contract = (await program.getSourceFile(CONTRACT))!
     const groupOf = new Map<string, string>()
     let operations: ReadonlySet<string> = new Set()
-    let sqlBuilderType: Awaited<ReturnType<Checker['getTypeAtLocation']>> | undefined
+    let sqlBuilderType: Type | undefined
     for (const statement of contract.statements) {
         if (!ts.isInterfaceDeclaration(statement)) {
             continue

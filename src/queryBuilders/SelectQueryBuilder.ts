@@ -286,7 +286,13 @@ export abstract class AbstractSelectData extends SelectQueryData {
 
     /** The data of the compound select of this one with another: the select of the user, or the recursive part of a recursive select */
     compound(compoundOperator: CompoundOperator, select: CompoundableSelectLike<any, any, any> | AbstractSelectData): CompoundSelectData {
-        const other = selectDataOf(select) as unknown as AbstractSelectData
+        const other = selectDataOf(select)
+        if (!(other instanceof AbstractSelectData)) {
+            throw new TsSqlProcessingError(
+                { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: select, typeName: 'select' },
+                'Invalid query to compound with, which must be a select: ' + valueForMessage(select),
+            )
+        }
         const result = new CompoundSelectData(this.sqlBuilder, this.asSelectData(), compoundOperator, other.asSelectData())
         result.projectOptionalValuesAsNullable = this.projectOptionalValuesAsNullable
         return result
@@ -709,7 +715,7 @@ export class PlainSelectData extends AbstractSelectData {
 
     override buildSelectCount(countAll: AnyValueSource, context: SqlBuildContext): string {
         if (this.recursiveAnchor) {
-            return (this.asSelectData() as PlainSelectData).buildSelectCount(countAll, context)
+            return this.asSelectData().buildSelectCount(countAll, context)
         }
 
         if (

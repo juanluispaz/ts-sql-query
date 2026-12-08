@@ -57,13 +57,13 @@ describe('RowNotAnObject', () => {
 
     test('a-nested-object-given-as-a-value-that-is-not-an-object-has-no-value', async () => {
         // A row with the nested object of the projection `{ a: { b } }` given as `{ a: 'xyz' }`: the column `a.b` has no
-        // value, as when the row doesn't have it; its parent isn't read as its value
-        const conn = new DBConnection(new MockQueryRunner(() => [{ a: 'xyz' }, { a: 5 }, { a: { b: 'abc' } }]))
+        // value, as when the row doesn't have it; its parent isn't read as its value, a 0 or a false neither
+        const conn = new DBConnection(new MockQueryRunner(() => [{ a: 'xyz' }, { a: 5 }, { a: 0 }, { a: false }, { a: { b: 'abc' } }]))
         const rows = await conn
             .selectFrom(tThing)
             .select({ a: { b: tThing.name } })
             .executeSelectMany()
-        expect(rows).toEqual([{}, {}, { a: { b: 'abc' } }])
+        expect(rows).toEqual([{}, {}, {}, {}, { a: { b: 'abc' } }])
     })
 
     test('the-rows-that-are-objects-are-read', async () => {

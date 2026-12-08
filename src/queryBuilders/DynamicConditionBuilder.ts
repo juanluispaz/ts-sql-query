@@ -1,7 +1,7 @@
 import type { DynamicConditionExpression, DynamicConditionExtension, Filterable } from '../expressions/dynamicConditionUsingFilters.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
-import { isObjectLike, propertyOf } from '../objects/plainObjects.js'
+import { isObjectLike } from '../objects/plainObjects.js'
 import { createIfValueAlwaysNoop } from '../nodes/ifValue.js'
 import { isIfValueAlwaysNoop } from '../nodes/nodeQuestions.js'
 import { asNodeValueSource, asPublicValueSource } from '../nodes/ValueSourceNode.js'
@@ -101,12 +101,15 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<Filte
                     continue
                 }
                 condition = this.processFilter(value, definitionColumns, extension, prefix).negate()
-            } else if (isRuleOf(extension, key)) {
-                if (value === null || value === undefined) {
+            } else {
+                const rule = ruleOf(extension, key)
+                if (rule) {
+                    if (value === null || value === undefined) {
+                        continue
+                    }
+                    result = result.and(extensionConditionOf(rule.call(extension, value), value, joinPath(prefix, key), key, false))
                     continue
                 }
-                condition = extensionConditionOf(applyRule(extension, key, value), value, joinPath(prefix, key), key, false)
-            } else {
                 const column = Object.hasOwn(definitionColumns, key) ? definitionColumns[key] : undefined
                 if (!column || !isUsableValue(column, definitionColumns)) {
                     throw new TsSqlProcessingError(
@@ -142,15 +145,14 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<Filte
         for (const key in filter) {
             const value = filter[key]
 
-            if (isRuleOf(extension, key)) {
+            const rules = rulesOf(extension, key)
+            if (isRule(rules)) {
                 if (value === null || value === undefined) {
                     continue
                 }
-                result = result.and(extensionConditionOf(applyRule(extension, key, value), value, column, key, true))
+                result = result.and(extensionConditionOf(rules.call(extension, value), value, column, key, true))
                 continue
             }
-
-            const rules = rulesOf(extension, key)
             if (rules) {
                 if (value === null || value === undefined) {
                     continue
@@ -232,14 +234,13 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<Filte
     }
 
     private processAdditionalRule(result: Condition, key: string, value: unknown, extension: unknown, path: string): Condition {
-        if (isRuleOf(extension, key)) {
+        const rules = rulesOf(extension, key)
+        if (isRule(rules)) {
             if (value === null || value === undefined) {
                 return result
             }
-            return result.and(extensionConditionOf(applyRule(extension, key, value), value, path, key, true))
+            return result.and(extensionConditionOf(rules.call(extension, value), value, path, key, true))
         }
-
-        const rules = rulesOf(extension, key)
         if (rules) {
             if (value === null || value === undefined) {
                 return result
@@ -261,23 +262,19 @@ function isRule(value: unknown): value is Rule {
     return typeof value === 'function'
 }
 
-/**
- * Whether the extension has a rule with that name: of its own or of its class, never one every object inherits
- * (`constructor`, `toString`…), so a key of a request can't call it
- */
-function isRuleOf(extension: unknown, key: string): boolean {
-    return isRule(rulesOf(extension, key))
-}
-
-/** The condition the rule of the extension with that name gives for the value (see isRuleOf) */
-function applyRule(extension: unknown, key: string, value: unknown): unknown {
+/** The rule of the extension with that name, when it has one (see rulesOf) */
+function ruleOf(extension: unknown, key: string): Rule | undefined {
     const rule = rulesOf(extension, key)
-    return isRule(rule) ? rule.call(extension, value) : undefined
+    return isRule(rule) ? rule : undefined
 }
 
-/** The object of rules, or the rule, of the extension with that name, when it has one */
+/**
+ * The object of rules, or the rule, of the extension with that name, when it has one: of its own or of its class, never
+ * one every object inherits (`constructor`, `toString`…), so a key of a request can't call it. Read here, not with
+ * propertyOf, whose one read serves every object of the library and is megamorphic (CONVENTIONS §4.3)
+ */
 function rulesOf(extension: unknown, key: string): unknown {
-    return isObjectLike(extension) && isNotInheritedFromObject(extension, key) ? propertyOf(extension, key) : undefined
+    return isObjectLike(extension) && isNotInheritedFromObject(extension, key) ? Reflect.get(extension, key) : undefined
 }
 
 function isNotInheritedFromObject(extension: object, key: string): boolean {
@@ -391,7 +388,8 @@ function conditionOf(result: unknown, value: unknown, column: string, key: strin
  * rejected, also when a filter typed from a model offers it (a type of the user written as a plain type in the model)
  */
 function operationFor(valueSource: AnyValueSource, operation: string, column: string, key: string): Operation {
-    const method = propertyOf(valueSource, operation)
+    // Read here, as in rulesOf, not with propertyOf
+    const method = Reflect.get(valueSource, operation)
     if (!isOperation(method)) {
         throw new TsSqlProcessingError(
             { reason: 'DYNAMIC_CONDITION_UNKNOWN_OPERATION', path: column, name: key },

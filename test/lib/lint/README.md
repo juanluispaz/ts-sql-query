@@ -127,10 +127,9 @@ configuration.
 
 A value of type `any` that is assigned, passed, returned, called or read turns the compiler off where it arrives: a cast
 nobody sees. With `lint:types`, `typescript/no-unsafe-assignment`, `no-unsafe-argument`, `no-unsafe-return`,
-`no-unsafe-call` and `no-unsafe-member-access` apply to the whole of `src/`, but `no-unsafe-assignment` and
-`no-unsafe-argument` in `src/queryBuilders/SelectQueryBuilder.ts` (4 reports: the function of the user of a recursive
-select, `recursiveFn` in the list of `any-only-as-wildcard`, gives the select or the condition its public types say,
-which `buildRecursive` passes on as it is). `typescript/no-explicit-any`, which rejects every `any`, also as a
+`no-unsafe-call` and `no-unsafe-member-access` apply to the whole of `src/` (the function of the user of a recursive
+select gives `unknown`, and `buildRecursive` recognises the select or the condition by its class).
+`typescript/no-explicit-any`, which rejects every `any`, also as a
 wildcard, applies to the folders without any: `objects/`, `sqlBuilders/`, `sqlDataTypes/`, `typeAdapters/`, `values/`.
 The native rules have no list of exceptions by function, so what the platform types `any` is given its type where it
 enters: `Object.create(null)` through `emptyDictionary<T>()` (`objects/plainObjects.ts`), `Reflect.getPrototypeOf`

@@ -50,7 +50,7 @@
     "queryBuilders/DeleteQueryBuilder.ts": { "any": 4, "as": 3, "instanceof": 0, "predicate": 0, "bridgeCall": 1 },
     "queryBuilders/DynamicConditionBuilder.ts": { "any": 0, "as": 2, "instanceof": 2, "predicate": 3, "bridgeCall": 4 },
     "queryBuilders/InsertQueryBuilder.ts": { "any": 9, "as": 3, "instanceof": 1, "predicate": 0, "bridgeCall": 4 },
-    "queryBuilders/SelectQueryBuilder.ts": { "any": 62, "as": 10, "instanceof": 1, "predicate": 1, "bridgeCall": 3 },
+    "queryBuilders/SelectQueryBuilder.ts": { "any": 53, "as": 10, "instanceof": 1, "predicate": 1, "bridgeCall": 3 },
     "queryBuilders/UpdateQueryBuilder.ts": { "any": 4, "as": 4, "instanceof": 0, "predicate": 0, "bridgeCall": 4 },
     "queryBuilders/sets.ts": { "any": 0, "as": 0, "instanceof": 0, "predicate": 1, "bridgeCall": 0 },
     "queryRunners/AbstractBunSqlQueryRunner.ts": { "any": 0, "as": 0, "instanceof": 0, "predicate": 1, "bridgeCall": 0 },

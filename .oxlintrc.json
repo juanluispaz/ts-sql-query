@@ -255,8 +255,6 @@
                 // its reason
                 "ts-sql-query/any-only-as-wildcard": ["error", { "allow": [
                     { "file": "src/extras/rowTypes.ts", "function": "fromRef", "count": 2, "reason": "The table or view may be given by its class, whose constructor (new (...params: any[]) => T) is any class of the user whatever its parameters, in the public signature of fromRef" },
-                    { "file": "src/queryBuilders/SelectQueryBuilder.ts", "function": "PlainSelectData.recursive", "count": 2, "reason": "The function of the user that receives the view of the recursive select: the public types of the statement type it with that view (recursiveUnion…), and the select calls it with the view it builds at run time" },
-                    { "file": "src/queryBuilders/SelectQueryBuilder.ts", "function": "PlainSelectData.recursiveFn", "count": 2, "reason": "The function of the user that receives the view of the recursive select: the public types of the statement type it with that view (recursiveUnion…), and the select calls it with the view it builds at run time" },
                     { "file": "src/queryBuilders/SelectQueryBuilder.ts", "function": "SelectQueryBuilder.connectBy", "reason": "The prior function the condition of the user receives gives the value source of a column as the column itself, of the type the public types of the statement give it" },
                     { "file": "src/queryBuilders/SelectQueryBuilder.ts", "function": "SelectQueryBuilder.connectByNoCycle", "reason": "The prior function the condition of the user receives gives the value source of a column as the column itself, of the type the public types of the statement give it" },
                     { "file": "src/queryBuilders/SelectQueryBuilder.ts", "function": "SelectQueryBuilder.having", "reason": "The function of the user that receives the columns of the select to write the having: the public types of the statement type it with those columns, and the select calls it with references to them, made at run time" },
@@ -433,16 +431,6 @@
                 "typescript/no-unsafe-return": "error",
                 "typescript/no-unsafe-call": "error",
                 "typescript/no-unsafe-member-access": "error"
-            }
-        },
-        {
-            // The one module where an any still flows: the function of the user of a recursive select (recursiveFn,
-            // in the allow list of any-only-as-wildcard) gives the select or the condition its public types say,
-            // which buildRecursive passes on as it is; typing it needs the select recognised from unknown there
-            "files": ["src/queryBuilders/SelectQueryBuilder.ts"],
-            "rules": {
-                "typescript/no-unsafe-assignment": "off",
-                "typescript/no-unsafe-argument": "off"
             }
         },
         {

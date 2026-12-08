@@ -413,9 +413,7 @@ How the library keeps the work of the TypeScript compiler low, and how to measur
      from a namespace), and `WildcardAliases.test.ts` by its symbol.
    - `test/runners/general/OverrideParameters.test.ts`: an override declares the parameters of its base; TypeScript
      accepts a narrower one or `any` (methods are bivariant), a cast nobody sees.
-   - With types (`lint:types`): `no-unsafe-*` (no `any` that flows on) in the whole library, but the assignment and the
-     argument in `queryBuilders/SelectQueryBuilder.ts` (the function of the user of a recursive select); and
-     `no-explicit-any` (no `any` at all) in `objects/`, `sqlBuilders/`, `sqlDataTypes/`, `typeAdapters/` and `values/`.
+   - With types (`lint:types`): `no-unsafe-*` (no `any` that flows on) in the whole library; and `no-explicit-any` (no `any` at all) in `objects/`, `sqlBuilders/`, `sqlDataTypes/`, `typeAdapters/` and `values/`.
    - The ratchet `test/runners/general/AnyAsBaseline.test.ts` counts, by module, the `any`, the casts, the
      `instanceof`, the type predicates (`x is T`, `asserts x`: what a function says of its value, unchecked) and the
      calls to a generic bridge (a type parameter only in the return type: the caller chooses what it gets); a line

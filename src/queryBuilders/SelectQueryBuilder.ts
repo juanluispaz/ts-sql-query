@@ -285,7 +285,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
     }
 
     /** The data of the compound select of this one with another: the select of the user, or the recursive part of a recursive select */
-    compound(compoundOperator: CompoundOperator, select: CompoundableSelectLike<any, any, any> | AbstractSelectData): CompoundSelectData {
+    compound(compoundOperator: CompoundOperator, select: unknown): CompoundSelectData {
         const other = selectDataOf(select)
         if (!(other instanceof AbstractSelectData)) {
             throw new TsSqlProcessingError(
@@ -623,7 +623,7 @@ export class PlainSelectData extends AbstractSelectData {
 
     // See README.md, "Building the SQL" (the recursive select)
     recursiveAnchor?: PlainSelectData | undefined
-    recursiveFn?: ((view: any) => any) | undefined
+    recursiveFn?: ((view: WithViewImpl) => unknown) | undefined
     recursiveOn?: boolean | undefined
     recursiveUnionAll?: boolean | undefined
     recursiveSelect?: PlainSelectData | undefined
@@ -792,19 +792,19 @@ export class PlainSelectData extends AbstractSelectData {
     }
 
     /** The recursive part of recursiveUnionOn: the first part joined with the recursive view on the condition */
-    static recursivePartOn(anchor: PlainSelectData, view: WithViewImpl, on: ValueSourceLike<any, BooleanType, any>): PlainSelectData {
+    static recursivePartOn(anchor: PlainSelectData, view: WithViewImpl, on: ValueSourceNode): PlainSelectData {
         const result = new PlainSelectData(anchor.sqlBuilder, anchor.tablesOrViews, false)
         result.columns = anchor.columns
         result.joins = anchor.joins.concat({
             joinType: 'join',
             tableOrView: view,
-            on: andConditionNode(undefined, on),
+            on,
         })
         result.subSelectUsing = anchor.subSelectUsing
         result.projectOptionalValuesAsNullable = anchor.projectOptionalValuesAsNullable
         return result
     }
-    recursive(fn: (view: any) => any, on: boolean, unionAll: boolean): this {
+    recursive(fn: (view: WithViewImpl) => unknown, on: boolean, unionAll: boolean): this {
         const result = this.derive()
         result.recursiveAnchor = this
         result.recursiveFn = fn
@@ -829,11 +829,16 @@ export class PlainSelectData extends AbstractSelectData {
         const internalViewImpl = internalView[impl]
         internalViewImpl.generatedName = true
         internalViewImpl.ignoreWith = true
-        let recursivePart
+        // The select or the condition the function of the user gives, recognised by its class (compound checks a select)
+        let recursivePart: unknown = this.recursiveFn!(internalView)
         if (this.recursiveOn) {
-            recursivePart = PlainSelectData.recursivePartOn(anchor, internalView, this.recursiveFn!(internalView))
-        } else {
-            recursivePart = this.recursiveFn!(internalView)
+            if (!isValueSource(recursivePart)) {
+                throw new TsSqlProcessingError(
+                    { reason: 'INTERNAL', internalErrorType: 'invalid value source' },
+                    'The condition is not a value source of the library',
+                )
+            }
+            recursivePart = PlainSelectData.recursivePartOn(anchor, internalView, nodeOf(recursivePart))
         }
         let cteBody: CompoundSelectData
         if (this.recursiveUnionAll) {

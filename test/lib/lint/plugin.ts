@@ -1305,6 +1305,14 @@ const noObjectCreate: Rule = {
                 }
                 const first = node.arguments![0]
                 if (first && unwrap(first).type === 'Literal' && (unwrap(first) as { raw?: string }).raw === 'null') {
+                    if (enclosingFunctionName(node) === 'emptyDictionary') {
+                        return
+                    }
+                    context.report({
+                        node,
+                        message:
+                            '`Object.create(null)` written as it is: a dictionary without a prototype is `emptyDictionary()` (src/objects/plainObjects.ts), which gives it its type without a cast (src/CONVENTIONS.md §2.7).',
+                    })
                     return
                 }
                 context.report({

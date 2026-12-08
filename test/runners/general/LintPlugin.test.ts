@@ -696,8 +696,10 @@ run('one-spelling', {
 })
 
 run('no-object-create', {
-    valid: [`const dictionary = Object.create(null)`, `const x = Object.create(null) as Record<string, number>`],
+    valid: [`function emptyDictionary<T>(): { [key: string]: T } { return Object.create(null) as { [key: string]: T } }`],
     invalid: [
+        { code: `const dictionary = Object.create(null)`, errors: 1 },
+        { code: `const x = Object.create(null) as Record<string, number>`, errors: 1 },
         { code: `const copy = Object.create(Object.getPrototypeOf(node))`, errors: 1 },
         { code: `const marked = Object.create(sqlBuilder)`, errors: 1 },
         { code: `const empty = Object.create({})`, errors: 1 },

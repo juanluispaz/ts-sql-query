@@ -123,7 +123,9 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
     }
     /**
      * Executes a statement whose number of changed rows isn't read: a procedure, a change of the schema, a
-     * configuration of the connection, a returning that collapsed to nothing. By default as a mutation
+     * configuration of the connection, a returning that collapsed to nothing. By default as a mutation; a runner whose
+     * driver may give no count for such a statement (a select among its statements) overrides it to run it without
+     * reading one
      */
     protected executeWithoutCount(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
         return this.executeMutation(query, params, context).then(nothing)

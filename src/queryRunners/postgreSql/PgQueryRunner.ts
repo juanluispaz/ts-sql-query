@@ -86,7 +86,6 @@ export class PgQueryRunner extends SqlTransactionQueryRunner {
     protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
         return this.executeStatement(query, params, context, rowCountOf)
     }
-    /** Without the count, which a statement that isn't an insert, an update or a delete may not give (a select) */
     protected override executeWithoutCount(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
         return this.executeStatement(query, params, context, nothing)
     }

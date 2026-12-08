@@ -177,7 +177,6 @@ export class OracleDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         }
         return executed.then(rowsAffectedOf)
     }
-    /** Without the count, which a statement that isn't an insert, an update or a delete may not give (a select) */
     protected override executeWithoutCount(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
         const rejected = rejectSessionNotInDatabaseZone(this.sessionTimeZone, context)
         if (rejected) {

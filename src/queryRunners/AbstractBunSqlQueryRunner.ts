@@ -66,7 +66,6 @@ export abstract class AbstractBunSqlQueryRunner extends AbstractReservingSqlQuer
             this.getSql().unsafe(query, this.driverParams(params, context)).then(changedRowsOf, this.statementOfTheTransactionFailed)
         )
     }
-    /** Without the count, which a statement that isn't an insert, an update or a delete may not give (a select) */
     protected override executeWithoutCount(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
         return (
             this.rejectWhenRolledBackByTheDatabase() ||

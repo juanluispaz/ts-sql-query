@@ -135,7 +135,6 @@ export class PostgresQueryRunner extends AbstractReservingSqlQueryRunner<Sql | T
     protected executeMutation(query: string, params: readonly unknown[], context: QueryContext): Promise<number> {
         return rejectSessionNotInDatabaseZone(this.sessionTimeZone, context) || this.executeUnsafe(query, params, context, changedRowsOf)
     }
-    /** Without the count, which a statement that isn't an insert, an update or a delete may not give (a select) */
     protected override executeWithoutCount(query: string, params: readonly unknown[], context: QueryContext): Promise<void> {
         return rejectSessionNotInDatabaseZone(this.sessionTimeZone, context) || this.executeUnsafe(query, params, context, nothing)
     }

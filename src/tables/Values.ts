@@ -1,6 +1,6 @@
 import type { ValuesLike, NoTableOrViewRequiredOfSameDB, ConnectionLike } from './TableOrViewLike.js'
 import { TableOrViewRoot } from './TableOrViewRoot.js'
-import { aliasedCopy, leftJoinCopy, declaredColumn, virtualColumnOfFragment } from './tableOrViewMembers.js'
+import { aliasedCopy, leftJoinCopy, leftJoinCopyWithoutAlias, declaredColumn, virtualColumnOfFragment } from './tableOrViewMembers.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin } from './tableOrViewTypes.js'
 import type { Column } from './Column.js'
@@ -95,7 +95,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
      * null in them. A left join takes only this copy
      */
     forUseInLeftJoin(): AsForUseInLeftJoin<this> {
-        return leftJoinCopy(this, copyOfValues(valuesRootOf(this)), '')
+        return leftJoinCopyWithoutAlias(this.forUseInLeftJoinAs(''))
     }
     /**
      * As `forUseInLeftJoin`, with another name in the query (its alias), to use it twice, as in a left join of a table

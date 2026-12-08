@@ -156,6 +156,62 @@ describe(ctx.label, () => {
         assertType<Exact<typeof result, Array<{ projectName: string; openId?: number }>>>()
     })
 
+    test('cte-customized-then-aliased-keeps-the-customization', async () => {
+        // A customized `with` copied by `.as('p')` keeps its customization, as a
+        // table or a view does. `withMinIdFilter` with -1 writes the filter
+        // `-1 >= 0`, which keeps no row: a copy without it would read every project.
+        const expected: Array<{ id: number }> = []
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+
+        const projects = connection.selectFrom(tProject).select({ id: tProject.id }).forUseInQueryAs('some_projects')
+        const p = connection.withMinIdFilter(projects, 'noProject', -1).as('p')
+
+        const rows = await connection.selectFrom(p).select({ id: p.id }).orderBy('id').executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with some_projects as (select id as id from project) select p.id as id from (select * from some_projects where $1 >= 0) as p order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            -1,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('cte-customized-then-forUseInLeftJoinAs-keeps-the-customization', async () => {
+        // A customized `with` copied by `forUseInLeftJoinAs('p')` keeps its
+        // customization. `withMinIdFilter` with -1 keeps no row of the `with`, so
+        // no project finds its match in the left join.
+        const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+
+        const projects = connection.selectFrom(tProject).select({ id: tProject.id }).forUseInQueryAs('some_projects')
+        const p = connection.withMinIdFilter(projects, 'noProject', -1).forUseInLeftJoinAs('p')
+
+        const rows = await connection
+            .selectFrom(tProject)
+            .leftJoin(p)
+            .on(p.id.equals(tProject.id))
+            .select({ id: tProject.id, matchedId: p.id })
+            .orderBy('id')
+            .executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with some_projects as (select id as id from project) select project.id as id, p.id as "matchedId" from project left join (select * from some_projects where $1 >= 0) as p on p.id = project.id order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            -1,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number; matchedId?: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
     test('cte-aliased-then-joined-against-same-cte-emits-with-once', async () => {
         // `openIssues` is registered as a CTE; the outer query joins
         // it once unaliased and once via `.as('oi2')`. The walk of the `with`s

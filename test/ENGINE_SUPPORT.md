@@ -898,6 +898,13 @@ Verified against real `mysql:5.7`: the `cte.recursive-*`, `docs.recursive-select
 `// NOT-SUPPORTED: see ENGINE_SUPPORT.md` on the MySQL `oldest` cell and run live on every
 other MySQL cell (identical snapshot on 8.0+).
 
+A third case follows from the inlined `WITH`: a table customization
+(`createTableOrViewCustomization`) of a `with` whose fragment reads it inside a select of its
+own (`(select * from ${table} where …) ${alias}`) writes the inlined select there with no
+alias, and MySQL 5.7 rejects it with 1248 `Every derived table must have its own alias`.
+Verified against real `mysql:5.7`: the `cte-customized-then-*` tests of
+`cte.aliased-and-left-join` fail so on `oldest` and run live on `8_000_000` / `newest`.
+
 
 
 ### MySQL 5.7 does not record the running transaction's isolation level by default

@@ -5,7 +5,7 @@ import type { SelectData, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
 import type { QueryPart } from '../nodes/queryPart.js'
 import { createColumnsFrom } from './columnsFrom.js'
 import type { source, sourceKind } from '../vocabulary/marks.js'
-import { setColumnsForLeftJoin } from './leftJoinColumns.js'
+import { aliasedCopy, leftJoinCopy, leftJoinCopyWithoutAlias } from './tableOrViewMembers.js'
 import { TableOrViewRoot } from './TableOrViewRoot.js'
 import { WithSelectImpl } from './TableOrViewImpl.js'
 import { impl } from '../nodes/impl.js'
@@ -22,27 +22,26 @@ export class WithViewImpl extends TableOrViewRoot implements WithViewLike<NSourc
         createColumnsFrom(sqlBuilder.discovery, selectData.columns, this, this, true)
     }
 
-    /** A copy of a with view under another alias; the query writes the with of the original */
-    private static copyOf(withView: WithViewImpl, as: string): WithViewImpl {
+    /**
+     * A copy of the with, without an alias yet, for `aliasedCopy` and `leftJoinCopy`, which give it the alias and the
+     * customization; the query writes the with of the original
+     */
+    private static copyOf(withView: WithViewImpl): WithViewImpl {
         const original = withView[impl]
         const copy = new WithViewImpl(original.sqlBuilder, original.name, original.selectData)
         const copyImpl = copy[impl]
         copyImpl.generatedName = original.generatedName
-        copyImpl.as = as
         copyImpl.originalWith = original
         return copy
     }
 
     as<ALIAS extends string>(as: ALIAS): AliasedTableOrView<this, ALIAS> {
-        return WithViewImpl.copyOf(this, as) as unknown as AliasedTableOrView<this, ALIAS>
+        return aliasedCopy(this, WithViewImpl.copyOf(this), as)
     }
     forUseInLeftJoin(): AsForUseInLeftJoin<this> {
-        return this.forUseInLeftJoinAs('') as unknown as AsForUseInLeftJoin<this>
+        return leftJoinCopyWithoutAlias(this.forUseInLeftJoinAs(''))
     }
     forUseInLeftJoinAs<ALIAS extends string>(as: ALIAS): AsAliasedForUseInLeftJoin<this, ALIAS> {
-        const result = WithViewImpl.copyOf(this, as)
-        result[impl].forUseInLeftJoin = true
-        setColumnsForLeftJoin(result)
-        return result as unknown as AsAliasedForUseInLeftJoin<this, ALIAS>
+        return leftJoinCopy(this, WithViewImpl.copyOf(this), as)
     }
 }

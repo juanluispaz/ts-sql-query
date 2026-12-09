@@ -22,6 +22,8 @@ import type { DataToProject } from '../complexProjections/dataToProject.js'
  * - NValues (with alias):    $DB_TYPE:DB_$NAME/values:$NAME/alias:$ALIAS/
  * - NWith:                   $DB_TYPE:DB_$NAME/with:$NAME/
  * - NWith (with alias):      $DB_TYPE:DB_$NAME/with:$NAME/alias:$ALIAS/
+ * - A column of a with:      the with followed by the source it comes from, without its database, e.g.
+ *                            $DB_TYPE:DB_$NAME/with:$NAME/leftJoin-table:$TABLE_NAME/ (NWithColumnSource)
  *
  * Source of data (for left join):
  * - NTable:                  $DB_TYPE:DB_$NAME/leftJoin-table:$NAME/
@@ -71,7 +73,7 @@ type NRecursive<DB extends string /* IDB */> = `${DB}recursive/`
 export type NRecursiveFrom<SOURCE extends NSource> = NRecursive<NGetDBFrom<SOURCE>>
 type NCompoundable<DB extends string /* IDB */> = `${DB}compoundable/`
 export type NAggregate<DB extends string /* IDB */> = `${DB}aggregate/`
-type NAggregateFrom<SOURCE extends NSource> = NAggregate<NGetDBFrom<SOURCE>>
+export type NAggregateFrom<SOURCE extends NSource> = NAggregate<NGetDBFrom<SOURCE>>
 /**
  * The argument of an aggregate function, when it is an aggregate itself (a nested aggregate): only Oracle accepts it;
  * everywhere else it doesn't compile.
@@ -102,6 +104,34 @@ export type NAsLeftJoin<SOURCE extends NSource> = SOURCE extends `${infer DB_TYP
     ? `${DB_TYPE}:${DB_NAME}/leftJoin-${REST}`
     : never
 export type NAnyLeftJoin = `${any}/leftJoin-${any}`
+/**
+ * The source of a column of a with: the with followed by each source the column comes from, without its database
+ * (`${DB}with:w/leftJoin-table:TAppUser/`). A column of no table (a constant, `countAll`, a subquery that refers to no
+ * table of the query) has the with alone; an aggregate is a column of the with, not an aggregate, outside it
+ */
+export type NWithColumnSource<WITH extends NSource, SOURCE extends NSource> = string extends SOURCE
+    ? WITH
+    : [NWithColumnSources<WITH, SOURCE>] extends [never]
+      ? WITH
+      : NWithColumnSources<WITH, SOURCE>
+type NWithColumnSources<WITH extends NSource, SOURCE extends NSource> = SOURCE extends `${NDBType}:${string}/${infer REST}`
+    ? REST extends 'noTableOrViewRequired/' | 'aggregate/'
+        ? never
+        : `${WITH}${REST}`
+    : never
+/** The source of an alias of a with, or of a column of it: the alias goes right after the with, before where the column comes from */
+export type NWithAlias<
+    SOURCE extends NSource,
+    ALIAS extends string,
+> = SOURCE extends `${infer DB_TYPE extends NDBType}:${infer DB_NAME}/with:${infer NAME}/${infer REST}`
+    ? `${DB_TYPE}:${DB_NAME}/with:${NAME}/alias:${ALIAS}/${REST}`
+    : NAlias<SOURCE, ALIAS>
+/** A source of a with or of one of its columns, or of an alias or a customization of the with */
+export type NAnyWith = `${NDBType}:${string}/with:${string}`
+/** The source of a with for a left join: the with alone, whatever its columns come from */
+export type NWithAsLeftJoin<SOURCE extends NSource> = SOURCE extends `${infer DB_TYPE extends NDBType}:${infer DB_NAME}/with:${infer NAME}/${string}`
+    ? `${DB_TYPE}:${DB_NAME}/leftJoin-with:${NAME}/`
+    : NAsLeftJoin<SOURCE>
 export type NCustomizeAs<
     SOURCE extends NSource,
     CUSTOMIZATION_NAME extends string,

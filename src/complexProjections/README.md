@@ -23,7 +23,7 @@ see [The run-time twins](#the-run-time-twins). For the rest of the library see t
 | [`resultWithOptionalsAsUndefined.ts`](./resultWithOptionalsAsUndefined.ts) | The result of a projection by default: a missing value is an optional property (`ResultObjectValues`, `ResultObjectValuesForAggregatedArray`) |
 | [`resultWithOptionalsAsNull.ts`](./resultWithOptionalsAsNull.ts) | The result with `projectingOptionalValuesAsNullable()`: every property is there, a missing value is `null` (`ResultObjectValuesProjectedAsNullable`, `ResultObjectValuesProjectedAsNullableForAggregatedArray`) |
 | [`compound.ts`](./compound.ts) | `ColumnsForCompound`: the mark a compound select (`union`, `intersect`, `except`, `minus`, their `all`, the recursive unions) compares to check that both queries have the same columns |
-| [`asWithView.ts`](./asWithView.ts) | `ColumnsForWithView`: the columns of a select used as a view (`forUseInQueryAs`, the recursive views) |
+| [`asWithView.ts`](./asWithView.ts) | The columns of a select used as a view: `ColumnsForWithView` (`forUseInQueryAs`), `ColumnsForRecursiveView` (the view a recursive select gives to its recursive part), `ColumnsForWithLeftJoin` (a `with` for a left join) and `ColumnsForWithCopy` (an alias or a customization of a `with`) |
 | [`asLeftJoin.ts`](./asLeftJoin.ts) | `ColumnsForLeftJoin`: the columns of a table, view or with view prepared for a left join (`forUseInLeftJoin`, `forUseInLeftJoinAs`) |
 | [`tableAlias.ts`](./tableAlias.ts) | `ColumnsForAlias`: the columns of a table or view under another alias (`as`) |
 | [`columnGroups.ts`](./columnGroups.ts) | The columns a table, view or values groups in plain objects: which keys are groups, the paths and names of their columns, and what an insert, an update or a set receives for a group |
@@ -100,7 +100,9 @@ object count (`RequiredKeys`): a property a pick made optional is never a candid
    (`AllFromSameLeftJoinWithOriginallyRequired`). Its `originallyRequired` leaves act as `requiredInOptionalObject`:
    the object is optional, those leaves are required in it, and the object is missing when one of them has no value
    (the join found no row). Inner objects are ignored by this check. A leaf with no table (a constant) doesn't break
-   it; a leaf of another table, of two tables, or of a table that isn't a left join does.
+   it, and an aggregate counts only the tables of its argument (`countAll()` has none, `count(leftJoin.id)` has the
+   left join), as the run time sees them; a leaf of another table, of two tables, or of a table that isn't a left join
+   does.
 
    ```ts
    select({ id: tCompany.id, parent: { id: parent.id, parentId: parent.parentId } })
@@ -204,7 +206,7 @@ folder that walks a projection is written as numbered levels (`ResultObjectValue
 |---|---|---|
 | A projection (`DataToProject`, `DataToProjectOfAny`, `DataToProjectOf`, the result types, `GetDataToProjectSource`, `NonAggregatedColumnNames`, `RequiredColumnNames`, the picks) | 5: the first level plus 4 nested objects (`a.b.c.d`, the deepest leaf `a.b.c.d.x`) | accepts only values; the result types map a deeper object to `never` |
 | `ContainsRequired` … `ContainsRequired5` | 5: the object it judges and 4 levels of inner objects | an inner object one level deeper is taken as required unless rule 1 or 2 matches it |
-| `ColumnsForCompound`, `ColumnsForWithView`, `ColumnsForLeftJoin`, `ColumnsForAlias` | 5 | keeps a deeper object as it is, without remapping it |
+| `ColumnsForCompound`, `ColumnsForWithView`, `ColumnsForRecursiveView`, `ColumnsForWithLeftJoin`, `ColumnsForWithCopy`, `ColumnsForLeftJoin`, `ColumnsForAlias` | 5 | keeps a deeper object as it is, without remapping it |
 | The groups of a table (`HasWritableColumnAt…`, `HasRequiredColumnAt…`, `InsertInputOfGroupAt…`, `PartialInputOfGroupAt…`, `InsertValuesOfGroupAt…`, `UpdateValuesOfGroupAt…`, `SelectForInsertOfGroupAt…`) | 4 levels of groups | accepts only columns |
 | The paths and names of a table's columns (`ColumnPathsAt…`, `ColumnNamesAt…`, `RequiredColumnPathsAt…`, `ColumnAtPath…`, `ShapeValuesAt…`, `ResolveShapeContentAt…`; `ShapeOfColumns` is `DataToProjectOf`) | 5 segments: up to 4 groups and the column | enters no group (`ColumnNamesAt5` still names a group, without its columns) |
 | `SelectColumnsKinds` … `SelectColumnsKinds5` and `SelectColumnsKindOfValue` ([`expressions/select.ts`](../expressions/select.ts): whether a select has aggregates and columns that aren't, for the group by and the recursive part) | 5, as a projection | reads only values |
@@ -242,7 +244,8 @@ missing (a crash in the user's code), or a property the type says is required ar
 | The rules of [`projectionRules.ts`](./projectionRules.ts), applied by both projectors | `transformProjectedObject` and `objectReadingOf` of [`AbstractQueryBuilder.ts`](../queryBuilders/AbstractQueryBuilder.ts) | whether a nested object read from a row exists |
 | Rule 2 (`AllFromSameLeftJoinWithOriginallyRequired`) | `allValuesFromSameLeftJoin` of [`tables/columnsFrom.ts`](../tables/columnsFrom.ts), shared by the reading and the compound select | every value from the same left join |
 | The rules, for the columns of a compound select | `getInnerObjectRuleToApply` and the switch over its rule in `createColumnsOfObject`, reached through `createColumnsFrom` of a compound select, in [`tables/columnsFrom.ts`](../tables/columnsFrom.ts) | the optionality of each column of the compound select |
-| `OptionalTypeForWith` of [`asWithView.ts`](./asWithView.ts) | `withColumnOptionalType` of [`tables/columnsFrom.ts`](../tables/columnsFrom.ts) | the optionality of each column of a with view |
+| `WithColumn` of [`asWithView.ts`](./asWithView.ts), with `NWithColumnSource` of [`vocabulary/sourceName.ts`](../vocabulary/sourceName.ts) | `createColumnsFrom` of a `with` (`'with'`), which keeps the optionality and gives each column its origins, and the discovery of the origins that rule 2 walks ([tables, "The columns of a with"](../tables/README.md#the-columns-of-a-with)) | the optionality of each column of a with view, and which columns come from the same left join |
+| `OptionalTypeForRecursiveView` and `OptionalTypeForWithLeftJoin` of [`asWithView.ts`](./asWithView.ts) | `flatColumnOptionalType` of [`tables/columnsFrom.ts`](../tables/columnsFrom.ts) (`'flatWith'`), and `setColumnsForLeftJoin` for the left join | the columns of the view of a recursive part, and of a `with` for a left join, are required or optional |
 | `OptionalTypeForLeftJoin` of [`asLeftJoin.ts`](./asLeftJoin.ts) | `setColumnsForLeftJoin` of [`tables/leftJoinColumns.ts`](../tables/leftJoinColumns.ts) | `required` becomes `originallyRequired` |
 | `IsColumnsGroupCandidate` and `ColumnsGroupKeyOf` of [`columnGroups.ts`](./columnGroups.ts) | `isColumnsGroupCandidate` and `isColumnsGroup` of [`tables/columnPaths.ts`](../tables/columnPaths.ts), asked through `isUsableValue` of [`tables/queryColumns.ts`](../tables/queryColumns.ts) | which property of a table is a group |
 
@@ -278,12 +281,29 @@ when a leaf is required or an inner object is rule 3 itself; rule 4 otherwise.
 [`ProjectionRulesCompound.test.ts`](../../test/runners/general/ProjectionRulesCompound.test.ts) shows the case of an
 object with a value of two left joins and a constant (rule 3), kept in the direct query and in the compound one.
 
-**The columns of a with view** apply no rule. Outside the query that builds it, a value of a view is required or
-optional: `OptionalTypeForWith` and `withColumnOptionalType` keep `required` and make everything else `optional`. If the
-view kept `originallyRequired` or `requiredInOptionalObject`, the rules of the query that uses the view would drop an
-object that mixes such a value with others when it is null, while its type says the object is there. The rules run
-again, over these optionalities, in the query that uses the view. A select of one column (`selectOneColumn`) gives a
-view with a single column named `result`, the name its value is stored under at run time.
+**The columns of a with view** apply no rule: each keeps its optionality, and the rules run in the query that reads
+the view as they would over the original columns. So an object of the view read whole, rebuilt from its columns, or a
+new object that mixes them has the type and the rows of the same select written without the view. For rule 2 to see
+which columns come from the same left join, the source of a column is the with followed by the source of its value
+without its database (`NWithColumnSource`): `${DB}with:w/leftJoin-table:TAppUser/` for a column of that left join,
+one member for each table the value comes from. The source of the view is the with and the sources of its columns.
+Two parts of a source are left out, so a column of the view isn't taken for what it was in its select:
+`noTableOrViewRequired/` (a constant of the view is a column of it: with it alone a column would count as a constant
+outside the view, and `select w.c, count(*) from w` would compile) and `aggregate/` (an aggregate of the view is a
+column of it, read without a group by). A column without a table has the with alone as its source, so it breaks rule
+2 where the constant written in the same select doesn't: an object with a constant of the view and the columns of one
+left join stays when the join finds no row. An alias of the with goes right after the with
+(`${DB}with:w/alias:a/leftJoin-table:TAppUser/`), so the alias and the with are two different left joins; a with over
+a with adds its own (`${DB}with:w2/with:w/…`), one more segment for each with the user chains, never a recursive type.
+The run time gives the same answer with the origins of the columns
+([tables, "The columns of a with"](../tables/README.md#the-columns-of-a-with)).
+
+Two views keep the flat columns, required or optional: the one a recursive select gives to its recursive part
+(`ColumnsForRecursiveView`), whose rows come from the recursive part and not from the joins of the first one, and a with
+for a left join (`ColumnsForWithLeftJoin`), whose left join is the only source of its columns, as of a table's: its
+required columns are required only when the join finds the row (`originallyRequired`), and every other one is optional.
+The with of a compound select, and the view a recursive select gives outside it, are made from the columns of its
+first select, which give its types.
 
 **The compound mark.** `ColumnsForCompound` keeps `required` and makes every other optionality `any`
 (`OptionalTypeRequiredOrAny`), and maps nested objects so they are compared column by column. It is only the mark the
@@ -338,8 +358,8 @@ A change to these types is checked as any change of the type surface
   [complex-projections.md](../../docs/queries/complex-projections.md). Its tests assert the type and the rows in a
   select, a compound select, a with view and an aggregated array, under both projectors.
 - **A new optionality** is a new case in each `Is…` check, in the table of the leaves above, in `CombinedOptionality`
-  and `mergeOptional`, in `OptionalTypeForWith` / `withColumnOptionalType`, `OptionalTypeForLeftJoin` /
-  `setColumnsForLeftJoin`, `CompoundColumnOptionalType`, and in the read.
+  and `mergeOptional`, in `OptionalTypeForRecursiveView` and `OptionalTypeForWithLeftJoin` /
+  `flatColumnOptionalType`, `OptionalTypeForLeftJoin` / `setColumnsForLeftJoin`, `CompoundColumnOptionalType`, and in the read.
 - **A new walk over a projection** (a remapping like `ColumnsForAlias`) is written with the same five numbered levels,
   the last one stopping. Over the groups of a table it follows the depths of `columnGroups.ts`.
 - **A deeper projection** is a new level in every walk of the table in

@@ -162,6 +162,10 @@ const ofOfDuration = () => DurationType.of('D')
 const ofOfInstant = () => InstantType.of('I')
 // @ts-expect-error ZonedDateTimeType is a data type
 const ofOfZonedDateTime = () => ZonedDateTimeType.of('Z')
+// A class of yours that extends a data type of the library inherits that it has no of
+abstract class OwnIntType extends IntType {}
+// @ts-expect-error OwnIntType extends IntType, a data type
+const ofOfOwnInt = () => OwnIntType.of('Units')
 
 // Rule: a dnum decimal of yours is a Dnum; a scaled bigint of yours says its scale, also without the types given; a family without options takes none (functions never called).
 // @ts-expect-error a string isn't a Dnum
@@ -184,6 +188,6 @@ const conditionAsColumn = () => new class TCondition extends Table<DBConnection,
 }()
 
 test('compile-time-only', () => {
-    void [activityValue, otherActivity, anyActivityValue, unitsValue, plainNumber, withoutValues, undefinedValues, valueOutside, integerWithOption, scaledWithoutScale, ofOfInt, ofOfString, ofOfScaled, ofScale, ofOfStringDecimal, ofOfDnumDecimal, ofOfBoolean, ofOfDouble, ofOfBigint, ofOfUuid, ofOfLocalDate, ofOfPlainDate, ofOfPlainYearMonth, ofOfPlainMonthDay, ofOfDuration, ofOfInstant, ofOfZonedDateTime, dnumOfString, scaledWithoutScaleInferred, dnumWithOption, conditionAsColumn]
+    void [activityValue, otherActivity, anyActivityValue, unitsValue, plainNumber, withoutValues, undefinedValues, valueOutside, integerWithOption, scaledWithoutScale, ofOfInt, ofOfString, ofOfScaled, ofScale, ofOfStringDecimal, ofOfDnumDecimal, ofOfBoolean, ofOfDouble, ofOfBigint, ofOfUuid, ofOfLocalDate, ofOfPlainDate, ofOfPlainYearMonth, ofOfPlainMonthDay, ofOfDuration, ofOfInstant, ofOfZonedDateTime, ofOfOwnInt, dnumOfString, scaledWithoutScaleInferred, dnumWithOption, conditionAsColumn]
     expect(true).toBe(true)
 })

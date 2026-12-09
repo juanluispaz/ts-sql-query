@@ -802,7 +802,7 @@ function objectReadingOf(columns: QueryColumns, pathPrefix: string, sqlBuilder: 
         nested,
         arrays,
         columnCount,
-        allFromSameLeftJoin: allValuesFromSameLeftJoin(sqlBuilder.discovery, columns),
+        allFromSameLeftJoin: allValuesFromSameLeftJoin(sqlBuilder.discoveryOfOrigins, columns),
     }
 }
 

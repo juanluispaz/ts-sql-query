@@ -2,7 +2,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { tOrganization, tProject, tIssue } from '../../domain/connection.js'
+import { tOrganization, tProject, tIssue, tAppUser } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 describe(ctx.label, () => {
@@ -391,6 +391,103 @@ describe(ctx.label, () => {
             >
         >()
         expect(projectsOfAcme).toEqual(expected)
+    })
+
+    test('docs:cte-subqueries/with-left-join-objects', async () => {
+        // Section "Left joins and objects in the view": the assignee of an issue comes from a left join inside the
+        // view (the favourite customer of a company in the page). Issue 3 has no assignee: `assignee` is absent and
+        // `card` is there without the name of the assignee.
+        const raw = [
+            {
+                id: 1,
+                'assignee.id': 1,
+                'assignee.fullName': 'Ada Lovelace',
+                'assignee.email': 'ada@acme.test',
+                'card.title': 'Update hero copy',
+                'card.assigneeName': 'Ada Lovelace',
+            },
+            {
+                id: 2,
+                'assignee.id': 2,
+                'assignee.fullName': 'Grace Hopper',
+                'assignee.email': 'grace@acme.test',
+                'card.title': 'Redesign navbar',
+                'card.assigneeName': 'Grace Hopper',
+            },
+            { id: 3, 'assignee.id': null, 'assignee.fullName': null, 'assignee.email': null, 'card.title': 'Migrate to ESM', 'card.assigneeName': null },
+            {
+                id: 4,
+                'assignee.id': 3,
+                'assignee.fullName': 'Alan Turing',
+                'assignee.email': 'alan@globex.test',
+                'card.title': 'Document /v2/users',
+                'card.assigneeName': 'Alan Turing',
+            },
+        ]
+        const expected = [
+            { id: 1, assignee: { id: 1, fullName: 'Ada Lovelace', email: 'ada@acme.test' }, card: { title: 'Update hero copy', assigneeName: 'Ada Lovelace' } },
+            {
+                id: 2,
+                assignee: { id: 2, fullName: 'Grace Hopper', email: 'grace@acme.test' },
+                card: { title: 'Redesign navbar', assigneeName: 'Grace Hopper' },
+            },
+            { id: 3, card: { title: 'Migrate to ESM' } },
+            {
+                id: 4,
+                assignee: { id: 3, fullName: 'Alan Turing', email: 'alan@globex.test' },
+                card: { title: 'Document /v2/users', assigneeName: 'Alan Turing' },
+            },
+        ]
+        ctx.mockNext(raw)
+        const connection = ctx.conn
+
+        // doc-start
+        const assignee = tAppUser.forUseInLeftJoinAs('assignee')
+
+        const issueWithAssignee = connection
+            .selectFrom(tIssue)
+            .leftJoin(assignee)
+            .on(assignee.id.equals(tIssue.assigneeId))
+            .select({
+                id: tIssue.id,
+                title: tIssue.title,
+                assignee: {
+                    id: assignee.id,
+                    fullName: assignee.fullName,
+                    email: assignee.email,
+                },
+            })
+            .forUseInQueryAs('issueWithAssignee')
+
+        const issues = await connection
+            .selectFrom(issueWithAssignee)
+            .select({
+                id: issueWithAssignee.id,
+                assignee: issueWithAssignee.assignee,
+                card: {
+                    title: issueWithAssignee.title,
+                    assigneeName: issueWithAssignee.assignee.fullName,
+                },
+            })
+            .orderBy('id')
+            .executeSelectMany()
+        // doc-end
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with issueWithAssignee as (select issue.id as id, issue.title as title, assignee.id as "assignee.id", assignee.full_name as "assignee.fullName", assignee.email as "assignee.email" from issue left join app_user assignee on assignee.id = issue.assignee_id) select id as "id", "assignee.id" as "assignee.id", "assignee.fullName" as "assignee.fullName", "assignee.email" as "assignee.email", title as "card.title", "assignee.fullName" as "card.assigneeName" from issueWithAssignee order by "id""`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<
+            Exact<
+                typeof issues,
+                Array<{
+                    id: number
+                    assignee?: { id: number; fullName: string; email: string }
+                    card: { title: string; assigneeName?: string }
+                }>
+            >
+        >()
+        expect(issues).toEqual(expected)
     })
 
     test('docs:cte-subqueries/with-left-join', async () => {

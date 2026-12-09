@@ -153,9 +153,8 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
-    test('table-customization: withSqlHint applied to a WITH emits the hint on the name of the with', async () => {
-        // The columns of a customized with are read through the name of the with, so the from names it, also where
-        // the with is written inline as a derived table
+    test('table-customization: withSqlHint applied to a WITH emits the hint before the with in the from', async () => {
+        // The columns of a customized with are read through the name of the with, so the from names it
         const orgs = ctx.conn.selectFrom(tOrganization).select({ id: tOrganization.id, name: tOrganization.name }).forUseInQueryAs('orgs')
         const orgsCustom = ctx.conn.withSqlHint(orgs, 'orgsCustom')
         const expected = [

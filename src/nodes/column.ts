@@ -25,6 +25,13 @@ export class ColumnNode extends ValueSourceNode {
     sequenceName: string | undefined
     /** The name escaped (strict), per class of connection: see src/sqlBuilders/README.md, "Invariants and traps" */
     escapedNames: (string | undefined)[] | undefined
+    /**
+     * A column of a with: what it registers instead of the with in the discovery of the origins, one for each table its
+     * value comes from (see src/tables/README.md, "The columns of a with")
+     */
+    origins: readonly AnyTableOrView[] | undefined
+    /** A column of a with whose origins aren't made yet: the value of the select of the with they come from */
+    originValue: NodeValueSource | undefined
 
     constructor(tableOrView: AnyTableOrView, name: string) {
         super('required')
@@ -37,6 +44,8 @@ export class ColumnNode extends ValueSourceNode {
         this.isComputed = false
         this.sequenceName = undefined
         this.escapedNames = undefined
+        this.origins = undefined
+        this.originValue = undefined
     }
     /** The column the user holds, which the SQL builder writes */
     column(): DBColumnValueSource {
@@ -49,7 +58,22 @@ export class ColumnNode extends ValueSourceNode {
         return sqlBuilder.appendColumnNameForCondition(this.column(), context)
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        const origins = discovery.originsOfWithColumns ? this.originsOf(discovery) : undefined
+        if (origins !== undefined) {
+            for (let i = 0, length = origins.length; i < length; i++) {
+                requiredTablesOrViews.add(origins[i]!)
+            }
+            return
+        }
         tableOrViewImplOf(this.tableOrView).registerTableOrView(discovery, requiredTablesOrViews)
+    }
+    private originsOf(discovery: Discovery): readonly AnyTableOrView[] | undefined {
+        const originValue = this.originValue
+        if (originValue !== undefined) {
+            this.origins = tableOrViewImplOf(this.tableOrView).originsOf(discovery, originValue)
+            this.originValue = undefined
+        }
+        return this.origins
     }
     override registerRequiredColumn(_discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         if (onlyForTablesOrViews.has(this.tableOrView)) {
@@ -78,6 +102,8 @@ export class ColumnNode extends ValueSourceNode {
         copy.isComputed = this.isComputed
         copy.sequenceName = this.sequenceName
         copy.escapedNames = this.escapedNames
+        copy.origins = this.origins
+        copy.originValue = this.originValue
         return newValueSourceLike(this.valueSource, copy)
     }
 }

@@ -59,6 +59,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     readonly discovery: Discovery
     readonly discoveryOfThisQueryOnly: Discovery
     readonly discoveryOutsideAggregates: Discovery
+    readonly discoveryOfOrigins: Discovery
     /** The context of the type adapters for what is not part of a construction (see typeAdapterContextOf) */
     private typeAdapterContext: TypeAdapterContextImpl | undefined
     /** The context of the type adapters for a value read from the database (see transformValueFromDB) */
@@ -67,9 +68,10 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     private readingValue: boolean
 
     constructor() {
-        this.discovery = new Discovery(this, false, false)
-        this.discoveryOfThisQueryOnly = new Discovery(this, true, false)
-        this.discoveryOutsideAggregates = new Discovery(this, false, true)
+        this.discovery = new Discovery(this, false, false, false)
+        this.discoveryOfThisQueryOnly = new Discovery(this, true, false, false)
+        this.discoveryOutsideAggregates = new Discovery(this, false, true, false)
+        this.discoveryOfOrigins = new Discovery(this, false, false, true)
         this.typeAdapterContext = undefined
         this.typeAdapterReadContext = undefined
         this.readingValue = false

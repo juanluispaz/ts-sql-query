@@ -721,6 +721,10 @@ Each object follows the rules on its own, and these are the relations between an
 
 [Nested objects with left joins](#nested-objects-with-left-joins) has an example. When the properties are chosen at runtime, the type can't know everything about an object: see [dynamic picks](../dynamic/helper-types/picks.md#expanding-result-types-from-dynamic-picks).
 
+### Columns of a view
+
+The columns of a select used as a view ([the with clause](cte-subqueries.md#a-select-used-as-a-view-the-with-clause)) keep what they are in that select: a column of a left join, or a value marked with `asRequiredInOptionalObject`, counts for these rules as it counts in the select of the view. An object of the view read whole, rebuilt from its columns or mixed with other columns gets the same type and the same rows as written with the original columns. The exception is a value of the view that doesn't come from a table, like a constant: it's a column of the view, so it breaks rule 2 where a constant written next to the columns of the left join doesn't. See [Left joins and objects in the view](cte-subqueries.md#left-joins-and-objects-in-the-view).
+
 ## Optional nested objects with required fields
 
 You can take advantage of the optional type of an inner object to mark the inner properties as required. That means the inner properties are optional, but we know they will be required together if they have value; in the case they have no value, the whole object must not exist. To do this, we must call the `asRequiredInOptionalObject` method on the properties that must exist (this is [rule 1](#rule-1-a-value-marked-as-required-in-the-optional-object)). This helps model business rules where a group of fields should either all be present or all be absent, and avoids having to manually check each field for null or undefined. It can be called on any value of the select, not only on a column.

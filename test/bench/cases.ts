@@ -157,6 +157,32 @@ export const cases: readonly BenchCase[] = [
         },
     },
     {
+        name: 'build.with-left-join-objects',
+        description: 'creates a with of a select with a left join and nested objects, and builds a select that reads its objects',
+        async: false,
+        setup() {
+            const conn = createConnection()
+            const parent = tCompany.forUseInLeftJoinAs('parent')
+            return () => {
+                const w = conn
+                    .selectFrom(tCustomer)
+                    .innerJoin(tCompany)
+                    .on(tCompany.id.equals(tCustomer.companyId))
+                    .leftJoin(parent)
+                    .on(parent.id.equals(tCompany.parentId))
+                    .select({
+                        id: tCustomer.id,
+                        name: { first: tCustomer.firstName, last: tCustomer.lastName },
+                        company: { id: tCompany.id, name: tCompany.name, parent: { id: parent.id, name: parent.name } },
+                    })
+                    .forUseInQueryAs('w')
+                const query = conn.selectFrom(w).select({ id: w.id, company: w.company, x: { first: w.name.first, parentName: w.company.parent.name } })
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
         name: 'build.compound-union',
         description: 'union of two selects of 3 columns, ordered and limited',
         async: false,
@@ -544,6 +570,75 @@ export const cases: readonly BenchCase[] = [
                     },
                 })
             return () => query.executeSelectMany()
+        },
+    },
+    {
+        name: 'read.with-left-join-objects-100',
+        description: 'executes a built select over a with with a left join and nested objects, whose mock returns 100 rows; measures the read',
+        async: true,
+        setup() {
+            const rows = Array.from({ length: ROWS }, (_, i) => ({
+                id: i,
+                'company.id': i % 10,
+                'company.name': 'Company ' + (i % 10),
+                'company.parent.id': i % 3 === 0 ? null : i % 4,
+                'company.parent.name': i % 3 === 0 ? null : 'Parent ' + (i % 4),
+                'x.first': 'First' + i,
+                'x.parentName': i % 3 === 0 ? null : 'Parent ' + (i % 4),
+            }))
+            const conn = createConnection(() => rows)
+            const parent = tCompany.forUseInLeftJoinAs('parent')
+            const w = conn
+                .selectFrom(tCustomer)
+                .innerJoin(tCompany)
+                .on(tCompany.id.equals(tCustomer.companyId))
+                .leftJoin(parent)
+                .on(parent.id.equals(tCompany.parentId))
+                .select({
+                    id: tCustomer.id,
+                    name: { first: tCustomer.firstName, last: tCustomer.lastName },
+                    company: { id: tCompany.id, name: tCompany.name, parent: { id: parent.id, name: parent.name } },
+                })
+                .forUseInQueryAs('w')
+            const query = conn.selectFrom(w).select({ id: w.id, company: w.company, x: { first: w.name.first, parentName: w.company.parent.name } })
+            return () => query.executeSelectMany()
+        },
+    },
+    {
+        name: 'read.with-left-join-objects-per-query',
+        description:
+            'creates a with with a left join and nested objects, and executes a select that reads its objects, whose mock returns 10 rows, on each operation',
+        async: true,
+        setup() {
+            const rows = Array.from({ length: 10 }, (_, i) => ({
+                id: i,
+                'company.id': i % 10,
+                'company.name': 'Company ' + (i % 10),
+                'company.parent.id': i % 3 === 0 ? null : i % 4,
+                'company.parent.name': i % 3 === 0 ? null : 'Parent ' + (i % 4),
+                'x.first': 'First' + i,
+                'x.parentName': i % 3 === 0 ? null : 'Parent ' + (i % 4),
+            }))
+            const conn = createConnection(() => rows)
+            const parent = tCompany.forUseInLeftJoinAs('parent')
+            return () => {
+                const w = conn
+                    .selectFrom(tCustomer)
+                    .innerJoin(tCompany)
+                    .on(tCompany.id.equals(tCustomer.companyId))
+                    .leftJoin(parent)
+                    .on(parent.id.equals(tCompany.parentId))
+                    .select({
+                        id: tCustomer.id,
+                        name: { first: tCustomer.firstName, last: tCustomer.lastName },
+                        company: { id: tCompany.id, name: tCompany.name, parent: { id: parent.id, name: parent.name } },
+                    })
+                    .forUseInQueryAs('w')
+                return conn
+                    .selectFrom(w)
+                    .select({ id: w.id, company: w.company, x: { first: w.name.first, parentName: w.company.parent.name } })
+                    .executeSelectMany()
+            }
         },
     },
     {

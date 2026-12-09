@@ -3,6 +3,7 @@ import type { DBColumn } from './Column.js'
 import type { TableOrViewRoot } from './TableOrViewRoot.js'
 import type { ColumnsInfo } from './columnPaths.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
+import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import type { SelectData, SqlBuilder, WithSelectData, WithValuesData } from '../sqlBuilders/SqlBuilder.js'
 import { type HasImpl, impl } from '../nodes/impl.js'
@@ -71,6 +72,15 @@ export class TableOrViewImpl extends QueryPart {
     override getValuesForInsert(_discovery: Discovery): AnyTableOrView | undefined {
         return this.valuesForInsert ? this.tableOrView : undefined
     }
+    /** The origins of a value of the select of a with, for its column (see README.md, "The columns of a with") */
+    originsOf(_discovery: Discovery, _value: NodeValueSource): readonly AnyTableOrView[] | undefined {
+        return undefined
+    }
+}
+
+/** What makes the origins of the columns of a with */
+export interface OriginsOfColumns {
+    of(discovery: Discovery, value: NodeValueSource): readonly AnyTableOrView[] | undefined
 }
 
 /** The state of a table, a view, values or a `with` the user holds */
@@ -87,14 +97,20 @@ export class WithSelectImpl extends TableOrViewImpl implements WithSelectData {
     /** The view of a recursive select used inside its own recursive member: it writes no `with` of its own */
     ignoreWith: boolean
     recursive: boolean
+    /** Its columns are only required or optional (`'flatWith'` of createColumnsFrom), and so are those of its alias */
+    readonly flatColumns: boolean
+    /** What makes the origins of its columns, when they have them (`'with'` of createColumnsFrom) */
+    originsOfColumns: OriginsOfColumns | undefined
 
-    constructor(sqlBuilder: SqlBuilder, name: string, selectData: SelectData & QueryPart) {
+    constructor(sqlBuilder: SqlBuilder, name: string, selectData: SelectData & QueryPart, flatColumns: boolean) {
         super(name)
         this.sqlBuilder = sqlBuilder
         this.selectData = selectData
         this.originalWith = undefined
         this.ignoreWith = false
         this.recursive = false
+        this.flatColumns = flatColumns
+        this.originsOfColumns = undefined
         if (selectData.subSelectUsing) {
             this.hasExternalDependencies = selectData.subSelectUsing.length > 0
         }
@@ -123,6 +139,10 @@ export class WithSelectImpl extends TableOrViewImpl implements WithSelectData {
     override hasAggregation(discovery: Discovery): boolean {
         // As isAllowed: an aggregate inside the select of the with is one of the with.
         return this.selectData.hasAggregation(discovery)
+    }
+    override originsOf(discovery: Discovery, value: NodeValueSource): readonly AnyTableOrView[] | undefined {
+        const originsOfColumns = this.originsOfColumns
+        return originsOfColumns === undefined ? undefined : originsOfColumns.of(discovery, value)
     }
 }
 

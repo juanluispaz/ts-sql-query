@@ -1,7 +1,7 @@
 import type { ForUseInLeftJoin, TableOrViewLike, NoTableOrViewRequired } from '../tables/TableOrViewLike.js'
 import type { HasSource, OfDB, OfSameDB } from '../vocabulary/sources.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
-import type { WithView } from '../tables/tableOrViewTypes.js'
+import type { RecursiveWithView, WithView } from '../tables/tableOrViewTypes.js'
 import type { resultType, compoundableColumns, valueType, source, queryState, columnsType, missingGroupBy, recursivePartShape } from '../vocabulary/marks.js'
 import type {
     NAnyNoTableOrViewRequired,
@@ -9,13 +9,14 @@ import type {
     NRecursiveFrom,
     NSource,
     NSourceAllowingAggregate,
+    NWithColumnSource,
     NWithFrom,
 } from '../vocabulary/sourceName.js'
-import type { DataToProject, NonAggregatedColumnNames, RequiredColumnNames } from '../complexProjections/dataToProject.js'
+import type { DataToProject, GetDataToProjectSource, NonAggregatedColumnNames, RequiredColumnNames } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesProjectedAsNullable } from '../complexProjections/resultWithOptionalsAsNull.js'
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
 import type { ColumnsForCompound } from '../complexProjections/compound.js'
-import type { ColumnsForWithView } from '../complexProjections/asWithView.js'
+import type { ColumnsForRecursiveView, ColumnsForWithView } from '../complexProjections/asWithView.js'
 import type {
     ValueSource,
     LogicalValueSourceLike,
@@ -1261,9 +1262,9 @@ type RecursiveOnMessage<CLAUSES, COLUMNS, WHAT extends string> = First<
 // What follows recursiveUnion orders and pages the recursive query, not its first part
 type RecursiveClauses<CLAUSES> = Exclude<CLAUSES, 'join open' | 'order by' | 'ordering siblings' | 'limit' | 'offset'> | 'recursive'
 
-type RecursiveView<REQUIRED extends HasSource<any>, COLUMNS> = WithView<
+type RecursiveView<REQUIRED extends HasSource<any>, COLUMNS> = RecursiveWithView<
     NRecursiveFrom<REQUIRED[typeof source]>,
-    ColumnsForWithView<NRecursiveFrom<REQUIRED[typeof source]>, COLUMNS>
+    ColumnsForRecursiveView<NRecursiveFrom<REQUIRED[typeof source]>, COLUMNS>
 >
 
 type RecursiveUnionFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> = [REQUIRED] extends [
@@ -1312,13 +1313,20 @@ type ForUseInQueryAs<REQUIRED extends HasSource<any>, CLAUSES, COLUMNS> = [COLUM
           ? <ALIAS extends string>(
                 this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>,
                 as: ALIAS,
-            ) => WithView<NWithFrom<REQUIRED[typeof source], ALIAS>, ColumnsForWithView<NWithFrom<REQUIRED[typeof source], ALIAS>, COLUMNS>>
+            ) => ForUseInQueryAsView<NWithFrom<REQUIRED[typeof source], ALIAS>, COLUMNS>
           : // SQL Server has no with inside a query, and in Oracle and MariaDB the with can't refer to the tables of the outer query
             NotOnThisDatabase<REQUIRED, 'forUseInQueryAs of a select that refers to tables of the outer query', 'MySQL, PostgreSQL and SQLite'>
       : <ALIAS extends string>(
             this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>,
             as: ALIAS,
-        ) => WithView<NWithFrom<REQUIRED[typeof source], ALIAS>, ColumnsForWithView<NWithFrom<REQUIRED[typeof source], ALIAS>, COLUMNS>>
+        ) => ForUseInQueryAsView<NWithFrom<REQUIRED[typeof source], ALIAS>, COLUMNS>
+
+// The source of the with has the with and the source of each column (see complexProjections/README.md, "The columns of
+// a with view")
+type ForUseInQueryAsView<WITH extends NSource, COLUMNS> = WithView<
+    WITH | NWithColumnSource<WITH, GetDataToProjectSource<COLUMNS>>,
+    ColumnsForWithView<WITH, COLUMNS>
+>
 
 type ForUseAsInlineQueryValue<REQUIRED extends NSource, CLAUSES, COLUMNS> = COLUMNS extends AnyValueSource
     ? 'required result' extends CLAUSES

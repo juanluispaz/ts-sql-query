@@ -2,7 +2,8 @@
 // says: the class of the family for that type name, the same one the family's `of` gives, whether the class of the user
 // says its static type or not. A column of that class is sent and read as one of the class of the family. The same type
 // name with other options is still an error. A data type of the library, which has no `of` in its type, and a class
-// `of` made are rejected with INVALID_CONFIGURATION.
+// `of` made are rejected with INVALID_CONFIGURATION, and so is a class of the user that extends one of them. Each family
+// exported gives itself to the `of` of its classes, and each data type exported gives none.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { assertType, type Exact } from '../../lib/assertType.js'
@@ -20,6 +21,7 @@ import {
     type EnumTypeClass,
     type ScaledBigInt,
 } from '#ts-sql-query'
+import * as publicPath from '#ts-sql-query'
 
 type Price = ScaledBigInt<2> & { readonly __price: 'Price' }
 
@@ -40,6 +42,66 @@ abstract class AmountType extends ScaledBigIntsType<Price, 'Amount'> {}
 
 const unitsOfTheUser = QuantityType.of<number, 'DataTypesOfUnits'>('DataTypesOfUnits')
 const unitsOfTheFamily = IntegersType.of<number, 'DataTypesOfUnits'>('DataTypesOfUnits')
+
+// A class of the user that extends a data type of the library, not a family
+abstract class OwnIntType extends IntType {}
+
+// The families exported by ts-sql-query; every other class with a family to give to `of` is a data type
+const families = [
+    'AdditiveType',
+    'ArithmeticType',
+    'ComparableType',
+    'DecimalsType',
+    'DivisibleType',
+    'DnumDecimalsType',
+    'DurationsType',
+    'EnumType',
+    'EqualableType',
+    'InstantsType',
+    'IntegersType',
+    'LocalDateTimesType',
+    'LocalDatesType',
+    'LocalTimesType',
+    'MultipliableType',
+    'PlainDateTimesType',
+    'PlainDatesType',
+    'PlainMonthDaysType',
+    'PlainTimesType',
+    'PlainYearMonthsType',
+    'RealsType',
+    'ScaledBigIntsType',
+    'UuidsType',
+    'ZonedDateTimesType',
+]
+
+/** The symbol under which a class keeps the family its `of` makes on, found on the class or on one it extends */
+function ofFamilyKeyOf(dataType: object): symbol | undefined {
+    for (let current: object | null = dataType; current; current = Reflect.getPrototypeOf(current)) {
+        for (const key of Object.getOwnPropertySymbols(current)) {
+            if (key.description === 'ts-sql-query.ofFamily') {
+                return key
+            }
+        }
+    }
+    return undefined
+}
+
+/** The family each class exported by ts-sql-query gives to its `of`, by the name of the class */
+function familiesOfTheExportedClasses(): Map<string, { own: boolean; family: unknown; itself: boolean }> {
+    const result = new Map<string, { own: boolean; family: unknown; itself: boolean }>()
+    for (const [name, value] of Object.entries(publicPath)) {
+        if (typeof value !== 'function') {
+            continue
+        }
+        const key = ofFamilyKeyOf(value)
+        if (key === undefined) {
+            continue
+        }
+        const family: unknown = Reflect.get(value, key)
+        result.set(name, { own: Object.hasOwn(value, key), family, itself: family === value })
+    }
+    return result
+}
 
 class DBConnection extends PostgreSqlConnection<'DBConnection'> {}
 
@@ -150,6 +212,25 @@ describe('DataTypesOf', () => {
 
     test('a-data-type-of-the-library-has-no-of', () => {
         expect(reasonOf(() => ofOf(IntType)('Units'))).toEqual({ reason: 'INVALID_CONFIGURATION', name: 'of', value: 'int' })
+    })
+
+    test('a-class-of-the-user-that-extends-a-data-type-has-no-of', () => {
+        expect(reasonOf(() => ofOf(OwnIntType)('Units'))).toEqual({ reason: 'INVALID_CONFIGURATION', name: 'of', value: 'int' })
+    })
+
+    test('each-family-exported-gives-itself-to-the-of-of-its-classes', () => {
+        const exported = familiesOfTheExportedClasses()
+        for (const name of families) {
+            expect([name, exported.get(name)]).toEqual([name, { own: true, family: Reflect.get(publicPath, name), itself: true }])
+        }
+    })
+
+    test('each-data-type-exported-gives-no-family-to-of', () => {
+        const dataTypes = [...familiesOfTheExportedClasses()].filter(([name]) => !families.includes(name))
+        expect(dataTypes.length).toBeGreaterThan(15)
+        for (const [name, of] of dataTypes) {
+            expect([name, of.family]).toEqual([name, undefined])
+        }
     })
 
     test('a-data-type-made-by-of-has-no-of', () => {

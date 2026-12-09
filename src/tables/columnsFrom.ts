@@ -8,7 +8,8 @@ import { newDBColumn, type DBColumnValueSource } from '../nodes/column.js'
 import { keptClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { type NodeValueSource, asNodeValueSource, keepAggregatedArrayShape } from '../nodes/ValueSourceNode.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
-import { tableOrViewImplOf } from './TableOrViewImpl.js'
+import { type OriginsOfColumns, tableOrViewImplOf } from './TableOrViewImpl.js'
+import { TableOrViewRoot } from './TableOrViewRoot.js'
 import { isUsableValue } from './queryColumns.js'
 import type { Discovery } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
@@ -24,18 +25,31 @@ export function projectedColumnClassOf(valueSource: NodeValueSource): DataTypeCl
 }
 
 // See src/complexProjections/README.md, "The run-time twins"
-function withColumnOptionalType(withColumn: DBColumnValueSource, optionalType: OptionalType): void {
+function flatColumnOptionalType(withColumn: DBColumnValueSource, optionalType: OptionalType): void {
     withColumn[impl].optionalType = optionalType === 'required' ? 'required' : 'optional'
 }
 
+/**
+ * Which columns are created from the columns of a select: those of a with, which keep their optionality and where they
+ * come from; those of a with whose columns are only required or optional (the view a recursive select gives to its
+ * recursive part, and a copy of a with for a left join); or those of a compound select, which get the rule of their
+ * object. See README.md, "The columns of a with"
+ */
+type ColumnsCreation = 'with' | 'flatWith' | 'compound'
+
+/**
+ * The discovery is the one of the origins (`discoveryOfOrigins`): it decides the rules of the objects. Gives what makes
+ * the origins of the columns of a with (`'with'`)
+ */
 export function createColumnsFrom(
     discovery: Discovery,
     columns: QueryColumns,
     target: { [property: string]: unknown },
     table: AnyTableOrView,
-    forWithView: boolean,
-) {
-    createColumnsOfObject(discovery, columns, target, table, '', forWithView, 0)
+    creation: ColumnsCreation,
+): OriginsOfColumns | undefined {
+    createColumnsOfObject(discovery, columns, target, table, '', creation, 0)
+    return creation === 'with' ? new OriginsOfAWith() : undefined
 }
 
 function createColumnsOfObject(
@@ -44,7 +58,7 @@ function createColumnsOfObject(
     target: { [property: string]: unknown },
     table: AnyTableOrView,
     prefix: string,
-    forWithView: boolean,
+    creation: ColumnsCreation,
     rule: 0 | 1 | 2 | 3 | 4,
 ) {
     for (const property in columns) {
@@ -55,8 +69,12 @@ function createColumnsOfObject(
         if (isValueSource(column)) {
             const nodeColumn = asNodeValueSource(column)
             const withColumn = newDBColumn(projectedColumnClassOf(nodeColumn), table, prefix + property)
-            if (forWithView) {
-                withColumnOptionalType(withColumn, nodeColumn[impl].optionalType)
+            if (creation === 'with') {
+                const withColumnNode = withColumn[impl]
+                withColumnNode.optionalType = nodeColumn[impl].optionalType
+                withColumnNode.originValue = nodeColumn
+            } else if (creation === 'flatWith') {
+                flatColumnOptionalType(withColumn, nodeColumn[impl].optionalType)
             } else {
                 let optionalType = nodeColumn[impl].optionalType
                 switch (rule) {
@@ -91,11 +109,70 @@ function createColumnsOfObject(
                 newTarget,
                 table,
                 prefix + property + '.',
-                forWithView,
-                forWithView ? 0 : getInnerObjectRuleToApply(discovery, column),
+                creation,
+                creation === 'compound' ? getInnerObjectRuleToApply(discovery, column) : 0,
             )
             target[property] = newTarget
         }
+    }
+}
+
+/**
+ * The origins of the columns of a with: one for each table or view the values of its select come from, shared by the
+ * columns that come from the same one, made the first time the discovery of the origins asks for those of a column.
+ * The tables of a select are few: each origin is found by the index of its table. See README.md, "The columns of a with"
+ */
+class OriginsOfAWith implements OriginsOfColumns {
+    private readonly tables: AnyTableOrView[]
+    private readonly origins: WithColumnOrigin[]
+    private registered: Set<AnyTableOrView> | undefined
+
+    constructor() {
+        this.tables = []
+        this.origins = []
+        this.registered = undefined
+    }
+
+    /** The origins of a value; undefined for a value of no table (a constant), which is a column of the with */
+    of(discovery: Discovery, value: NodeValueSource): AnyTableOrView[] | undefined {
+        const registered = (this.registered ??= new Set<AnyTableOrView>())
+        registered.clear()
+        value[impl].registerTableOrView(discovery, registered)
+        const tables = this.tables
+        const origins = this.origins
+        let result: AnyTableOrView[] | undefined
+        for (const tableOrView of registered) {
+            let origin: WithColumnOrigin | undefined
+            for (let i = 0, length = tables.length; i < length; i++) {
+                if (tables[i] === tableOrView) {
+                    origin = origins[i]
+                    break
+                }
+            }
+            if (origin === undefined) {
+                origin = new WithColumnOrigin(tableOrView)
+                tables.push(tableOrView)
+                origins.push(origin)
+            }
+            if (result === undefined) {
+                result = [origin]
+            } else {
+                result.push(origin)
+            }
+        }
+        return result
+    }
+}
+
+/**
+ * What a column of a with registers in the discovery of the origins for a table or view its value comes from: a left
+ * join when that one is, and another one for each with, alias of a with or copy for a left join
+ */
+class WithColumnOrigin extends TableOrViewRoot {
+    constructor(origin: AnyTableOrView) {
+        const originImpl = tableOrViewImplOf(origin)
+        super(originImpl.name)
+        this[impl].forUseInLeftJoin = originImpl.forUseInLeftJoin
     }
 }
 

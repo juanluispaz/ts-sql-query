@@ -16,7 +16,7 @@ and a column knows its table ([`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-whe
 | [`TableOrViewImpl.ts`](./TableOrViewImpl.ts) | The state of a source under its `[impl]`: `TableOrViewImpl` (name, alias, marks, customization, the walks of the discovery and the caches), `WithSelectImpl` (a `with` of a select) and `ValuesImpl` (values), and `tableOrViewImplOf` |
 | [`tableOrViewMembers.ts`](./tableOrViewMembers.ts) | The bodies of the methods that `Table`, `View` and `Values` share: the copies (`as`, `forUseInLeftJoinAs`, the old values and the values for insert of a table), a declared column, a virtual column made with a fragment |
 | [`WithViewImpl.ts`](./WithViewImpl.ts) | `WithViewImpl`, a `with` of a select: a `TableOrViewRoot` with the select it writes. The select creates it: `forUseInQueryAs`, the views of a recursive select, the count of `executeSelectPage` of a compound select, or of a select with a distinct, a group by, a customization, a connect by or an aggregate (`result_for_count`) |
-| [`columnsFrom.ts`](./columnsFrom.ts) | The columns of a `with` and of a compound select, copied from the columns of the select: their class (`projectedColumnClassOf`) and their optionality; `allValuesFromSameLeftJoin`, which the reading of a result shares |
+| [`columnsFrom.ts`](./columnsFrom.ts) | The columns of a `with` and of a compound select, copied from the columns of the select: their class (`projectedColumnClassOf`), their optionality and the origins of a column of a `with`; `allValuesFromSameLeftJoin`, which the reading of a result shares |
 | [`queryColumns.ts`](./queryColumns.ts) | The walks over the columns of a query: flatten them, find one by its dotted name, its position, whether one is an aggregate, whether all are allowed (see [The columns of a query](#the-columns-of-a-query)) |
 | [`TableOrViewLike.ts`](./TableOrViewLike.ts) | `TableOrViewLike` and its kinds by `[sourceKind]` (`TableLike`, `ViewLike`, `ValuesLike`, `WithViewLike`, `TableOrViewAliasLike`, `OldValues`, `ValuesForInsert`, `ForUseInLeftJoin`, `ResolvedShape` with its mark `AnyResolvedShape`), and `ConnectionLike<DB>`, what a table, a view or values reads of its connection (its `[connection]`); what has a source and the constraints of a database are in [`vocabulary/sources.ts`](../vocabulary/sources.ts) |
 | [`Column.ts`](./Column.ts) | The marks of a column (`DBColumn`, `WritableDBColumn`, the primary key and default value marks, `Column`, `PrimaryKeyColumn`, …) and `getColumnOfObject`, a column of a table by its name or its path |
@@ -85,6 +85,40 @@ adapter). The columns of a compound select belong to one view without a name, sh
 writes it nor compares it. Their optionality is the run-time twin of the types of `src/complexProjections/`, and must give the same
 answer: the rules and why are in [complexProjections, "The run-time twins"](../complexProjections/README.md#the-run-time-twins).
 
+### The columns of a with
+
+A `with` reads the columns of its select, or of the first select of a compound one (`WithViewImpl` walks
+`firstQuery` down to it): those are the columns its types are made of, while the columns of a compound select already
+carry the rule of their object. `createColumnsFrom` makes them in one of three ways (`ColumnsCreation`):
+
+- `'with'` (`forUseInQueryAs`, the view a recursive select gives outside it, an alias of a `with`): each column keeps
+  its optionality (`required`, `optional`, `originallyRequired`, `requiredInOptionalObject`) and gets its **origins**,
+  `ColumnNode.origins`: one `WithColumnOrigin` for each table or view its value comes from, made once per table or view
+  of the `with` and shared by the columns that come from the same one. The `with` keeps what makes them
+  (`WithSelectImpl.originsOfColumns`, an `OriginsOfAWith`): the tables already seen and their origins in two small
+  arrays, where an origin is found by the index of its table (the tables of a select are few, so a loop costs less than
+  a `Map`). They are made the first time the discovery of the origins asks for those of a column, not when the `with` is
+  created: until then the column keeps the value of the select they come from (`originValue`), and asks its `with` for
+  them (`TableOrViewImpl.originsOf`). A copy of the column (`asRequiredInOptionalObject`) keeps the same value and the
+  same `with`, so it gets the same origins. An origin is a `TableOrViewRoot` of its own that is a left join when the
+  table or view it stands for is one. A column of no table (a constant, `countAll`) has no origins: it is a column of
+  the `with`. An alias makes its columns again, with origins of its own.
+- `'flatWith'` (the view a recursive select gives to its recursive part, the copy of a `with` for a left join, and the
+  `result_for_count` of a page): `required` stays, everything else is `optional`, no origins. Its rows come from the
+  recursive part, or the left join is the only source of its columns, as of a table's.
+- `'compound'`: the rule of each object is written into its copies (complexProjections, "The run-time twins").
+
+**The discovery of the origins.** Rule 2 at run time (`allValuesFromSameLeftJoin`) walks the columns with
+`discoveryOfOrigins` of the SQL builder, a `Discovery` with `originsOfWithColumns`: there a column with origins
+registers them instead of its `with` (`ColumnNode.registerTableOrView`), and an operation registers what its operands
+register, so the origins go through it as the tables do. Every other walk (the `from`, `isAllowed`, the optional joins)
+uses another discovery and sees the `with`. The origins are what the source of a column of a `with` is for the types
+(`NWithColumnSource`: the `with` followed by the source of the value): two origins are the same object exactly when
+two sources are the same string, so the run time answers rule 2 as the types do. The first time rule 2 asks for a
+column of a `with`, when a result is read or when a compound select over the `with` is created (the rule of each of
+its objects), the tables of the value of that column are registered and its origins made; after that it costs nothing
+more.
+
 ## The types of a source and of a column
 
 [`TableOrViewLike.ts`](./TableOrViewLike.ts) has the interfaces that tell, for TypeScript, what a source is, by `[sourceKind]`:
@@ -134,12 +168,17 @@ inside it.
   (`for…in`) sees only what the user declared, so it needs no filter by name.
 - **The run-time twins.** The optionality of the columns of a `with`, of a compound select and of a copy for a left
   join must give the answer of the types of `src/complexProjections/`
-  ([complexProjections, "The run-time twins"](../complexProjections/README.md#the-run-time-twins)).
+  ([complexProjections, "The run-time twins"](../complexProjections/README.md#the-run-time-twins)), and the origins of
+  a column of a `with` the answer of its source: an alias of a `with` with the same origins as the `with` would put two
+  copies of a left join in one object of rule 2, and a copy for a left join that kept them would hide that its own left
+  join is the source of its columns.
 
 ## How it is tested
 
 In [`test/runners/general/`](../../test/runners/general/), besides the matrix: `ColumnGroupObjects.test.ts` (a table
 and a group of columns), `WithNames.test.ts`, `ProjectionRulesCompound.test.ts` (the columns of a compound select).
+`cte.same-result-as-direct-select.test.ts` of each cell compares a `with` read back with the select written without
+it, in its type and its rows.
 In each cell of the matrix: `columns.groups.test.ts` and the `insert.*` and `docs.shapes` files (the columns in groups),
 `columns.names-with-two-underscores.test.ts` (columns, groups and keys of a projection named like the library's own
 properties once were),

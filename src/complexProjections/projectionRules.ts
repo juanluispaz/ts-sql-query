@@ -1,5 +1,5 @@
 import type { RequiredKeys } from '../vocabulary/objectTypes.js'
-import type { NAnyLeftJoin, NNoTableOrViewRequiredFrom } from '../vocabulary/sourceName.js'
+import type { NAggregateFrom, NAnyLeftJoin, NNoTableOrViewRequiredFrom } from '../vocabulary/sourceName.js'
 import type { OptionalType, ValueSourceOf, TypedValueSource, ValueSourceOfOptionality } from '../typeSystem/valueSource.js'
 
 // See README.md, "The projection rules" and "The run-time twins"
@@ -21,7 +21,7 @@ export type AllFromSameLeftJoinWithOriginallyRequired<TYPE> = FalseWhenNever<
                 InnerTables<TYPE> | NNoTableOrViewRequiredFrom<SOURCE> extends SOURCE | NNoTableOrViewRequiredFrom<SOURCE>
                 ? IsOriginallyRequired<OPTIONAL_TYPE>
                 : false
-            ) : SOURCE extends NNoTableOrViewRequiredFrom<SOURCE>
+            ) : SOURCE extends NNoTableOrViewRequiredFrom<SOURCE> | NAggregateFrom<SOURCE>
                 ? never
                 : false
         : never
@@ -78,7 +78,7 @@ type ContainsRequired5<TYPE> = FalseWhenNever<
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-type InnerTables<TYPE> = ({ [K in RequiredKeys<TYPE>]-?: TYPE[K] extends ValueSourceOf<infer SOURCE> | undefined ? SOURCE : never})[RequiredKeys<TYPE>]
+type InnerTables<TYPE> = ({ [K in RequiredKeys<TYPE>]-?: TYPE[K] extends ValueSourceOf<infer SOURCE> | undefined ? Exclude<SOURCE, NAggregateFrom<SOURCE>> : never})[RequiredKeys<TYPE>]
 
 type IsRequiredInOptionalObject<OPTIONAL_TYPE extends OptionalType> =
     'any' extends OPTIONAL_TYPE ? never :

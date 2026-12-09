@@ -259,10 +259,14 @@ export interface SqlBuilderWiring {
     connectionClassId: number
     /** The class of the connection escapes with the library's escape, isReservedKeyword and forceAsIdentifier: the escaped names are kept */
     keepsEscapedNames: boolean
-    /** What a walk of the discovery receives: the plain one, and the two that ask for less (see nodes/queryPart.ts) */
+    /**
+     * What a walk of the discovery receives: the plain one, the two that ask for less, and the one that sees through
+     * the columns of a with to the tables they come from (see nodes/README.md, "Discovery")
+     */
     readonly discovery: Discovery
     readonly discoveryOfThisQueryOnly: Discovery
     readonly discoveryOutsideAggregates: Discovery
+    readonly discoveryOfOrigins: Discovery
 }
 
 /** What only the parts the SQL builder creates itself call, which receive it as a SqlBuilder (src/sqlBuilders/) */

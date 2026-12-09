@@ -216,6 +216,10 @@ See [grouping by every non-aggregated column](../../queries/aggregate-and-group-
 
 **`executeInsertOne()` on a multi-row insert with `onConflictDoNothing()`.** It is not offered, since the conflict can skip every row: use `executeInsert()`.
 
+**An object of a select over a view that puts a column of a left join of the view with a constant, or the column inside `valueWhenNull` with another column of the same left join.** A column of a select used as a view (`forUseInQueryAs`) is a column of the left join it comes from, as in the select of the view: the object follows [rule 2](../../queries/complex-projections.md#rule-2-all-the-columns-from-the-same-left-join) and is absent when the join of the view found no row. In v1 it was always there, so code that reads it without checking it (`row.x.c`) doesn't compile: check that it exists (`row.x?.c`). See [Left joins and objects in the view](../../queries/cte-subqueries.md#left-joins-and-objects-in-the-view).
+
+**An object of a select over a view that puts a column that the select of the view marked with `asRequiredInOptionalObject()` with a required column.** The column keeps its mark outside the view, as in the select of the view: the object follows [rule 1](../../queries/complex-projections.md#rule-1-a-value-marked-as-required-in-the-optional-object) and is absent when that column is null. In v1 the object was typed as always there, although the row didn't bring it when the value was null; now it is optional (`x?:`), so code that reads it without checking it (`row.x.i`) doesn't compile: check that it exists (`row.x?.i`).
+
 **Result types:**
 
 - `connection.average(...)` and `connection.averageDistinct(...)` always return `number`. Drop an annotation that says `bigint` or a type of yours.

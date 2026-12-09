@@ -23,9 +23,22 @@ import type {
 import type { HasSource } from '../vocabulary/sources.js'
 import type { source } from '../vocabulary/marks.js'
 import type { WritableDBPrimaryKeyColumnWithDefaultValue } from './Column.js'
-import type { NAlias, NAsLeftJoin, NCustomizeAs, NGetDBFrom, NGetNameFrom, NOldValues, NSource, NValuesForInsert } from '../vocabulary/sourceName.js'
+import type {
+    NAlias,
+    NAnyWith,
+    NAsLeftJoin,
+    NCustomizeAs,
+    NGetDBFrom,
+    NGetNameFrom,
+    NOldValues,
+    NSource,
+    NValuesForInsert,
+    NWithAlias,
+    NWithAsLeftJoin,
+} from '../vocabulary/sourceName.js'
 import type { ColumnsForAlias } from '../complexProjections/tableAlias.js'
 import type { ColumnsForLeftJoin } from '../complexProjections/asLeftJoin.js'
+import type { ColumnsForWithCopy, ColumnsForWithLeftJoin } from '../complexProjections/asWithView.js'
 import type { AnyValueSource, ValueSourceValueType } from '../typeSystem/valueSource.js'
 import type { RemapValueSourceType } from '../typeSystem/base.js'
 
@@ -86,8 +99,22 @@ type AddAliasMethods<T extends TableOrViewLike<any>> = T & {
     forUseInLeftJoinAs<ALIAS extends string>(as: ALIAS): AsAliasedForUseInLeftJoin<T, ALIAS>
 }
 
-// COLUMNS already remapped using ColumnsForWithView before call WithView in order to make the type readable
-export type WithView<SOURCE extends NSource, COLUMNS> = AddAliasMethods<COLUMNS & WithViewLike<SOURCE>>
+/**
+ * A with (`forUseInQueryAs`): its columns, already remapped with ColumnsForWithView so the type is readable, and the
+ * source of the with, which has the with and the source of each column. Its alias and its customization keep where
+ * each column comes from; a left join of it has the with as the only source of its columns, as a table has
+ */
+export type WithView<SOURCE extends NSource, COLUMNS> = COLUMNS &
+    WithViewLike<SOURCE> & {
+        as<ALIAS extends string>(as: ALIAS): ColumnsForWithCopy<{ alias: ALIAS }, COLUMNS> & TableOrViewAliasLike<NWithAlias<SOURCE, ALIAS>>
+        forUseInLeftJoin(): ColumnsForWithLeftJoin<NWithAsLeftJoin<SOURCE>, COLUMNS> & ForUseInLeftJoin<NWithAsLeftJoin<SOURCE>>
+        forUseInLeftJoinAs<ALIAS extends string>(
+            as: ALIAS,
+        ): ColumnsForWithLeftJoin<NAlias<NWithAsLeftJoin<SOURCE>, ALIAS>, COLUMNS> & ForUseInLeftJoin<NAlias<NWithAsLeftJoin<SOURCE>, ALIAS>>
+    }
+
+/** The view a recursive select gives to its recursive part: COLUMNS already remapped with ColumnsForRecursiveView */
+export type RecursiveWithView<SOURCE extends NSource, COLUMNS> = AddAliasMethods<COLUMNS & WithViewLike<SOURCE>>
 
 type CustomizedTableOrViewType<T extends TableOrViewLike<any>, SOURCE extends NSource> =
     T extends TableOrViewAliasLike<any>
@@ -104,9 +131,20 @@ type CustomizedTableOrViewType<T extends TableOrViewLike<any>, SOURCE extends NS
 
 type CustomizedTableOrViewNoAliasable<T extends TableOrViewLike<any>, SOURCE extends string> = ColumnsForAlias<SOURCE, T> & CustomizedTableOrViewType<T, SOURCE>
 
-export type CustomizedTableOrView<T extends TableOrViewLike<any>, CUSTOMIZATION_NAME extends string> = (T extends { as(as: any): any }
-    ? AddAliasMethods<CustomizedTableOrViewNoAliasable<T, NCustomizeAs<T[typeof source], CUSTOMIZATION_NAME>>>
-    : CustomizedTableOrViewNoAliasable<T, NCustomizeAs<T[typeof source], CUSTOMIZATION_NAME>>) & {
+// A with, or an alias of it, keeps where each column comes from
+type CustomizedWithNoAliasable<T extends TableOrViewLike<NSource>, CUSTOMIZATION_NAME extends string> = ColumnsForWithCopy<
+    { customization: CUSTOMIZATION_NAME },
+    T
+> &
+    CustomizedTableOrViewType<T, NCustomizeAs<T[typeof source], CUSTOMIZATION_NAME>>
+
+export type CustomizedTableOrView<T extends TableOrViewLike<any>, CUSTOMIZATION_NAME extends string> = (T[typeof source] extends NAnyWith
+    ? T extends WithViewLike<NSource>
+        ? WithView<NCustomizeAs<T[typeof source], CUSTOMIZATION_NAME>, ColumnsForWithCopy<{ customization: CUSTOMIZATION_NAME }, T>>
+        : CustomizedWithNoAliasable<T, CUSTOMIZATION_NAME>
+    : T extends { as(as: any): any }
+      ? AddAliasMethods<CustomizedTableOrViewNoAliasable<T, NCustomizeAs<T[typeof source], CUSTOMIZATION_NAME>>>
+      : CustomizedTableOrViewNoAliasable<T, NCustomizeAs<T[typeof source], CUSTOMIZATION_NAME>>) & {
     /* added to avoid typescript expansion type, generating better error messages */
 }
 

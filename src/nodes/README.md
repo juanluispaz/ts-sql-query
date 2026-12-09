@@ -202,12 +202,14 @@ one (the rules are in [`src/CONVENTIONS.md`](../CONVENTIONS.md#1-library-objects
   `toSql` of its own, a JSON with `operation`, a `Proxy` that throws on an unknown key or a spread of a value source all
   go to the database as a value.
 - **`Discovery`** is what a walk receives: whether a value counts as given (`isValue`, the `isValue` of the SQL
-  builder, which the `*IfValue` operations ask), and what the walk asks for. Each SQL builder makes three once:
+  builder, which the `*IfValue` operations ask), and what the walk asks for. Each SQL builder makes four once:
   `discovery`; `discoveryOfThisQueryOnly` (`thisQueryOnly`: `hasAggregationIn` looks only at the aggregates of the
-  query, not of a subquery inside it, which aggregates its own rows); and `discoveryOutsideAggregates`
+  query, not of a subquery inside it, which aggregates its own rows); `discoveryOutsideAggregates`
   (`outsideAggregates`: `registerRequiredColumnOf` registers only the columns outside the aggregates, those a group by
-  must have). `groupByNonAggregatedColumns` of the select uses the last two: a column that mixes an aggregate with
-  columns outside it groups those columns.
+  must have); and `discoveryOfOrigins` (`originsOfWithColumns`: `registerTableOrView` of a column of a `with`
+  registers the tables its value comes from instead of the `with`, which rule 2 of the projections asks; see
+  [tables, "The columns of a with"](../tables/README.md#the-columns-of-a-with)). `groupByNonAggregatedColumns` of the
+  select uses the second and the third: a column that mixes an aggregate with columns outside it groups those columns.
 
 The module imports nothing at run time: classes of several folders extend its classes while they load, and an import
 cycle would leave one without its base (`ModuleLoadOrder.test.ts` checks the extends). A value source, a table, a view,

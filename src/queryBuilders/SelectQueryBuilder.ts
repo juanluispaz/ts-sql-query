@@ -627,7 +627,7 @@ abstract class AbstractSelect<DATA extends AbstractSelectData = AbstractSelectDa
     }
 
     forUseInQueryAs(as: string): WithViewImpl {
-        return new WithViewImpl(this[impl].sqlBuilder, as, this[impl].asSelectData())
+        return new WithViewImpl(this[impl].sqlBuilder, as, this[impl].asSelectData(), 'with')
     }
 
     forUseAsInlineQueryValue(): NodeValueSource {
@@ -826,7 +826,7 @@ export class PlainSelectData extends AbstractSelectData {
             data.requiredTablesOrViews = this.requiredTablesOrViews
             this.dropPaginationForCount(data)
 
-            const withView = new WithViewImpl(this.sqlBuilder, 'result_for_count', data)
+            const withView = new WithViewImpl(this.sqlBuilder, 'result_for_count', data, 'flatWith')
             const withs: Array<AnyTableOrView> = []
             withView[impl].addWiths(this.sqlBuilder.discovery, withs)
 
@@ -912,7 +912,7 @@ export class PlainSelectData extends AbstractSelectData {
             anchor.customization = undefined
         }
         const name = 'recursive_select_' + ++lastRecursiveSelect
-        const internalView = new WithViewImpl(sqlBuilder, name, anchor)
+        const internalView = new WithViewImpl(sqlBuilder, name, anchor, 'flatWith')
         const internalViewImpl = internalView[impl]
         internalViewImpl.generatedName = true
         internalViewImpl.ignoreWith = true
@@ -933,7 +933,7 @@ export class PlainSelectData extends AbstractSelectData {
         } else {
             cteBody = anchor.compound('union', recursivePart)
         }
-        const view = new WithViewImpl(sqlBuilder, name, cteBody)
+        const view = new WithViewImpl(sqlBuilder, name, cteBody, 'with')
         const viewImpl = view[impl]
         viewImpl.generatedName = true
         viewImpl.recursive = true
@@ -1458,7 +1458,7 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> {
                 }
             }
             outerSelect.customization = wrapCustomization
-            return new WithViewImpl(this[impl].sqlBuilder, as, outerSelect)
+            return new WithViewImpl(this[impl].sqlBuilder, as, outerSelect, 'with')
         }
         // No outer ordering / paging: the recursive member IS the CTE `as`. Its views are finished now that the select
         // has its name, which the recursive member, built before, uses too
@@ -1514,7 +1514,7 @@ export class CompoundSelectData extends AbstractSelectData {
             }
         }
 
-        createColumnsFrom(this.sqlBuilder.discovery, firstQuery.columns, this.columns, (compoundColumnsSource ??= new View('')), false)
+        createColumnsFrom(this.sqlBuilder.discoveryOfOrigins, firstQuery.columns, this.columns, (compoundColumnsSource ??= new View('')), 'compound')
     }
 
     override derive(): this {
@@ -1560,7 +1560,7 @@ export class CompoundSelectData extends AbstractSelectData {
         data.withsGenerated = true
         this.dropPaginationForCount(data)
 
-        const withView = new WithViewImpl(this.sqlBuilder, 'result_for_count', data)
+        const withView = new WithViewImpl(this.sqlBuilder, 'result_for_count', data, 'flatWith')
         const withs: Array<AnyTableOrView> = []
         withView[impl].addWiths(this.sqlBuilder.discovery, withs)
 

@@ -144,6 +144,24 @@ function _typeNegatives() {
             .select({ id: tIssue.id, title: tIssue.title }))
         .orderBy('id', 'desc')
 
+    // Rule: the view the recursive part receives has flat columns: an object of a left join of the first select,
+    // read whole from the view, is an object of optional columns, and the parts of the union must give the same
+    // object. Rebuilding it with its columns marked with asRequiredInOptionalObject gives the same object.
+    const assignee = tAppUser.forUseInLeftJoin()
+    void connection.selectFrom(tIssue)
+        .leftJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
+        .select({ id: tIssue.id, assignee: { id: assignee.id, name: assignee.fullName } })
+        .recursiveUnionAll((parent) =>
+            // @ts-expect-error the object of the view has optional columns; the one of the first select, required ones
+            connection.selectFrom(tIssue).join(parent).on(tIssue.parentId.equals(parent.id))
+                .select({ id: tIssue.id, assignee: parent.assignee }))
+    void connection.selectFrom(tIssue)
+        .leftJoin(assignee).on(assignee.id.equals(tIssue.assigneeId))
+        .select({ id: tIssue.id, assignee: { id: assignee.id, name: assignee.fullName } })
+        .recursiveUnionAll((parent) =>
+            connection.selectFrom(tIssue).join(parent).on(tIssue.parentId.equals(parent.id))
+                .select({ id: tIssue.id, assignee: { id: parent.assignee.id.asRequiredInOptionalObject(), name: parent.assignee.name.asRequiredInOptionalObject() } }))
+
     // Rule: `orderingSiblingsOnly()` is only reachable after a hierarchical
     // `startWith` / `connectBy` / `connectByNoCycle` query (it emits Oracle's
     // `order siblings by`). A recursive-union result never enables it, so calling
@@ -693,6 +711,14 @@ function _typeNegatives() {
     void connection.selectFrom(tIssue).select({ project: { id: tIssue.projectId }, issues: connection.countAll() }).executeSelectMany()
     // @ts-expect-error projectId is neither aggregated nor grouped (used as a with view)
     void connection.selectFrom(tIssue).select({ projectId: tIssue.projectId, issues: connection.countAll() }).forUseInQueryAs('issuesPerProject')
+    // A constant of a with is a column of the with outside it: next to an aggregate it needs a group by, as any
+    // other column of the with
+    const withConstant = connection.selectFrom(tIssue).select({ id: tIssue.id, c: connection.const(1, 'int') }).forUseInQueryAs('withConstant')
+    void connection.selectFrom(withConstant).select({ c: withConstant.c, n: connection.countAll() }).groupBy('c').executeSelectMany()
+    // @ts-expect-error the constant of the with is neither aggregated nor grouped
+    void connection.selectFrom(withConstant).select({ c: withConstant.c, n: connection.countAll() }).executeSelectMany()
+    // @ts-expect-error the constant of the with is neither aggregated nor grouped (used as a with view)
+    void connection.selectFrom(withConstant).select({ c: withConstant.c, n: connection.countAll() }).forUseInQueryAs('constantCount')
     // Rule: a condition built in a variable says, when it is created, where it can go. The one of
     // dynamicBooleanExpressionUsing takes no aggregate, so it can go to a where or an on; the one of
     // dynamicHavingExpressionUsing takes aggregates, so it goes only to a having.

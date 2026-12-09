@@ -948,7 +948,205 @@ const customersOfAcme: {
 }[]
 ```
 
-A column is required in the view only if it's required in the `select`. Any other one is optional, for example a column that comes from a left join inside the CTE.
+### Left joins and objects in the view
+
+A column of the view keeps what it is in the `select`: required, optional, a column of a left join, or a value marked with `asRequiredInOptionalObject`. So an object of the view, read whole or rebuilt from its columns, and a new object that mixes its columns, follow the [rules of the nested objects](complex-projections.md#rules-for-nested-object-projections) as if they were written with the original columns: they get the type and the rows of the same select written without the view.
+
+In this example the favourite customer of a company comes from a left join inside the view. The object `favourite` read from the view is absent when the company has no favourite customer, and its columns are required inside it, as in a select that reads the left join directly. The new object `contact` has a value that always exists, the name of the company, so it's always there, and the first name of the favourite customer is optional in it:
+
+```ts
+const favourite = tCustomer.forUseInLeftJoinAs('favourite');
+
+const companyWithFavourite = connection.selectFrom(tCompany)
+    .leftJoin(favourite).on(favourite.id.equals(tCompany.favouriteCustomerId))
+    .select({
+        id: tCompany.id,
+        name: tCompany.name,
+        favourite: {
+            id: favourite.id,
+            firstName: favourite.firstName,
+            lastName: favourite.lastName
+        }
+    })
+    .forUseInQueryAs('companyWithFavourite');
+
+const companies = await connection.selectFrom(companyWithFavourite)
+    .select({
+        id: companyWithFavourite.id,
+        favourite: companyWithFavourite.favourite,
+        contact: {
+            companyName: companyWithFavourite.name,
+            favouriteFirstName: companyWithFavourite.favourite.firstName
+        }
+    })
+    .orderBy('id')
+    .executeSelectMany();
+```
+
+The executed query is:
+
+=== "MariaDB"
+    ```mariadb
+    with 
+        companyWithFavourite as ( 
+            select 
+                company.id as id, 
+                company.name as name, 
+                favourite.id as `favourite.id`, 
+                favourite.first_name as `favourite.firstName`, 
+                favourite.last_name as `favourite.lastName` 
+            from company 
+            left join customer as favourite on favourite.id = company.favourite_customer_id 
+        ) 
+    select 
+        id as id, 
+        `favourite.id` as `favourite.id`, 
+        `favourite.firstName` as `favourite.firstName`, 
+        `favourite.lastName` as `favourite.lastName`, 
+        name as `contact.companyName`, 
+        `favourite.firstName` as `contact.favouriteFirstName` 
+    from companyWithFavourite 
+    order by id
+    ```
+=== "MySQL"
+    ```mysql
+    with 
+        companyWithFavourite as ( 
+            select 
+                company.id as id, 
+                company.name as name, 
+                favourite.id as `favourite.id`, 
+                favourite.first_name as `favourite.firstName`, 
+                favourite.last_name as `favourite.lastName` 
+            from company 
+            left join customer as favourite on favourite.id = company.favourite_customer_id 
+        ) 
+    select 
+        id as id, 
+        `favourite.id` as `favourite.id`, 
+        `favourite.firstName` as `favourite.firstName`, 
+        `favourite.lastName` as `favourite.lastName`, 
+        name as `contact.companyName`, 
+        `favourite.firstName` as `contact.favouriteFirstName` 
+    from companyWithFavourite 
+    order by id
+    ```
+=== "Oracle"
+    ```oracle
+    with 
+        companyWithFavourite as ( 
+            select 
+                company.id as id, 
+                company.name as name, 
+                favourite.id as "favourite.id", 
+                favourite.first_name as "favourite.firstName", 
+                favourite.last_name as "favourite.lastName" 
+            from company 
+            left join customer favourite on favourite.id = company.favourite_customer_id 
+        ) 
+    select 
+        id as "id", 
+        "favourite.id" as "favourite.id", 
+        "favourite.firstName" as "favourite.firstName", 
+        "favourite.lastName" as "favourite.lastName", 
+        name as "contact.companyName", 
+        "favourite.firstName" as "contact.favouriteFirstName" 
+    from companyWithFavourite 
+    order by "id"
+    ```
+===+ "PostgreSQL"
+    ```postgresql
+    with 
+        companyWithFavourite as ( 
+            select 
+                company.id as id, 
+                company.name as name, 
+                favourite.id as "favourite.id", 
+                favourite.first_name as "favourite.firstName", 
+                favourite.last_name as "favourite.lastName" 
+            from company 
+            left join customer as favourite on favourite.id = company.favourite_customer_id 
+        ) 
+    select 
+        id as id, 
+        "favourite.id" as "favourite.id", 
+        "favourite.firstName" as "favourite.firstName", 
+        "favourite.lastName" as "favourite.lastName", 
+        name as "contact.companyName", 
+        "favourite.firstName" as "contact.favouriteFirstName" 
+    from companyWithFavourite 
+    order by id
+    ```
+=== "SQLite"
+    ```sqlite
+    with 
+        companyWithFavourite as ( 
+            select 
+                company.id as id, 
+                company.name as name, 
+                favourite.id as "favourite.id", 
+                favourite.first_name as "favourite.firstName", 
+                favourite.last_name as "favourite.lastName" 
+            from company 
+            left join customer as favourite on favourite.id = company.favourite_customer_id 
+        ) 
+    select 
+        id as id, 
+        "favourite.id" as "favourite.id", 
+        "favourite.firstName" as "favourite.firstName", 
+        "favourite.lastName" as "favourite.lastName", 
+        name as "contact.companyName", 
+        "favourite.firstName" as "contact.favouriteFirstName" 
+    from companyWithFavourite 
+    order by id
+    ```
+=== "SQL Server"
+    ```sqlserver
+    with 
+        companyWithFavourite as ( 
+            select 
+                company.id as id, 
+                company.name as name, 
+                favourite.id as [favourite.id], 
+                favourite.first_name as [favourite.firstName], 
+                favourite.last_name as [favourite.lastName] 
+            from company 
+            left join customer as favourite on favourite.id = company.favourite_customer_id 
+        ) 
+    select 
+        id as id, 
+        [favourite.id] as [favourite.id], 
+        [favourite.firstName] as [favourite.firstName], 
+        [favourite.lastName] as [favourite.lastName], 
+        name as [contact.companyName], 
+        [favourite.firstName] as [contact.favouriteFirstName] 
+    from companyWithFavourite 
+    order by id
+    ```
+
+The parameters are: `[]`
+
+The result type is:
+```tsx
+const companies: {
+    id: number;
+    favourite?: {
+        id: number;
+        firstName: string;
+        lastName: string;
+    };
+    contact: {
+        companyName: string;
+        favouriteFirstName?: string;
+    };
+}[]
+```
+
+The type of a column of the view keeps where it comes from: the view followed by the source of the column inside it, like `with:companyWithFavourite/leftJoin-table:TCustomer/alias:favourite/` for `companyWithFavourite.favourite.firstName`. You see it in the editor and in the errors of the compiler. An alias of the view (`as`) goes right after the name of the view, so the view and its alias joined in the same query are two different left joins.
+
+What doesn't come from a table in the `select` of the view, like a constant (`connection.const(...)`), is a column of the view, and it doesn't come from a left join. An object that puts it next to the columns of a left join of the view is always there, with those columns optional in it. Written without the view, the same object would be absent when the join finds no row, because a constant doesn't change the rule of the columns of one left join.
+
+A select with a `union` or another [compound operator](compound-select.md) used as a view takes its columns from its first select, like the result of the compound select. The view used in a left join ([Left join with a view](#left-join-with-a-view)) and the view a recursive select gives to its own recursive part don't keep the left joins of their select: each of their columns is required or optional.
 
 ### Left join with a view
 

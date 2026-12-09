@@ -8,11 +8,14 @@ import { impl, type HasImpl } from './impl.js'
 export class Discovery {
     readonly thisQueryOnly: boolean
     readonly outsideAggregates: boolean
+    /** A column of a with registers the tables its value comes from instead of the with: see README.md, "Discovery" */
+    readonly originsOfWithColumns: boolean
     private readonly sqlBuilder: Pick<SqlBuilder, 'isValue'>
 
-    constructor(sqlBuilder: Pick<SqlBuilder, 'isValue'>, thisQueryOnly: boolean, outsideAggregates: boolean) {
+    constructor(sqlBuilder: Pick<SqlBuilder, 'isValue'>, thisQueryOnly: boolean, outsideAggregates: boolean, originsOfWithColumns: boolean) {
         this.thisQueryOnly = thisQueryOnly
         this.outsideAggregates = outsideAggregates
+        this.originsOfWithColumns = originsOfWithColumns
         this.sqlBuilder = sqlBuilder
     }
 

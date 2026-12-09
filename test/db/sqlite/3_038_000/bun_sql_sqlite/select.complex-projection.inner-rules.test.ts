@@ -110,17 +110,18 @@ describe(ctx.label, () => {
                 typeof rows,
                 Array<{
                     pid: number
-                    org?: { id?: number; name?: string }
+                    org?: { id: number; name: string }
                 }>
             >
         >()
         expect(rows).toEqual(expected)
     })
 
-    test('cte-of-cte-nested-object-from-left-join-applies-rule-1', async () => {
+    test('cte-of-cte-nested-object-from-left-join-applies-rule-2', async () => {
         // Two-level CTE chain: the inner CTE produces the optional left-join
         // group from the previous test, and the outer CTE re-projects those
-        // columns into a new nested object that stays optional.
+        // columns into a new nested object: its columns still come from the same
+        // left join, so it is optional and its columns are required inside it.
         // Same join re-projected through a second CTE; every project has an
         // organization (proj 1,2 → org 1; proj 3,4 → org 2).
         const expected = [
@@ -169,7 +170,7 @@ describe(ctx.label, () => {
                 typeof rows,
                 Array<{
                     pid: number
-                    group?: { orgId?: number; orgName?: string }
+                    group?: { orgId: number; orgName: string }
                 }>
             >
         >()
@@ -3229,15 +3230,12 @@ describe(ctx.label, () => {
         expect('w' in row).toBe(false)
     })
 
-    test('requiredInOptionalObject-leaf-demoted-through-with-view', async () => {
-        // `OptionalTypeForWith` maps `requiredInOptionalObject → optional`, so a CTE
-        // that projects an `.asRequiredInOptionalObject()` leaf and is re-selected
-        // LOSES the gate: the direct form is rule-1 with a required-when-present
-        // `gate` (see `rule-1-mixing-required-in-optional-object-with-own-required-leaf`),
-        // but through the CTE the `gate` leaf is demoted to `string | undefined`
-        // (rule-4, all-optional) — the object is dropped only when EVERY leaf is
-        // null. `status` is a required column (never null), so `gate` is always
-        // present at runtime; the demotion is the type promise the assertion pins.
+    test('requiredInOptionalObject-leaf-kept-through-with-view', async () => {
+        // A CTE that projects an `.asRequiredInOptionalObject()` leaf keeps it: the
+        // object re-selected from the CTE is the rule-1 object of the direct form
+        // (see `rule-1-mixing-required-in-optional-object-with-own-required-leaf`),
+        // missing when `gate` is null and with `gate` required inside it.
+        // `status` is a required column (never null), so `gate` is always present.
         // issue 1: status 'open', assignee 1 → gate 'open', extra 1.
         // issue 3: status 'open', assignee NULL → gate 'open', extra absent.
         const expected = [
@@ -3272,22 +3270,20 @@ describe(ctx.label, () => {
                 typeof rows,
                 Array<{
                     iid: number
-                    meta?: { gate?: string; extra?: number }
+                    meta?: { gate: string; extra?: number }
                 }>
             >
         >()
         expect(rows).toEqual(expected)
     })
 
-    test('requiredInOptionalObject-leaf-demoted-through-with-view-as-nullable', async () => {
-        // The with-view demotion above under `projectingOptionalValuesAsNullable()`:
-        // the re-projected `meta` object is all-optional (its `gate` was demoted from
-        // requiredInOptionalObject to `string | null` by the CTE re-select, `extra`
-        // is plain-optional), so the object becomes `{...} | null`. `status` is a
-        // required column, so `gate` is always present and the object never fully
-        // collapses; the plain-optional `extra` (assignee_id) flips to `number | null`
-        // and surfaces as present-`null` on the row whose assignee is null — not
-        // absent, the asNull distinction.
+    test('requiredInOptionalObject-leaf-kept-through-with-view-as-nullable', async () => {
+        // The CTE above under `projectingOptionalValuesAsNullable()`: the re-projected
+        // rule-1 `meta` object becomes `{...} | null`, with `gate` required inside it.
+        // `status` is a required column, so `gate` is always present and the object
+        // never collapses; the plain-optional `extra` (assignee_id) flips to
+        // `number | null` and surfaces as present-`null` on the row whose assignee is
+        // null — not absent, the asNull distinction.
         // issue 1: status 'open', assignee 1 -> { gate: 'open', extra: 1 };
         // issue 3: status 'open', assignee NULL -> { gate: 'open', extra: null }.
         ctx.mockNext([
@@ -3327,7 +3323,7 @@ describe(ctx.label, () => {
                 typeof rows,
                 Array<{
                     iid: number
-                    meta: { gate: string | null; extra: number | null } | null
+                    meta: { gate: string; extra: number | null } | null
                 }>
             >
         >()
@@ -3339,13 +3335,12 @@ describe(ctx.label, () => {
     })
 
     test('requiredInOptionalObject-leaf-preserved-through-for-use-in-left-join', async () => {
-        // The companion composition to the with-view demotion above: a CTE nested
-        // object carrying a `requiredInOptionalObject` `gate` — already demoted to
-        // `gate: string | undefined` by `OptionalTypeForWith` when the CTE was built
-        // (the test above) — is re-consumed via `forUseInLeftJoin()`. The left join
-        // keeps the own-required `ownReq` required (NOT demoted) and wraps the whole
-        // object as an OPTIONAL KEY (`meta?:`, absent when the join misses) — distinct
-        // from the inline optional value the with-view re-select produced.
+        // A CTE nested object carrying a `requiredInOptionalObject` `gate`, re-consumed
+        // via `forUseInLeftJoin()`: a left join of the CTE makes every column of it
+        // optional (`gate: string | undefined`) but the required ones, which stay
+        // required while the join finds the row. So the own-required `ownReq` stays
+        // required and the whole object is an OPTIONAL KEY (`meta?:`, absent when
+        // the join misses).
         // project 2 → issue 3 (status 'open', number 1) → meta present; project 4
         // (Legacy app) has no issue → the join misses → meta absent.
         const expected = [{ projId: 2, meta: { gate: 'open', ownReq: 1 } }, { projId: 4 }]
@@ -3396,8 +3391,8 @@ describe(ctx.label, () => {
         // `projectingOptionalValuesAsNullable()`: all of `meta`'s leaves come from the
         // same left-joined CTE, so the whole object becomes `{...} | null` and
         // surfaces as `meta: null` when the join misses. The own-required `ownReq`
-        // stays required inside a present object, while the demoted `gate` leaf is
-        // `string | null`. This is the genuine object-collapse-to-null boundary
+        // stays required inside a present object, while the `gate` leaf, optional in
+        // the left join of the CTE, is `string | null`. This is the genuine object-collapse-to-null boundary
         // (a missed left join), not just a leaf flip.
         // project 2 -> issue 3 (join hits) -> meta present;
         // project 4 (Legacy app) has no issue -> the join misses -> meta null.
@@ -3897,8 +3892,8 @@ describe(ctx.label, () => {
         // A CTE builds a rule-2 nested object from a LEFT-JOINED issue (both leaves
         // share the same left join); project 4 has no issue so the CTE join misses for
         // it. Re-selecting the CTE object under `projectingOptionalValuesAsNullable()`
-        // surfaces the missed object as `null` (a present key) and its leaves as
-        // `| null`. project 3 -> issue 4 (hit); project 4 -> miss.
+        // surfaces the missed object as `null` (a present key), and its leaves are
+        // required inside a present object. project 3 -> issue 4 (hit); project 4 -> miss.
         const expected = [
             { pid: 3, iss: { id: 4, title: 'Document /v2/users' } },
             { pid: 4, iss: null },
@@ -3936,7 +3931,7 @@ describe(ctx.label, () => {
                 typeof rows,
                 Array<{
                     pid: number
-                    iss: { id: number | null; title: string | null } | null
+                    iss: { id: number; title: string } | null
                 }>
             >
         >()
@@ -4539,7 +4534,7 @@ describe(ctx.label, () => {
                 typeof rows,
                 Array<{
                     orgId: number
-                    meta?: { projects?: Array<{ id: number; name: string; archivedAt: Date | null }> }
+                    meta?: { projects: Array<{ id: number; name: string; archivedAt: Date | null }> }
                 }>
             >
         >()

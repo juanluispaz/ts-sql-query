@@ -15,7 +15,6 @@ exist for the person modifying the tools, not for the agent consuming them.
 
 - [This tool vs. textual search](#this-tool-vs-textual-search)
 - [The command you'll use](#the-command-youll-use)
-- [When you'd use it](#when-youd-use-it)
 - [Reading the report](#reading-the-report)
 - [Worked example — internal symbol to docs & tests](#worked-example--internal-symbol-to-docs--tests)
 - [Staleness — when to rebuild](#staleness--when-to-rebuild)
@@ -67,24 +66,53 @@ minimal repro + `tsc`); the searcher *locates* the types, it doesn't *decide* as
 ## The command you'll use
 
 The invocation has three orthogonal parts (the same shape as `--help`): pick **one door** (WHAT
-to search for), shape the report with **one levelled flag per section** (`none` hides it; defaults
-reproduce the classic report), and narrow the data dimensions with **filters**. `--for <intent>`
-presets a section set.
+to search for), shape the report with **one levelled flag per section** (`none` hides it), and narrow
+the data dimensions with **filters**. With no section flag the report is **short**: the classification
+(public or internal, importable from where) and every declaration site. Add the sections the question
+needs, or pick the section set of a task with **`--for <task>`** ([Tasks](#tasks----for-task)).
 
 ```
-tests:where-is  <door>  [<section> <level>]…  [<filter>]…  [--for <intent>]  [--index <path>]
+tests:where-is  <door>  [--for <task>]  [<section> <level>]…  [<filter>]…  [--index <path>]
 ```
 
 ```bash
-bun run tests:where-is --search addOrderBy                                # an exact name
+bun run tests:where-is --search addOrderBy                                # an exact name: does it exist, public or internal, where
+bun run tests:where-is --search addOrderBy --for reach                    # …and which public API reaches it
 bun run tests:where-is --search-pattern 'orderBy'                         # regex → full reports
 bun run tests:where-is --search-location <src file>:<line>                                        # a source line → enclosing fn
 bun run tests:where-is --search-location <src file>:<line> --location-target produces             # the TYPE it returns → its def (and more: see --location-target)
 bun run tests:where-is --search-location <src file>:<line> --location-target types                # the indexed TYPES named on that line → each one's def
 bun run tests:where-is --search-location test/db/postgres/newest/pg/select.basic.test.ts:<line>   # a TEST line → inverse search
 bun run tests:where-is --emits-keyword 'returning old.'                  # a SQL token → the code that emits it
-bun run tests:where-is --search orderBy --coord postgres --chain full --for coverage-gap          # combine freely
+bun run tests:where-is --search orderBy --for propagate --coord postgres --docs summary            # combine freely
 ```
+
+### Tasks — `--for <task>`
+
+A task replaces the short default with the sections that task needs; every section it doesn't name stays
+off. A section flag still adds to it, or hides one of its sections with `none`, and `--refs` sets the
+`--ref-*` family over it.
+
+| `--for` | The question | Sections |
+|---|---|---|
+| *(none)* | does it exist, public or internal, importable from where, declared where? Verify an API before using it or proposing a test for it | classification `summary` · declared `summary` |
+| `reach` | which public API reaches this internal helper? | classification `summary` · chain `strict` |
+| `overrides` | change a method in every dialect, or chase an emission bug: each declaration, which class overrides it and which inherits it, the version gates | declared `full` · ref-implements `full` · version-gates `summary` |
+| `type-bug` | trace a type error: every overload, the full signatures, where the alias is a type argument, the negative type tests that lock it, a `NOT-APPLICABLE` that explains a `never` | declared `full` · signature `full` · ref-type-arg `summary` · neg-types `full` · not-applicable `summary` |
+| `type-change` | the blast radius of changing a type: every place it is used, by role | classification `summary` · declared `summary` · every `--ref-*` `summary` |
+| `propagate` | write a test or propagate one to the sibling cells: the cells that miss it, the negative type tests, the markers that name the symbol; with `--coord`, also every marker of the target cells | classification `summary` · tests `gaps` · neg-types `summary` · bugs, limitation, not-supported, not-applicable, mock-only `summary`; with `--coord`, cell-caveats `full` |
+| `overview` | the whole trail of a symbol across `src/`, `docs/` and the matrix (the longest report) | classification · declared · signature · chain `strict` · ref-implements · docs · simplified · tests · neg-types, all `summary` |
+| `bare` | nothing: a blank report, for a single section (`--for bare --surface own`) | every section `none` |
+
+Combine a task with what else the question needs: `--for overrides --emitted-sql summary` adds the SQL the
+tests assert to an emission bug; `--for reach --chain full` shows the whole internal stack;
+`--for propagate --tests detail` names each test; `--for propagate --coord 'mariadb/newest/mariadb'` lists the
+markers of that cell (over the whole matrix they are thousands, so the task shows them only with a
+`--coord`).
+
+The caveat sections split by *scope*: `--bugs`/`--limitation`/`--not-supported`/`--not-applicable`/`--mock-only`
+are **name-scoped** (markers naming the symbol); `--cell-caveats` is **coord-scoped** (every marker of the
+cells a `--coord` selects): the note **Caveats** under the [Sections](#sections--one-levelled-flag-each-none-hides) table.
 
 ### Doors — WHAT to search for (exactly one)
 
@@ -138,7 +166,8 @@ every declaration.
 
 ### Sections — one levelled flag each (`none` hides)
 
-The **default** level is in **bold**; an un-flagged run = the classic report. The `what it shows`
+The **default** level is in **bold**; an un-flagged run shows only the classification and the
+declarations. The `what it shows`
 column doubles as the "reading the report" key (sections appear only when they have content). **The level
 is optional** — a **bare** flag turns the section on at its lightest level (`--ref-brand` = `--ref-brand
 summary`, `--chain` = `--chain strict`, `--surface` = `--surface own`); pass a level only to go heavier or
@@ -148,10 +177,10 @@ to hide it (`--chain none`).
 |---|---|---|
 | `--classification` | none · **summary** · full | exists? **public** (importable — with the path it is imported from: `ts-sql-query/postgresql`, or "only through v1, deprecated" for a name that only a path of version 1 keeps) / **public-surface** (fluent API, not importable) / **internal** / not found — its **kind**, and for a member which public interfaces expose it |
 | `--declared` | none · **summary** · full | every declaration site: its kind, location and first JSDoc line; for a member, one line per owner and file (its overloads counted, not repeated), with its visibility and, when it isn't public, its access (`protected`, `private`) |
-| `--signature` | none · **summary** · public-interface · public-impl · internal · full | signature + JSDoc, prefixed `[public]` / `[public impl]` / `[internal]` + owner kind, **simplified-map form first** |
-| `--chain` | none · **strict** · broad · full | the call-chain: public callers grouped by area + direct callers. `broad` climbs **past** public; `full` = the **whole internal stack** |
+| `--signature` | **none** · summary · public-interface · public-impl · internal · full | signature + JSDoc, prefixed `[public]` / `[public impl]` / `[internal]` + owner kind, **simplified-map form first** |
+| `--chain` | **none** · strict · broad · full | the call-chain: public callers grouped by area + direct callers. `broad` climbs **past** public; `full` = the **whole internal stack** |
 | `--ref-return` | **none** · summary · full | **references by role:** where the element is referenced **as a return type** — members whose return type yields a receiver you can call the member on (the upstream/receiver search) |
-| `--ref-implements` | none · **summary** · full | **references by role:** where the element is referenced **in an implements/extends** clause — every class that has the member through its heritage (extends/implements, closed over classes, interfaces and composing aliases): the class that implements it, each one that overrides it (the SQL builder of each dialect) and each one that inherits it, **from which class** (**non-overriders** shown); a protected method no interface declares starts from the first class that declares it; + the simplified def(s) it realizes |
+| `--ref-implements` | **none** · summary · full | **references by role:** where the element is referenced **in an implements/extends** clause — every class that has the member through its heritage (extends/implements, closed over classes, interfaces and composing aliases): the class that implements it, each one that overrides it (the SQL builder of each dialect) and each one that inherits it, **from which class** (**non-overriders** shown); a protected method no interface declares starts from the first class that declares it; + the simplified def(s) it realizes |
 | `--ref-type-arg` | **none** · summary · full | **references by role:** where the type is referenced **as a type argument** (`Outer<This>`) — a type alias's blast radius across signatures — each site with its enclosing fn |
 | `--ref-param` | **none** · summary · full | **references by role:** where the type is referenced **as a parameter type** — each site with its enclosing fn |
 | `--ref-field` | **none** · summary · full | **references by role:** where the type is referenced **as a field/property type** — each site with its enclosing fn |
@@ -160,11 +189,11 @@ to hide it (`--chain none`).
 | `--ref-brand` | **none** · summary · full | **references by role:** where a `unique symbol` is used **as a brand key** — the computed-key declaration `[sym]: T` (the phantom/branded-type markers in `src/vocabulary/marks.ts` the compiler discriminates on). `--search source --ref-brand` → every type branded by `source` — each site with the branded type |
 | `--surface` | **none** · own · all · full | the **members of the declaring type(s)** — seed a **TYPE** (interface/class) → its members; seed a **MEMBER** → its **siblings** (the other members of its owner(s)). The level is the **inheritance scope**: `own` = declared directly (no inheritance); `all` = everything it has — own + inherited (`extends`) + implemented (`implements`), flat; `full` = the same coverage **broken down by the declaring type** (own first, then each inherited/implemented source, incl. interfaces). Fills the gap that searching a type otherwise lists no members |
 | `--version-gates` | **none** · summary · full | compatibility-version branches (`compatibilityVersion <op> <breakpoint>`) + the methods they gate; when the symbol has no gate of its own it says so and lists every gate |
-| `--docs` | none · **summary** · by-page · full | where it's **explained**: doc page + heading + exact line, per db, with the snippet kind |
-| `--simplified` | none · **summary** · full | when the name IS a simplified def: completeness vs the real API per source + drift; and where the member appears **inside** a simplified-def snippet |
+| `--docs` | **none** · summary · by-page · full | where it's **explained**: doc page + heading + exact line, per db, with the snippet kind |
+| `--simplified` | **none** · summary · full | when the name IS a simplified def: completeness vs the real API per source + drift; and where the member appears **inside** a simplified-def snippet |
 | `--emitted-sql` | **none** · summary · full | the asserted `toMatchInlineSnapshot` SQL the symbol's **tests + docs** produce, de-duped with the asserting cells + the refresh kind |
-| `--tests` | none · **summary** · detail · gaps | matrix coverage — `summary` = `newest/total` per db (`total` counts the indexed cells only: see [Index scope](#index-scope)); `detail` = per-test; `gaps` = who's-**missing** per db. The tests of `test/runners/` and `test/environments/` are counted and listed **apart** (they have no newest tier nor connectors); a suite a helper declares (`describeRunnerContract({ label, … })`) is one entry named after the helper and its label |
-| `--neg-types` | none · **summary** · full | `@ts-expect-error` negative-type assertions — `summary` = count per db; `full` = each assertion's **rule comment + rejected snippet + file:line** (what you model a new lock on) |
+| `--tests` | **none** · summary · detail · gaps | matrix coverage — `summary` = `newest/total` per db (`total` counts the indexed cells only: see [Index scope](#index-scope)); `detail` = per-test; `gaps` = who's-**missing** per db. The tests of `test/runners/` and `test/environments/` are counted and listed **apart** (they have no newest tier nor connectors); a suite a helper declares (`describeRunnerContract({ label, … })`) is one entry named after the helper and its label |
+| `--neg-types` | **none** · summary · full | `@ts-expect-error` negative-type assertions — `summary` = count per db; `full` = each assertion's **rule comment + rejected snippet + file:line** (what you model a new lock on) |
 | `--bugs` | **none** · summary · full | `// TODO[BUG]` markers whose text **names the searched symbol** — a **src/ defect** (the library should do this but fails; re-enabled in this cell once fixed) |
 | `--limitation` | **none** · summary · full | `// TODO[LIMITATION]` markers naming the symbol — the library **doesn't cover this yet** (by choice) or this harness can't drive it (could re-enable here if that changes) |
 | `--not-supported` | **none** · summary · full | `// NOT-SUPPORTED` markers naming the symbol — the call compiles but the **engine / this engine version / its build / the driver** can't run it. Permanent here (only an external upgrade changes it), so it is **never** merged into limitations: it is not debt. `summary` collapses the symmetric matrix to **one line per distinct reason** + how many cells carry it |
@@ -172,7 +201,7 @@ to hide it (`--chain none`).
 | `--mock-only` | **none** · summary · full | `// MOCK-ONLY` markers naming the symbol — a **live, fully-running** test whose INPUT is mocked (`ctx.mockOnlyConnection()`), because no real driver produces the value under test or the fault is injected. NOT a disabled test and NOT a dialect boundary: it validates against no engine in any cell. `summary` collapses the symmetric matrix to **one line per distinct reason** + how many cells carry it; `full` lists every marker |
 | `--cell-caveats` | **none** · summary · full | **coord-scoped:** all four markers (`TODO[BUG]` / `TODO[LIMITATION]` / `NOT-SUPPORTED` / `NOT-APPLICABLE`) declared on cells, *not* filtered by the symbol — surfaces a caveat on the target **cell** a wave/propagation would hit late. **The level is the view:** `summary` = the per-cell **map** (each cell + counts **per category**); `full` = the **markers** (cell-prefixed + `[TAG]`). `--coord` only **filters which cells** appear |
 | `--name-search` | **none** · full | name-based discovery — every place the name appears, per dimension (high recall) |
-| `--refs` | none · summary · full | **shortcut**, not a section: sets the whole "references by role" family (every `--ref-*` above) to one level at once. An explicit per-role flag still overrides it; `--refs` itself beats a `--for` preset |
+| `--refs` | none · summary · full | **shortcut**, not a section: sets the whole "references by role" family (every `--ref-*` above) to one level at once. An explicit per-role flag still overrides it; `--refs` itself beats a `--for` task |
 
 > **The "references by role" family.** The `--ref-*` sections are all views of one question — *where is
 > this element referenced, and how?* — one per syntactic role: **as a return type** (`--ref-return`), **in
@@ -276,29 +305,6 @@ scope](#index-scope). Examples: `--coord postgres`
 | `--owner-kind <interface\|class\|type>` · `--owner <name>` | declared / signature by owner |
 | `--breakpoint <n>` | the `--version-gates` section to one compatibility-version breakpoint (e.g. `18_000_000`); validated — an unknown breakpoint errors with the known list |
 
-### Presets — `--for <intent>` (explicit flags still override)
-
-Each preset sets a **level per section** (shown below); every section it doesn't name keeps its
-default. Explicit flags still override.
-
-| `--for` | section `level` it sets |
-|---|---|
-| `bare` | **every section `none`** — a blank report; add only the section(s) you want instead of typing a dozen `--<section> none`. Explicit flags (and `--refs`) turn things back on: `--for bare --surface own` shows only the surface |
-| `coverage-gap` | classification `full` · chain `full` · ref-return `summary` · tests `gaps` · cell-caveats `summary`→`full` if `--coord` |
-| `type-bug` | declared `full` · signature `full` · ref-type-arg `full` · neg-types `full` · bugs `summary` · limitation `summary` · not-applicable `summary` · not-supported `summary` · mock-only `summary` · chain `none` — the TYPE counterpart of `emission-bug`: a type-resolution bug lives in the **signature**, not the call-chain, so it raises every declaration site, the full signature/overloads, the alias's blast radius (where the type is a type argument), the negative type tests, and any dialect-boundary marker (a `never` is often `NOT-APPLICABLE`) |
-| `emission-bug` | emitted-sql `full` · ref-implements `full` (non-overriders) · version-gates `summary` · bugs `full` · limitation `summary` · not-applicable `summary` · not-supported `summary` · mock-only `summary` · chain `none` |
-| `version-work` | version-gates `full` · tests `summary` · bugs `summary` · limitation `summary` · not-applicable `summary` · not-supported `full` · mock-only `summary` · chain `none` |
-| `post-fix-sync` | emitted-sql `full` · docs `full` · tests `detail` · bugs `summary` · chain `none` |
-| `propagation` | classification `summary` · tests `gaps` · cell-caveats `summary`→`full` if `--coord` · chain `none` — the COVERAGE_RUNBOOK *Propagation* view (copy the canonical test to the sibling cells) |
-
-The caveat sections split by *scope*: `--bugs`/`--limitation`/`--not-supported`/`--not-applicable`/`--mock-only` are
-**name-scoped** (markers naming the symbol) and ride the feature-centric presets (`type-bug`/`emission-bug`/`version-work`
-carry all five — a `never` typing is often a `NOT-APPLICABLE` boundary); `--cell-caveats` is **coord-scoped** and rides
-`coverage-gap` / `propagation` **coord-aware** — `summary` (the per-cell **map**) while you browse
-with no `--coord`, auto-raised to `full` (the **markers**) the moment you scope with a `--coord`. The
-level meaning is fixed (`summary`=map, `full`=markers); the preset just picks the useful one. An
-explicit `--cell-caveats` still overrides.
-
 `--index <path>` selects which code-index file to read (default
 `test/lib/codeIndexer/generated/code-index.sqlite`, gitignored/disposable) — rarely needed. **Build
 the index once** before the first search and refresh it when stale:
@@ -326,21 +332,6 @@ if it says `newest`:
 ```bash
 sqlite3 test/lib/codeIndexer/generated/code-index.sqlite "select value from meta where key = 'scope'"
 ```
-
-## When you'd use it
-
-You're generating tests from a coverage report and you hold a symbol — often an
-**internal** one like `addOrderBy`, or a public name you're weighing — or just a
-file:line from the report. Ask:
-
-```bash
-bun run tests:where-is --search addOrderBy
-```
-
-and you get, in one markdown report: does it exist? public or internal? the public
-methods that reach it; where it's explained in the docs (page:line); which
-simplified definition reflects it; and how saturated its test coverage is per
-database. Paste it into a wave plan as a verifiable artifact.
 
 ## Reading the report
 
@@ -401,12 +392,10 @@ This is the mechanical close of the pre-flight required by
 
 ### The call-chain (`--chain`) and name search (`--name-search`)
 
-The report's **facts** are always shown (classification, signature, where it's
-implemented/explained/tested). The **searches** answer "where/how is this used?", and each is
-its own levelled flag:
+The **searches** answer "where/how is this used?", and each is its own levelled flag:
 
 ```bash
-bun run tests:where-is --search <name>                          # --chain strict (default)
+bun run tests:where-is --search <name> --chain                  # --chain strict (its lightest level)
 bun run tests:where-is --search <name> --chain broad            # climb past the public callers
 bun run tests:where-is --search <name> --chain full             # the WHOLE internal stack
 bun run tests:where-is --search <name> --name-search full       # every place the name appears
@@ -414,7 +403,7 @@ bun run tests:where-is --search <name> --name-search full       # every place th
 
 | level | how it searches | answers |
 |---|---|---|
-| **`--chain strict`** (default) | call-chain upward, **stop at the first public caller** (grouped by area) | "what public API reaches this — the precise route" |
+| **`--chain strict`** | call-chain upward, **stop at the first public caller** (grouped by area) | "what public API reaches this — the precise route" |
 | **`--chain broad`** | call-chain, climbing **past** the public callers through the whole graph | "the wider surrounding chain" |
 | **`--chain full`** | the **entire internal stack**, every hop grouped by depth | "the complete route, internal included" — for understanding a deep emission site |
 | **`--name-search full`** | name-based across every dimension (symbols, members, tests, docs, negatives) | "everywhere this name appears" (high recall, low precision) |
@@ -422,7 +411,7 @@ bun run tests:where-is --search <name> --name-search full       # every place th
 A hop is *public* when the calling function is itself public (a `public`/`public_impl` member or
 a public-surface symbol), in **any** area. **`--chain` is the wrong tool for an emission/syntax
 bug** — the SQL is built then executed, so neither the runtime stack nor the call-chain reaches
-the emission; use `--emits-keyword` instead (and `--for emission-bug` sets `--chain none`).
+the emission; use `--emits-keyword` instead (and `--for overrides`, which shows who overrides the method).
 
 **The chain is type-precise.** It walks the **checker-resolved** call edges (`resolved_member_id` for
 method calls, `resolved_symbol_id` for plain calls/`new`; an operation of the SqlBuilder reached through
@@ -440,9 +429,9 @@ under `bun run` they pass straight through.
 `addOrderBy` (an internal method of `AbstractSelectData` in `src/queryBuilders/SelectQueryBuilder.ts`,
 the kind of thing a coverage report points you at):
 
-1. `tests:where-is --search addOrderBy` → the **chain-strict** search shows it's reached by
+1. `tests:where-is --search addOrderBy --for reach` → the **chain-strict** search shows it's reached by
    the public `orderBy` / `orderByFromString`.
-2. `tests:where-is --search orderBy` → **Implemented by** `AbstractSelect`, realizing the
+2. `tests:where-is --search orderBy --for overview` → **Implemented by** `AbstractSelect`, realizing the
    simplified def `SelectExpression`; **Explained in docs** at `docs/api/select.md`
    plus every `.orderBy(...)` example across `docs/queries/*.md` with exact lines;
    **Coverage** the matrix tests across all databases + the negative-type assertions.

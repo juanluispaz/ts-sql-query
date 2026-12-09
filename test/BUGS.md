@@ -103,29 +103,24 @@ and a fix that grepped only the two listed files would have left
 Then gather the context appropriate to the bug's shape:
 
 - **SQL-emission bug** (the lib emits SQL the engine rejects, or the
-  emitted SQL is wrong) — `bun run tests:where-is --search <symbol> --for emission-bug`
-  bundles `emitted-sql full · implemented-by full (non-overriders) ·
-  version-gates · bugs full · limitation · not-applicable ·
-  not-supported · mock-only · chain none`: the SQL the symbol emits across tests and docs, every
-  implementing class, the compatibility-version branches that gate
-  the method, sibling `// TODO[BUG]` markers and any declared
-  `// TODO[LIMITATION]` / `// NOT-APPLICABLE` / `// NOT-SUPPORTED` /
-  `// MOCK-ONLY` that names the symbol.
-  `chain` is off on purpose — emission happens after the call-chain,
+  emitted SQL is wrong) — `bun run tests:where-is --search <symbol> --for overrides --emitted-sql summary --bugs`
+  shows every declaration, each class that overrides the method and each
+  one that inherits it (the SQL builder of each dialect), the
+  compatibility-version branches that gate it, the SQL it emits across
+  tests and docs, and the `// TODO[BUG]` markers that name it.
+  The call-chain doesn't help here — emission happens after the call-chain,
   so the chain never reaches the emission site; use
   `--emits-keyword <sql-fragment>` to walk back from the SQL token
   to the builder code instead.
 - **Type-system bug** (overload selection, variance, assignability —
   the symbol's typing rejects or accepts something it shouldn't) —
-  `bun run tests:where-is --search <symbol> --for type-bug` bundles
-  `declared full · signature full · ref-type-arg full · neg-types
-  full · bugs summary · limitation summary · not-applicable summary ·
-  not-supported summary · mock-only summary · chain none`: every declaration + signature, every place the type is
+  `bun run tests:where-is --search <symbol> --for type-bug` gives
+  `declared full · signature full · ref-type-arg summary · neg-types
+  full · not-applicable summary`: every declaration + signature, every place the type is
   **used as a type argument** (the blast radius of an alias), the
   existing `@ts-expect-error` locks and sibling markers. The route
   for a type
-  bug is the signature, not the call-chain — `chain` is off for the
-  same reason as `emission-bug`. Before inventing a new helper or
+  bug is the signature, not the call-chain. Before inventing a new helper or
   type alias, run `--search-pattern-summary '<shared-token>'` to
   check whether the shape already exists under a different name
   (past near-miss: nearly re-introduced `AllowsNoTableOrViewRequired`
@@ -165,8 +160,7 @@ When the fix lands:
 1. Patch `src/` and add the negative-type test (where applicable).
 2. Remove the corresponding entry from the open list above.
 3. **Walk every place that reflected the old behaviour**:
-   `bun run tests:where-is --search <symbol> --for post-fix-sync` bundles
-   `emitted-sql full · docs full · tests detail · bugs · chain none` —
+   `bun run tests:where-is --search <symbol> --emitted-sql full --docs full --tests detail --bugs` —
    every asserted SQL across tests and docs, the doc pages that explain
    it, per-test references, and any remaining `// TODO[BUG]` markers that
    still mention the symbol (typically the entry you're closing here).

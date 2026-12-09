@@ -186,7 +186,7 @@ re-validate" loop benefits the most. Full flag reference in
    [`CODE_SEARCH.md`](./CODE_SEARCH.md#this-tool-vs-textual-search)):
 
    ```bash
-   bun run tests:where-is --search <api-symbol> --for coverage-gap --tests detail
+   bun run tests:where-is --search <api-symbol> --for propagate --tests detail
    ```
 
    If matches exist, read those tests in full. If they already cover the
@@ -380,7 +380,7 @@ bun run tests:where-is --search <symbol> --neg-types full
 
 `--neg-types full` returns each existing assertion's **rule comment +
 rejected snippet + file:line** across every cell — what you model a
-new lock on. The same view rides under `--for emission-bug` when the
+new lock on. The same view rides under `--for type-bug` when the
 negative test is the second step of fixing a typing bug (see
 [`BUGS.md` § When the fix lands](./BUGS.md)).
 
@@ -878,9 +878,8 @@ bun run tests:where-is --search <api> --bugs summary --limitation summary --not-
   would have left `Table.ts` regressed.
 
 If the bug is in the type system (overload, variance, assignability),
-swap the preset: `--for type-bug` bundles `declared full · signature
-full · ref-type-arg full · neg-types full · bugs summary · limitation
-summary · not-supported summary · not-applicable summary · mock-only summary · chain none` — the route is the
+use the task `--for type-bug`: `declared full · signature full ·
+ref-type-arg summary · neg-types full · not-applicable summary` — the route is the
 signature, not the call-chain, and a `never` typing often means
 `NOT-APPLICABLE` (a deliberate dialect boundary, not a bug). Before
 inventing a new helper or type alias to work around the bug, check

@@ -24,6 +24,7 @@ import { collectRefPositions } from '../codeIndexer/extractTests.js'
 import { findTwins } from '../codeIndexer/resolve.js'
 import { walkFiles } from '../codeIndexer/walk.js'
 import type { QueryDb } from '../codeIndexer/db.js'
+import type { Sections } from './render.js'
 
 let failures = 0
 function check(name: string, ok: boolean, detail = ''): void {
@@ -141,13 +142,64 @@ check(
 check('invalid --chain level → error', parseArgs(['--search', 'x', '--chain', 'bogus']).error !== null)
 check('invalid --tests level → error', parseArgs(['--search', 'x', '--tests', 'partial']).error !== null)
 
-// presets
-const cov = buildOptions(parseArgs(['--search', 'x', '--for', 'coverage-gap']))
-check('preset coverage-gap sets chain full', cov.sections.chain === 'full')
-check('preset coverage-gap sets tests gaps', cov.sections.tests === 'gaps')
-const emi = buildOptions(parseArgs(['--search', 'x', '--for', 'emission-bug']))
-check('preset emission-bug sets chain none', emi.sections.chain === 'none')
-check('preset emission-bug raises emitted-sql', emi.sections.emittedSql === 'full')
+// the default report is short: classification + declared, every other section off
+check(
+    'default = classification + declared only',
+    Object.entries(base.sections).every(([k, v]) => (k === 'classification' || k === 'declared' ? v === 'summary' : v === 'none')),
+)
+// task presets: a whole section set (what a preset doesn't name is off), explicit flags on top
+const presetOf = (name: string, ...more: string[]) => buildOptions(parseArgs(['--search', 'x', '--for', name, ...more])).sections
+const onlyThese = (s: Sections, on: Partial<Sections>) => {
+    const want = new Map<string, string>(Object.entries(on))
+    return Object.entries(s).every(([k, v]) => v === (want.get(k) ?? 'none'))
+}
+check('preset reach = classification + chain strict', onlyThese(presetOf('reach'), { classification: 'summary', chain: 'strict' }))
+check(
+    'preset overrides = declared full + ref-implements full + version-gates',
+    onlyThese(presetOf('overrides'), { declared: 'full', refImplements: 'full', versionGates: 'summary' }),
+)
+const tyb = presetOf('type-bug')
+check('preset type-bug sets declared full', tyb.declared === 'full')
+check('preset type-bug sets signature full', tyb.signature === 'full')
+check('preset type-bug raises ref-type-arg', tyb.refTypeArg === 'summary')
+check('preset type-bug raises neg-types full', tyb.negTypes === 'full')
+check('preset type-bug raises not-applicable', tyb.notApplicable === 'summary')
+check('preset type-bug drops chain', tyb.chain === 'none')
+check('preset type-bug leaves emitted-sql off', tyb.emittedSql === 'none')
+check(
+    'preset type-change raises every --ref-* role',
+    (() => {
+        const s = presetOf('type-change')
+        return [s.refReturn, s.refImplements, s.refTypeArg, s.refParam, s.refField, s.refNew, s.refProperty, s.refBrand].every((v) => v === 'summary')
+    })(),
+)
+const prop = presetOf('propagate')
+check('preset propagate sets tests gaps', prop.tests === 'gaps')
+check(
+    'preset propagate raises the five name-scoped markers',
+    prop.bugs === 'summary' &&
+        prop.limitation === 'summary' &&
+        prop.notSupported === 'summary' &&
+        prop.notApplicable === 'summary' &&
+        prop.mockOnly === 'summary',
+)
+check('preset propagate leaves cell-caveats off without --coord', prop.cellCaveats === 'none')
+check('preset propagate raises cell-caveats full with --coord', presetOf('propagate', '--coord', 'postgres').cellCaveats === 'full')
+check('explicit --cell-caveats beats the --coord raise', presetOf('propagate', '--coord', 'postgres', '--cell-caveats', 'summary').cellCaveats === 'summary')
+check(
+    'preset overview = the long cross-world report',
+    onlyThese(presetOf('overview'), {
+        classification: 'summary',
+        declared: 'summary',
+        signature: 'summary',
+        chain: 'strict',
+        refImplements: 'summary',
+        docs: 'summary',
+        simplified: 'summary',
+        tests: 'summary',
+        negTypes: 'summary',
+    }),
+)
 // `bare` turns every section off; an explicit flag still turns one back on (no `--none` spam needed)
 const bare = buildOptions(parseArgs(['--search', 'x', '--for', 'bare']))
 check(
@@ -163,17 +215,9 @@ check(
     'bare keeps cell-caveats off even with --coord',
     buildOptions(parseArgs(['--search', 'x', '--for', 'bare', '--coord', 'postgres'])).sections.cellCaveats === 'none',
 )
-const tyb = buildOptions(parseArgs(['--search', 'x', '--for', 'type-bug']))
-check('preset type-bug sets declared full', tyb.sections.declared === 'full')
-check('preset type-bug sets signature full', tyb.sections.signature === 'full')
-check('preset type-bug raises ref-type-arg full', tyb.sections.refTypeArg === 'full')
-check('preset type-bug raises neg-types full', tyb.sections.negTypes === 'full')
-check('preset type-bug drops chain', tyb.sections.chain === 'none')
-check('preset type-bug leaves emitted-sql off', tyb.sections.emittedSql === 'none')
 // NOT-APPLICABLE is a first-class section, distinct from --limitation
 check('--not-applicable summary parses', parseArgs(['--search', 'x', '--not-applicable', 'summary']).sectionOverrides.notApplicable === 'summary')
 check('bare --not-applicable → summary', parseArgs(['--search', 'x', '--not-applicable']).sectionOverrides.notApplicable === 'summary')
-check('preset type-bug raises not-applicable', tyb.sections.notApplicable === 'summary')
 check(
     'not-applicable is NOT the same as limitation',
     (() => {
@@ -186,7 +230,6 @@ check(
 check('--not-supported summary parses', parseArgs(['--search', 'x', '--not-supported', 'summary']).sectionOverrides.notSupported === 'summary')
 check('bare --not-supported → summary', parseArgs(['--search', 'x', '--not-supported']).sectionOverrides.notSupported === 'summary')
 check('--not-supported defaults to none', buildOptions(parseArgs(['--search', 'x'])).sections.notSupported === 'none')
-check('preset version-work raises not-supported', buildOptions(parseArgs(['--search', 'x', '--for', 'version-work'])).sections.notSupported === 'full')
 check(
     'not-supported is NOT the same as limitation',
     (() => {
@@ -206,7 +249,6 @@ check(
 check('--mock-only summary parses', parseArgs(['--search', 'x', '--mock-only', 'summary']).sectionOverrides.mockOnly === 'summary')
 check('bare --mock-only → summary', parseArgs(['--search', 'x', '--mock-only']).sectionOverrides.mockOnly === 'summary')
 check('--mock-only defaults to none', buildOptions(parseArgs(['--search', 'x'])).sections.mockOnly === 'none')
-check('preset type-bug raises mock-only', tyb.sections.mockOnly === 'summary')
 check(
     'mock-only is NOT the same as not-applicable',
     (() => {
@@ -215,32 +257,12 @@ check(
     })(),
 )
 check('--for bare silences mock-only', buildOptions(parseArgs(['--search', 'x', '--for', 'bare'])).sections.mockOnly === 'none')
-const override = buildOptions(parseArgs(['--search', 'x', '--for', 'coverage-gap', '--chain', 'none']))
-check('explicit flag overrides the preset', override.sections.chain === 'none')
-check(
-    'explicit flag overrides type-bug',
-    buildOptions(parseArgs(['--search', 'x', '--for', 'type-bug', '--ref-type-arg', 'none'])).sections.refTypeArg === 'none',
-)
-check('unknown --for intent → error', parseArgs(['--search', 'x', '--for', 'nope']).error !== null)
+check('explicit flag overrides the preset', presetOf('reach', '--chain', 'none').chain === 'none')
+check('explicit flag adds to the preset', presetOf('reach', '--docs', 'summary').docs === 'summary')
+check('explicit flag overrides type-bug', presetOf('type-bug', '--ref-type-arg', 'none').refTypeArg === 'none')
+check('unknown --for task → error', parseArgs(['--search', 'x', '--for', 'nope']).error !== null)
+check('a removed preset name → error', parseArgs(['--search', 'x', '--for', 'emission-bug']).error !== null)
 
-// caveat surfacing — P1a (name-scoped in feature-centric presets) + the coord-scoped --cell-caveats
-check('coverage-gap cell-caveats=summary (no coord)', cov.sections.cellCaveats === 'summary')
-// preset cell-caveats is coord-aware: summary (map) browsing → full (markers) once scoped; explicit wins.
-check(
-    'preset cell-caveats → full with --coord',
-    buildOptions(parseArgs(['--search', 'x', '--for', 'coverage-gap', '--coord', 'postgres'])).sections.cellCaveats === 'full',
-)
-check(
-    'explicit --cell-caveats overrides the bump',
-    buildOptions(parseArgs(['--search', 'x', '--for', 'coverage-gap', '--coord', 'postgres', '--cell-caveats', 'summary'])).sections.cellCaveats === 'summary',
-)
-check(
-    'version-work adds bugs+limitation',
-    buildOptions(parseArgs(['--search', 'x', '--for', 'version-work'])).sections.bugs === 'summary' &&
-        buildOptions(parseArgs(['--search', 'x', '--for', 'version-work'])).sections.limitation === 'summary',
-)
-const prop = buildOptions(parseArgs(['--search', 'x', '--for', 'propagation']))
-check('propagation preset exists + composes', prop.sections.tests === 'gaps' && prop.sections.cellCaveats === 'summary' && prop.sections.chain === 'none')
 check('--cell-caveats full is accepted', parseArgs(['--search', 'x', '--cell-caveats', 'full']).sectionOverrides.cellCaveats === 'full')
 // --cell-caveats is coord-scoped but NEVER errors on a missing --coord — it renders an explanatory
 // note instead (one consistent behaviour, explicit or preset), so the reader is never surprised.
@@ -291,8 +313,6 @@ check('--surface own is accepted', parseArgs(['--search', 'x', '--surface', 'own
 check('--surface summary → error (old level)', parseArgs(['--search', 'x', '--surface', 'summary']).error !== null)
 check('old --producers flag → error', parseArgs(['--search', 'x', '--producers', 'full']).error !== null)
 check('old --implemented-by flag → error', parseArgs(['--search', 'x', '--implemented-by', 'full']).error !== null)
-check('preset coverage-gap sets ref-return', buildOptions(parseArgs(['--search', 'x', '--for', 'coverage-gap'])).sections.refReturn === 'summary')
-check('preset emission-bug sets ref-implements', buildOptions(parseArgs(['--search', 'x', '--for', 'emission-bug'])).sections.refImplements === 'full')
 // --refs shortcut: sets the whole family; explicit per-role flag still wins; bad level errors
 check(
     '--refs full sets the whole ref family',
@@ -316,7 +336,7 @@ check(
 )
 check(
     '--refs beats a preset, is beaten by flag',
-    buildOptions(parseArgs(['--search', 'x', '--for', 'emission-bug', '--refs', 'none'])).sections.refImplements === 'none',
+    buildOptions(parseArgs(['--search', 'x', '--for', 'overrides', '--refs', 'none'])).sections.refImplements === 'none',
 )
 check('invalid --refs level → error', parseArgs(['--search', 'x', '--refs', 'bogus']).error !== null)
 // --location-target gains `produces` (forward: the type the enclosing fn returns)

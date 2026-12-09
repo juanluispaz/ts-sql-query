@@ -182,14 +182,19 @@ describe('A value of the user is never an object of the library', () => {
         const doc = strictProxy()
         await connection.insertInto(tDoc).set({ id: 1, name: 'a', doc }).executeInsert()
         expect(lastQuery).toBe('insert into doc (id, name, doc) values ($1, $2, $3)')
-        expect(lastParams).toEqual([1, 'a', doc])
+        // The proxy itself, compared by identity: the toEqual of vitest reads Symbol.iterator of it, which it throws on
+        expect(lastParams.length).toBe(3)
+        expect(lastParams.slice(0, 2)).toEqual([1, 'a'])
+        expect(lastParams[2]).toBe(doc)
     })
 
     test('a-proxy-that-throws-on-an-unknown-key-does-not-make-an-equals-fail', async () => {
         const doc = strictProxy()
         await connection.selectFrom(tDoc).where(tDoc.doc.equals(doc)).select({ id: tDoc.id }).executeSelectMany()
         expect(lastQuery).toBe('select id as id from doc where doc = $1')
-        expect(lastParams).toEqual([doc])
+        // The proxy itself, compared by identity: the toEqual of vitest reads Symbol.iterator of it, which it throws on
+        expect(lastParams.length).toBe(1)
+        expect(lastParams[0]).toBe(doc)
     })
 
     test('a-proxy-that-records-what-is-read-sees-no-name-of-the-library-in-an-insert', async () => {

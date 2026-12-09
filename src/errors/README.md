@@ -9,6 +9,21 @@ database) and `QueryExecutionSource` (where the query was executed, kept as the 
 only the questions of `objects/`, and every layer throws its errors. Read the [README of `src/`](../README.md) for the
 place of each layer.
 
+## Who the errors are for
+
+The reader of an error is someone on a Friday night with an error in production, reading the logs to understand what
+fails and fix it. That reader has shaped every error of the library: the reason, its detail, the names it carries
+(table, column, constraint, value) and the message. Each choice is made for them:
+
+- **The reason says what happened, not what is near it.** A locked account isn't a permission denied: there is no
+  grant to give. An error isn't forced into the closest reason to save a detail.
+- **A detail is added when it helps that reader.** If a new detail makes sense, it is added (a new readable literal),
+  and the other databases are checked to see whether they can give it too. Not every detail exists on every database.
+- **A field carries only what it says.** `columnName` is a column, never the first name between quotes of the
+  message; when the database doesn't say it, the field is absent rather than wrong.
+- **Classified by the database's own words.** The number, the SQLSTATE and the official text of the engine decide,
+  checked against its catalogue; a guess from a word of the name is the last resort, matching whole words only.
+
 ## The files
 
 | File | What it has |

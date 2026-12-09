@@ -329,6 +329,7 @@
         "tests:index:verify": "bash scripts/tests-index-verify.sh",
         "tests:where-is": "bash scripts/tests-where-is.sh",
         "bench": "bash scripts/bench.sh",
+        "api:report": "bash scripts/api-report.sh",
         "measure:compiler": "bash scripts/measure-compiler.sh",
         "tests:where-is:check": "bash scripts/tests-where-is-check.sh",
         "tests:stop-containers": "bash scripts/tests-stop-containers.sh",
@@ -360,7 +361,9 @@
         "dist-beta": "npm run build && cp LICENSE.md README.md dist && node scripts/write-dist-package-json.mjs && python3 -B scripts/llms.py --package dist && cd dist && npm stage publish --tag beta",
         "docs": "zensical serve",
         "docs:check": "zensical build --strict --clean && python3 scripts/llms.py --site site https://ts-sql-query.readthedocs.io/",
-        "docs:sql-tabs": "bash scripts/docs-sql-tabs.sh"
+        "docs:sql-tabs": "bash scripts/docs-sql-tabs.sh",
+        "gate": "bash scripts/gate.sh",
+        "gate:real": "bash scripts/gate-real.sh"
     },
     "repository": {
         "type": "git",

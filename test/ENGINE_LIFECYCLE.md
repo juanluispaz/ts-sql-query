@@ -487,6 +487,23 @@ older-version engines would take the memory of the newest ones in a whole
 runs what it can on the engines already up, so each switch is paid once. A
 subagent never runs it.
 
+One exception, by memory and not by mode: the `closest` step of `gate:real`
+([`scripts/gate-real.sh`](../scripts/gate-real.sh), run by the maintainer or the
+coordinator of a round) runs the older versions in three groups (PostgreSQL,
+MariaDB and MySQL; SQL Server; Oracle) and stops the containers between them as
+well as before the first and after the last. Each older version keeps its
+container up until the next stop (one per image: the eight older folders of
+PostgreSQL, MariaDB and MySQL share six images, since `mysql/8_000_000` and
+`8_000_017` both run `mysql:8.0`, and `mariadb/10_003_003` and `oldest` both run
+`mariadb:10.3`), and all of them together (six light ones, two of SQL Server,
+one of Oracle) don't fit in the memory of Docker. The group of SQL Server does
+leave its two containers up at once, one after the other (each `closest`
+invocation still starts one image per engine, [§ Narrow by design](#narrow-by-design-memory)):
+about 6.2 GB at rest by the figures of [`CLAUDE.md`](../CLAUDE.md), which fits in the ~11.7 GB of the Docker
+VM with nothing else up. No engine is started twice for it, since each group
+uses engines of its own. A failed
+stop ends the step, with its log.
+
 Stop them explicitly only when you actually want to start clean — to free
 RAM at the end of a long session, recover from a wedged container, or rebuild
 from scratch after editing a `test/db/<database>/domain/schema.sql` that

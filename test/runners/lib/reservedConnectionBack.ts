@@ -74,9 +74,11 @@ export function describeReservedConnectionBack(config: ReservedConnectionBackCon
             let held: unknown
             const rows = await u().runner.execute((connection) => {
                 held = connection
-                return (connection as { unsafe(sql: string): Promise<unknown> }).unsafe('select 1 as value')
+                return (connection as { unsafe(sql: string): Promise<unknown[]> }).unsafe('select 1 as value')
             })
-            expect(rows).toEqual([{ value: 1 }])
+            // The rows only: the array of Bun SQL carries properties of its own (count, command…) that the toEqual
+            // of vitest compares
+            expect([...rows]).toEqual([{ value: 1 }])
             await nextQueryRuns(held)
         })
 

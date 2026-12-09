@@ -217,7 +217,8 @@ another file of their database, and 6.2 M test refs become 1.4 M.
 
 > **Every number in this file assumes the machine is otherwise idle, and that is
 > a requirement, not a caveat.** Never run two heavy jobs at once (whole matrix,
-> any compiler run, tsgo or tsrs, `tests:audit`, `tests:index*`, the example suites): the whole-matrix
+> the whole `validate:tests` and `validate:tests:newest`, `measure:compiler`, `tests:audit`, `tests:index*`, the
+> example suites; a tsrs run over `src/`, one cell or a probe is light, see CLAUDE.md): the whole-matrix
 > vitest run peaks ~15.9 GB, `validate:tests:newest` ~6.1 GB with tsrs and the per-connector split ~4.7 GB with tsgo, so together
 > they exceed a 16 GB box and the OOM-killer takes one out (`EXIT=137`, usually
 > with no summary printed). The survivor is worse than useless — CPU starvation

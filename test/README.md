@@ -44,6 +44,7 @@ uses.
 | Want | Read |
 |---|---|
 | **Why you must never run two heavy jobs at once (non-negotiable)** | [`CLI.md` § One heavy job at a time](./CLI.md#one-heavy-job-at-a-time) |
+| Run every check before a push (`gate`) or before publishing, against the real engines (`gate:real`), under the lock of the heavy jobs | [`CLI.md` § Gates](./CLI.md#gates); how a round of work is organised: [`MAINTAINING.md`](../MAINTAINING.md) |
 | Quick `tests` commands and the inner-loop discipline | [`CLI.md`](./CLI.md) |
 | Coverage runs and report formats (html, monocart, etc.) | [`CLI.md` § Coverage](./CLI.md#coverage) |
 | Wall-time numbers for each invocation, bun vs vitest | [`BENCHMARKS.md`](./BENCHMARKS.md) |
@@ -129,7 +130,7 @@ defects across 5 dialects, every one years old.
 `tests:where-is` answers *"where does this symbol live / get reached /
 get explained / get tested"* in one report. **Read
 [`CODE_SEARCH.md`](./CODE_SEARCH.md) in full once at session start** —
-doors, sections, presets and reading conventions are all operational.
+doors, sections, tasks (`--for`) and reading conventions are all operational.
 Pay special attention to
 [§ "This tool vs. textual search"](./CODE_SEARCH.md#this-tool-vs-textual-search):
 it is the gate that decides searcher vs grep per question. The hot spots
@@ -143,8 +144,8 @@ or SQL token, the searcher already models it. Reach for one of these:
 |---|---|
 | a method / type / symbol name in `src/` (`virtualColumnFromFragment`) | `--search <name> --declared full` — every declaration site (the lesson the `Table.ts` miss taught: a bug entry can name two files when the symbol lives in three) |
 | "what helper exists that contains this token?" (`NoTableOrViewRequired`) | `--search-pattern-summary '<token>'` — pick-list of every matching name with kind, visibility, count, sample |
-| "who overrides / implements this?" | `--ref-implements` — each class implementing or extending it, the non-overriders included |
-| "who calls this from the public surface?" | `--chain strict` (default) — call-chain stopping at the first public caller |
+| "who overrides / implements this?" | `--for overrides` — every declaration, each class that overrides or inherits it, the version gates |
+| "who calls this from the public surface?" | `--for reach` — call-chain stopping at the first public caller |
 | "from this signature, what types does it compose and where do they live?" | `--location-target types` (or `--ref-type-arg` for blast radius of a type alias) |
 | "what dispatches on this `unique symbol` brand?" | `--location-target brand` or `--ref-brand` |
 | a SQL token → the builder code that emits it | `--emits-keyword '<sql-fragment>'` |
@@ -155,17 +156,18 @@ catalogues), **switch case literals** (`case 'x'`), **byte-anchored mass edits**
 (perl/python on file positions) and **exact occurrence counts**. The rule of
 thumb lives in [`CODE_SEARCH.md`](./CODE_SEARCH.md#this-tool-vs-textual-search).
 
-Then, for the round-shaping presets:
+Then, for the tasks of a round (`--for <task>`; the table of tasks is in [`CODE_SEARCH.md` § Tasks](./CODE_SEARCH.md#tasks----for-task)):
 
 | Want | Command shape | Where it's wired |
 |---|---|---|
-| Verify an API exists before proposing a wave | `--search <api>` (Classification) | [`COVERAGE_RUNBOOK.md` § Verify the API actually exists](./COVERAGE_RUNBOOK.md#verify-the-api-actually-exists), [`ANTIPATTERNS.md` § Hallucinated API](./ANTIPATTERNS.md#5-hallucinated-api), [`WRITING_TESTS.md` § When a test surfaces a bug](./WRITING_TESTS.md#when-a-test-surfaces-a-bug-in-src) |
-| Plan a coverage wave (existing coverage + missing cells + cell caveats) | `--for coverage-gap` | [`COVERAGE_RUNBOOK.md` § Verify the existing test inventory](./COVERAGE_RUNBOOK.md#verify-the-existing-test-inventory) |
-| Propagate the canonical to sibling cells | `--for propagation` | [`COVERAGE_RUNBOOK.md` § Propagation](./COVERAGE_RUNBOOK.md#propagation), [`QUALITY_GATE.md`](./QUALITY_GATE.md) |
-| Investigate a `src/` emission bug (SQL emitted + impls + version gates + sibling markers) | `--for emission-bug` | [`BUGS.md` § Common bug shapes](./BUGS.md#common-bug-shapes) |
+| Verify an API exists before proposing a wave | `--search <api>` (the default report: classification + declarations) | [`COVERAGE_RUNBOOK.md` § Verify the API actually exists](./COVERAGE_RUNBOOK.md#verify-the-api-actually-exists), [`ANTIPATTERNS.md` § Hallucinated API](./ANTIPATTERNS.md#5-hallucinated-api), [`WRITING_TESTS.md` § When a test surfaces a bug](./WRITING_TESTS.md#when-a-test-surfaces-a-bug-in-src) |
+| Plan a coverage wave (existing coverage + missing cells + markers) | `--for propagate` | [`COVERAGE_RUNBOOK.md` § Verify the existing test inventory](./COVERAGE_RUNBOOK.md#verify-the-existing-test-inventory) |
+| Propagate the canonical to sibling cells (+ the markers of the target cells) | `--for propagate --coord '<cells>'` | [`COVERAGE_RUNBOOK.md` § Propagation](./COVERAGE_RUNBOOK.md#propagation), [`QUALITY_GATE.md`](./QUALITY_GATE.md) |
+| Investigate a `src/` emission bug (every override + version gates; add `--emitted-sql summary` for the SQL the tests assert) | `--for overrides` | [`BUGS.md` § Common bug shapes](./BUGS.md#common-bug-shapes) |
 | Investigate a `src/` type bug (overload, variance, assignability — the route is the signature, not the call-chain) | `--for type-bug` | [`BUGS.md` § Common bug shapes](./BUGS.md#common-bug-shapes) |
-| After patching `src/`, find docs/tests/examples to refresh | `--for post-fix-sync` | [`BUGS.md` § When the fix lands](./BUGS.md) |
-| Add or extend a compatibility-version cell | `--for version-work` | [`NEW_DATABASE.md` § Adding a compatibility version](./NEW_DATABASE.md#adding-a-compatibility-version) |
+| Change a type and find everything that uses it | `--for type-change` | [`CODE_SEARCH.md` § Sections](./CODE_SEARCH.md#sections--one-levelled-flag-each-none-hides) (the `--ref-*` family) |
+| After patching `src/`, find docs/tests/examples to refresh | `--emitted-sql full --docs full --tests detail --bugs` | [`BUGS.md` § When the fix lands](./BUGS.md) |
+| Add or extend a compatibility-version cell | `--version-gates full --not-supported summary --tests summary` | [`NEW_DATABASE.md` § Adding a compatibility version](./NEW_DATABASE.md#adding-a-compatibility-version) |
 | Add a `@ts-expect-error` rule, consistent with existing locks | `--neg-types full` | [`WRITING_TESTS.md` § Negative type tests](./WRITING_TESTS.md#negative-type-tests) |
 | Browse declared caveats on cells (all four disabled-test categories per cell: `NOT-APPLICABLE`, `NOT-SUPPORTED`, `TODO[BUG]`, `TODO[LIMITATION]`) | `--cell-caveats summary` (or `full` with `--coord`) | [`LIMITATIONS.md`](./LIMITATIONS.md), [`ENGINE_SUPPORT.md`](./ENGINE_SUPPORT.md), [`EXTERNAL_CAVEATS.md`](./EXTERNAL_CAVEATS.md) |
 | See which scenarios are validated with a MOCKED input (a live test using `ctx.mockOnlyConnection()`) | `--search <symbol> --mock-only summary` | [`DESIGN.md` § Mock-only smell](./DESIGN.md#mock-only-smell) |

@@ -5,7 +5,7 @@
 //
 // CLI model (MODEL.md): pick ONE door (WHAT to search),
 // then control each report section with its own levelled flag (`none` hides it) and narrow
-// the test/doc dimensions with the result filters. `--for <intent>` presets a section set.
+// the test/doc dimensions with the result filters. `--for <task>` picks the section set of a task.
 //
 // It is a SEPARATE tool from the indexer: it never writes the index, only reads it.
 //
@@ -86,64 +86,71 @@ const REF_FAMILY = [
 ] as const satisfies readonly (keyof Sections)[]
 const REF_LEVELS = ['none', 'summary', 'full'] as const
 
-// Intent presets — expand to a section set; explicit flags still override.
-// --bugs/--limitation/--not-supported/--not-applicable/--mock-only are NAME-scoped (markers mentioning the
-// symbol) — useful on the feature-centric intents (type-bug, version-work, emission-bug), where the agent
-// searches the named feature. The five are DISTINCT first-class categories: BUG (a src/ defect, re-enabled
-// when fixed), LIMITATION (a src/ or harness gap this repo could close), NOT-SUPPORTED (the engine, this
-// engine version, its build or the driver can't run it — permanent here, and the reason a version-work
-// intent finds a cell dark), NOT-APPLICABLE (a permanent dialect boundary — the test runs in the cells whose
-// dialect supports it; surfacing it on type-bug explains a deliberate `never`), and MOCK-ONLY (the odd one
-// out: the test is LIVE and runs everywhere, but its INPUT comes from the mock, so no engine ever produced
-// the value under test).
-// --cell-caveats is COORD-scoped (markers in the cells the --coord touches), for coverage-gap /
-// propagation, where the blocker is a caveat on the target CELL, not on the symbol (case G).
-// type-bug is the TYPE-resolution counterpart of emission-bug: the route is the SIGNATURE, never the
-// call-chain/stack, so it raises --declared full (every overload site), --signature full, --neg-types
-// full (what must NOT compile), and the alias's blast radius --ref-type-arg full; it drops --chain and
-// leaves version-gates/docs/emitted-sql off (all noise for a type error).
-// `bare` turns EVERY section off — start from a blank report and add only the section(s) you want,
-// instead of spelling out a dozen `--<section> none`. Explicit flags (and --refs) still turn things
-// back on: `--for bare --surface own` shows ONLY the surface.
+// Task presets. A preset is a whole section set (every section it doesn't name is off) named after the task
+// it serves; explicit flags and `--refs` still add to it or override it. `withCoord` is what the preset adds
+// once a `--coord` scopes the run (the markers of the target cells are noise over the whole matrix).
+// The default report, with no preset, is the short "does it exist, public or internal, where" answer;
+// `bare` turns that off too. Why these tasks: MODEL.md §0.
+interface Preset {
+    task: string
+    sections: Partial<Sections>
+    withCoord?: Partial<Sections>
+}
 const ALL_OFF: Partial<Sections> = Object.fromEntries((Object.keys(DEFAULT_SECTIONS) as (keyof Sections)[]).map((k) => [k, 'none'])) as Partial<Sections>
-const PRESETS: Record<string, Partial<Sections>> = {
-    bare: ALL_OFF,
-    'coverage-gap': { classification: 'full', chain: 'full', refReturn: 'summary', tests: 'gaps', cellCaveats: 'summary' },
+const PRESETS: Record<string, Preset> = {
+    bare: { task: 'a blank report: add only the sections you name', sections: {} },
+    reach: { task: 'which public API reaches this internal helper', sections: { classification: 'summary', chain: 'strict' } },
+    overrides: {
+        task: 'change a method in every dialect, or chase an emission bug: each declaration, who overrides or inherits it, its version gates',
+        sections: { declared: 'full', refImplements: 'full', versionGates: 'summary' },
+    },
     'type-bug': {
-        declared: 'full',
-        signature: 'full',
-        refTypeArg: 'full',
-        negTypes: 'full',
-        bugs: 'summary',
-        limitation: 'summary',
-        notApplicable: 'summary',
-        notSupported: 'summary',
-        mockOnly: 'summary',
-        chain: 'none',
+        task: 'trace a type error: every overload, the full signatures, where the alias is a type argument, the negative type tests',
+        sections: { declared: 'full', signature: 'full', refTypeArg: 'summary', negTypes: 'full', notApplicable: 'summary' },
     },
-    'emission-bug': {
-        chain: 'none',
-        emittedSql: 'full',
-        refImplements: 'full',
-        versionGates: 'summary',
-        bugs: 'full',
-        limitation: 'summary',
-        notApplicable: 'summary',
-        notSupported: 'summary',
-        mockOnly: 'summary',
+    'type-change': {
+        task: 'the blast radius of changing a type: every place it is used, by role',
+        sections: {
+            classification: 'summary',
+            declared: 'summary',
+            refReturn: 'summary',
+            refImplements: 'summary',
+            refTypeArg: 'summary',
+            refParam: 'summary',
+            refField: 'summary',
+            refNew: 'summary',
+            refProperty: 'summary',
+            refBrand: 'summary',
+        },
     },
-    'version-work': {
-        versionGates: 'full',
-        tests: 'summary',
-        chain: 'none',
-        bugs: 'summary',
-        limitation: 'summary',
-        notApplicable: 'summary',
-        notSupported: 'full',
-        mockOnly: 'summary',
+    propagate: {
+        task: 'write or propagate a test: the cells that miss it, the negative type tests, the markers of the symbol (and of the cells with --coord)',
+        sections: {
+            classification: 'summary',
+            tests: 'gaps',
+            negTypes: 'summary',
+            bugs: 'summary',
+            limitation: 'summary',
+            notSupported: 'summary',
+            notApplicable: 'summary',
+            mockOnly: 'summary',
+        },
+        withCoord: { cellCaveats: 'full' },
     },
-    'post-fix-sync': { chain: 'none', emittedSql: 'full', docs: 'full', tests: 'detail', bugs: 'summary' },
-    propagation: { classification: 'summary', tests: 'gaps', cellCaveats: 'summary', chain: 'none' },
+    overview: {
+        task: 'the whole trail of a symbol across src/, docs/ and the matrix (the longest report)',
+        sections: {
+            classification: 'summary',
+            declared: 'summary',
+            signature: 'summary',
+            chain: 'strict',
+            refImplements: 'summary',
+            docs: 'summary',
+            simplified: 'summary',
+            tests: 'summary',
+            negTypes: 'summary',
+        },
+    },
 }
 
 interface Args {
@@ -281,7 +288,7 @@ export function parseArgs(argv: string[]): Args {
         if (t === '--for') {
             const v = val()
             if (v && PRESETS[v]) a.preset = v
-            else a.error = `unknown --for intent '${v ?? '(missing)'}' — available: ${Object.keys(PRESETS).join(', ')}.`
+            else a.error = `unknown --for task '${v ?? '(missing)'}' — available: ${Object.keys(PRESETS).join(', ')}.`
             continue
         }
         if (t === '--index') {
@@ -298,12 +305,13 @@ export function parseArgs(argv: string[]): Args {
     return a
 }
 
-const HELP = `tests:where-is  <WHAT door>  [<section> <level>]…  [<filter>]…  [--for <intent>]  [--index <path>]
+const HELP = `tests:where-is  <WHAT door>  [--for <task>]  [<section> <level>]…  [<filter>]…  [--index <path>]
 
-Pick exactly ONE door (what to search for); the report shows a default set of sections —
-raise, lower or silence each with its own flag ("none" hides it) — and narrow the test/doc
-dimensions with the filters. Section levels are single-valued; no comma-lists (repeat a
-set-valued filter to add more). Combining sections beats many round-trips.
+Pick exactly ONE door (what to search for). With no flag the report is short: is it public or
+internal, and where it is declared. Add the sections you need with their flags, or pick the
+section set of a task with --for (a flag still adds to it, or hides a section with "none"),
+and narrow the test/doc dimensions with the filters. Section levels are single-valued; no
+comma-lists (repeat a set-valued filter to add more). Combining sections beats many round-trips.
 
 WHAT to search for — exactly one:
   --search <name>                  an exact symbol/member name (orderBy, addOrderBy)
@@ -328,10 +336,10 @@ SECTIONS — one level each; default in (parens); "none" hides the section.
   The level is OPTIONAL: a bare flag (--ref-brand, --chain) turns the section on at its lightest level.
   --classification <none|summary|full>                       (summary)
   --declared <none|summary|full>                             (summary)
-  --signature <none|summary|public-interface|public-impl|internal|full>  (summary)
-  --chain <none|strict|broad|full>                           (strict)  full = whole internal stack
+  --signature <none|summary|public-interface|public-impl|internal|full>  (none)
+  --chain <none|strict|broad|full>                           (none)    full = whole internal stack
   --ref-return <none|summary|full>                           (none)    references-by-role: AS A RETURN TYPE (how to obtain a receiver)
-  --ref-implements <none|summary|full>                       (summary) references-by-role: in implements/extends (incl. non-overriders)
+  --ref-implements <none|summary|full>                       (none)    references-by-role: in implements/extends (incl. non-overriders)
   --ref-type-arg <none|summary|full>                         (none)    references-by-role: AS A TYPE ARGUMENT (Outer<This>)
   --ref-param <none|summary|full>                            (none)    references-by-role: AS A PARAMETER TYPE
   --ref-field <none|summary|full>                            (none)    references-by-role: AS A FIELD/PROPERTY TYPE
@@ -342,11 +350,11 @@ SECTIONS — one level each; default in (parens); "none" hides the section.
                                    scope: own=direct only · all=+inherited/implemented (flat) · full=broken
                                    down by source. Every member carries path:line + span
   --version-gates <none|summary|full>                        (none)    compatibility-version branches
-  --docs <none|summary|by-page|full>                         (summary)
-  --simplified <none|summary|full>                           (summary)
+  --docs <none|summary|by-page|full>                         (none)
+  --simplified <none|summary|full>                           (none)
   --emitted-sql <none|summary|full>                          (none)    asserted SQL snapshots (tests+docs)
-  --tests <none|summary|detail|gaps>                         (summary) detail=per-test, gaps=who's-missing
-  --neg-types <none|summary|full>                            (summary) full=each rule + snippet + line
+  --tests <none|summary|detail|gaps>                         (none)    detail=per-test, gaps=who's-missing
+  --neg-types <none|summary|full>                            (none)    full=each rule + snippet + line
   --bugs <none|summary|full>                                 (none)    // TODO[BUG] markers naming the symbol (a src/ defect)
   --limitation <none|summary|full>                           (none)    // TODO[LIMITATION] markers naming the symbol (not covered yet / env)
   --not-applicable <none|summary|full>                       (none)    // NOT-APPLICABLE markers naming the symbol (permanent dialect boundary)
@@ -381,7 +389,11 @@ NARROW WITHIN SECTIONS:
   --owner <name>                   …by a specific owner
   --breakpoint <n>                 version-gates to one breakpoint (e.g. 18_000_000)
 
-  --for <intent>                   preset the sections for a task (available: ${Object.keys(PRESETS).join(', ')})
+TASKS — --for <task> replaces the default with the section set of a task:
+${Object.entries(PRESETS)
+    .map(([name, p]) => `  ${name.padEnd(13)}${p.task}`)
+    .join('\n')}
+
   --index <path>                   index file to read (default: ${DEFAULT_DB})
 
 Requires the index (build it with \`tests:index\`). Reads it read-only and warns if stale.
@@ -639,18 +651,13 @@ function renderEmitsKeyword(db: QueryDb, fragment: string): string {
 
 // ── build the section/filter options from defaults + preset + explicit flags ─
 export function buildOptions(a: Args): SearchOptions {
-    const presetSections = a.preset ? PRESETS[a.preset]! : {}
-    // Precedence: DEFAULT < preset < --refs (the family shortcut) < explicit per-section flag.
-    const sections: Sections = { ...DEFAULT_SECTIONS, ...presetSections }
+    const preset = a.preset ? PRESETS[a.preset]! : null
+    // Precedence: DEFAULT (or the preset, which replaces it) < --refs (the family shortcut) < explicit per-section flag.
+    const sections: Sections = preset ? { ...DEFAULT_SECTIONS, ...ALL_OFF, ...preset.sections } : { ...DEFAULT_SECTIONS }
+    if (preset?.withCoord && a.filterOverrides.coord?.length) Object.assign(sections, preset.withCoord)
     if (a.refsAll) for (const k of REF_FAMILY) sections[k] = a.refsAll as Level
     Object.assign(sections, a.sectionOverrides)
     const filters: Filters = { ...DEFAULT_FILTERS, ...a.filterOverrides }
-    // Preset cell-caveats is coord-aware: `summary` (the per-cell map) when browsing, auto-raised to
-    // `full` (the markers) once you scope with a --coord. The level MEANING is fixed (summary=map,
-    // full=markers); the preset just picks the useful one. An explicit --cell-caveats still wins.
-    if (presetSections.cellCaveats === 'summary' && a.sectionOverrides.cellCaveats === undefined && a.filterOverrides.coord?.length) {
-        sections.cellCaveats = 'full'
-    }
     return { sections, filters }
 }
 

@@ -312,11 +312,11 @@ describe(ctx.label, () => {
             .select({ id: tColMatrixPlain.id })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from col_matrix where m_date = ? and m_datetime = ? and m_time = ?"`)
-        expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
+        expect(ctx.lastParams.map((param) => (param instanceof Date ? param.toISOString() : String(param)))).toMatchInlineSnapshot(`
           [
-            "Mon Mar 04 2024 10:00:00 GMT+0000 (Coordinated Universal Time)",
+            "2024-03-04T10:00:00.000Z",
             "2024-01-14T12:30:00",
-            "Thu Jan 01 1970 09:15:00 GMT+0000 (Coordinated Universal Time)",
+            "1970-01-01T09:15:00.000Z",
           ]
         `)
         expect(rows).toEqual([{ id: 1 }])

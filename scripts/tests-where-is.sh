@@ -6,8 +6,9 @@
 print_help_banner() {
     cat <<'EOF'
 PURPOSE: the CODE SEARCHER — the consumer half of the code index. Pick ONE door (what to
-search), then shape the report with one levelled flag per section (--chain/--ref-return/--tests/
---version-gates/--bugs/…; "none" hides it), narrow with filters, or preset with --for <intent>.
+search); with no other flag the report is short (public or internal, and where it is declared).
+Shape it with one levelled flag per section (--chain/--ref-return/--tests/--version-gates/--bugs/…;
+"none" hides it), narrow with filters, or pick a task with --for <task>.
 Doors include --emits-keyword, --location-target callees, and a TEST-file --search-location (inverse
 search). --coord <db[/version[/connector[/file]]]> is the single global focus (glob/brace,
 repeatable) across every db/cell-aware section; the 4th file level coexists with --file-name-pattern. Index = --index.

@@ -1,4 +1,4 @@
-// ts-sql-query/queryRunners/InterceptorQueryRunner: the path of version 1, kept so that code written for it keeps compiling. Each name says where
+// ts-sql-query/queryRunners/InterceptorQueryRunner: the path of version 1, kept to ease the move from version 1 to version 2. Each name says where
 // it is imported from in version 2
 
 export {

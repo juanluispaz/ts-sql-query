@@ -42,14 +42,15 @@ function describeBoolean(
             )
             try {
                 await runner.executeQuery('insert', `insert into ${table} values (1, ?), (2, ?)`, [true, false], queryContextWithoutConnection())
-                expect(
-                    await runner.executeQuery(
-                        'selectManyRows',
-                        `select id, b, cast(b as char) as txt from ${table} order by id`,
-                        [],
-                        queryContextWithoutConnection(),
-                    ),
-                ).toEqual([
+                const rows = await runner.executeQuery(
+                    'selectManyRows',
+                    `select id, b, cast(b as char) as txt from ${table} order by id`,
+                    [],
+                    queryContextWithoutConnection(),
+                )
+                // The rows only: the array of Bun SQL carries properties of its own (count, command…) that the
+                // toEqual of vitest compares
+                expect([...rows]).toEqual([
                     { id: 1, b: 1, txt: '1' },
                     { id: 2, b: 0, txt: '0' },
                 ])

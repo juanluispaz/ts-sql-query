@@ -240,7 +240,7 @@ rounds.
 bun run tests:where-is --search <api-symbol>
 ```
 
-The `Classification` block tells you immediately whether the symbol
+The default report (`Classification` and `Declared`) tells you immediately whether the symbol
 exists (`public` / `public impl` / `internal` / **not found**) and on
 which surface it lives. **Not found** means the API is a hallucination —
 don't propose a test; open a follow-up to discuss whether the documented
@@ -258,25 +258,22 @@ the index is unavailable — same exit rule (no hits → hallucination).
 ### Verify the existing test inventory
 
 ```bash
-bun run tests:where-is --search <api-symbol> --for coverage-gap
+bun run tests:where-is --search <api-symbol> --for propagate
 ```
 
-`--for coverage-gap` is the preset for this step — it expands to
-`classification full · chain full · producers · tests gaps · examples
-full · cell-caveats`, so a single call gives you the public reach of
-the API, every cell **missing** coverage, the legacy examples and the
-declared reason markers on cells (`// NOT-APPLICABLE` /
-`// NOT-SUPPORTED` / `// TODO[BUG]` / `// TODO[LIMITATION]`).
-`--cell-caveats` is **always on** under this preset; the level is the
-**view**: without `--coord` you get the per-cell **map** (each cell +
-its caveat counts), with `--coord` the preset auto-raises to the
-**markers** themselves (each line cell-prefixed) — `--coord` only
-narrows which cells appear, it never changes the view. Refine with
-`--tests detail` if you also want per-test names for cells that
-already cover the API. See
-[`CODE_SEARCH.md` § Presets](./CODE_SEARCH.md#the-command-youll-use)
-for the full preset map and the `--bugs` (name-scoped) vs
-`--cell-caveats` (coord-scoped) distinction.
+`--for propagate` is the task for this step: the classification, every
+cell **missing** coverage, the negative type tests, and the reason
+markers that name the API (`// NOT-APPLICABLE` / `// NOT-SUPPORTED` /
+`// TODO[BUG]` / `// TODO[LIMITATION]` / `// MOCK-ONLY`). Add a `--coord`
+with the cells the wave targets and it also lists **every** marker
+declared in those cells, named or not (`--cell-caveats full`); over the
+whole matrix they are thousands, so without a `--coord` it leaves them
+out. Add `--chain` when you also want the public reach of
+an internal symbol, and `--tests detail` for per-test names in the cells
+that already cover the API. See
+[`CODE_SEARCH.md` § Tasks](./CODE_SEARCH.md#tasks----for-task) for every
+task and the `--bugs` (name-scoped) vs `--cell-caveats` (coord-scoped)
+distinction.
 
 If your proposed wave targets a cell that already covers the API, the
 wave is redundant — drop it. `--tests gaps` identifies the cells where
@@ -527,19 +524,16 @@ Once the canonical is GREEN/YELLOW, propagate via a small `cp` script (or
    declared caveats), add a focused `tests:where-is` call:
 
    ```bash
-   bun run tests:where-is --search <canonical-fn> --for propagation --coord '<focused-cells>'
+   bun run tests:where-is --search <canonical-fn> --for propagate --coord '<focused-cells>'
    ```
 
-   `--for propagation` bundles `classification · tests gaps · examples
-   · cell-caveats · chain none`. `--cell-caveats` is **always on**
-   under this preset; the level is the **view**: no `--coord` gives
-   the per-cell **map** (each cell + its caveat counts, useful when
-   browsing the whole matrix), `--coord` auto-raises to the
-   **markers** themselves (`// NOT-APPLICABLE` / `// NOT-SUPPORTED` /
-   `// TODO[BUG]` / `// TODO[LIMITATION]` declared inside the focused cells, e.g.
-   "NOT-APPLICABLE: MySQL has no RETURNING") — `--coord` only narrows
-   which cells appear, it never changes the view. See
-   [`CODE_SEARCH.md`](./CODE_SEARCH.md#the-command-youll-use) for the
+   `--for propagate` gives the classification, the cells that miss the
+   test, the negative type tests and the markers naming the symbol; with
+   the `--coord` it also lists every marker declared inside the focused
+   cells (`// NOT-APPLICABLE` / `// NOT-SUPPORTED` / `// TODO[BUG]` /
+   `// TODO[LIMITATION]`, e.g. "NOT-APPLICABLE: MySQL has no RETURNING"),
+   named or not. See
+   [`CODE_SEARCH.md` § Tasks](./CODE_SEARCH.md#tasks----for-task) for the
    name-scoped (`--bugs` / `--limitation` / `--not-supported` / `--not-applicable`) vs
    coord-scoped (`--cell-caveats`) distinction.
 

@@ -88,8 +88,8 @@ CREATE TABLE constructs (
 CREATE INDEX idx_constructs_class ON constructs(class_symbol_id);
 
 -- Each path of the package a public symbol is imported from: one row per (symbol, entry of the
--- exports map). version 'v2' for src/exports/v2/, 'v1' for src/exports/v1/ (deprecated = 1: version 1
--- keeps those paths so its code keeps compiling).
+-- exports map). version 'v2' for src/exports/v2/, 'v1' for src/exports/v1/ (deprecated = 1: those paths
+-- are kept to ease the move from version 1 to version 2).
 CREATE TABLE export_path (
     symbol_id  INTEGER NOT NULL REFERENCES symbol(id),
     subpath    TEXT NOT NULL,                   -- the key of the exports map ('.', './postgresql', ...)

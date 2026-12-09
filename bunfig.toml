@@ -1,27 +1,12 @@
-# Defaults for bun:test coverage: the tests CLI's `--coverage-scope library`,
-# mirrored from vitest.config.ts (the other scopes get a generated bunfig, see
-# write_scoped_bunfig in scripts/_test-common.sh).
-#
-# The list scopes coverage to the library without its query runners:
-#   * test/**          — test infrastructure and the test files
-#                        themselves.
-#   * src/undistributed/** — not distributed, out of every scope.
-#   * the query runners (src/queryRunners/*QueryRunner.ts and
-#     src/queryRunners/*/*QueryRunner.ts), their error mappers (the errorMappers/
-#     folders), the functions of SQLite (src/queryRunners/sqlite/functions/) and
-#     the files of the folders of the databases only the runners use — driver
-#     code, measured on their own by `--coverage-scope runners` / `mappers`. The
-#     other files of src/queryRunners/ are the library's: the root ones
-#     (QueryContextImpl, queryRunnerParams, …) and the parameters of each
-#     database queryRunnerParams binds on every query (postgreSqlParamTypes,
-#     mySqlMariaDBParamTypes, sqlServerParamTypes, oracleParamTypes,
-#     oracleParamMetadata, and postgreSqlDateTimeText and
-#     the identifiers of PostgreSQL and of MariaDB and MySQL (the names of a column),
-#     which they and the connection import).
-#   test/runners/general/CoveragePartition.test.ts derives these lists from the
-#   imports of src/ and checks this file, vitest.config.ts, mcr.config.mjs and
-#   write_scoped_bunfig against them.
+# Defaults for bun:test coverage: the tests CLI's `--coverage-scope library`, the
+# library without its query runners, their error mappers and what only they use.
+# coveragePathIgnorePatterns is a copy of what test/lib/coverage/scopes.ts gives
+# (`bun test/lib/coverage/scopes.ts bun-ignore library`), the one place that
+# writes the scopes: bun reads this file before any code runs, and its parallel
+# workers read no other. test/runners/general/CoveragePartition.test.ts checks
+# the copy; the other scopes get a generated bunfig (write_scoped_bunfig in
+# scripts/_test-common.sh).
 [test]
 # Force UTC before any test module loads (see test/lib/setupTimezone.ts).
 preload = ["./test/lib/setupTimezone.ts"]
-coveragePathIgnorePatterns = ["test/**", "src/undistributed/**", "src/queryRunners/*QueryRunner.ts", "src/queryRunners/*/*QueryRunner.ts", "src/queryRunners/errorMappers/**", "src/queryRunners/*/errorMappers/**", "src/queryRunners/sqlite/functions/**", "src/queryRunners/postgreSql/pgConfiguration.ts", "src/queryRunners/postgreSql/postgreSqlSessionTimeZone.ts", "src/queryRunners/postgreSql/postgresJsSettings.ts", "src/queryRunners/postgreSql/postgresTransactionOutcome.ts", "src/queryRunners/mySqlMariaDB/mySqlMariaDBTransactionRollback.ts", "src/queryRunners/mySqlMariaDB/mySqlMariaDBResults.ts", "src/queryRunners/oracle/oracleSessionTimeZone.ts", "src/queryRunners/sqlite/sqliteParamTypes.ts", "src/queryRunners/sqlite/sqliteStatements.ts"]
+coveragePathIgnorePatterns = ["test/**","src/queryRunners/*QueryRunner.ts","src/queryRunners/errorMappers/**","src/queryRunners/mySqlMariaDB/*QueryRunner.ts","src/queryRunners/mySqlMariaDB/errorMappers/**","src/queryRunners/mySqlMariaDB/mySqlMariaDBResults.ts","src/queryRunners/mySqlMariaDB/mySqlMariaDBTransactionRollback.ts","src/queryRunners/oracle/*QueryRunner.ts","src/queryRunners/oracle/errorMappers/**","src/queryRunners/oracle/oracleSessionTimeZone.ts","src/queryRunners/postgreSql/*QueryRunner.ts","src/queryRunners/postgreSql/errorMappers/**","src/queryRunners/postgreSql/pgConfiguration.ts","src/queryRunners/postgreSql/postgreSqlSessionTimeZone.ts","src/queryRunners/postgreSql/postgresJsSettings.ts","src/queryRunners/postgreSql/postgresTransactionOutcome.ts","src/queryRunners/sqlServer/*QueryRunner.ts","src/queryRunners/sqlServer/errorMappers/**","src/queryRunners/sqlite/**","src/undistributed/**"]

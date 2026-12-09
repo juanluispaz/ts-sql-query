@@ -19,7 +19,7 @@ searcher reuses the indexer's [`db.ts`](../codeIndexer/db.ts) (the read-only han
 and [`schema.ts`](../codeIndexer/schema.ts) (the `SCHEMA_VERSION` it gates on).
 
 > **Regression guard:** [`verify.ts`](./verify.ts) (run via `tests:where-is:check`) has two phases.
-> **(1) Pure logic** — `--coord` matrix matching and the door/section/level/preset arg model — with no
+> **(1) Pure logic** — `--coord` matrix matching and the door/section/level/task arg model — with no
 > index and no DB (always runs, fast). **(2) Output regression** — a golden set asserting the query +
 > render layers still produce the right reports (brand reverse/forward, `types` + def-span, `surface`
 > own/full + span, the precise chain, the `bare` preset, not-found, and one check per finding of the
@@ -61,7 +61,7 @@ bun run tests:where-is --search <name> --chain full          # whole internal st
 bun run tests:where-is --search <name> --tests gaps          # who's-missing per db
 bun run tests:where-is --search <name> --ref-return full --version-gates full --bugs full
 bun run tests:where-is --search <name> --name-search full    # name-based discovery
-bun run tests:where-is --search <name> --for emission-bug    # preset a section set
+bun run tests:where-is --search <name> --for overrides       # the section set of a task
 bun run tests:where-is --search <name> --index <path>        # non-default index file
 # or, directly:
 bun test/lib/codeSearcher/search.ts --search <name> [flags]
@@ -69,7 +69,7 @@ npx tsx test/lib/codeSearcher/search.ts --search <name> [flags]          # under
 ```
 
 Full flag reference: `bun run tests:where-is --help` (and [`MODEL.md`](./MODEL.md) for the model —
-doors × levelled sections × `--coord` focus × presets, and the rationale behind them).
+doors × levelled sections × `--coord` focus × tasks, and the rationale behind them).
 
 - **`--search-pattern`** resolves to matching names and prints a **full report for each**
   (capped at 25, separated by `---`, with a note if truncated); **`--search-pattern-summary`**
@@ -168,7 +168,7 @@ chain search.
 ### The two searches (`--chain`, `--name-search`)
 
 The "where/how is this used?" question has two distinct answers, each its own levelled flag.
-`--chain` defaults to `strict`.
+`--chain` is off (`none`) unless a task turns it on; a bare `--chain` is `--chain strict`.
 
 **Call-chain search (`--chain strict|broad|full`).** `callChain` in
 [`queries.ts`](queries.ts) is an **iterative BFS upward** over the `invocation` table,
@@ -177,7 +177,7 @@ public — a `public`/`public_impl` member, or a public-surface symbol — in th
 computed from `member.visibility` / `symbol.is_public_surface` (**any** area, not
 only `queryBuilders`); public callers are grouped by area. The two `chain-*` strategies are
 the same search at two stop points:
-- **`chain-strict`** (default): a branch stops as soon as it reaches a public caller —
+- **`chain-strict`** (what a bare `--chain` gives): a branch stops as soon as it reaches a public caller —
   you've reached the public API; the precise route public→internal.
 - **`chain-broad`**: keep climbing past the public callers through the whole graph. Use
   when strict yields nothing, or for the full surrounding context. Bounded by `CHAIN_MAX_DEPTH`
@@ -247,7 +247,7 @@ test/lib/codeSearcher/
   sync.
 - **Add a section**: add its flag + levels to `SECTION_SPECS` in [`search.ts`](search.ts)
   (the table `parseArgs` validates against) and its key to `Sections` / `DEFAULT_SECTIONS` in
-  [`render.ts`](render.ts), render it, add it to the `PRESETS` it belongs to, and document it
+  [`render.ts`](render.ts), render it, add it to the tasks of `PRESETS` that need it, and document it
   in `HELP` ([`search.ts`](search.ts)) and [`test/CODE_SEARCH.md`](../../CODE_SEARCH.md).
 - **Schema changes** ride through `SCHEMA_VERSION`: when the indexer bumps it, an old
   index is refused automatically — no version logic needed here.
@@ -261,7 +261,7 @@ drove each piece, including what was deliberately **not** built and why ([`MODEL
 **Shipped:** coverage **gaps per db** (`--tests gaps`),
 **negative-type detail** (`--neg-types full`), **`--search-location` over tests** (the inverse
 search), plus the dimensions `--ref-return`, version-gates, emitted-sql, **cell-caveats** (coord-scoped
-caveats), the `propagation` preset, and the name-scoped caveat sections (`--bugs`/`--limitation`/
+caveats), the `propagate` task, and the name-scoped caveat sections (`--bugs`/`--limitation`/
 `--not-supported`/`--not-applicable`/`--mock-only`). **The "references by role" family**
 (case J): `--ref-return`/`--ref-implements` + the
 `reference` dimension powering **`--ref-type-arg`** (type-bug), **`--ref-param`**, **`--ref-field`**,
@@ -269,9 +269,9 @@ caveats), the `propagation` preset, and the name-scoped caveat sections (`--bugs
 **`--location-target produces`**. Plus **overload handling** — `--search-location` pins to the concrete
 overload (with `--location-target enclosing-all` / landing on the impl → the whole function), keyed off
 the **`member.is_implementation`** flag; and the **traceable `reference.enclosing_member_id/_symbol_id`
-FK** (replacing a vague enclosing name). Plus the **`--for type-bug` preset** (J-a) — `--declared full ·
---signature full · --ref-type-arg full · --neg-types full · --bugs/--limitation/--not-applicable/--not-supported/--mock-only summary · --chain none`,
-the TYPE twin of `emission-bug` (the route is the signature, never the stack). Plus the **forward-from-line
+FK** (replacing a vague enclosing name). Plus the **`--for type-bug` task** (J-a) — `--declared full ·
+--signature full · --ref-type-arg summary · --neg-types full · --not-applicable summary` (the route is the
+signature, never the stack); the tasks were redesigned from the measured use in 2026-12 ([`MODEL.md` §0](./MODEL.md)). Plus the **forward-from-line
 type navigation** (J-b) — **`--location-target types`** (the indexed types referenced ON the exact line →
 each one's def) and **`--location-target types-all`** (across the whole function — every overload + impl
 body, via the enclosing FK). A **terminal navigation report** (`type · role · defined-at` + site count),

@@ -312,11 +312,11 @@ describe(ctx.label, () => {
         expect(ctx.lastSql).toMatchInlineSnapshot(
             `"select id as "id" from col_matrix where m_date = :0 and m_datetime = to_timestamp(:1, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') and m_time = :2"`,
         )
-        expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
+        expect(ctx.lastParams.map((param) => (param instanceof Date ? param.toISOString() : String(param)))).toMatchInlineSnapshot(`
           [
-            "Mon Mar 04 2024 10:00:00 GMT+0000 (Coordinated Universal Time)",
+            "2024-03-04T10:00:00.000Z",
             "2024-01-14T12:30:00",
-            "Sat Jan 01 1972 09:15:00 GMT+0000 (Coordinated Universal Time)",
+            "1972-01-01T09:15:00.000Z",
           ]
         `)
         expect(rows).toEqual([{ id: 1 }])

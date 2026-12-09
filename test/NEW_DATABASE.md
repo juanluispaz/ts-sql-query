@@ -194,14 +194,12 @@ A new `<compatibilityVersion>` folder under an existing database:
 4. **Copy the test set** from a sibling version (`newest/` is the
    superset; copying from there and then commenting out anything not
    typed at this older version usually works). To see which APIs are
-   gated by `compatibilityVersion` and at which breakpoints, use
-   `bun run tests:where-is --search <api> --for version-work` — the
-   preset bundles `version-gates full · tests summary · not-supported full ·
-   bugs · limitation · not-applicable · mock-only · chain none`, so a single
-   call shows the breakpoints that apply to the method, the existing coverage
-   per db, and any markers naming it (the most common version-gated case: a
-   `// NOT-SUPPORTED` declaring that the engine needs version X or later). Handy when planning step 6's triage. See
-   [`CODE_SEARCH.md`](./CODE_SEARCH.md) for the full preset map.
+   gated by `compatibilityVersion` and at which breakpoints,
+   `bun run tests:where-is --search <api> --version-gates full --not-supported summary --tests summary`
+   shows the breakpoints that apply to the method, the existing coverage
+   per db, and the `// NOT-SUPPORTED` markers naming it (the most common
+   version-gated case: the engine needs version X or later). Handy when planning step 6's triage. See
+   [`CODE_SEARCH.md`](./CODE_SEARCH.md) for every section.
 
 5. **Bake snapshots** — the SqlBuilder branches on `compatibilityVersion`,
    so each cell emits its own SQL. The snapshot recipe is the same:

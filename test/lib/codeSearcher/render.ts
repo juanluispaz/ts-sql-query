@@ -3,8 +3,8 @@
 // (queries.ts) and emits only the sections asked for, each at its own LEVEL.
 //
 // One levelled flag per
-// section (`none` hides it), plus cross-section result filters. The defaults
-// are everything `summary`, chain `strict`, name-search off.
+// section (`none` hides it), plus cross-section result filters. The default
+// report is short: classification and declared, `summary`; every other section is off.
 
 import type { QueryDb } from '../codeIndexer/db.js'
 import type { MetaInfo } from './meta.js'
@@ -71,10 +71,10 @@ export interface SearchOptions {
 export const DEFAULT_SECTIONS: Sections = {
     classification: 'summary',
     declared: 'summary',
-    signature: 'summary',
-    chain: 'strict',
+    signature: 'none',
+    chain: 'none',
     refReturn: 'none',
-    refImplements: 'summary',
+    refImplements: 'none',
     refTypeArg: 'none',
     refParam: 'none',
     refField: 'none',
@@ -83,11 +83,11 @@ export const DEFAULT_SECTIONS: Sections = {
     refBrand: 'none',
     surface: 'none',
     versionGates: 'none',
-    docs: 'summary',
-    simplified: 'summary',
+    docs: 'none',
+    simplified: 'none',
     emittedSql: 'none',
-    tests: 'summary',
-    negTypes: 'summary',
+    tests: 'none',
+    negTypes: 'none',
     bugs: 'none',
     limitation: 'none',
     notApplicable: 'none',

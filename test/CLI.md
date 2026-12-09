@@ -10,6 +10,7 @@ the `--docker` / `--wasm` flags drive see
 
 - [The scripts](#the-scripts)
 - [One heavy job at a time](#one-heavy-job-at-a-time)
+- [Gates: before a push and before publishing](#gates)
 - [Test-loop discipline](#test-loop-discipline)
 - [Flags](#flags)
 - [Sharding the no-docker matrix](#sharding)
@@ -41,6 +42,7 @@ the `--docker` / `--wasm` flags drive see
 | `tests:where-is` | The code searcher: answers questions about a TypeScript symbol from the index. See [`CODE_SEARCH.md`](./CODE_SEARCH.md). |
 | `tests:where-is:check` | DB-free unit checks of the searcher's coord matching and argument model. |
 | `measure:compiler [<coord>…]` | The cost of the compiler (Types, Instantiations, Memory used, Check time) on `src/` and on cells of the matrix, compared with a saved baseline. See [Measuring the cost of the compiler](#measuring-the-cost-of-the-compiler). |
+| `gate`, `gate:real` | The gate before a push (`scripts/gate.sh`) and the gate before publishing, against the real engines (`scripts/gate-real.sh`), under the lock of the heavy jobs. See [Gates](#gates). |
 
 Each script is a single shell script that detects runtime via
 `npm_config_user_agent` — `bun run X` dispatches to `bun test`, `npm run X`
@@ -122,6 +124,46 @@ hard rule rather than a preference:
 
 Wall-time numbers assume a machine that is otherwise idle; see
 [`BENCHMARKS.md`](./BENCHMARKS.md).
+
+## Gates
+
+Two scripts run, one after another, everything a change must pass, under the
+**lock of the heavy jobs**: a directory (`$TMPDIR/ts-sql-query-heavy.lock` by
+default, `--lock <dir>` to choose another) created with `mkdir`, which is atomic,
+so two jobs never both hold it. A job waits while another holds it (`--no-wait`
+fails with exit 75 instead), writes in it who holds it (`owner`: pid, start,
+label), and removes it when it ends, also on failure or Ctrl-C; it never removes
+a lock that isn't its own (a lock left by a job that died is removed by hand,
+after checking that its pid no longer runs: the wait says when it doesn't). A
+directory that can't be created (its parent missing, not writable) fails with
+exit 2 instead of waiting. A job started under the lock that asks for the same
+one (`scripts/heavy.sh bun run gate`) runs under it instead of waiting for
+itself. Every heavy job of the machine must
+use the same directory: a single heavy command runs under it with
+`scripts/heavy.sh [--lock <dir>] <command…>` (`scripts/heavy.sh bun run validate:tests`).
+
+| Script | Steps, in order | When |
+|---|---|---|
+| `gate` (`scripts/gate.sh`) | `codegen` (as CI, before everything), `fmt:check`, `lint`, `lint:types`, `validate`, `validate:tests`, `build`, `api:report --check` (the file of the public API in `api/` matches the code: [`MAINTAINING.md` § The public API](../MAINTAINING.md#the-public-api)), the whole matrix mocked, `tests runners/general`, `tests:audit`, `docs:check` | before a push: every check of CI and the mock matrix (minutes) |
+| `gate:real` (`scripts/gate-real.sh`) | `validate:tests`, the matrix and the runner tests mocked, `tests:audit`, `docs:check`, `build`, every entry of the package's `exports` imported by its name from `dist/` installed in a temporary consumer, under Node and Bun (`scripts/dist-smoke.mjs`), the newest cells, the runner tests and the environment tests against the engines (`--docker --wasm`), the `node_sqlite` cells under Node, each older version against an image of its own (`--docker-version closest`, grouped by engine, the containers stopped before, between groups (they don't fit together: [`ENGINE_LIFECYCLE.md` § Stopping the reused containers](ENGINE_LIFECYCLE.md#stopping-the-reused-containers)) and at the end), `bench` under Bun and Node | before publishing (hours; the maintainer or the coordinator of a round, never a subagent) |
+
+Both take the same options: `--skip <step>[,<step>…]` and `--only
+<step>[,<step>…]` (the names of the steps are in `--help` and `--list`),
+`--keep-going` to run every step after a failure (by default the gate stops at
+the first), `--logs <dir>` for the logs (by default a new directory in
+`$TMPDIR`), `--lock <dir>` and `--no-wait`. Each step writes its log; the gate
+reads the exit code of each, prints one line per step (`OK` or `FAILED, exit N`
+with the end of its log) and exits 0 only when every step run passed.
+
+```bash
+bun run gate                                   # the whole local gate, the steps under bun
+npm run gate -- --skip docs                    # under npm (the tests under vitest), without docs:check
+bun run gate --only lint,lint-types,validate   # the cheap checks only
+bun run gate:real --skip bench-bun,bench-node  # the real gate, without the bench
+```
+
+`docs:check` runs Zensical from the `.venv` of the repository: the gates put
+`.venv/bin` first in the `PATH`.
 
 ## Test-loop discipline
 
@@ -801,6 +843,10 @@ the `coverage:report*` / `coverage:for-discover-tests*` scripts use: it is
 faster than vitest on Bun for the mock-only library passes. `--ui` implies
 `--use-vitest`.
 
+Under Node, coverage needs Node 22.18 or later: [`mcr.config.mjs`](../mcr.config.mjs) imports the scopes from a
+`.ts` module ([`test/lib/coverage/scopes.ts`](lib/coverage/scopes.ts)) with the native loader, which needs the type
+stripping of Node. Like the lint, this is a requirement of development, not of the users of the library.
+
 ### Coverage of the query runners
 
 The query runners (`src/queryRunners/*QueryRunner.ts` and the folders of
@@ -889,12 +935,12 @@ both write `index.html`).
   `index.html` + one minified `coverage-data.js`).
 - **Both** open straight from `file://`; neither needs `vite preview` (that
   dance is only for the test-execution SPA).
-- **Filtering** — `html` honours `coverage.exclude` from `vitest.config.ts`.
-  `monocart` ignores it (running as a custom provider) and reads
+- **Filtering** — `html` honours `coverage.include` / `coverage.exclude` from `vitest.config.ts`.
+  `monocart` ignores them (running as a custom provider) and reads
   `sourceFilter` / `entryFilter` from
-  [`mcr.config.mjs`](../mcr.config.mjs). The patterns there are kept in sync
-  with `vitest.config.ts` and `bunfig.toml` by hand. Drift means `test/**`
-  or `node_modules/**` quietly creeping into the report.
+  [`mcr.config.mjs`](../mcr.config.mjs), which builds them from the same
+  module as `vitest.config.ts` and the bunfig of bun
+  ([`test/lib/coverage/scopes.ts`](lib/coverage/scopes.ts)).
 - **When to pick** — daily coverage / CI green-red gate → `html`.
   Investigating a specific gap → `monocart`.
 
@@ -910,21 +956,24 @@ both write `index.html`).
 | `all` | every file under `src/` |
 
 `test/**` and `src/undistributed/**` (not distributed) are never measured. No file is in two of `library`, `runners`
-and `mappers`, and every other file of `src/` is in one. The scopes live in three project config files and one
-function of a script (kept in sync: the parameters of the databases the library binds are
-`LIBRARY_FILES_OF_THE_RUNNERS` in `vitest.config.ts`), which read the scope from `TS_SQL_QUERY_COVERAGE_SCOPE`;
-[`CoveragePartition.test.ts`](runners/general/CoveragePartition.test.ts) derives from the imports of `src/` which
-files of the folders of the databases are the library's (what the library reaches without going through a runner)
-and checks the four against it:
+and `mappers`, and every other file of `src/` is in one. The scopes are written once, in
+[`test/lib/coverage/scopes.ts`](lib/coverage/scopes.ts) (the scope of each file, and the one list written by hand:
+the files of the folders of the databases the library binds every parameter with), and each tool reads the scope from
+`TS_SQL_QUERY_COVERAGE_SCOPE`:
 
-- [`vitest.config.ts`](../vitest.config.ts): `test.coverage.include` / `exclude`
-- [`mcr.config.mjs`](../mcr.config.mjs): `sourceFilter` / `entryFilter`
-- [`bunfig.toml`](../bunfig.toml): `coveragePathIgnorePatterns` — the
-  `library` scope; for the others the script generates a bunfig with the
-  matching patterns (`write_scoped_bunfig` in
-  [`scripts/_test-common.sh`](../scripts/_test-common.sh)). bun's parallel
-  workers only read the repo's `bunfig.toml`, so under `bun test` the
-  `runners`, `mappers` and `all` scopes need `--mode sequential` (or `--use-vitest`).
+- [`vitest.config.ts`](../vitest.config.ts): `test.coverage.exclude` for `library`, so the report lists only the
+  files the tests load, and `test.coverage.include` for the other scopes, from the module
+- [`mcr.config.mjs`](../mcr.config.mjs): `sourceFilter` / `entryFilter`, from the module
+- [`bunfig.toml`](../bunfig.toml): `coveragePathIgnorePatterns` — the `library` scope, a static copy of what the
+  module gives (`bun test/lib/coverage/scopes.ts bun-ignore library`), because bun reads it before any code runs;
+  for the others the script generates a bunfig from the module (`write_scoped_bunfig` in
+  [`scripts/_test-common.sh`](../scripts/_test-common.sh)). bun's parallel workers only read the repo's
+  `bunfig.toml`, so under `bun test` the `runners`, `mappers` and `all` scopes need `--mode sequential` (or
+  `--use-vitest`).
+
+[`CoveragePartition.test.ts`](runners/general/CoveragePartition.test.ts) derives from the imports of `src/` which
+files of the folders of the databases are the library's (what the library reaches without going through a runner),
+and checks the scopes of the module against it, the globs of each scope and the copy of `bunfig.toml`.
 
 To narrow the report for a specific cell, use `tests <coord>` — coverage
 then only sees files imported by that cell's tests.

@@ -13,6 +13,7 @@ The tools of `test/` that read TypeScript with the compiler open its API through
 | `test/runners/general/PackageExports.test.ts` | the export lists of each file of `src/exports/`, whatever their layout |
 | `test/runners/general/NonNullElements.test.ts`, `AnyWildcards.test.ts`, `InstanceofRows.test.ts`, `OverrideParameters.test.ts`, `SqlBuilderBoundary.test.ts`, `WildcardAliases.test.ts`, `AnyAsBaseline.test.ts` (through `test/runners/lib/anyAsCounts.ts`) | one program over `src/` and its checker: the types of what each one checks (the elements read with `x[y]!`, a wildcard, the class of an `instanceof`, the parameters of an override, the names of the operations of the SqlBuilder, the bridges called) |
 | [`signatureDoc.ts`](./signatureDoc.ts) | the signature a call resolves to and its JSDoc (what the hover shows) |
+| [`apiReport.ts`](./apiReport.ts) (`api/v2.api.md`, [`MAINTAINING.md` § The public API](../../MAINTAINING.md#the-public-api)) | the syntax of the declarations the build publishes: the exports of each path of version 2, followed through the imports and re-exports to their declarations |
 
 ## How it works
 

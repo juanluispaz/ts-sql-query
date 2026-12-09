@@ -18,31 +18,49 @@ was deliberately left out.
 The searcher is **not one report**. It's a report engine where the agent picks a **door** (what to
 search), then composes **levelled sections** (what to show) under a single **coordinate focus** (which
 matrix cells). The case studies cluster into a few intents; the same machinery serves all of them,
-and **`--for <intent>` presets the section set**:
+and **`--for <task>` picks the section set of a task**.
 
-| Intent | Triggered by | Door | Sections it raises | Anti-pattern |
-|---|---|---|---|---|
-| **bare** | "I want only one section" | any | **nothing** — every section `none`; add the one(s) you want explicitly (`--for bare --surface own`). Saves a dozen `--<section> none` | — |
-| **coverage-gap** | a red `src/` line, or a name to cover | `--search-location` (enclosing) · `--search` | classification · `--chain full` · `--ref-return` · simplified · docs · `--tests gaps` · `--cell-caveats` | — |
-| **propagation** | the canonical cell is baked; copy it to siblings | `--search` (`--coord '*/newest'`) | classification · `--tests gaps` · `--cell-caveats` · `--chain none` | replicating ≠ finding — no chain/producers needed |
-| **type-bug** | a type-resolution error on a name (case J) | `--search <name>` | `--declared full` · `--signature full` · `--ref-type-arg full` · `--neg-types full` · `--bugs` · `--limitation` · `--not-applicable` · `--not-supported` · `--mock-only` · **`--chain none`** | the TYPE twin of emission-bug: the error is in the **signature**, never a frame — chasing the call-chain is wasted |
-| **emission-bug** (real-vs-mock) | "this test fails on the real DB" (a test path) | test-line `--search-location` · `--emits-keyword` | `--emitted-sql` · `--ref-implements` (incl. **non-overriders**) · `--version-gates` · `--bugs` · `--limitation` · `--not-applicable` · `--not-supported` · `--mock-only` · **`--chain none`** | `--chain` is useless here (build→execute is data-flow) |
-| **version-work** | a DB release note / breakpoint | `--search compatibilityVersion` · `--emits-keyword` | `--version-gates full` · tests · `--bugs` · `--limitation` · `--not-applicable` · `--not-supported full` · `--mock-only` | starting from one statement kind hides the others |
-| **post-fix-sync** | a merged fix changed the emitted SQL | `--emits-keyword` · `--search <feature>` | `--emitted-sql` · docs · tests detail · `--bugs` | a `--update-snapshots` run leaves the docs stale |
+**The tasks, from the measured use (2026-12).** The first model (the intents of the case studies:
+`coverage-gap`, `propagation`, `type-bug`, `emission-bug`, `version-work`, `post-fix-sync`, each a set
+of levels laid **over** a long default report) went unused. The Bash calls of the agents of the project,
+from 23-10 to 07-12, held 116 runs of the searcher (11 of them `--help`): of the 105 searches, 60 began
+with `--for bare` to switch the default report off, 9 more silenced its sections one by one with
+`none`, 97 cut the output with `head`/`sed`/`grep`, and only 2 used an intent preset. What they asked
+for: `--search` 89 times, `--search-location` 10, `--search-pattern-summary` 5; the sections, the
+classification (21), the chain (26, almost always `strict`), the declarations (25, mostly `full`), the
+tests (21), the docs (9), `--ref-implements` (7, `full`), the version gates (6), `--ref-brand` and
+`--ref-new` (5 each), `--surface` and `--ref-type-arg` (a few). So the model became:
+
+- **The default report is short** — classification and declarations, the answer to *does it exist,
+  public or internal, where* (the most frequent question, and the one CLAUDE.md wires into every wave).
+- **A task is a whole section set**, not a layer over the default: what it doesn't name is off. Each is
+  named after the work, and built from the combinations the agents typed by hand:
+
+| Task | The work | Sections | From the measured use |
+|---|---|---|---|
+| *(default)* | verify an API before using it | classification · declared | `--search X --declared` (13 runs alone) |
+| `reach` | which public API reaches an internal helper | classification · `--chain strict` | `--chain` alone or with classification (15) |
+| `overrides` | change a method in every dialect; an emission bug | `--declared full` · `--ref-implements full` · version-gates | `--declared full`, `--ref-implements full`, `--version-gates` (the hook work of the SQL builders) |
+| `type-bug` | a type-resolution error (case J) | `--declared full` · `--signature full` · `--ref-type-arg` · `--neg-types full` · `--not-applicable` | kept from the intent of case J, without the call-chain and the other markers |
+| `type-change` | the blast radius of changing a type | classification · declared · every `--ref-*` | `--ref-brand`, `--ref-new`, `--ref-type-arg`, `--ref-implements` with classification (10) |
+| `propagate` | write a test, or propagate it to the sibling cells | classification · `--tests gaps` · `--neg-types` · the five name-scoped markers; `--cell-caveats full` with a `--coord` | `--tests`, `--neg-types`, `--classification` (the coverage-gap and propagation intents, merged) |
+| `overview` | the whole trail across `src/`, `docs/` and the matrix | the former default report | kept for the maintainer; the agents opened with it 35 times and cut it |
+| `bare` | one section only | nothing | the former 60 runs of `--for bare` |
+
+`version-work` and `post-fix-sync` became flags in the documents that used them (`--version-gates full
+--not-supported summary --tests summary`; `--emitted-sql full --docs full --tests detail --bugs`): no
+agent asked for either. The cell caveats of a whole matrix are thousands of markers, so `propagate`
+adds them only once a `--coord` scopes the run.
 
 The three axes are orthogonal and combine freely:
 
 1. **WHAT** — the door (exactly one selects the target). §2.
-2. **WHICH sections × level** — one levelled flag per section (`none` hides; defaults reproduce the
-   classic report). §3.
+2. **WHICH sections × level** — one levelled flag per section (`none` hides; the default is the short
+   report, a `--for` task replaces it). §3.
 3. **WHICH cells** — the single `--coord` focus + within-section narrowing. §4.
 
-**Combine by default.** The biggest win across the cases: firing several sections at once turns ~7
-search rounds into ~2. Single-section calls are for *re-focusing* after a broad orient, never the
-opening move. The `--for` presets bundle the door+section set; explicit flags still override. (One
-preset value is coord-aware: `coverage-gap`/`propagation` carry `--cell-caveats` at `summary` — the
-per-cell map — while browsing, and auto-raise it to `full` — the markers — once a `--coord` scopes the
-work. The level *meanings* stay fixed; only the preset's pick of level tracks the `--coord`.)
+**Combine by default.** Firing several sections at once turns several search rounds into one; a task
+starts the combination, and an explicit flag adds to it or hides one of its sections.
 
 ---
 
@@ -59,8 +77,8 @@ These recurred across the cases and shaped the model. Each notes how it landed.
 - **L2 — The build→execute gap breaks both stacks.** SQL is *built* in one call and *executed* later
   as a string, so the runtime error stack (only the execute frame) *and* the static call-chain both
   fail to reach an emission bug. *Built:* the **`emitted-sql`** section + the **`--emits-keyword`**
-  door (a SQL token → the `SqlBuilder` code that emits it); the `emission-bug` preset sets
-  **`--chain none`**.
+  door (a SQL token → the `SqlBuilder` code that emits it); the `overrides` task leaves the chain
+  out.
 - **L3 — Absence is a finding.** The canonical emission bug was a *missing* override (`SqliteSqlBuilder`
   doesn't override `usesUpdateOldValueInFrom()` while the PostgreSQL, SQL Server and MySQL/MariaDB builders
   do); no chain can express an absence. *Built:* **`--ref-implements`** lists the base, the overriders **and the non-overriders**
@@ -89,8 +107,8 @@ These recurred across the cases and shaped the model. Each notes how it landed.
   it's declared on the **cell** you're writing into (MariaDB rejects RETURNING on a multi-table UPDATE — true of *any*
   work in that cell, whatever the symbol). The feature-centric intents catch the first; coverage-gap /
   propagation are blocked by the second. *Built:* **name-scoped** `--bugs`/`--limitation`/`--not-supported`/`--not-applicable`
-  (markers mentioning the symbol, in the feature-centric presets) **and** **coord-scoped** `--cell-caveats`
-  (markers in the `--coord` cells, in coverage-gap/propagation). A wave is invalidated by a cell caveat the
+  (markers mentioning the symbol) **and** **coord-scoped** `--cell-caveats`
+  (markers in the `--coord` cells; the `propagate` task adds it with a `--coord`). A wave is invalidated by a cell caveat the
   name filter alone is blind to (case G). *Discovered post-A–F by building case G before deciding.*
 - **L10 — Five first-class caveat CATEGORIES, not two.** A disabled test carries `TODO[BUG]` (src/ defect,
   re-enabled when fixed), `TODO[LIMITATION]` (not covered yet / harness, *might* re-enable — the fix is
@@ -135,7 +153,8 @@ There is no WHAT×HOW mode flag: the chain/name searches are levelled sections (
 ## 3. Sections × levels
 
 One levelled flag per section; `none` hides it. Base levels `none|summary|full`; some add **shape**
-levels. The default column reproduces the classic report when no flag is passed. **The level arg is
+levels. The default column is the short report of a run with no flag (classification and declarations;
+the former long default is `--for overview`). **The level arg is
 optional:** a bare flag turns the section on at its lightest non-`none` level (`levels[1]` — summary /
 strict / own / full), so `--ref-brand` ≡ `--ref-brand summary` — matching the muscle memory of "type the
 flag to turn it on". A token starting with `-` is never consumed as a level (bare flags don't eat the next
@@ -145,10 +164,10 @@ flag).
 |---|---|---|
 | `--classification` | none·**summary**·full | verdict (public / public-surface / internal / not found) + kind +, for a member, the public interfaces exposing it |
 | `--declared` | none·**summary**·full | declaration sites (kind · path:line · first JSDoc line) |
-| `--signature` | none·**summary**·public-interface·public-impl·internal·full | signatures + JSDoc, `[public]`/`[public impl]`/`[internal]`, simplified-map form first |
-| `--chain` | none·**strict**·broad·full | call-chain; `full` = the whole internal stack |
+| `--signature` | **none**·summary·public-interface·public-impl·internal·full | signatures + JSDoc, `[public]`/`[public impl]`/`[internal]`, simplified-map form first |
+| `--chain` | **none**·strict·broad·full | call-chain; `full` = the whole internal stack |
 | `--ref-return` | **none**·summary·full | **references-by-role:** referenced **as a return type** — members whose return type yields a receiver of this type (L4) |
-| `--ref-implements` | none·**summary**·full | **references-by-role:** referenced **in implements/extends** — overriders **and non-overriders** (L3) + the simplified def(s) realized |
+| `--ref-implements` | **none**·summary·full | **references-by-role:** referenced **in implements/extends** — overriders **and non-overriders** (L3) + the simplified def(s) realized |
 | `--ref-type-arg` | **none**·summary·full | **references-by-role:** referenced **as a type argument** (`Outer<This>`) — a type alias's blast radius across signatures (the type-bug, case J); `reference` |
 | `--ref-param` | **none**·summary·full | **references-by-role:** referenced **as a parameter type**; `reference` |
 | `--ref-field` | **none**·summary·full | **references-by-role:** referenced **as a field/property type**; `reference` |
@@ -157,11 +176,11 @@ flag).
 | `--ref-brand` | **none**·summary·full | **references-by-role:** a `unique symbol` used **as a brand key** (`[sym]: T` — the phantom/branded-type markers the compiler discriminates on, `src/vocabulary/marks.ts`) — case L; `reference` role=`brand` |
 | `--surface` | **none**·own·all·full | the **members of the declaring type(s)**: a TYPE seed → its members; a MEMBER seed → its siblings (one `surfaceOf` query, both entry points). Level = **inheritance scope**: `own`=direct; `all`=+inherited(`extends`)+implemented(`implements`), flat; `full`=broken down by declaring type (incl. interfaces). Every member carries `path:line` + span |
 | `--version-gates` | **none**·summary·full | `compatibilityVersion` comparisons, their breakpoint + the gated method |
-| `--docs` | none·**summary**·by-page·full | where explained (page · heading · line · kind); `full` keeps every occurrence |
-| `--simplified` | none·**summary**·full | reconcile (completeness vs real API + drift) + where the member is shown inside a simplified-def snippet |
+| `--docs` | **none**·summary·by-page·full | where explained (page · heading · line · kind); `full` keeps every occurrence |
+| `--simplified` | **none**·summary·full | reconcile (completeness vs real API + drift) + where the member is shown inside a simplified-def snippet |
 | `--emitted-sql` | **none**·summary·full | the asserted SQL from **tests + docs**, de-duped with the asserting cells + refresh kind (L2, L7) |
-| `--tests` | none·**summary**·detail·gaps | rollup `newest/total` per db / per-test / who's-**missing** per db |
-| `--neg-types` | none·**summary**·full | `@ts-expect-error` assertions — `summary` = count per db; `full` = each rule comment + rejected snippet + file:line (to model a new lock, cases H/I) |
+| `--tests` | **none**·summary·detail·gaps | rollup `newest/total` per db / per-test / who's-**missing** per db |
+| `--neg-types` | **none**·summary·full | `@ts-expect-error` assertions — `summary` = count per db; `full` = each rule comment + rejected snippet + file:line (to model a new lock, cases H/I) |
 | `--bugs` | **none**·summary·full | `// TODO[BUG]` markers **naming the symbol** — a src/ defect (→ `test/BUGS.md`); name-scoped |
 | `--limitation` | **none**·summary·full | `// TODO[LIMITATION]` markers **naming the symbol** — not covered yet / env (→ `test/LIMITATIONS.md`); name-scoped |
 | `--not-supported` | **none**·summary·full | `// NOT-SUPPORTED` markers **naming the symbol** — the engine / this engine version / its build / the driver can't run it (→ `test/ENGINE_SUPPORT.md`); name-scoped, permanent, never folded into limitation |
@@ -169,7 +188,7 @@ flag).
 | `--mock-only` | **none**·summary·full | `// MOCK-ONLY` markers **naming the symbol** — a *live* test whose INPUT is mocked; name-scoped, and the one category that does not mark a disabled test (L10) |
 | `--cell-caveats` | **none**·summary·full | BUG/LIMITATION/NOT-SUPPORTED/NOT-APPLICABLE declared on cells — coord-scoped, *not* by symbol. **Level = view:** `summary` = per-cell map (each cell + counts), `full` = the markers (cell-prefixed); `--coord` only filters which cells. Case G |
 | `--name-search` | **none**·full | name-based discovery across every dimension (high recall) |
-| `--refs` | none·summary·full | **shortcut, not a section:** sets the whole `--ref-*` family (all eight, `--ref-return` to `--ref-brand`) at one level; explicit per-role flag overrides, and `--refs` itself beats a `--for` preset |
+| `--refs` | none·summary·full | **shortcut, not a section:** sets the whole `--ref-*` family (all eight, `--ref-return` to `--ref-brand`) at one level; explicit per-role flag overrides, and `--refs` itself beats a `--for` task |
 
 **References to this element, by role.** The eight `--ref-*` sections are views of one
 question — *where is this element referenced, and how?* — kept as **separate sections** so the agent
@@ -256,11 +275,11 @@ added **six dimensions** (built in `extractExtras.ts`, asserted in `verify.ts`):
 - **An auto "fires when …" precondition sentence** in classification (L1). It needs branch-condition
   reasoning; the agent infers the precondition from chain/producers/version-gates instead.
 - **`--for negative-types` (proposal E) as a dedicated preset.** Reconsidered against cases H/I and
-  rejected: the fix flow's negative half is already covered — `--for emission-bug` *already* shows
-  `--neg-types` (it never suppresses the `summary` default), so the only real gap was that `--neg-types`
+  rejected: the fix flow's negative half was already covered — the emission-bug preset of the time
+  *already* showed `--neg-types` (it never suppressed the `summary` default), so the only real gap was that `--neg-types`
   showed a count, not the rules. That gap is now closed (`--neg-types full` lists each rule comment +
   rejected snippet + file:line). A separate preset would re-split the two-step fix into two reports for
-  no gain. (Distinct from the **shipped `--for type-bug`** preset: that one is centred on the type
+  no gain. (Distinct from the **`--for type-bug`** task: that one is centred on the type
   *signature* + the alias's blast radius via `--ref-type-arg`, and merely *includes* `--neg-types full`
   as one section — a type-resolution-bug orient, not a negative-types-only lens. No overlap.)
 - **A "negative-coverage gap" lens** (declared restrictions/holes without a matching `@ts-expect-error`).
@@ -275,7 +294,7 @@ added **six dimensions** (built in `extractExtras.ts`, asserted in `verify.ts`):
   does catch them. But two things sink the auto-scope: (1) `--cell-caveats` lists **all** caveats in a
   cell, so auto-firing across every gap cell surfaces caveats unrelated to the wave (an `orderBy` wave
   into mariadb would show the RETURNING boundary — noise); (2) it's premature — `--cell-caveats`
-  already rides the `coverage-gap`/`propagation` presets, so it fires the moment the agent adds a
+  already rides the `propagate` task, so it fires the moment the agent adds a
   `--coord`, which is exactly when it picks the cells it will write into. The explicit focused call is
   the precise, low-noise tool; the no-coord orient is a pure overview. Building the mini-case (Case G
   follow-up) is what surfaced this — the guardrail is already at the right moment.
@@ -294,8 +313,8 @@ added **six dimensions** (built in `extractExtras.ts`, asserted in `verify.ts`):
 
 > A **report engine** with three orthogonal axes — a **door** (WHAT, intent-chosen), a set of
 > **levelled sections** (WHICH content, one flag each, `none` = off), and a single **`--coord`**
-> matrix focus (WHICH cells) — where the agent **combines sections by default** and `--for` presets
-> the intent. The recurring truth that shaped it: **what triggers a line is usually data (an argument,
+> matrix focus (WHICH cells) — where the default answer is short and `--for` picks the sections of a
+> task. The recurring truth that shaped it: **what triggers a line is usually data (an argument,
 > a receiver type, a version), and the SQL is built before it runs** — so reachability comes from the
 > chain/producers/version-gates, and emission bugs are found through the SQL (`--emitted-sql` /
 > `--emits-keyword`), not the stack.

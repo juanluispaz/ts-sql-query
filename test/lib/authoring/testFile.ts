@@ -304,7 +304,7 @@ export function renameTest(text: string, oldName: string, newName: string): stri
 // ---------------------------------------------------------------------------
 // Snapshots
 
-const SNAPSHOT = /\.toMatchInlineSnapshot\(\s*`(?:[^`\\]|\\.)*`\s*\)/gs
+const SNAPSHOT = /\.toMatchInlineSnapshot\(\s*`(?:[^`\\]|\\.)*`\s*,?\s*\)/gs
 
 /** Empty every inline snapshot, so the next `--update-snapshots` bakes it. */
 export function blankSnapshots(text: string): string {

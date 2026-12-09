@@ -18,56 +18,18 @@ detect_runtime() {
 }
 
 # Write a bunfig.toml whose coveragePathIgnorePatterns select the given
-# --coverage-scope (`runners` | `mappers` | `all`) and echo its path.
-# Everything else is copied from the repo's bunfig.toml (the `library` scope).
-# bun only takes the ignore patterns from its config file, so `runners` lists
-# everything under src/ that is NOT a query runner (src/queryRunners/**, without
-# the errorMappers/ folders), and `mappers` everything that is NOT in an
-# errorMappers/ folder of src/queryRunners/.
+# --coverage-scope (`library` | `runners` | `mappers` | `all`) and echo its path.
+# Everything else is copied from the repo's bunfig.toml. The patterns come from
+# test/lib/coverage/scopes.ts, the one place that writes the scopes (bun only
+# takes them from its config file).
 #
 #   Args: <scope>
 write_scoped_bunfig() {
-    local scope="$1" patterns entry name
-    case "$scope" in
-        all) patterns='"test/**", "src/undistributed/**"' ;;
-        runners)
-            patterns='"test/**", "src/queryRunners/errorMappers/**", "src/queryRunners/*/errorMappers/**"'
-            for entry in src/*; do
-                name="${entry#src/}"
-                [ "$name" = "queryRunners" ] && continue
-                if [ -d "$entry" ]; then patterns="$patterns, \"src/$name/**\""; else patterns="$patterns, \"src/$name\""; fi
-            done
-            # The files of src/queryRunners/ that aren't a runner are the library's, and so are the
-            # parameters of each database queryRunnerParams binds (LIBRARY_FILES_OF_THE_RUNNERS of
-            # vitest.config.ts, kept in sync with it; CoveragePartition.test.ts checks both).
-            for entry in src/queryRunners/*.ts; do
-                case "$entry" in *QueryRunner.ts) ;; *) patterns="$patterns, \"$entry\"" ;; esac
-            done
-            patterns="$patterns, \"src/queryRunners/postgreSql/postgreSqlParamTypes.ts\", \"src/queryRunners/postgreSql/postgreSqlDateTimeText.ts\", \"src/queryRunners/postgreSql/postgreSqlIdentifiers.ts\", \"src/queryRunners/mySqlMariaDB/mySqlMariaDBParamTypes.ts\", \"src/queryRunners/mySqlMariaDB/mySqlMariaDBIdentifiers.ts\", \"src/queryRunners/sqlServer/sqlServerParamTypes.ts\", \"src/queryRunners/oracle/oracleParamTypes.ts\", \"src/queryRunners/oracle/oracleParamMetadata.ts\"" ;;
-        mappers)
-            patterns='"test/**", "src/queryRunners/*.ts"'
-            for entry in src/*; do
-                name="${entry#src/}"
-                [ "$name" = "queryRunners" ] && continue
-                if [ -d "$entry" ]; then patterns="$patterns, \"src/$name/**\""; else patterns="$patterns, \"src/$name\""; fi
-            done
-            for entry in src/queryRunners/*/; do
-                name="${entry#src/queryRunners/}"; name="${name%/}"
-                [ "$name" = "errorMappers" ] && continue
-                patterns="$patterns, \"src/queryRunners/$name/*.ts\""
-                for sub in src/queryRunners/"$name"/*/; do
-                    [ -d "$sub" ] || continue
-                    sub="${sub%/}"
-                    [ "${sub##*/}" = "errorMappers" ] && continue
-                    patterns="$patterns, \"$sub/**\""
-                done
-            done ;;
-        *) echo "write_scoped_bunfig: unsupported scope '$scope'" >&2; return 2 ;;
-    esac
-    local dir file
+    local scope="$1" patterns dir file
+    patterns="$(bun test/lib/coverage/scopes.ts bun-ignore "$scope")" || return 2
     dir="$(mktemp -d)" || return 2
     file="$dir/bunfig.toml"
-    sed "s|^coveragePathIgnorePatterns = .*|coveragePathIgnorePatterns = [$patterns]|" bunfig.toml > "$file" || return 2
+    sed "s|^coveragePathIgnorePatterns = .*|coveragePathIgnorePatterns = $patterns|" bunfig.toml > "$file" || return 2
     printf '%s\n' "$file"
 }
 

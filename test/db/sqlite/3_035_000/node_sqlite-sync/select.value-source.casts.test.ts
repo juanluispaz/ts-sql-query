@@ -291,7 +291,7 @@ describe(ctx.label, () => {
             const result = await run(ctx.conn)
             assertType<Exact<typeof result, Array<{ id: number; big: bigint }>>>()
             expect(result).toEqual(expected)
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(round(cast(priority as real)) as integer) + ? as big from issue where id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cast(round(cast(priority as real)) as integer) + ?1 as big from issue where id = ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 9007199254740993n,

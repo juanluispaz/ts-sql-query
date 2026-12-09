@@ -2,13 +2,17 @@
 
 > The names, files and line numbers in these cases are those of their date: the code has moved since (no `__` nor
 > `_` prefix on the internals, `src/utils/` gone). Read them for the questions and the method, not as a map.
+>
+> So are the commands: the presets they pass to `--for` (`coverage-gap`, `propagation`, `emission-bug`,
+> `version-work`…) no longer exist and fail with an error, and the default report has changed. The tasks of today
+> are in [`CODE_SEARCH.md` § Tasks](../../CODE_SEARCH.md#tasks----for-task).
 
 These worked cases, from the **test-writing agent's chair**, are how the searcher's shape was
 discovered and is still refined. Each takes a real coverage gap, failing test, or bug-fixing moment,
 lists the concrete problems the agent hits, and shows the command + the report that solves it (or the
 gap it leaves). They drove the model in [`MODEL.md`](./MODEL.md); this doc keeps the discovery narrative.
 
-> The commands are the **as-built** flags. The report blocks are illustrative of the *shape* of the
+> The commands were the **as-built** flags of their date. The report blocks are illustrative of the *shape* of the
 > output (some counts/line numbers are sketched), not byte-exact. Where a case asked for something
 > that ended up **not built**, it's flagged — that gap is itself part of the discovery.
 

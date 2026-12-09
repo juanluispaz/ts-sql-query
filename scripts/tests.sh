@@ -411,11 +411,10 @@ Coverage flags
         monocart + anything else under vitest) error out so
         you don't get a half-rendered report.
 
-        Scope (which source files end up in the report) is set in
-        bunfig.toml and vitest.config.ts — both exclude
-        `test/**` by default. To narrow scope
-        for a specific cell, prefer `tests <coord>`; to alter
-        the project defaults, edit those config files.
+        Scope (which source files end up in the report) is
+        --coverage-scope, written once in test/lib/coverage/scopes.ts
+        (bunfig.toml keeps a copy of the library scope). To narrow
+        scope for a specific cell, prefer `tests <coord>`.
 
 Narrowing flags (runtime-agnostic — translated for you)
   --update-snapshots

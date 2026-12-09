@@ -151,7 +151,7 @@ disagreement *is* the finding. Every time:
   millisecond values came back one early.
 
 ```bash
-bun run tests:where-is --search second --for emission-bug
+bun run tests:where-is --search second --for overrides
 for f in AbstractSqlBuilder PostgreSqlSqlBuilder AbstractMySqlMariaDBSqlBuilder \
          OracleSqlBuilder SqlServerSqlBuilder SqliteSqlBuilder; do
   echo "── $f"; awk '/ theMethod\(/,/^    }$/' src/sqlBuilders/$f.ts

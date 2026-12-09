@@ -32,6 +32,10 @@ jobs:
       - name: Build
         run: npm run build
 
+      # The public API of version 2 (api/v2.api.md) matches the declarations the code publishes
+      - name: Public API report
+        run: npm run api:report -- --check
+
       # The format of the code: oxfmt with .oxfmtrc.json, which writes nothing here
       - name: Format
         run: npm run fmt:check
@@ -122,6 +126,10 @@ jobs:
       # Type check of src/ with tsrs, without emitting dist.
       - name: Bun build
         run: bun run validate
+
+      # The public API of version 2 (api/v2.api.md) matches the declarations the code publishes
+      - name: Bun public API report
+        run: bun run api:report --check
 
       # The format of the code: oxfmt with .oxfmtrc.json, which writes nothing here
       - name: Bun format

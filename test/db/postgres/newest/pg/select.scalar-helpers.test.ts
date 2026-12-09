@@ -8,6 +8,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
+import { tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 describe(ctx.label, () => {
@@ -44,6 +45,26 @@ describe(ctx.label, () => {
             expect(rows[0]!.r).toBeLessThan(1)
         } else {
             expect(rows).toEqual(expected)
+        }
+    })
+
+    test('random-gives-another-value-in-each-row', async () => {
+        // A random value is computed for each row: the four issues don't all get the same one, each from 0 to 1
+        ctx.mockNext([
+            { id: 1, r: 0.1 },
+            { id: 2, r: 0.7 },
+            { id: 3, r: 0.4 },
+            { id: 4, r: 0.9 },
+        ])
+        const rows = await ctx.conn.selectFrom(tIssue).select({ id: tIssue.id, r: ctx.conn.random() }).orderBy('id').executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, random() as r from issue order by id"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof rows, Array<{ id: number; r: number }>>>()
+        expect(rows.map((row) => row.id)).toEqual([1, 2, 3, 4])
+        expect(new Set(rows.map((row) => row.r)).size).toBeGreaterThan(1)
+        for (const row of rows) {
+            expect(row.r).toBeGreaterThanOrEqual(0)
+            expect(row.r).toBeLessThan(1)
         }
     })
 

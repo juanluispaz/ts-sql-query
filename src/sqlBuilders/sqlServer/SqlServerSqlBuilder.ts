@@ -1181,7 +1181,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return 'sysutcdatetime()'
     }
     override random(): string {
-        return 'rand()'
+        // rand() without a seed is computed once for the whole query; a new seed for each row gives a value for each one
+        return 'rand(checksum(newid()))'
     }
     protected override appendCastAsDouble(sql: string): string {
         return 'cast(' + sql + ' as float)'

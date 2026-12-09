@@ -41,6 +41,7 @@ v1 emitted these wrong, or did what wasn't asked. Check any code that relied on 
 - `orderBy('alias', mode)`, with a mode that wraps the column like `'insensitive'`, could order by another column: `lower("n")` means the column `n` of the table, if there is one, on PostgreSQL. It is now `lower(first_name)`, the expression of the select. On Oracle, it doesn't change.
 - MySQL, MariaDB: `'asc nulls last insensitive'` and `'desc nulls first insensitive'` lost the case insensitivity.
 - Oracle: an `orderBy` in a subquery gets `offset 0 rows`, which makes Oracle honour it.
+- Oracle, SQL Server: `connection.random()` gave the same value in every row, so `orderBy(connection.random())` didn't shuffle the rows. It is now another value in each row, as on the other databases (`dbms_random.value` on Oracle, `rand(checksum(newid()))` on SQL Server).
 
 ## Transactions the database had already lost
 

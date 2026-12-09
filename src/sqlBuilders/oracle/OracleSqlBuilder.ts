@@ -1018,7 +1018,8 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         )
     }
     override random(_context: SqlBuildContext): string {
-        return '(select dbms_random.value from dual)'
+        // Inside a select of its own it is computed once for the whole query
+        return 'dbms_random.value'
     }
     override pi(_context: SqlBuildContext): string {
         // Oracle has no `PI()` function; `ACOS(-1)` yields the mathematical

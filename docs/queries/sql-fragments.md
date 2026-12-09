@@ -43,7 +43,7 @@ The text of the template goes to the database as it is. Only what you put in `${
 |---|---|
 | A column, like `${tCustomer.firstName}` | The name of the column, with its table when it's needed |
 | A value, like `${connection.const(id, 'int')}` | A parameter: a placeholder in the SQL, with the value sent apart |
-| An expression, like `${tCustomer.id.add(1)}` | Its SQL, with its parameters |
+| An expression, like `${tCustomer.id.add(1)}` | Its SQL, with its parameters, in parentheses when it is an operation (`id + 1`, `a = b`, `a is null`, `a in (...)`, `a like b`, `a between b and c`, `not a`, `a or b`, another fragment or a virtual column made with one), so `${level} * 2` multiplies the whole value. The library doesn't read your SQL, so it does the same where the value stands alone, like an argument of a function: `coalesce(${level}, 0)` is `coalesce((priority + $1), 0)`, which means the same. A template that is only one value, `${level}`, is that value. A boolean column stored with other values (`CustomBooleanTypeAdapter`), and on SQL Server and on Oracle without its [boolean type](../databases/oracle/index.md#how-a-boolean-is-stored) any boolean column, is its comparison, in parentheses too: `(done = 'Y')`, `(invoiced = 1)`. A `rawFragment` writes a condition as a value: see [a condition in a fragment](#a-condition-in-a-fragment) |
 | A query, only in a `rawFragment` | Its SQL, with its parameters |
 
 The parameters are what keeps the values safe: the database receives the query and the values separately, so a value is never read as SQL. This query looks for a customer with that strange name, and it finds none, whatever the value says:
@@ -985,6 +985,94 @@ What it means for the rest of the query:
 - [`executeSelectPage`](select-page.md#getting-the-page-and-the-total) leaves the `order by` out of its count, and with it the fragment and its parameters.
 - With `groupBy`, the `orderBy` can have an aggregate: an [aggregate fragment](#aggregate-fragments), or `` connection.rawFragment`count(*)` ``.
 - In a [compound select](compound-select.md#ordering-the-combined-result), the fragment can't use tables, because the order applies to the combined result, so it refers to the name of a column of the result: `` .orderBy(connection.rawFragment`name desc`) ``.
+
+#### A condition in a fragment
+
+A condition in `${...}`, like `${tCustomer.birthday.isNull()}` or a boolean column, is written by a typed fragment as a condition, and by a `rawFragment` as a value, the one a `select` would give it. MariaDB, MySQL, PostgreSQL, SQLite and Oracle 23ai take that value where a condition goes. SQL Server and Oracle before 23ai reject it: there that value is `1` or `0`, not a condition, so `` rawFragment`case when ${tCustomer.birthday.isNull()} then 1 else 0 end` `` fails (*An expression of non-boolean type specified in a context where a condition is expected*, `ORA-00920`); see [how a boolean is stored](../databases/oracle/index.md#how-a-boolean-is-stored) on Oracle. Write the condition in a typed fragment, which `orderBy` takes too; it works on every database. This query shows the customers with a birthday first:
+
+```ts
+const customersInOrder = connection.selectFrom(tCustomer)
+    .select({
+        id: tCustomer.id,
+        firstName: tCustomer.firstName
+    })
+    .orderBy(connection.fragmentWithType('int', 'required').sql`case when ${tCustomer.birthday.isNull()} then 1 else 0 end`)
+    .orderBy('firstName')
+    .executeSelectMany();
+```
+
+The executed query is:
+
+=== "MariaDB"
+    ```mariadb
+    select 
+        id as id, 
+        first_name as firstName 
+    from customer 
+    order by 
+        case when (customer.birthday is null) then 1 else 0 end, 
+        firstName
+    ```
+=== "MySQL"
+    ```mysql
+    select 
+        id as id, 
+        first_name as firstName 
+    from customer 
+    order by 
+        case when (customer.birthday is null) then 1 else 0 end, 
+        firstName
+    ```
+=== "Oracle"
+    ```oracle
+    select 
+        id as "id", 
+        first_name as "firstName" 
+    from customer 
+    order by 
+        case when (customer.birthday is null) then 1 else 0 end, 
+        "firstName"
+    ```
+===+ "PostgreSQL"
+    ```postgresql
+    select 
+        id as id, 
+        first_name as "firstName" 
+    from customer 
+    order by 
+        case when (customer.birthday is null) then 1 else 0 end, 
+        "firstName"
+    ```
+=== "SQLite"
+    ```sqlite
+    select 
+        id as id, 
+        first_name as firstName 
+    from customer 
+    order by 
+        case when (customer.birthday is null) then 1 else 0 end, 
+        firstName
+    ```
+=== "SQL Server"
+    ```sqlserver
+    select 
+        id as id, 
+        first_name as firstName 
+    from customer 
+    order by 
+        case when (customer.birthday is null) then 1 else 0 end, 
+        firstName
+    ```
+
+The parameters are: `[]`
+
+The result type is:
+```tsx
+const customersInOrder: Promise<{
+    id: number;
+    firstName: string;
+}[]>
+```
 
 ## Table or view customization
 

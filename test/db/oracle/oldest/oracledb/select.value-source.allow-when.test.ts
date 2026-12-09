@@ -205,7 +205,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", case when approved = 'A' then 1 else 0 end as "approvedFlag" from issue_worklog order by "id""`,
+            `"select id as "id", case when (approved = 'A') then 1 else 0 end as "approvedFlag" from issue_worklog order by "id""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ id: number; approvedFlag: number }>>>()

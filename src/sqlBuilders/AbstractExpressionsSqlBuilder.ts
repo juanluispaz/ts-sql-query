@@ -1860,32 +1860,39 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         return result + ')'
     }
     fragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly SqlPart[]): string {
+        return this.appendFragmentSql(context, sql, sqlParams, false)
+    }
+    rawFragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly SqlPart[]): string {
+        return this.appendFragmentSql(context, sql, sqlParams, true)
+    }
+    /** The text of a fragment with its values: as conditions in a fragment, as values in a raw fragment */
+    private appendFragmentSql(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly SqlPart[], raw: boolean): string {
         if (sqlParams.length <= 0) {
             return sql[0]!
         }
+        // A fragment that is only one value (`${x}`) is that value, which its operation wraps as an operand
+        const onlyValue = sqlParams.length === 1 && sql.length === 2 && sql[0] === '' && sql[1] === ''
         let result = ''
         for (let i = 0, length = sqlParams.length; i < length; i++) {
+            const value = sqlParams[i]!
             result += sql[i]
-            result += this.appendFragmentParam(sqlParams[i]!, context)
+            const parenthesis = !onlyValue && this.fragmentValueNeedsParenthesis(value, raw)
+            const valueSql = raw ? this.appendRawFragmentParam(value, context) : this.appendFragmentParam(value, context)
+            result += parenthesis ? '(' + valueSql + ')' : valueSql
         }
         result += sql[sql.length - 1]
         return result
+    }
+    /** README.md, "The parentheses of a value of a fragment" */
+    private fragmentValueNeedsParenthesis(value: SqlPart, raw: boolean): boolean {
+        if (raw) {
+            return this.valueNeedsParenthesis(value) && !this.writesAConditionAsACase(value)
+        }
+        return this.conditionNeedsParenthesis(value)
     }
     /** A value of a fragment (`fragment.sql`), written where the user's SQL puts it */
     protected appendFragmentParam(value: SqlPart, context: SqlBuildContext): string {
         return this.appendConditionSql(value, context, false)
-    }
-    rawFragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly SqlPart[]): string {
-        if (sqlParams.length <= 0) {
-            return sql[0]!
-        }
-        let result = ''
-        for (let i = 0, length = sqlParams.length; i < length; i++) {
-            result += sql[i]
-            result += this.appendRawFragmentParam(sqlParams[i]!, context)
-        }
-        result += sql[sql.length - 1]
-        return result
     }
     /** A value or a query of a raw fragment (`rawFragment`), written where the user's SQL puts it */
     protected appendRawFragmentParam(value: SqlPart, context: SqlBuildContext): string {

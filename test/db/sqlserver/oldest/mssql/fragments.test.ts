@@ -16,7 +16,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { tIssue, tAppUser, tProjectRelease } from '../../domain/connection.js'
+import { tIssue, tAppUser, tProjectRelease, tIssueWorklog } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 import { ComparableType, IntegersType } from '#ts-sql-query'
 
@@ -149,13 +149,157 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, len(title) + len(title) as doubled from issue where id = @0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (len(title)) + (len(title)) as doubled from issue where id = @0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
         assertType<Exact<typeof result, Array<{ id: number; doubled: number }>>>()
+        expect(result).toEqual(expected)
+    })
+
+    // TODO[BUG]: see test/BUGS.md — a boolean of a typed fragment is written as a condition also where the SQL expects a value: (billable = 1) = (approved = 'A') (Incorrect syntax near '=')
+    /*
+    test('fragment-value-that-is-a-predicate-or-a-custom-boolean-keeps-its-precedence', async () => {
+        // Worklogs 1 and 2: billable and approved (A / R) true and false, 90 minutes and none. Each value is a whole
+        // operand of the `=` of the fragment: billable equals approved in both, and `minutes is null` differs from
+        // billable in both
+        const expected = [
+            { id: 1, sameAsApproved: true, sameAsNoMinutes: false },
+            { id: 2, sameAsApproved: true, sameAsNoMinutes: false },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const worklog = tIssueWorklog
+        const rows = await connection
+            .selectFrom(worklog)
+            .where(worklog.id.in([1, 2]))
+            .select({
+                id: worklog.id,
+                sameAsApproved: connection.fragmentWithType('boolean', 'required').sql`${worklog.billable} = ${worklog.approved}`,
+                sameAsNoMinutes: connection.fragmentWithType('boolean', 'required').sql`${worklog.billable} = ${worklog.minutes.isNull()}`,
+            })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast(case when (billable = 1) = (approved = 'A') then 1 else 0 end as bit) as sameAsApproved, cast(case when (billable = 1) = (minutes is null) then 1 else 0 end as bit) as sameAsNoMinutes from issue_worklog where id in (@0, @1) order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+            2,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number; sameAsApproved: boolean; sameAsNoMinutes: boolean }>>>()
+        expect(rows).toEqual(expected)
+    })
+    */
+
+    // TODO[BUG]: see test/BUGS.md — a boolean of a typed fragment is written as a condition also where the SQL expects a value: coalesce((billable = 1), (invoiced = 1)) (Incorrect syntax near '=')
+    /*
+    test('fragment-boolean-value-where-the-sql-expects-a-value', async () => {
+        // Worklogs 1 to 3: billable true, false and null, invoiced 1, 0 and 1. The coalesce of the two booleans is
+        // billable, or invoiced where billable is null
+        const expected = [
+            { id: 1, billableOrInvoiced: true },
+            { id: 2, billableOrInvoiced: false },
+            { id: 3, billableOrInvoiced: true },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const worklog = tIssueWorklog
+        const rows = await connection
+            .selectFrom(worklog)
+            .select({
+                id: worklog.id,
+                billableOrInvoiced: connection.fragmentWithType('boolean', 'required').sql`coalesce(${worklog.billable}, ${worklog.invoiced})`,
+            })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, cast(case when coalesce(billable = 1, invoiced = 1) then 1 else 0 end as bit) as billableOrInvoiced from issue_worklog order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof rows, Array<{ id: number; billableOrInvoiced: boolean }>>>()
+        expect(rows).toEqual(expected)
+    })
+    */
+
+    test('fragment-value-after-a-line-comment-or-an-inline-select-keeps-its-precedence', async () => {
+        // The id times the id plus one, with a line comment that ends in `(` before the value: 2 and 6, not the id
+        // squared plus one; the priority of issue 1 (2) times 2, a select as a whole operand
+        const expected = [
+            { id: 1, timesNext: 2, firstPriorityTwice: 4 },
+            { id: 2, timesNext: 6, firstPriorityTwice: 4 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const worklog = tIssueWorklog
+        const firstPriority = connection.selectFrom(tIssue).where(tIssue.id.equals(1)).selectOneColumn(tIssue.priority).forUseAsInlineQueryValue()
+        const rows = await connection
+            .selectFrom(worklog)
+            .where(worklog.id.in([1, 2]))
+            .select({
+                id: worklog.id,
+                timesNext: connection.fragmentWithType('int', 'required').sql`${worklog.id} * -- times (
+${worklog.id.add(1)}`,
+                firstPriorityTwice: connection.fragmentWithType('int', 'required').sql`${firstPriority} * 2`,
+            })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`
+          "select id as id, id * -- times (
+          (id + @0) as timesNext, (select priority as result from issue where id = @1) * 2 as firstPriorityTwice from issue_worklog where id in (@2, @3) order by id"
+        `)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+            1,
+            1,
+            2,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number; timesNext: number; firstPriorityTwice: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('fragment-value-that-is-an-operation-keeps-its-precedence', async () => {
+        // `${level} * 2` with `level` = priority + 10 is (priority + 10) * 2: issues 1 and 4 (priority 2) give 24, not
+        // priority + 20 = 22. `not ${...}` negates the whole `or`: issue 2 (id 2) and issue 3 (priority 3) are out.
+        // A value that is a whole argument of a call, `coalesce(${level}, 0)`, is wrapped too. The raw fragment of
+        // the order by is (id + 1) * -1, descending; id + 1 * -1 would order them ascending.
+        const expected = [
+            { id: 4, doubled: 24, kept: 12 },
+            { id: 1, doubled: 24, kept: 12 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const level = tIssue.priority.add(10)
+        const result = await connection
+            .selectFrom(tIssue)
+            .where(connection.fragmentWithType('boolean', 'required').sql`not ${tIssue.priority.equals(3).or(tIssue.id.equals(2))}`)
+            .select({
+                id: tIssue.id,
+                doubled: connection.fragmentWithType('int', 'required').sql`${level} * 2`,
+                kept: connection.fragmentWithType('int', 'required').sql`coalesce(${level}, 0)`,
+            })
+            .orderBy(connection.rawFragment`${tIssue.id.add(1)} * -1`)
+            .executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (priority + @0) * 2 as doubled, coalesce((priority + @1), 0) as kept from issue where not (priority = @2 or id = @3) order by (issue.id + @4) * -1"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            10,
+            10,
+            3,
+            2,
+            1,
+          ]
+        `)
+        assertType<Exact<typeof result, Array<{ id: number; doubled: number; kept: number }>>>()
         expect(result).toEqual(expected)
     })
 
@@ -362,3 +506,8 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 })
+
+// tIssueWorklog is referenced by the commented-out
+// `fragment-boolean-value-where-the-sql-expects-a-value` test above; the cells where that test is
+// uncommented use it for real.
+void tIssueWorklog

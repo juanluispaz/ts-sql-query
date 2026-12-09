@@ -554,6 +554,37 @@ describe(ctx.label, () => {
         expect(organizationsInOrder).toEqual(expected)
     })
 
+    test('docs:sql-fragments/order-by-a-condition', async () => {
+        // Section "Ordering by a fragment": the issues with an assignee first, each group by title. Issue 3 has none
+        const expected = [
+            { id: 4, title: 'Document /v2/users' },
+            { id: 2, title: 'Redesign navbar' },
+            { id: 1, title: 'Update hero copy' },
+            { id: 3, title: 'Migrate to ESM' },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+
+        // doc-start
+        const issuesInOrder = await connection
+            .selectFrom(tIssue)
+            .select({
+                id: tIssue.id,
+                title: tIssue.title,
+            })
+            .orderBy(connection.fragmentWithType('int', 'required').sql`case when ${tIssue.assigneeId.isNull()} then 1 else 0 end`)
+            .orderBy('title')
+            .executeSelectMany()
+        // doc-end
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, title as title from issue order by case when (issue.assignee_id is null) then 1 else 0 end, title"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof issuesInOrder, Array<{ id: number; title: string }>>>()
+        expect(issuesInOrder).toEqual(expected)
+    })
+
     test('docs:sql-fragments/customize-query-all-hooks', async () => {
         // Section "Customizing a select": ordered by slug descending, 'tools' (2)
         // goes before 'mktg-site' (1).

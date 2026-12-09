@@ -53,7 +53,7 @@ describe(ctx.label, () => {
         // The aggregate sibling: the same modulo summed over the single row.
         ctx.mockNext(1)
         const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(ctx.conn.derivedAggArgMoneyModulo(1)).executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(cast(@0 as numeric(38, 16)) % cast(@1 as numeric(38, 16))) as result from col_matrix"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum((cast(@0 as numeric(38, 16)) % cast(@1 as numeric(38, 16)))) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -217,7 +217,7 @@ describe(ctx.label, () => {
         // The aggregate sibling: `sum(500 + 42 + 900)` over the single row.
         ctx.mockNext(1442)
         const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(ctx.conn.derivedAggArgCents(5, tDerivedColumn.plainCents)).executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(@0 + m_int + @1) as result from col_matrix"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum((@0 + m_int + @1)) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             500,
@@ -236,7 +236,7 @@ describe(ctx.label, () => {
             .selectFrom(tDerivedColumn)
             .selectOneColumn(ctx.conn.derivedAggMaybeOptionalArgMoney(1, tDerivedColumn.plainMoney))
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum(@0 + m_double + @1) as result from col_matrix"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum((@0 + m_double + @1)) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             100,
@@ -259,7 +259,7 @@ describe(ctx.label, () => {
             .having(ctx.conn.derivedAggValueArgCentsIfValue(tDerivedColumn.plainCents, 5))
             .select({ id: tDerivedColumn.id })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from col_matrix group by id having sum(@0 + m_int + @1) > sum(m_int) * 20"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from col_matrix group by id having sum((@0 + m_int + @1)) > sum(m_int) * 20"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             500,

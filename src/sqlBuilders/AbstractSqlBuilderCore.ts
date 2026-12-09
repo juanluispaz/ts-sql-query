@@ -346,7 +346,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         return this.needsParenthesis(value) || value.writesAComparisonAsCondition(this)
     }
     /** The SQL of the value needs parentheses as an operand: its operation, or a comparison it writes */
-    private valueNeedsParenthesis(value: SqlPart): boolean {
+    protected valueNeedsParenthesis(value: SqlPart): boolean {
         return this.needsParenthesis(value) || value.writesAComparison(this)
     }
     /**

@@ -5,13 +5,15 @@ import { ConsoleLogQueryRunner, NoopQueryRunner, type DatabaseType, type Promise
 
 /** @deprecated Use `new ConsoleLogQueryRunner(new NoopQueryRunner(config))`, from 'ts-sql-query' */
 export interface ConsoleLogNoopQueryRunnerConfig {
+    /** @deprecated Ignored: the connection that receives the query runner gives it its database */
     database?: DatabaseType | undefined
     promise?: PromiseProvider | undefined
 }
 
 /** @deprecated Use `new ConsoleLogQueryRunner(new NoopQueryRunner(config))`, from 'ts-sql-query' */
 export class ConsoleLogNoopQueryRunner extends ConsoleLogQueryRunner<NoopQueryRunner> {
+    /** The database, given as the first argument in version 1, is ignored: the connection gives it */
     constructor(databaseOrConfig: DatabaseType | ConsoleLogNoopQueryRunnerConfig = {}) {
-        super(new NoopQueryRunner(typeof databaseOrConfig === 'string' ? { database: databaseOrConfig } : databaseOrConfig))
+        super(new NoopQueryRunner(typeof databaseOrConfig === 'string' ? {} : { promise: databaseOrConfig.promise }))
     }
 }

@@ -1425,7 +1425,7 @@ describe(ctx.label, () => {
         expect('bodies' in rows[1]!).toBe(false)
     })
 
-    // NOT-SUPPORTED: SQL Server rejects an aggregate over a subquery (error 130: 'Cannot perform an aggregate function on an expression containing an aggregate or a subquery'), so `aggregateAsArrayOfOneColumn(<inline aggregated array>)` — which emits `json_arrayagg((select json_arrayagg(…) …))` — is not executable.
+    // NOT-SUPPORTED: SQL Server rejects an aggregate over a subquery (error 130: 'Cannot perform an aggregate function on an expression containing an aggregate or a subquery'), so `aggregateAsArrayOfOneColumn(<inline aggregated array>)` — which emits an aggregate over the subquery (`string_agg` over `(select … string_agg(…) …)`) — is not executable.
     /*
     test('aggregate-as-array-of-one-column-skips-a-null-inner-aggregated-array', async () => {
         // An array (over the organization's projects) of each project's issue
@@ -1457,7 +1457,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: SQL Server rejects an aggregate over a subquery (error 130: 'Cannot perform an aggregate function on an expression containing an aggregate or a subquery'), so `aggregateAsArrayOfOneColumn(<inline aggregated array>)` — which emits `json_arrayagg((select json_arrayagg(…) …))` — is not executable.
+    // NOT-SUPPORTED: SQL Server rejects an aggregate over a subquery (error 130: 'Cannot perform an aggregate function on an expression containing an aggregate or a subquery'), so `aggregateAsArrayOfOneColumn(<inline aggregated array>)` — which emits an aggregate over the subquery (`string_agg` over `(select … string_agg(…) …)`) — is not executable.
     /*
     test('aggregate-as-array-of-one-column-keeps-an-empty-required-inner-aggregated-array', async () => {
         // An array (over the organization's projects) of each project's issue

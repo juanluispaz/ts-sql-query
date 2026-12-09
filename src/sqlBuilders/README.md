@@ -827,7 +827,7 @@ gives the operation of that one (`operationName`), so it is wrapped as that one 
 - A boolean column stored with other values (`CustomBooleanTypeAdapter`), and on Oracle without its boolean and on SQL
   Server any boolean column, is written as a condition as its comparison, `done = 'Y'`, `invoiced = 1`, without
   parentheses (`columnWritesAComparisonAsCondition`), so a `where`, an `on`, a `case when` and an `and` or `or` write
-  it as it is: where its condition is an operand (`negate`, `appendConditionSqlParenthesis`) it is wrapped
+  it as it is: where its condition is an operand (`negate`, `appendConditionSqlParenthesis`, a value of a fragment) it is wrapped
   (`conditionNeedsParenthesis`, from `writesAComparisonAsCondition` of the part), and so is a fragment of only that
   column used as a value (`writesAComparison`).
 - A condition written as a value with a `case` (Oracle without its boolean, SQL Server) delimits itself and isn't
@@ -836,6 +836,24 @@ gives the operation of that one (`operationName`), so it is wrapped as that one 
   tighter than `not` on every database: `not (a = b)`, as version 1 wrote it. It is a decision, not a need of the
   precedence: it reads well, and it keeps the meaning on MySQL and MariaDB with `sql_mode=HIGH_NOT_PRECEDENCE`, where
   `not a = b` is `(not a) = b`.
+
+### The parentheses of a value of a fragment
+
+The text of a fragment (`fragment.sql`, `rawFragment`) is the user's, and the library doesn't read it: a value written
+there as an operation (`priority + 10`, a comparison, a predicate, an `or`, another fragment; for a fragment, also a
+column written as its comparison) is wrapped in parentheses (`fragmentValueNeedsParenthesis` of
+`AbstractExpressionsSqlBuilder`), so `${level} * 2` is `(priority + $1) * 2` and not `priority + $1 * 2`, another value
+without an error. It is wrapped wherever it is in the text, also where it stands alone, as an argument of a function or
+an element of a list: `coalesce(${level}, 0)` is `coalesce((priority + $1), 0)`, and `(${level}) * 2`, where the user
+already wrote the parentheses, is `((priority + $1)) * 2`. The library doesn't read the text around the value: knowing
+whether a `(` or a `,` there delimits an operand would mean parsing the user's SQL (a comment, a quoted text), and an
+extra pair of parentheses never changes the meaning. A whole fragment that is an operand of another operation is
+wrapped by that operation (`fragment` is in `parenthesisedOperations`). A fragment inside another one, or a virtual
+column made with one, is wrapped too, even when its text is a single call (`(length(title)) + (length(title))`,
+`(calculateAge(birthday)) is not null`); a fragment that is only one value (`${x}`, the shape of its template, not its
+text) writes that value, and is wrapped as it is. `fragment` and `rawFragment` share `appendFragmentSql`: a fragment
+writes its values as conditions, a raw fragment as values (a condition written as a value with a `case` delimits
+itself, `writesAConditionAsACase`).
 
 ## Invariants and traps
 

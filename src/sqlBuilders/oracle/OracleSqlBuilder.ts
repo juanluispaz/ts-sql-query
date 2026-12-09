@@ -650,21 +650,17 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         return this.appendRawColumnName(column, context)
     }
     override inlineSelectAsValueForCondition(query: SelectData, context: SqlBuildContext): string {
-        if (this.nativeBoolean()) {
-            return super.inlineSelectAsValueForCondition(query, context)
-        }
-        if (query.oneColumn) {
+        if (!this.nativeBoolean() && query.oneColumn) {
             const columns = query.columns
             for (const prop in columns) {
                 const column = columns[prop]
                 if (isValueSource(column) && isBooleanValueSource(asNodeValueSource(column))) {
                     return '((' + this.buildInlineSelect(query, context) + ') = 1)'
-                } else {
-                    return this.buildInlineSelect(query, context)
                 }
+                break
             }
         }
-        return this.buildInlineSelect(query, context)
+        return super.inlineSelectAsValueForCondition(query, context)
     }
     protected override buildWithValues(withValues: WithValuesData, context: SqlBuildContext): string {
         if (this.connectionConfiguration.compatibilityVersion >= 23_004_000) {

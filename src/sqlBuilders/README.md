@@ -813,6 +813,30 @@ checked first, `case when <f> is null [or <r> is null] then null else <replace> 
 the replace. The receiver needs no check (`replace` of a null text is null). It isn't a function of the library, even
 with `libraryFunctions`: a PL/SQL function would lose the collation forced on its operands.
 
+### The parentheses of an operand
+
+An operation writes each operand with `appendSqlParenthesis` (or `appendValueParenthesis`), which wraps it when its node
+writes an operation of `parenthesisedOperations` (`needsParenthesis`). The list has every operation whose SQL isn't
+delimited: the arithmetic, the comparisons and the predicates (`is null`, `in`, `like` and the affixes, `between`,
+`not`, `not exists`: on SQLite, MySQL and MariaDB they bind at the level of `=` or looser, so `flag = priority is null`
+would be `(flag = priority) is null`), `and`, `or`, `concat`, `collate`, a fragment, and each form of a dialect that
+ends in an operator (`sign(x) * power(...)` of `cbrt`, `dayofweek(x) - 1`). A node that writes the SQL of another
+(`asOptional`, `allowWhen`, `trueWhenNoValue`, `valueWhenNoValue`, a virtual column, a fragment that is only `${x}`)
+gives the operation of that one (`operationName`), so it is wrapped as that one would be. Three more cases:
+
+- A boolean column stored with other values (`CustomBooleanTypeAdapter`), and on Oracle without its boolean and on SQL
+  Server any boolean column, is written as a condition as its comparison, `done = 'Y'`, `invoiced = 1`, without
+  parentheses (`columnWritesAComparisonAsCondition`), so a `where`, an `on`, a `case when` and an `and` or `or` write
+  it as it is: where its condition is an operand (`negate`, `appendConditionSqlParenthesis`) it is wrapped
+  (`conditionNeedsParenthesis`, from `writesAComparisonAsCondition` of the part), and so is a fragment of only that
+  column used as a value (`writesAComparison`).
+- A condition written as a value with a `case` (Oracle without its boolean, SQL Server) delimits itself and isn't
+  wrapped again (`writesAConditionAsACase`).
+- The operand of `not` is wrapped whenever it is an operation of the list, also a comparison or a predicate that binds
+  tighter than `not` on every database: `not (a = b)`, as version 1 wrote it. It is a decision, not a need of the
+  precedence: it reads well, and it keeps the meaning on MySQL and MariaDB with `sql_mode=HIGH_NOT_PRECEDENCE`, where
+  `not a = b` is `(not a) = b`.
+
 ## Invariants and traps
 
 - **Params are pushed in the order of the text.** A placeholder is the next param. Never write a piece of SQL with

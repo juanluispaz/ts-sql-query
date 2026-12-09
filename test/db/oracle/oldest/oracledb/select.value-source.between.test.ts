@@ -226,7 +226,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select case when priority between assignee_id and "number" then 1 when not priority between assignee_id and "number" then 0 else null end as "b" from issue where id = :0"`,
+            `"select case when priority between assignee_id and "number" then 1 when not (priority between assignee_id and "number") then 0 else null end as "b" from issue where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -251,7 +251,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select case when priority between "number" and assignee_id then 1 when not priority between "number" and assignee_id then 0 else null end as "b" from issue where id = :0"`,
+            `"select case when priority between "number" and assignee_id then 1 when not (priority between "number" and assignee_id) then 0 else null end as "b" from issue where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -274,7 +274,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select case when priority not between "number" and assignee_id then 1 when not priority not between "number" and assignee_id then 0 else null end as "b" from issue where id = :0"`,
+            `"select case when priority not between "number" and assignee_id then 1 when not (priority not between "number" and assignee_id) then 0 else null end as "b" from issue where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

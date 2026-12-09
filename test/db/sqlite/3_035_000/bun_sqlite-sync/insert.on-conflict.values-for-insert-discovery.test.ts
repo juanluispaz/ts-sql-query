@@ -993,7 +993,7 @@ describe(ctx.label, () => {
             const row = sync(query.executeInsertNoneOrOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"insert into issue_worklog (id, issue_id, work_date, activity) values (?1, ?2, ?3, ?4) on conflict (id) do update set activity = ?5 where upper(excluded.activity) = ?6 returning id as id, activity as activity"`,
+                `"insert into issue_worklog (id, issue_id, work_date, activity) values (?1, ?2, ?3, ?4) on conflict (id) do update set activity = ?5 where (upper(excluded.activity)) = ?6 returning id as id, activity as activity"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

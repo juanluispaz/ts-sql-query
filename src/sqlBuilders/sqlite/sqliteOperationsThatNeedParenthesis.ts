@@ -5,6 +5,10 @@ export const sqliteOperationsThatNeedParenthesis: OperationsThatNeedParenthesis 
     ...operationsThatNeedParenthesis,
     // `(cast(strftime('%w', x) as integer) + 6) % 7 + 1`
     dayOfWeek: true,
+    // `sign(x) * power(abs(x), 1.0e0 / 3.0e0)`
+    cbrt: true,
+    // `'M' || strftime('%m', x)`
+    monthCode: true,
     // `case … end`, which delimits itself
     microsecond: false,
     // A call of a date function of SQLite

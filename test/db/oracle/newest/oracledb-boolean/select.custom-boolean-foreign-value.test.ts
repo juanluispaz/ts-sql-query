@@ -76,7 +76,7 @@ describe(ctx.label, () => {
                 .executeSelectMany()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select id as "id", (approved = 'A') as "approved" from issue_worklog where not approved = 'A' order by "id""`,
+                `"select id as "id", (approved = 'A') as "approved" from issue_worklog where not (approved = 'A') order by "id""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof rows, Array<{ id: number; approved?: boolean }>>>()

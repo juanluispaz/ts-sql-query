@@ -60,6 +60,14 @@ export abstract class SqlPart extends QueryPart {
     operationName(): OperationName | undefined {
         return undefined
     }
+    /** Whether its SQL as a condition is a comparison the SQL builder adds (a boolean column stored with other values) */
+    writesAComparisonAsCondition(_sqlBuilder: Pick<SqlBuilderForNodes, 'columnWritesAComparisonAsCondition'>): boolean {
+        return false
+    }
+    /** Whether its SQL is a comparison the SQL builder adds (a fragment of one such column) */
+    writesAComparison(_sqlBuilder: Pick<SqlBuilderForNodes, 'columnWritesAComparisonAsCondition'>): boolean {
+        return false
+    }
 }
 
 /**

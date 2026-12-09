@@ -217,8 +217,8 @@ describe('Literals', () => {
             return connectionFor(database).selectFrom(t).where(t.flag).select({ flag: t.flag }).query()
         }
         expect(sqlOf('postgreSql')).toBe("select (flag = 'Y''') as flag from t where flag = 'Y'''")
-        expect(sqlOf('oracle')).toBe("select case when flag = 'Y''' then 1 else 0 end as \"flag\" from t where (flag = 'Y''')")
-        expect(sqlOf('sqlServer')).toBe("select cast(case when flag = 'Y''' then 1 else 0 end as bit) as flag from t where (flag = 'Y''')")
+        expect(sqlOf('oracle')).toBe("select case when flag = 'Y''' then 1 else 0 end as \"flag\" from t where flag = 'Y'''")
+        expect(sqlOf('sqlServer')).toBe("select cast(case when flag = 'Y''' then 1 else 0 end as bit) as flag from t where flag = 'Y'''")
         expect(sqlOf('mySql')).toBe("select (flag = 'Y''') as flag from t where flag = 'Y'''")
         expect(sqlOf('mariaDB')).toBe("select (flag = 'Y''') as flag from t where flag = 'Y'''")
         expect(sqlOf('sqlite')).toBe("select (flag = 'Y''') as flag from t where flag = 'Y'''")

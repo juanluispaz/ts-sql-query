@@ -75,7 +75,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", case when title like '%' then 1 else 0 end as "contains", case when title like '%' then 1 else 0 end as "startsWith", case when title like '%' then 1 else 0 end as "endsWith", case when title like '%' then 1 else 0 end as "containsInsensitive", case when title not like '%' then 1 else 0 end as "notContains", case when title not like '%' then 1 else 0 end as "notStartsWithInsensitive", case when "body" like '%' then 1 when not "body" like '%' then 0 else null end as "bodyContains" from issue where id in (:0, :1) order by "id""`,
+            `"select id as "id", case when title like '%' then 1 else 0 end as "contains", case when title like '%' then 1 else 0 end as "startsWith", case when title like '%' then 1 else 0 end as "endsWith", case when title like '%' then 1 else 0 end as "containsInsensitive", case when title not like '%' then 1 else 0 end as "notContains", case when title not like '%' then 1 else 0 end as "notStartsWithInsensitive", case when "body" like '%' then 1 when not ("body" like '%') then 0 else null end as "bodyContains" from issue where id in (:0, :1) order by "id""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

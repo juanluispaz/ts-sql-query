@@ -644,7 +644,7 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, cast(case when released_on between released_on and released_on then 1 when not released_on between released_on and released_on then 0 else null end as bit) as b from project_release where id = @0"`,
+            `"select id as id, cast(case when released_on between released_on and released_on then 1 when not (released_on between released_on and released_on) then 0 else null end as bit) as b from project_release where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

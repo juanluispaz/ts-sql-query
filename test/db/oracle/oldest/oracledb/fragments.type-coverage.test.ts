@@ -712,7 +712,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select case when (billable = 1) then 1 when not ((billable = 1)) then 0 else null end as "bill", work_date as "wd", started_at as "st", cost_cents as "cost", billed_amount as "amt", activity as "act" from issue_worklog where id = :0"`,
+            `"select case when billable = 1 then 1 when not (billable = 1) then 0 else null end as "bill", work_date as "wd", started_at as "st", cost_cents as "cost", billed_amount as "amt", activity as "act" from issue_worklog where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -834,7 +834,7 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select case when (billable = 1) then 1 else 0 end as "req", case when (billable = 1) then 1 when not ((billable = 1)) then 0 else null end as "opt" from issue_worklog where id = :0"`,
+            `"select case when billable = 1 then 1 else 0 end as "req", case when billable = 1 then 1 when not (billable = 1) then 0 else null end as "opt" from issue_worklog where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

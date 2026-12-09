@@ -463,23 +463,31 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         return this.nativeBoolean() ? 'false' : super.falseLiteral(context)
     }
     override appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
-        if (!this.nativeBoolean() && value instanceof ValueSourceNode && !(value instanceof ColumnNode)) {
-            const nodeValueSource = value.valueSource
-            if (isCondition(nodeValueSource)) {
-                if (isRequiredOptionality(value.optionalType)) {
-                    return 'case when ' + super.appendConditionSql(value, context, forceTypeCast) + ' then 1 else 0 end'
-                } else {
-                    return (
-                        'case when ' +
-                        super.appendConditionSql(value, context, forceTypeCast) +
-                        ' then 1 when not ' +
-                        super.appendConditionSqlParenthesis(value, context, forceTypeCast) +
-                        ' then 0 else null end'
-                    )
-                }
+        const condition = this.conditionWrittenAsACase(value)
+        if (condition !== undefined) {
+            if (isRequiredOptionality(condition.optionalType)) {
+                return 'case when ' + super.appendConditionSql(condition, context, forceTypeCast) + ' then 1 else 0 end'
+            } else {
+                return (
+                    'case when ' +
+                    super.appendConditionSql(condition, context, forceTypeCast) +
+                    ' then 1 when not ' +
+                    super.appendConditionSqlParenthesis(condition, context, forceTypeCast) +
+                    ' then 0 else null end'
+                )
             }
         }
         return super.appendSql(value, context, forceTypeCast)
+    }
+    /** Without the boolean of Oracle, a condition that isn't a column is written as a value with a `case` */
+    private conditionWrittenAsACase(value: SqlPart): ValueSourceNode | undefined {
+        if (!this.nativeBoolean() && value instanceof ValueSourceNode && !(value instanceof ColumnNode) && isCondition(value.valueSource)) {
+            return value
+        }
+        return undefined
+    }
+    protected override writesAConditionAsACase(value: SqlPart): boolean {
+        return this.conditionWrittenAsACase(value) !== undefined
     }
     override appendSelectColumnReferenceForCondition(column: AnyValueSource, context: SqlBuildContext): string {
         if (this.nativeBoolean()) {
@@ -500,7 +508,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
     protected override appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (!this.nativeBoolean() && value instanceof ValueSourceNode && !(value instanceof ColumnNode)) {
             const nodeValueSource = value.valueSource
-            if (isBooleanValueSource(nodeValueSource) && !isCondition(nodeValueSource)) {
+            if (isBooleanValueSource(nodeValueSource) && !isCondition(nodeValueSource) && !value.writesAComparisonAsCondition(this)) {
                 // A boolean used as a condition is a 1 / 0 number: it gets its `= 1` once here, over its value form
                 // (`appendSql`): the condition form of a const or a param is already `(:0 = 1)`
                 const sql = this.appendSql(value, context, forceTypeCast)
@@ -618,6 +626,13 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
 
         return this.appendRawColumnName(column, context)
     }
+    /** Without the boolean of Oracle, a boolean column is a number: as a condition it is its comparison */
+    override columnWritesAComparisonAsCondition(column: DBColumn): boolean {
+        if (this.nativeBoolean()) {
+            return super.columnWritesAComparisonAsCondition(column)
+        }
+        return isBooleanValueSource(asDBColumnValueSource(column))
+    }
     override appendColumnNameForCondition(column: DBColumn, context: SqlBuildContext): string {
         if (this.nativeBoolean()) {
             return super.appendColumnNameForCondition(column, context)
@@ -626,9 +641,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
         if (isBooleanValueSource(nodeColumn)) {
             if (typeAdapter instanceof CustomBooleanTypeAdapter) {
-                return '(' + this.appendRawColumnName(column, context) + ' = ' + this.appendLiteralValue(typeAdapter.trueValue, context) + ')'
+                return this.appendRawColumnName(column, context) + ' = ' + this.appendLiteralValue(typeAdapter.trueValue, context)
             } else {
-                return '(' + this.appendRawColumnName(column, context) + ' = 1)'
+                return this.appendRawColumnName(column, context) + ' = 1'
             }
         }
 

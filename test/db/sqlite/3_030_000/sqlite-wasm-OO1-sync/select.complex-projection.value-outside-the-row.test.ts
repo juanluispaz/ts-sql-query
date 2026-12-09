@@ -143,7 +143,7 @@ describe(ctx.label, () => {
         )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select issue.id as iid, ifnull(app_user.full_name, ?1) || ?2 as "x.label", not app_user.id is not null as "x.missing", app_user.id as "x.id" from issue left join app_user on app_user.id = issue.assignee_id order by iid"`,
+            `"select issue.id as iid, ifnull(app_user.full_name, ?1) || ?2 as "x.label", not (app_user.id is not null) as "x.missing", app_user.id as "x.id" from issue left join app_user on app_user.id = issue.assignee_id order by iid"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

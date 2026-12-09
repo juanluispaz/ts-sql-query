@@ -200,7 +200,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, cast(case when approved = 'A' then 1 when approved <> 'A' then 0 end as bit) as approved, cast(case when (approved = 'A') and (invoiced = 1) then 1 when not ((approved = 'A') and (invoiced = 1)) then 0 else null end as bit) as approvedAndInvoiced, cast(case when (approved = 'A') or (invoiced = 1) then 1 when not ((approved = 'A') or (invoiced = 1)) then 0 else null end as bit) as approvedOrInvoiced from issue_worklog order by id"`,
+            `"select id as id, cast(case when approved = 'A' then 1 when approved <> 'A' then 0 end as bit) as approved, cast(case when approved = 'A' and invoiced = 1 then 1 when not (approved = 'A' and invoiced = 1) then 0 else null end as bit) as approvedAndInvoiced, cast(case when approved = 'A' or invoiced = 1 then 1 when not (approved = 'A' or invoiced = 1) then 0 else null end as bit) as approvedOrInvoiced from issue_worklog order by id"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<

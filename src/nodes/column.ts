@@ -1,5 +1,5 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, SqlBuilderForNodes } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, newValueSource, newValueSourceLike } from './ValueSourceNode.js'
@@ -56,6 +56,9 @@ export class ColumnNode extends ValueSourceNode {
     }
     override toSqlForCondition(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder.appendColumnNameForCondition(this.column(), context)
+    }
+    override writesAComparisonAsCondition(sqlBuilder: Pick<SqlBuilderForNodes, 'columnWritesAComparisonAsCondition'>): boolean {
+        return sqlBuilder.columnWritesAComparisonAsCondition(this.column())
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
         const origins = discovery.originsOfWithColumns ? this.originsOf(discovery) : undefined

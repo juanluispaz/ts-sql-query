@@ -136,7 +136,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select issue.id as "iid", nvl(app_user.full_name, :0) || :1 as "x.label", not app_user.id is not null as "x.missing", app_user.id as "x.id" from issue left join app_user on app_user.id = issue.assignee_id order by "iid""`,
+            `"select issue.id as "iid", nvl(app_user.full_name, :0) || :1 as "x.label", not (app_user.id is not null) as "x.missing", app_user.id as "x.id" from issue left join app_user on app_user.id = issue.assignee_id order by "iid""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

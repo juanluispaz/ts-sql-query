@@ -21,7 +21,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { isQueryAllowed } from '../../../../lib/queryIntrospection.js'
 import { TsSqlError, sync } from '#ts-sql-query'
-import { tIssue } from '../../domain/connection.js'
+import { tIssue, tIssueWorklog } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 describe(ctx.label, () => {
@@ -140,6 +140,84 @@ describe(ctx.label, () => {
         }
         expect(thrown).toBeInstanceOf(Error)
         expect((thrown as Error).message).toContain('where-gate blocks query')
+    })
+
+    test('allow-when-over-a-boolean-column-negated-in-the-where', async () => {
+        // A boolean column guarded by `allowWhen(true, ...)` and negated in the where is written as the column alone
+        // would be. Seed billable: worklog 1 TRUE, 2 FALSE, 3 NULL; only 2 matches (NOT NULL is NULL).
+        const expected = [{ id: 2 }]
+        ctx.mockNext(expected)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.billable.allowWhen(true, 'billable disabled').negate())
+                .select({ id: tIssueWorklog.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where not billable order by id"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof result, Array<{ id: number }>>>()
+        expect(result).toEqual(expected)
+    })
+
+    test('allow-when-over-a-custom-boolean-column-in-the-where', async () => {
+        // A boolean stored as 1/0 by a CustomBooleanTypeAdapter, guarded by `allowWhen(true, ...)`, is written in the
+        // where as the column alone would be. Seed: invoiced 1, 0, 1 and billable TRUE, FALSE, NULL; only 1 matches.
+        const expected = [{ id: 1 }]
+        ctx.mockNext(expected)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.invoiced.allowWhen(true, 'invoiced disabled').and(tIssueWorklog.billable.isNotNull()))
+                .select({ id: tIssueWorklog.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where invoiced = 1 and billable is not null order by id"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof result, Array<{ id: number }>>>()
+        expect(result).toEqual(expected)
+        // The same query with the column alone writes the same SQL
+        const sqlWithAllowWhen = ctx.lastSql
+        ctx.mockNext(expected)
+        sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .where(tIssueWorklog.invoiced.and(tIssueWorklog.billable.isNotNull()))
+                .select({ id: tIssueWorklog.id })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toBe(sqlWithAllowWhen)
+    })
+
+    test('allow-when-over-a-custom-boolean-column-in-a-case-when-of-a-fragment', async () => {
+        // A boolean stored as 'A'/'R' by a CustomBooleanTypeAdapter, guarded by `allowWhen(true, ...)`, as the
+        // condition of a case when written in a fragment. Seed approved: 'A', 'R', NULL; only 1 is 1.
+        const expected = [
+            { id: 1, approvedFlag: 1 },
+            { id: 2, approvedFlag: 0 },
+            { id: 3, approvedFlag: 0 },
+        ]
+        ctx.mockNext(expected)
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssueWorklog)
+                .select({
+                    id: tIssueWorklog.id,
+                    approvedFlag: ctx.conn.fragmentWithType('int', 'required')
+                        .sql`case when ${tIssueWorklog.approved.allowWhen(true, 'approved disabled')} then 1 else 0 end`,
+                })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, case when approved = 'A' then 1 else 0 end as approvedFlag from issue_worklog order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof result, Array<{ id: number; approvedFlag: number }>>>()
+        expect(result).toEqual(expected)
     })
 
     test('allow-when-accepts-error-object-and-rethrows-it-verbatim', async () => {

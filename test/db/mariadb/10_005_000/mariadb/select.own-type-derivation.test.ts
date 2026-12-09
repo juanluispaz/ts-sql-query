@@ -207,7 +207,7 @@ describe(ctx.label, () => {
             .where(tIssueWorklog.id.equals(1))
             .selectOneColumn(ctx.conn.fragmentWithType(CentsType, 'required', scaledByTypeName).sql`${tIssueWorklog.costCents}`.add(9))
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (cost_cents) + ? as result from issue_worklog where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cost_cents + ? as result from issue_worklog where id = ?"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             900,

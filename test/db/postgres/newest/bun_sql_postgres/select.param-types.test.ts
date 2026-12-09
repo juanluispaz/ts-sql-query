@@ -36,7 +36,7 @@ describe(ctx.label, () => {
             .select({ id: tProjectRelease.id })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id from project_release where id = $1 and version = $2 and channel = $3 and signing_key = $4 and released_on = $5 and cutoff_time = $6 and signed_off_at = $7 and upper(channel) = $8 and substr(upper(channel), $9, $10) = $11"`,
+            `"select id as id from project_release where id = $1 and version = $2 and channel = $3 and signing_key = $4 and released_on = $5 and cutoff_time = $6 and signed_off_at = $7 and (upper(channel)) = $8 and substr(upper(channel), $9, $10) = $11"`,
         )
         expect(paramTypes()).toEqual([
             'int',

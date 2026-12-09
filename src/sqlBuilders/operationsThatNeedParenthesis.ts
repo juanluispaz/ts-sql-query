@@ -6,6 +6,33 @@ import type { OperationName } from '../nodes/queryPart.js'
 export type OperationsThatNeedParenthesis = { readonly [operation in OperationName]?: boolean | undefined }
 
 export const operationsThatNeedParenthesis: OperationsThatNeedParenthesis = {
+    // The predicates (`is null`, `in`, `like`, `between`, `not`) bind looser than `=` on SQLite, MySQL and MariaDB, or
+    // at its level from the left, and `is null` looser than `=` on PostgreSQL: `flag = priority is null` is
+    // `(flag = priority) is null` there
+    isNull: true,
+    isNotNull: true,
+    inList: true,
+    notInList: true,
+    like: true,
+    notLike: true,
+    likeInsensitive: true,
+    notLikeInsensitive: true,
+    startsWith: true,
+    notStartsWith: true,
+    endsWith: true,
+    notEndsWith: true,
+    startsWithInsensitive: true,
+    notStartsWithInsensitive: true,
+    endsWithInsensitive: true,
+    notEndsWithInsensitive: true,
+    contains: true,
+    notContains: true,
+    containsInsensitive: true,
+    notContainsInsensitive: true,
+    between: true,
+    notBetween: true,
+    negate: true,
+    notExists: true,
     equals: true,
     notEquals: true,
     is: true,
@@ -54,6 +81,8 @@ export const operationsThatNeedParenthesis: OperationsThatNeedParenthesis = {
     // the operators it is embedded in only by its left
     plainDateTimeToZoned: true,
     zonedOfWallClockIn: true,
+    // `to_char(...) || '[UTC]'`
+    instantToZoned: true,
     zonedAddDuration: true,
     zonedSubtractDuration: true,
     zonedAddDurationRejecting: true,

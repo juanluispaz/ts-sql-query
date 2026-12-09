@@ -115,7 +115,7 @@ The executed query is:
         name as "name", 
         case when is_big = 'Y' then 1 else 0 end as "isBig" 
     from custom_company 
-    where (is_big = 'Y')
+    where is_big = 'Y'
     ```
 ===+ "PostgreSQL"
     ```postgresql
@@ -142,7 +142,7 @@ The executed query is:
         name as name, 
         cast(case when is_big = 'Y' then 1 else 0 end as bit) as isBig 
     from custom_company 
-    where (is_big = 'Y')
+    where is_big = 'Y'
     ```
 
 The parameters are: `[]`

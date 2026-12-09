@@ -864,7 +864,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
             return this.trueValueForCondition()
         }
 
-        if (this.needsParenthesis(valueSource)) {
+        if (this.conditionNeedsParenthesis(valueSource)) {
             return 'not (' + sql + ')'
         }
         return 'not ' + sql

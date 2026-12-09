@@ -968,7 +968,7 @@ describe(ctx.label, () => {
             .select({ id: tIssue.id, hasNeedle: tIssue.body.contains('token') })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, cast(case when body like ('%' + @0 + '%') then 1 when not body like ('%' + @1 + '%') then 0 else null end as bit) as hasNeedle from issue where id = @2"`,
+            `"select id as id, cast(case when body like ('%' + @0 + '%') then 1 when not (body like ('%' + @1 + '%')) then 0 else null end as bit) as hasNeedle from issue where id = @2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1433,7 +1433,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, cast(case when title like ('%' + replace(replace(replace(body, '[', '[[]'), '%', '[%]'), '_', '[_]') + '%') then 1 when not title like ('%' + replace(replace(replace(body, '[', '[[]'), '%', '[%]'), '_', '[_]') + '%') then 0 else null end as bit) as ct, cast(case when title like ('%' + replace(replace(replace(body, '[', '[[]'), '%', '[%]'), '_', '[_]')) then 1 when not title like ('%' + replace(replace(replace(body, '[', '[[]'), '%', '[%]'), '_', '[_]')) then 0 else null end as bit) as ew, cast(case when title not like ('%' + replace(replace(replace(body, '[', '[[]'), '%', '[%]'), '_', '[_]') + '%') then 1 when not title not like ('%' + replace(replace(replace(body, '[', '[[]'), '%', '[%]'), '_', '[_]') + '%') then 0 else null end as bit) as nc from issue where project_id = @0 order by id"`,
+            `"select id as id, cast(case when title like ('%' + replace(replace(replace(body, '[', '[[]'), '%', '[%]'), '_', '[_]') + '%') then 1 when not (title like ('%' + replace(replace(replace(body, '[', '[[]'), '%', '[%]'), '_', '[_]') + '%')) then 0 else null end as bit) as ct, cast(case when title like ('%' + replace(replace(replace(body, '[', '[[]'), '%', '[%]'), '_', '[_]')) then 1 when not (title like ('%' + replace(replace(replace(body, '[', '[[]'), '%', '[%]'), '_', '[_]'))) then 0 else null end as bit) as ew, cast(case when title not like ('%' + replace(replace(replace(body, '[', '[[]'), '%', '[%]'), '_', '[_]') + '%') then 1 when not (title not like ('%' + replace(replace(replace(body, '[', '[[]'), '%', '[%]'), '_', '[_]') + '%')) then 0 else null end as bit) as nc from issue where project_id = @0 order by id"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

@@ -159,6 +159,33 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
+    test('fragment-boolean-value-where-the-sql-expects-a-value', async () => {
+        // Worklogs 1 to 3: billable true, false and null, invoiced 1, 0 and 1. The coalesce of the two booleans is
+        // billable, or invoiced where billable is null
+        const expected = [
+            { id: 1, billableOrInvoiced: true },
+            { id: 2, billableOrInvoiced: false },
+            { id: 3, billableOrInvoiced: true },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const worklog = tIssueWorklog
+        const rows = await connection
+            .selectFrom(worklog)
+            .select({
+                id: worklog.id,
+                billableOrInvoiced: connection.fragmentWithType('boolean', 'required').sql`coalesce(${worklog.billable}, ${worklog.invoiced})`,
+            })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", case when coalesce(billable = 1, invoiced = 1) then 1 else 0 end as "billableOrInvoiced" from issue_worklog order by "id""`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof rows, Array<{ id: number; billableOrInvoiced: boolean }>>>()
+        expect(rows).toEqual(expected)
+    })
+
     test('raw-fragment-as-orderBy-extension', async () => {
         // `beforeOrderByItems` is documented to splice the raw
         // fragment as an additional `order by` item, comma-joined
@@ -353,7 +380,7 @@ describe(ctx.label, () => {
                 n: connection.fragmentWithType(IssueIdType, 'required').sql`${tIssue.priority}`.add(1),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", (priority) + :0 as "n" from issue where id = :1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", priority + :0 as "n" from issue where id = :1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

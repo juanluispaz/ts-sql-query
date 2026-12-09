@@ -85,6 +85,7 @@ Each kind of node has two things, side by side in its file:
 |---|---|
 | `toSql`, `toSqlForCondition` | the SQL of the value source, as a value and where a condition goes |
 | `operationName` | the operation it writes, which decides its parentheses: an `OperationName`, an operation of the SQL builder or one of the methods it writes a part with that isn't one (the aggregated array of a value, the name and the alias of a table in a raw fragment) |
+| `writesAComparisonAsCondition`, `writesAComparison` | its SQL as a condition, or as a value, is a comparison the SQL builder adds without parentheses (a boolean column stored with other values, a fragment of only that column): it is wrapped as an operand. A node that writes the SQL of another one (`asOptional`, `allowWhen`, a virtual column) answers these and `operationName` as that one |
 | `addWiths` | the `with`s the query needs because of it |
 | `registerTableOrView`, `registerRequiredColumn` | the tables and the columns it uses: an optional join is written only when something uses it |
 | `getOldValues`, `getValuesForInsert` | the old values of an update or the values of an insert it refers to |

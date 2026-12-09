@@ -25,6 +25,7 @@ v1 emitted these wrong, or did what wasn't asked. Check any code that relied on 
 - MySQL, MariaDB: a column of a table in `having` is written with the name of the table. These databases took it as the column of the select with the same name, and filtered by that value. **If that column isn't in the group by, the database rejects the query** ([docs](../../queries/aggregate-and-group-by.md#a-column-that-isnt-in-the-group-by-in-the-having)).
 - MySQL, MariaDB: `groupBy('alias')` of an expression with parameters is written with its position, `group by 1`. Don't add columns through `afterSelectKeyword` or `beforeColumns` in [`customizeQuery`](../../queries/sql-fragments.md#customizing-a-select) in those queries.
 - A table, view, values or `with` given a customization with `createTableOrViewCustomization` and then copied with `as`, `forUseInLeftJoin` or `forUseInLeftJoinAs` lost the customization: the copy read the rows of the table without it, a filter of the customization included. The copy now keeps it.
+- An operand of an operation of the library that is a predicate, or a value that writes another operation, was written without parentheses: `t.flag.equals(t.minutes.isNull())` was `flag = minutes is null`, `(flag = minutes) is null` on PostgreSQL, MySQL, MariaDB and SQLite, and `t.flag.equals(t.priority.between(1, 2))`, `in` or `like` the same on MySQL, MariaDB and SQLite; `t.id.multiply(t.id.add(1).asOptional())` was `id * id + $1`, and the same with `allowWhen`, `disallowWhen`, `trueWhenNoValue` and `valueWhenNoValue`. They gave **other values and other rows**; they are written in parentheses.
 
 **Writes:**
 
@@ -220,6 +221,7 @@ These affect logs, test snapshots, mocks and interceptors that read the SQL. The
 | Oracle | `json_arrayagg(x)` of a required text or a required aggregated array | `json_arrayagg(x null on null)`, also in `json_array` |
 | PostgreSQL | `json_agg(...)` | `(json_agg(...))::text` |
 | PostgreSQL | `update customer as _new_ ... from (select _old_.* ...)` for `oldValues()` | `update customer ... returning old.x` |
+| SQL Server, Oracle | `where (invoiced = 1)`, `(a = 1) and (b = 1)` for a boolean column | `where invoiced = 1`, `a = 1 and b = 1`: in parentheses only where it is an operand, like `not (invoiced = 1)` |
 | SQL Server | `getdate()` for `currentDate()` | `current_date`, or `cast(getdate() as date)` below 2025 |
 | SQL Server | `isnull(x, @0)` | `coalesce(x, @0)` |
 | SQL Server | `substring(x, @0, len(x) - @1)` for `substrToEnd` and `substringToEnd` | `substring(x, @0)` |

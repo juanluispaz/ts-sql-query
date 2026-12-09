@@ -91,7 +91,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", case when id in (select assignee_id as "result" from issue) then 1 when not id in (select assignee_id as "result" from issue) then 0 else null end as "isAssignee", case when id not in (select assignee_id as "result" from issue) then 1 when not id not in (select assignee_id as "result" from issue) then 0 else null end as "isNotAssignee" from issue order by "id""`,
+            `"select id as "id", case when id in (select assignee_id as "result" from issue) then 1 when not (id in (select assignee_id as "result" from issue)) then 0 else null end as "isAssignee", case when id not in (select assignee_id as "result" from issue) then 1 when not (id not in (select assignee_id as "result" from issue)) then 0 else null end as "isNotAssignee" from issue order by "id""`,
         )
         assertType<Exact<typeof rows, Array<{ id: number; isAssignee?: boolean; isNotAssignee?: boolean }>>>()
         expect(rows).toEqual(expected)

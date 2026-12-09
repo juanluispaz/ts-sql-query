@@ -8,7 +8,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { tIssue } from '../../domain/connection.js'
+import { tIssue, tIssueWorklog } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 import { sync } from '#ts-sql-query'
 
@@ -466,6 +466,75 @@ describe(ctx.label, () => {
           ]
         `)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('an-operand-that-is-a-predicate-or-a-wrapped-operation-keeps-its-precedence', async () => {
+        // Worklogs 1 and 2: invoiced true and false, 90 minutes and none, a cost of 100 cents, worked on Monday 4 and
+        // Tuesday 5 of March 2024. Each operand is a whole value: `minutes is null` compared with invoiced, not
+        // `(invoiced = minutes) is null`; the cube root of 27 divides 54, giving 18; the day of the week times 10;
+        // the id plus one, kept by allowWhen or asOptional, times 2 and times the id
+        const expected = [
+            { id: 1, isNullEq: false, betweenEq: true, inEq: true, ifValueEq: false, cbrtDiv: 18, dayTimesTen: 10, allowedTimesTwo: 4, optionalTimesId: 2 },
+            { id: 2, isNullEq: false, betweenEq: false, inEq: false, ifValueEq: true, cbrtDiv: 18, dayTimesTen: 20, allowedTimesTwo: 6, optionalTimesId: 6 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const worklog = tIssueWorklog
+        const rows = sync(
+            connection
+                .selectFrom(worklog)
+                .where(worklog.id.in([1, 2]))
+                .select({
+                    id: worklog.id,
+                    isNullEq: worklog.invoiced.equals(worklog.minutes.isNull()),
+                    betweenEq: worklog.invoiced.equals(worklog.costCents.between(50, 150)),
+                    inEq: worklog.invoiced.equals(worklog.costCents.in([100])),
+                    ifValueEq: worklog.invoiced.equals(worklog.costCents.greaterThanIfValue(150).trueWhenNoValue()),
+                    cbrtDiv: connection.const(54, 'double').divide(connection.const(27, 'double').cbrt()).round(),
+                    dayTimesTen: worklog.workDate.getDay().multiply(10),
+                    allowedTimesTwo: worklog.id.add(1).allowWhen(true, 'allowed').multiply(2),
+                    optionalTimesId: worklog.id.multiply(worklog.id.add(1).asOptional()),
+                })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (invoiced = 1) = (minutes is null) as isNullEq, (invoiced = 1) = (cost_cents between ?1 and ?2) as betweenEq, (invoiced = 1) = (cost_cents in (?3)) as inEq, (invoiced = 1) = (cost_cents > ?4) as ifValueEq, round(?5 / (sign(?6) * power(abs(?7), 1.0e0 / 3.0e0))) as cbrtDiv, cast(strftime('%w',work_date) as integer) * ?8 as dayTimesTen, (id + ?9) * ?10 as allowedTimesTwo, id * (id + ?11) as optionalTimesId from issue_worklog where id in (?12, ?13) order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            50,
+            150,
+            100,
+            150,
+            54,
+            27,
+            27,
+            10,
+            1,
+            2,
+            1,
+            1,
+            2,
+          ]
+        `)
+        assertType<
+            Exact<
+                typeof rows,
+                Array<{
+                    id: number
+                    isNullEq: boolean
+                    betweenEq: boolean
+                    inEq: boolean
+                    ifValueEq: boolean
+                    cbrtDiv: number
+                    dayTimesTen: number
+                    allowedTimesTwo: number
+                    optionalTimesId?: number
+                }>
+            >
+        >()
         expect(rows).toEqual(expected)
     })
 })

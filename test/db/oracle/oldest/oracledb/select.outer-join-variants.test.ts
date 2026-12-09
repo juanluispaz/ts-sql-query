@@ -207,7 +207,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select issue.id as "id", case when app_user.full_name = :0 then 1 when not app_user.full_name = :1 then 0 else null end as "isAda" from issue left outer join app_user on app_user.id = issue.assignee_id order by "id""`,
+            `"select issue.id as "id", case when app_user.full_name = :0 then 1 when not (app_user.full_name = :1) then 0 else null end as "isAda" from issue left outer join app_user on app_user.id = issue.assignee_id order by "id""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -243,7 +243,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select issue.id as "id", case when app_user.email = :0 then 1 when not app_user.email = :1 then 0 else null end as "matches" from issue left outer join app_user on app_user.id = issue.assignee_id order by "id""`,
+            `"select issue.id as "id", case when app_user.email = :0 then 1 when not (app_user.email = :1) then 0 else null end as "matches" from issue left outer join app_user on app_user.id = issue.assignee_id order by "id""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -414,7 +414,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select issue.id as "id", case when app_user.id in (:0, :1) then 1 when not app_user.id in (:2, :3) then 0 else null end as "watched" from issue left outer join app_user on app_user.id = issue.assignee_id order by "id""`,
+            `"select issue.id as "id", case when app_user.id in (:0, :1) then 1 when not (app_user.id in (:2, :3)) then 0 else null end as "watched" from issue left outer join app_user on app_user.id = issue.assignee_id order by "id""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -449,7 +449,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select issue.id as "id", case when issue.id between app_user.id and :0 then 1 when not issue.id between app_user.id and :1 then 0 else null end as "inRange" from issue left outer join app_user on app_user.id = issue.assignee_id order by "id""`,
+            `"select issue.id as "id", case when issue.id between app_user.id and :0 then 1 when not (issue.id between app_user.id and :1) then 0 else null end as "inRange" from issue left outer join app_user on app_user.id = issue.assignee_id order by "id""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -545,7 +545,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select issue.id as "id", case when app_user.id in (select closedIssue.assignee_id as "result" from issue closedIssue where closedIssue.status = :0) then 1 when not app_user.id in (select closedIssue.assignee_id as "result" from issue closedIssue where closedIssue.status = :1) then 0 else null end as "ownsClosed" from issue left outer join app_user on app_user.id = issue.assignee_id order by "id""`,
+            `"select issue.id as "id", case when app_user.id in (select closedIssue.assignee_id as "result" from issue closedIssue where closedIssue.status = :0) then 1 when not (app_user.id in (select closedIssue.assignee_id as "result" from issue closedIssue where closedIssue.status = :1)) then 0 else null end as "ownsClosed" from issue left outer join app_user on app_user.id = issue.assignee_id order by "id""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

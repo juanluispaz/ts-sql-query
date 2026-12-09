@@ -310,7 +310,7 @@ describe(ctx.label, () => {
             .select({ id: tIssueWorklog.id, v: tIssueWorklog.booleanVirtual })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when (billable = 1) then 1 else 0 end as "v" from issue_worklog where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when billable = 1 then 1 else 0 end as "v" from issue_worklog where id = :0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -330,7 +330,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", case when (billable = 1) then 1 when not (billable = 1) then 0 else null end as "v" from issue_worklog where id = :0"`,
+            `"select id as "id", case when billable = 1 then 1 when not (billable = 1) then 0 else null end as "v" from issue_worklog where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -882,7 +882,7 @@ describe(ctx.label, () => {
             .select({ id: vReleaseOverview.id, v: vReleaseOverview.booleanVirtual })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when (is_signed = 1) then 1 else 0 end as "v" from release_overview where id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case when is_signed = 1 then 1 else 0 end as "v" from release_overview where id = :0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -902,7 +902,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", case when (is_signed = 1) then 1 when not (is_signed = 1) then 0 else null end as "v" from release_overview where id = :0"`,
+            `"select id as "id", case when is_signed = 1 then 1 when not (is_signed = 1) then 0 else null end as "v" from release_overview where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

@@ -15,6 +15,10 @@ export const mySqlMariaDBOperationsThatNeedParenthesis: OperationsThatNeedParent
     millisecond: false,
     // `weekday(...) + 1`
     dayOfWeek: true,
+    // `dayofweek(...) - 1`
+    dayOfWeekFromSunday: true,
+    // `sign(x) * power(abs(x), 1.0e0 / 3.0e0)`
+    cbrt: true,
     // `timestamp(date, time)`, a self-contained call
     toPlainDateTimeAt: false,
     // `cast(...) * 1000`

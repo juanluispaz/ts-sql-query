@@ -138,7 +138,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", name as "name", (select count(*) as "result" from project where id in (select id as "result" from project where (published = 't') union select id as "result" from project where organization_id = "organization".id)) as "projectCount" from "organization" order by "id""`,
+            `"select id as "id", name as "name", (select count(*) as "result" from project where id in (select id as "result" from project where published = 't' union select id as "result" from project where organization_id = "organization".id)) as "projectCount" from "organization" order by "id""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof organizations, Array<{ id: number; name: string; projectCount: number }>>>()

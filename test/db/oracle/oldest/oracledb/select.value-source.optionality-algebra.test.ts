@@ -106,7 +106,7 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", case when activity = :0 and (billable = 1) then 1 when not (activity = :1 and (billable = 1)) then 0 else null end as "flag" from issue_worklog where id = :2"`,
+            `"select id as "id", case when activity = :0 and billable = 1 then 1 when not (activity = :1 and billable = 1) then 0 else null end as "flag" from issue_worklog where id = :2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -136,7 +136,7 @@ describe(ctx.label, () => {
             .projectingOptionalValuesAsNullable()
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", case when activity = :0 and (billable = 1) then 1 when not (activity = :1 and (billable = 1)) then 0 else null end as "flag" from issue_worklog where id = :2"`,
+            `"select id as "id", case when activity = :0 and billable = 1 then 1 when not (activity = :1 and billable = 1) then 0 else null end as "flag" from issue_worklog where id = :2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -174,7 +174,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", case when issue_id in (:0, minutes) then 1 when not issue_id in (:1, minutes) then 0 else null end as "hit", case when issue_id not in (:2, minutes) then 1 when not issue_id not in (:3, minutes) then 0 else null end as "miss" from issue_worklog where id in (:4, :5) order by "id""`,
+            `"select id as "id", case when issue_id in (:0, minutes) then 1 when not (issue_id in (:1, minutes)) then 0 else null end as "hit", case when issue_id not in (:2, minutes) then 1 when not (issue_id not in (:3, minutes)) then 0 else null end as "miss" from issue_worklog where id in (:4, :5) order by "id""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

@@ -48,6 +48,16 @@ export function endOfQuotedNamePart(identifier: string, i: number, open: string,
     return end + 1
 }
 
+/** The adapter of a boolean column stored with other values, whose condition is the comparison with its true value */
+function customBooleanTypeAdapterOf(column: DBColumn): CustomBooleanTypeAdapter | undefined {
+    const nodeColumn = asDBColumnValueSource(column)
+    if (!isBooleanValueSource(nodeColumn)) {
+        return undefined
+    }
+    const typeAdapter = typeAdapterOfValueSource(nodeColumn)
+    return typeAdapter instanceof CustomBooleanTypeAdapter ? typeAdapter : undefined
+}
+
 export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfiguration = ConnectionConfiguration> {
     defaultTypeAdapter!: DefaultTypeAdapter
     /** The next a type adapter receives: the type adapter of the requested type, if any, and then the connection */
@@ -331,6 +341,21 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         return false
     }
+    /** The SQL of the value as a condition needs parentheses as an operand: its operation, or a comparison it writes */
+    protected conditionNeedsParenthesis(value: SqlPart): boolean {
+        return this.needsParenthesis(value) || value.writesAComparisonAsCondition(this)
+    }
+    /** The SQL of the value needs parentheses as an operand: its operation, or a comparison it writes */
+    private valueNeedsParenthesis(value: SqlPart): boolean {
+        return this.needsParenthesis(value) || value.writesAComparison(this)
+    }
+    /**
+     * The value is a condition written as a value with a `case`, which delimits itself (Oracle without its boolean, SQL
+     * Server): it needs no parentheses as an operand
+     */
+    protected writesAConditionAsACase(_value: SqlPart): boolean {
+        return false
+    }
     protected needsParenthesisExcluding(value: SqlPart, excluding: keyof SqlOperation): boolean {
         const operation = value.operationName()
         if (!operation) {
@@ -345,20 +370,22 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         return false
     }
     appendColumnName(column: DBColumn, context: SqlBuildContext): string {
-        const nodeColumn = asDBColumnValueSource(column)
-        const typeAdapter = typeAdapterOfValueSource(nodeColumn)
-        if (isBooleanValueSource(nodeColumn) && typeAdapter instanceof CustomBooleanTypeAdapter) {
+        const typeAdapter = customBooleanTypeAdapterOf(column)
+        if (typeAdapter !== undefined) {
             return '(' + this.appendRawColumnName(column, context) + ' = ' + this.appendLiteralValue(typeAdapter.trueValue, context) + ')'
         }
         return this.appendRawColumnName(column, context)
     }
     appendColumnNameForCondition(column: DBColumn, context: SqlBuildContext): string {
-        const nodeColumn = asDBColumnValueSource(column)
-        const typeAdapter = typeAdapterOfValueSource(nodeColumn)
-        if (isBooleanValueSource(nodeColumn) && typeAdapter instanceof CustomBooleanTypeAdapter) {
+        const typeAdapter = customBooleanTypeAdapterOf(column)
+        if (typeAdapter !== undefined) {
             return this.appendRawColumnName(column, context) + ' = ' + this.appendLiteralValue(typeAdapter.trueValue, context)
         }
         return this.appendRawColumnName(column, context)
+    }
+    /** The column as a condition (`appendColumnNameForCondition`) is a comparison without parentheses */
+    columnWritesAComparisonAsCondition(column: DBColumn): boolean {
+        return customBooleanTypeAdapterOf(column) !== undefined
     }
     protected appendRawColumnName(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = asDBColumnValueSource(column)
@@ -481,13 +508,13 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     abstract appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
     protected abstract appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
     protected appendSqlParenthesis(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
-        if (this.needsParenthesis(value)) {
+        if (this.valueNeedsParenthesis(value) && !this.writesAConditionAsACase(value)) {
             return '(' + this.appendSql(value, context, forceTypeCast) + ')'
         }
         return this.appendSql(value, context, forceTypeCast)
     }
     protected appendSqlParenthesisExcluding(value: SqlPart, context: SqlBuildContext, excluding: keyof SqlOperation, forceTypeCast: boolean): string {
-        if (this.needsParenthesisExcluding(value, excluding)) {
+        if ((this.needsParenthesisExcluding(value, excluding) || value.writesAComparison(this)) && !this.writesAConditionAsACase(value)) {
             return '(' + this.appendSql(value, context, forceTypeCast) + ')'
         }
         return this.appendSql(value, context, forceTypeCast)
@@ -539,7 +566,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         return this.appendParam(adaptedValue, context, typeClass, forceTypeCast)
     }
     protected appendConditionSqlParenthesis(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
-        if (this.needsParenthesis(value)) {
+        if (this.conditionNeedsParenthesis(value)) {
             return '(' + this.appendConditionSql(value, context, forceTypeCast) + ')'
         }
         return this.appendConditionSql(value, context, forceTypeCast)

@@ -212,7 +212,7 @@ describe(ctx.label, () => {
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update issue_worklog set approved = case when duration_ms is null then 'A' when not duration_ms is null then 'R' else null end where id = :0"`,
+                `"update issue_worklog set approved = case when duration_ms is null then 'A' when not (duration_ms is null) then 'R' else null end where id = :0"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -280,7 +280,7 @@ describe(ctx.label, () => {
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update issue_worklog set approved = case when not invoiced = 1 then 'A' when not (not invoiced = 1) then 'R' else null end where id in (:0, :1)"`,
+                `"update issue_worklog set approved = case when not (invoiced = 1) then 'A' when not (not (invoiced = 1)) then 'R' else null end where id in (:0, :1)"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

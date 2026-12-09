@@ -311,7 +311,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, cast(case when (billable = 1) then 1 else 0 end as bit) as v from issue_worklog where id = @0"`,
+            `"select id as id, cast(case when billable = 1 then 1 else 0 end as bit) as v from issue_worklog where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -332,7 +332,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, cast(case when (billable = 1) then 1 when not (billable = 1) then 0 else null end as bit) as v from issue_worklog where id = @0"`,
+            `"select id as id, cast(case when billable = 1 then 1 when not (billable = 1) then 0 else null end as bit) as v from issue_worklog where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -885,7 +885,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, cast(case when (is_signed = 1) then 1 else 0 end as bit) as v from release_overview where id = @0"`,
+            `"select id as id, cast(case when is_signed = 1 then 1 else 0 end as bit) as v from release_overview where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -906,7 +906,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, cast(case when (is_signed = 1) then 1 when not (is_signed = 1) then 0 else null end as bit) as v from release_overview where id = @0"`,
+            `"select id as id, cast(case when is_signed = 1 then 1 when not (is_signed = 1) then 0 else null end as bit) as v from release_overview where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

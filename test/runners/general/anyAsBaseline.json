@@ -97,7 +97,7 @@
     "sqlBuilders/AbstractExpressionsSqlBuilder.ts": { "any": 0, "instanceof": 20, "predicate": 1, "bridgeCall": 0 },
     "sqlBuilders/AbstractSelectSqlBuilder.ts": { "any": 0, "instanceof": 12, "predicate": 0, "bridgeCall": 0 },
     "sqlBuilders/AbstractSqlBuilder.ts": { "any": 0, "instanceof": 1, "predicate": 0, "bridgeCall": 0 },
-    "sqlBuilders/AbstractSqlBuilderCore.ts": { "any": 0, "instanceof": 9, "predicate": 0, "bridgeCall": 0 },
+    "sqlBuilders/AbstractSqlBuilderCore.ts": { "any": 0, "instanceof": 8, "predicate": 0, "bridgeCall": 0 },
     "sqlBuilders/AbstractTemporalSqlBuilder.ts": { "any": 0, "instanceof": 36, "predicate": 1, "bridgeCall": 0 },
     "sqlBuilders/TypeAdapterContextImpl.ts": { "any": 0, "instanceof": 4, "predicate": 0, "bridgeCall": 0 },
     "sqlBuilders/mySqlMariaDB/AbstractMySqlMariaDBSqlBuilder.ts": { "any": 0, "instanceof": 7, "predicate": 0, "bridgeCall": 0 },

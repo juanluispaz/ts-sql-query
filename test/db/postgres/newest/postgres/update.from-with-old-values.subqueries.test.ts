@@ -839,7 +839,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update issue set title = issue.title || $1 || upper(issue_worklog.activity) from issue_worklog where issue_worklog.id = $2 and issue.id = issue_worklog.issue_id returning issue.id as id, old.title as "oldTitle", issue.title as "newTitle", upper(issue_worklog.activity) as "activityTag""`,
+                `"update issue set title = issue.title || $1 || (upper(issue_worklog.activity)) from issue_worklog where issue_worklog.id = $2 and issue.id = issue_worklog.issue_id returning issue.id as id, old.title as "oldTitle", issue.title as "newTitle", upper(issue_worklog.activity) as "activityTag""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

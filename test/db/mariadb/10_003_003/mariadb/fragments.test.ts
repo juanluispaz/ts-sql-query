@@ -351,7 +351,7 @@ describe(ctx.label, () => {
                 n: connection.fragmentWithType(IssueIdType, 'required').sql`${tIssue.priority}`.add(1),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, (priority) + ? as n from issue where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority + ? as n from issue where id = ?"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

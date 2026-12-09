@@ -16,10 +16,14 @@ export const oracleOperationsThatNeedParenthesis: OperationsThatNeedParenthesis 
     microsecond: false,
     // `timestamp '1970-01-01 00:00:00' + (...)`
     toPlainTime: true,
-    negate: true,
     // `cot` is written as the compound expression `1 / tan(x)` (Oracle has no native COT function), so it must be
     // parenthesised when used as an operand of another operation.
     cot: true,
+    // `sign(x) * power(abs(x), 1.0e0 / 3.0e0)`
+    cbrt: true,
+    // `(... - ...) * 24`, `(...) * 1000000000`
+    zonedHoursInDay: true,
+    zonedOffsetNanoseconds: true,
     // `replaceAll`/`replaceAllInsensitive` append a trailing `collate USING_NLS_COMP` reset whenever
     // `replaceCollation`/`insensitiveCollation` forces a collation. That trailing `collate` binds looser than the
     // operators — and than an outer `replace`'s own forced collation — that embed it, so the whole expression must be

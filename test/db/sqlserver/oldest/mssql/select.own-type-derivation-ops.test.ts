@@ -146,7 +146,7 @@ describe(ctx.label, () => {
             .where(tIssueWorklog.id.equals(1))
             .selectOneColumn(ctx.conn.fragmentWithType(CentsType, 'required', scaledByTypeName).sql`${tIssueWorklog.costCents}`.add(9))
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (cost_cents) + @0 as result from issue_worklog where id = @1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cost_cents + @0 as result from issue_worklog where id = @1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             900,
@@ -166,7 +166,7 @@ describe(ctx.label, () => {
             .where(tIssueWorklog.id.equals(1))
             .selectOneColumn(ctx.conn.fragmentWithType(CentsType, 'required', scaledByTypeName).sql`${tIssueWorklog.costCents}`.add(0.5))
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (cost_cents) + @0 as result from issue_worklog where id = @1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cost_cents + @0 as result from issue_worklog where id = @1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             50,
@@ -187,7 +187,7 @@ describe(ctx.label, () => {
             .where(tIssueWorklog.id.equals(1))
             .selectOneColumn(ctx.conn.fragmentWithType(CentsType, 'required', scaledByTypeName).sql`${tIssueWorklog.costCents}`.add(tIssueWorklog.centsFromId))
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (cost_cents) + id * 100 as result from issue_worklog where id = @0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cost_cents + (id * 100) as result from issue_worklog where id = @0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -205,7 +205,7 @@ describe(ctx.label, () => {
             .where(tIssueWorklog.id.equals(1))
             .selectOneColumn(ctx.conn.fragmentWithType(CentsType, 'required', scaledByTypeName).sql`${tIssueWorklog.costCents}`.subtract(9))
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (cost_cents) - @0 as result from issue_worklog where id = @1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cost_cents - @0 as result from issue_worklog where id = @1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             900,
@@ -229,7 +229,7 @@ describe(ctx.label, () => {
                 ),
             )
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (cost_cents) - @0 as result from issue_worklog where id = @1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cost_cents - @0 as result from issue_worklog where id = @1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             60,
@@ -250,7 +250,7 @@ describe(ctx.label, () => {
             .where(tIssueWorklog.id.equals(1))
             .selectOneColumn(ctx.conn.fragmentWithType(CentsType, 'required', scaledByTypeName).sql`${tIssueWorklog.costCents}`.multiply(2))
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (cost_cents) * @0 as result from issue_worklog where id = @1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cost_cents * @0 as result from issue_worklog where id = @1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -270,7 +270,7 @@ describe(ctx.label, () => {
             .where(tIssueWorklog.id.equals(1))
             .selectOneColumn(ctx.conn.fragmentWithType(CentsType, 'required', scaledByTypeName).sql`${tIssueWorklog.costCents}`.modulo(7))
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (cost_cents) % @0 as result from issue_worklog where id = @1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cost_cents % @0 as result from issue_worklog where id = @1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             700,
@@ -318,7 +318,7 @@ describe(ctx.label, () => {
                 ),
             )
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (cost_cents) % @0 as result from issue_worklog where id = @1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cost_cents % @0 as result from issue_worklog where id = @1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             60,
@@ -535,7 +535,7 @@ describe(ctx.label, () => {
             .where(tIssueWorklog.id.equals(1))
             .selectOneColumn(ctx.conn.fragmentWithType(MoneyType, 'required', scaledByTypeName).sql`${tIssueWorklog.billedAmount}`.add(5))
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (billed_amount) + @0 as result from issue_worklog where id = @1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select billed_amount + @0 as result from issue_worklog where id = @1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             500,
@@ -555,7 +555,7 @@ describe(ctx.label, () => {
             .where(tIssueWorklog.id.equals(1))
             .selectOneColumn(ctx.conn.fragmentWithType(MoneyType, 'required', scaledByTypeName).sql`${tIssueWorklog.billedAmount}`.add(0.5))
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (billed_amount) + @0 as result from issue_worklog where id = @1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select billed_amount + @0 as result from issue_worklog where id = @1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             50,
@@ -577,7 +577,7 @@ describe(ctx.label, () => {
                 ctx.conn.fragmentWithType(MoneyType, 'required', scaledByTypeName).sql`${tIssueWorklog.billedAmount}`.add(tIssueWorklog.billedAmount),
             )
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (billed_amount) + billed_amount as result from issue_worklog where id = @0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select billed_amount + billed_amount as result from issue_worklog where id = @0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -595,7 +595,7 @@ describe(ctx.label, () => {
             .where(tIssueWorklog.id.equals(1))
             .selectOneColumn(ctx.conn.fragmentWithType(MoneyType, 'required', scaledByTypeName).sql`${tIssueWorklog.billedAmount}`.subtract(0.5))
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (billed_amount) - @0 as result from issue_worklog where id = @1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select billed_amount - @0 as result from issue_worklog where id = @1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             50,
@@ -619,7 +619,7 @@ describe(ctx.label, () => {
                 ),
             )
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (billed_amount) - @0 as result from issue_worklog where id = @1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select billed_amount - @0 as result from issue_worklog where id = @1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             150,
@@ -640,7 +640,7 @@ describe(ctx.label, () => {
             .where(tIssueWorklog.id.equals(1))
             .selectOneColumn(ctx.conn.fragmentWithType(MoneyType, 'required', scaledByTypeName).sql`${tIssueWorklog.billedAmount}`.multiply(0.02))
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (billed_amount) * @0 as result from issue_worklog where id = @1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select billed_amount * @0 as result from issue_worklog where id = @1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             0.02,
@@ -662,7 +662,7 @@ describe(ctx.label, () => {
             .where(tIssueWorklog.id.equals(1))
             .selectOneColumn(ctx.conn.fragmentWithType(MoneyType, 'required', scaledByTypeName).sql`${tIssueWorklog.billedAmount}`.divide(2))
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (billed_amount) / @0 as result from issue_worklog where id = @1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select billed_amount / @0 as result from issue_worklog where id = @1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -887,7 +887,7 @@ describe(ctx.label, () => {
                 v: ctx.conn.fragmentWithType(CentsType, 'optional', scaledByTypeName).sql`${tIssueWorklog.costCents}`.add(9),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (cost_cents) + @0 as v from issue_worklog where id = @1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cost_cents + @0 as v from issue_worklog where id = @1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             900,
@@ -912,7 +912,7 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select case when (billed_amount) is null then null else iif(billed_amount > @0, billed_amount, @1) end as v from issue_worklog where id = @2"`,
+            `"select case when billed_amount is null then null else iif(billed_amount > @0, billed_amount, @1) end as v from issue_worklog where id = @2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1475,7 +1475,7 @@ describe(ctx.label, () => {
             .where(tProjectRelease.id.equals(1))
             .selectOneColumn(ctx.conn.fragmentWithType(SigningKeyType, 'required').sql`${tProjectRelease.signingKey}`.asString().toUpperCase())
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select upper(convert(nvarchar(36), (signing_key))) as result from project_release where id = @0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select upper(convert(nvarchar(36), signing_key)) as result from project_release where id = @0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

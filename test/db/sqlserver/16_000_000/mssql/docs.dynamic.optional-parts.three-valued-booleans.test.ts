@@ -143,7 +143,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, cast(case when assignee_id = @0 then 1 when not (assignee_id = @1) then 0 else null end as bit) as equalsOne, cast(case when assignee_id <> @2 then 1 when not (assignee_id <> @3) then 0 else null end as bit) as notEqualsOne, cast(case when not (assignee_id = @4) then 1 when not not (assignee_id = @5) then 0 else null end as bit) as negated, cast(case when case when assignee_id = @6 then 1 else 0 end = 1 then 1 else 0 end as bit) as isOne, cast(case when not (case when assignee_id = @7 then 1 else 0 end = 1) then 1 else 0 end as bit) as isNotOne, cast(case when assignee_id is null then 1 else 0 end as bit) as isNullValue, cast(case when assignee_id is not null then 1 else 0 end as bit) as isNotNullValue, coalesce(cast(case when assignee_id = @8 then 1 when not (assignee_id = @9) then 0 else null end as bit), @10) as withDefault from issue order by id"`,
+            `"select id as id, cast(case when assignee_id = @0 then 1 when not (assignee_id = @1) then 0 else null end as bit) as equalsOne, cast(case when assignee_id <> @2 then 1 when not (assignee_id <> @3) then 0 else null end as bit) as notEqualsOne, cast(case when not (assignee_id = @4) then 1 when not (not (assignee_id = @5)) then 0 else null end as bit) as negated, cast(case when case when assignee_id = @6 then 1 else 0 end = 1 then 1 else 0 end as bit) as isOne, cast(case when not (case when assignee_id = @7 then 1 else 0 end = 1) then 1 else 0 end as bit) as isNotOne, cast(case when assignee_id is null then 1 else 0 end as bit) as isNullValue, cast(case when assignee_id is not null then 1 else 0 end as bit) as isNotNullValue, coalesce(cast(case when assignee_id = @8 then 1 when not (assignee_id = @9) then 0 else null end as bit), @10) as withDefault from issue order by id"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -265,7 +265,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select issue_worklog.id as idA, other.id as idB, cast(case when (issue_worklog.billable = 1) and (other.billable = 1) then 1 when not ((issue_worklog.billable = 1) and (other.billable = 1)) then 0 else null end as bit) as andResult, cast(case when (issue_worklog.billable = 1) or (other.billable = 1) then 1 when not ((issue_worklog.billable = 1) or (other.billable = 1)) then 0 else null end as bit) as orResult, cast(case when not (issue_worklog.billable = 1) then 1 when not not (issue_worklog.billable = 1) then 0 else null end as bit) as notResult from issue_worklog join issue_worklog as other on other.id > @0 order by idA, idB"`,
+            `"select issue_worklog.id as idA, other.id as idB, cast(case when issue_worklog.billable = 1 and other.billable = 1 then 1 when not (issue_worklog.billable = 1 and other.billable = 1) then 0 else null end as bit) as andResult, cast(case when issue_worklog.billable = 1 or other.billable = 1 then 1 when not (issue_worklog.billable = 1 or other.billable = 1) then 0 else null end as bit) as orResult, cast(case when not (issue_worklog.billable = 1) then 1 when not (not (issue_worklog.billable = 1)) then 0 else null end as bit) as notResult from issue_worklog join issue_worklog as other on other.id > @0 order by idA, idB"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -292,7 +292,7 @@ describe(ctx.label, () => {
         const expectedTrue = [{ id: 1 }]
         ctx.mockNext(expectedTrue)
         const whenTrue = await ctx.conn.selectFrom(tIssueWorklog).where(tIssueWorklog.billable).select({ id: tIssueWorklog.id }).executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where (billable = 1)"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where billable = 1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof whenTrue, Array<{ id: number }>>>()
         expect(whenTrue).toEqual(expectedTrue)

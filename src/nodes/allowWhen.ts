@@ -1,8 +1,8 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, SqlBuilderForNodes } from '../sqlBuilders/SqlBuilder.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { ReceiverNode, type NodeValueSource, keepAggregatedArrayShape, newValueSource } from './ValueSourceNode.js'
-import type { Discovery } from './queryPart.js'
+import type { Discovery, OperationName } from './queryPart.js'
 import { impl } from './impl.js'
 
 /** A value source guarded by `allowWhen` / `disallowWhen`: its SQL throws its error when it isn't allowed */
@@ -30,6 +30,15 @@ class AllowWhenNode extends ReceiverNode {
             throw this.error
         }
         return this.receiver.toSqlForCondition(sqlBuilder, context, forceTypeCast)
+    }
+    override operationName(): OperationName | undefined {
+        return this.receiver.operationName()
+    }
+    override writesAComparisonAsCondition(sqlBuilder: Pick<SqlBuilderForNodes, 'columnWritesAComparisonAsCondition'>): boolean {
+        return this.receiver.writesAComparisonAsCondition(sqlBuilder)
+    }
+    override writesAComparison(sqlBuilder: Pick<SqlBuilderForNodes, 'columnWritesAComparisonAsCondition'>): boolean {
+        return this.receiver.writesAComparison(sqlBuilder)
     }
     override isAllowed(discovery: Discovery): boolean {
         if (!this.allowed) {

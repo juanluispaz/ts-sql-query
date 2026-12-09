@@ -103,7 +103,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, name as name, cast(case when verified = 'Y' then 1 else 0 end as bit) as verified from organization where (verified = 'Y')"`,
+            `"select id as id, name as name, cast(case when verified = 'Y' then 1 else 0 end as bit) as verified from organization where verified = 'Y'"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; name: string; verified: boolean }>>>()

@@ -32,6 +32,7 @@ import {
     partsAmong,
     noParts,
     QueryPart,
+    type OperationName,
     operandOf,
     operandsOf,
 } from './queryPart.js'
@@ -550,6 +551,9 @@ export function newSqlOperationOfPart2ValueSource(
 export class NoopNode extends ReceiverNode {
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         return this.receiver.toSql(sqlBuilder, context, forceTypeCast)
+    }
+    override operationName(): OperationName | undefined {
+        return this.receiver.operationName()
     }
 }
 

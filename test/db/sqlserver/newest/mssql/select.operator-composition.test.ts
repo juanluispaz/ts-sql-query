@@ -214,7 +214,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, cast(case when activity = @0 and (billable = 1) then 1 when not (activity = @1 and (billable = 1)) then 0 else null end as bit) as flag from issue_worklog where id = @2"`,
+            `"select id as id, cast(case when activity = @0 and billable = 1 then 1 when not (activity = @1 and billable = 1) then 0 else null end as bit) as flag from issue_worklog where id = @2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -391,7 +391,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, cast(case when activity = @0 or (billable = 1) then 1 when not (activity = @1 or (billable = 1)) then 0 else null end as bit) as flag from issue_worklog where id = @2"`,
+            `"select id as id, cast(case when activity = @0 or billable = 1 then 1 when not (activity = @1 or billable = 1) then 0 else null end as bit) as flag from issue_worklog where id = @2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

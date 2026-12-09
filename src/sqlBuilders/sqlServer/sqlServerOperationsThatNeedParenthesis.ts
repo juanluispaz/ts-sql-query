@@ -5,6 +5,8 @@ export const sqlServerOperationsThatNeedParenthesis: OperationsThatNeedParenthes
     ...operationsThatNeedParenthesis,
     dayOfWeekFromSunday: true,
     dayOfWeek: true,
+    // `sign(x) * power(cast(abs(x) as float), 1.0e0 / 3.0e0)`
+    cbrt: true,
     // `dateadd(...)`, a self-contained call
     toPlainDateTimeAt: false,
     // `cast(...) * 1000 + datepart(...) % 1000`

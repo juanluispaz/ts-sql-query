@@ -271,7 +271,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select issue_worklog.id as "idA", other.id as "idB", case when (issue_worklog.billable = 1) and (other.billable = 1) then 1 when not ((issue_worklog.billable = 1) and (other.billable = 1)) then 0 else null end as "andResult", case when (issue_worklog.billable = 1) or (other.billable = 1) then 1 when not ((issue_worklog.billable = 1) or (other.billable = 1)) then 0 else null end as "orResult", case when not (issue_worklog.billable = 1) then 1 when not (not (issue_worklog.billable = 1)) then 0 else null end as "notResult" from issue_worklog join issue_worklog other on other.id > :0 order by "idA", "idB""`,
+            `"select issue_worklog.id as "idA", other.id as "idB", case when issue_worklog.billable = 1 and other.billable = 1 then 1 when not (issue_worklog.billable = 1 and other.billable = 1) then 0 else null end as "andResult", case when issue_worklog.billable = 1 or other.billable = 1 then 1 when not (issue_worklog.billable = 1 or other.billable = 1) then 0 else null end as "orResult", case when not (issue_worklog.billable = 1) then 1 when not (not (issue_worklog.billable = 1)) then 0 else null end as "notResult" from issue_worklog join issue_worklog other on other.id > :0 order by "idA", "idB""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -298,7 +298,7 @@ describe(ctx.label, () => {
         const expectedTrue = [{ id: 1 }]
         ctx.mockNext(expectedTrue)
         const whenTrue = await ctx.conn.selectFrom(tIssueWorklog).where(tIssueWorklog.billable).select({ id: tIssueWorklog.id }).executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue_worklog where (billable = 1)"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id" from issue_worklog where billable = 1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof whenTrue, Array<{ id: number }>>>()
         expect(whenTrue).toEqual(expectedTrue)

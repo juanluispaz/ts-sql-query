@@ -1,5 +1,5 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, SqlOperation, SqlOperation1, SqlOperation2 } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, SqlOperation1, SqlOperation2 } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
@@ -16,7 +16,7 @@ import {
 import { SqlOperation1BaseNode, SqlOperation2BaseNode, SqlOperationInBaseNode, type Reach } from './operations.js'
 import type { AnyType } from '../typeSystem/base.js'
 import { conditionDataType } from '../typeSystem/dataTypeRegistry.js'
-import type { Discovery } from './queryPart.js'
+import type { Discovery, OperationName } from './queryPart.js'
 import type { BooleanConditionType } from '../typeSystem/logical.js'
 import { impl } from './impl.js'
 
@@ -160,8 +160,8 @@ class BooleanValueWhenNoValueNode extends ReceiverNode {
             return sqlBuilder.falseLiteralForCondition(context)
         }
     }
-    override operationName(): keyof SqlOperation {
-        return this.operation
+    override operationName(): OperationName | undefined {
+        return this.receiver.operationName()
     }
 }
 
@@ -199,6 +199,9 @@ class ValueWhenNoValueNode extends ReceiverNode {
 
         // No value
         return this.valueWhenNoValueNode.toSqlForCondition(sqlBuilder, context, forceTypeCast)
+    }
+    override operationName(): OperationName | undefined {
+        return this.receiver.operationName()
     }
     override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
         this.receiver.addWiths(discovery, withs)

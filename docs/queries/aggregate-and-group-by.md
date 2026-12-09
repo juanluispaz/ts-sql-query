@@ -156,7 +156,7 @@ The executed query is:
         company_id as companyId, 
         count(*) as customers 
     from customer 
-    where calculateAge(birthday) is not null 
+    where (calculateAge(birthday)) is not null 
     group by company_id 
     having customers >= ? 
     order by companyId
@@ -167,7 +167,7 @@ The executed query is:
         company_id as companyId, 
         count(*) as customers 
     from customer 
-    where calculateAge(birthday) is not null 
+    where (calculateAge(birthday)) is not null 
     group by company_id 
     having customers >= ? 
     order by companyId
@@ -178,7 +178,7 @@ The executed query is:
         company_id as "companyId", 
         count(*) as "customers" 
     from customer 
-    where calculateAge(birthday) is not null 
+    where (calculateAge(birthday)) is not null 
     group by company_id 
     having count(*) >= :0 
     order by "companyId"
@@ -189,7 +189,7 @@ The executed query is:
         company_id as "companyId", 
         count(*) as customers 
     from customer 
-    where calculateAge(birthday) is not null 
+    where (calculateAge(birthday)) is not null 
     group by company_id 
     having count(*) >= $1 
     order by "companyId"
@@ -200,7 +200,7 @@ The executed query is:
         company_id as companyId, 
         count(*) as customers 
     from customer 
-    where calculateAge(birthday) is not null 
+    where (calculateAge(birthday)) is not null 
     group by company_id 
     having count(*) >= ?1 
     order by companyId
@@ -211,7 +211,7 @@ The executed query is:
         company_id as companyId, 
         count(*) as customers 
     from customer 
-    where calculateAge(birthday) is not null 
+    where (calculateAge(birthday)) is not null 
     group by company_id 
     having count(*) >= @0 
     order by companyId

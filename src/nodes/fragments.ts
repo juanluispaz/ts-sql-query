@@ -1,5 +1,5 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, SqlBuilderForNodes } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { FragmentQueryBuilder } from './fragmentBuilders.js'
@@ -24,6 +24,7 @@ import {
     isAllowedInAll,
     hasAggregationInAny,
     type Discovery,
+    type OperationName,
 } from './queryPart.js'
 
 /** A fragment of SQL with the value sources it embeds; an aggregate fragment says it in `isAggregate` */
@@ -39,8 +40,21 @@ export class FragmentNode extends ValueSourceNode {
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder.fragment(context, this.sql, this.sqlParams)
     }
-    override operationName(): keyof SqlOperation {
-        return 'fragment'
+    // A fragment that is only one value (`${x}`, the shape of its template) writes the SQL of that value
+    override operationName(): OperationName | undefined {
+        const value = this.onlyValue()
+        return value === undefined ? 'fragment' : value.operationName()
+    }
+    override writesAComparisonAsCondition(sqlBuilder: Pick<SqlBuilderForNodes, 'columnWritesAComparisonAsCondition'>): boolean {
+        const value = this.onlyValue()
+        return value !== undefined && value.writesAComparisonAsCondition(sqlBuilder)
+    }
+    override writesAComparison(sqlBuilder: Pick<SqlBuilderForNodes, 'columnWritesAComparisonAsCondition'>): boolean {
+        return this.writesAComparisonAsCondition(sqlBuilder)
+    }
+    private onlyValue(): ValueSourceNode | undefined {
+        const sql = this.sql
+        return sql.length === 2 && sql[0] === '' && sql[1] === '' ? this.sqlParams[0] : undefined
     }
     override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
         addWithsOfAll(this.sqlParams, discovery, withs)
@@ -162,6 +176,15 @@ class ValueSourceFromBuilderNode extends ValueSourceNode {
     }
     override hasAggregation(discovery: Discovery): boolean {
         return hasAggregationIn(this.output(), discovery)
+    }
+    override operationName(): OperationName | undefined {
+        return sqlPartOf(this.output())?.operationName()
+    }
+    override writesAComparison(sqlBuilder: Pick<SqlBuilderForNodes, 'columnWritesAComparisonAsCondition'>): boolean {
+        return sqlPartOf(this.output())?.writesAComparison(sqlBuilder) === true
+    }
+    override writesAComparisonAsCondition(sqlBuilder: Pick<SqlBuilderForNodes, 'columnWritesAComparisonAsCondition'>): boolean {
+        return this.writesAComparison(sqlBuilder)
     }
 }
 

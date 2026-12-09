@@ -220,6 +220,7 @@ export interface SqlBuilderForQueryBuilders {
 export interface SqlBuilderForNodes {
     appendColumnName(column: DBColumn, context: SqlBuildContext): string
     appendColumnNameForCondition(column: DBColumn, context: SqlBuildContext): string
+    columnWritesAComparisonAsCondition(column: DBColumn): boolean
     appendSelectColumnReference(column: AnyValueSource, context: SqlBuildContext): string
     appendSelectColumnReferenceForCondition(column: AnyValueSource, context: SqlBuildContext): string
     appendFunctionCall(context: SqlBuildContext, functionName: string, functionParams: readonly SqlPart[]): string

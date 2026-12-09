@@ -258,8 +258,8 @@ export function checkRowCount(
 /**
  * The value read from the database, converted by the transformValueFromDB of its type adapter or of the connection:
  * read where it leaves the database in output (its requested type is the one its transformProjection requests), or
- * without output, as it is. The path of its column, for the errors, is `columnPrefix + column`, written only when
- * there is an error. A required value without a value rejects
+ * without output, as it is. The path of its column, for the errors, is `columnPrefix + column`, with `[element]` for
+ * an element of an aggregated array, written only when there is an error. A required value without a value rejects
  */
 export function transformValueFromDB(
     data: QueryData,
@@ -271,14 +271,15 @@ export function transformValueFromDB(
     index?: number,
     count?: boolean,
     resultColumn?: QueryResultColumnImpl,
+    element?: number,
 ): unknown {
-    const result = valueReadFromDB(data, valueSource, value, output, columnPrefix, column, index, resultColumn)
+    const result = valueReadFromDB(data, valueSource, value, output, columnPrefix, column, index, resultColumn, element)
     if (result !== null && result !== undefined) {
         return result
     }
     const nodeValueSource = asNodeValueSource(valueSource)
     if (isRequiredOptionality(nodeValueSource[impl].optionalType)) {
-        throw mandatoryValueNotReceived(data, nodeValueSource, result, columnPrefix, column, index, count)
+        throw mandatoryValueNotReceived(data, nodeValueSource, result, columnPrefix, column, index, count, element)
     }
     return result
 }
@@ -293,6 +294,7 @@ function valueReadFromDB(
     column: string | undefined,
     index: number | undefined,
     resultColumn: QueryResultColumnImpl | undefined,
+    element: number | undefined,
 ): unknown {
     if (isUuidTextClass(classOf(valueSource)) && typeof value === 'string' && data.sqlBuilder.lowerCaseUuidTextReceived()) {
         // The text of a uuid, which the database gives in upper case
@@ -308,7 +310,7 @@ function valueReadFromDB(
                 e.errorReason.reason === 'PRECISION_LOST_RECEIVING_VALUE_FROM_DATABASE'
             ) {
                 e.errorReason.rowIndex = index
-                e.errorReason.columnPath = column === undefined ? undefined : columnPrefix + column
+                e.errorReason.columnPath = columnPathOf(columnPrefix, column, element)
             }
             throw e
         } else {
@@ -318,12 +320,20 @@ function valueReadFromDB(
                     value,
                     typeName: valueSourceTypeNameOf(asNodeValueSource(valueSource)),
                     rowIndex: index,
-                    columnPath: column === undefined ? undefined : columnPrefix + column,
+                    columnPath: columnPathOf(columnPrefix, column, element),
                 },
                 e,
             )
         }
     }
+}
+
+/** The path of a column for an error: `columnPrefix + column`, with `[element]` for an element of an aggregated array */
+function columnPathOf(columnPrefix: string, column: string | undefined, element: number | undefined): string | undefined {
+    if (column === undefined) {
+        return undefined
+    }
+    return element === undefined ? columnPrefix + column : columnPrefix + column + '[' + element + ']'
 }
 
 /** A required value read without a value */
@@ -335,8 +345,9 @@ function mandatoryValueNotReceived(
     column: string | undefined,
     index: number | undefined,
     count: boolean | undefined,
+    element: number | undefined,
 ): TsSqlProcessingError {
-    const columnPath = column === undefined ? undefined : columnPrefix + column
+    const columnPath = columnPathOf(columnPrefix, column, element)
     let errorMessage = 'Expected a value as result'
     if (columnPath !== undefined) {
         errorMessage += ' of the column `' + columnPath + '`'
@@ -375,7 +386,7 @@ function transformRow(data: QueryData, row: unknown, reading: RootReading, index
     }
     const queryContext = data.queryContext
     const resultColumns = queryContext ? libraryQueryContextOf(queryContext) : undefined
-    return transformRootObject(data, !!data.projectOptionalValuesAsNullable, '', data.columns!, reading, row, 'resultColumn', index, resultColumns)
+    return transformRootObject(data, !!data.projectOptionalValuesAsNullable, '', data.columns!, reading, row, 'resultColumn', index, resultColumns, undefined)
 }
 
 /**
@@ -384,14 +395,17 @@ function transformRow(data: QueryData, row: unknown, reading: RootReading, index
  */
 function transformOneColumnValue(data: QueryData, valueSource: AnyValueSource, value: unknown, reading: ArrayReading | undefined, index?: number): unknown {
     if (reading !== undefined) {
-        return transformAggregatedArray(data, '', valueSource, reading, value, index)
+        return transformAggregatedArray(data, '', '', valueSource, reading, value, index, false)
     }
     const queryContext = data.queryContext
     const column = queryContext ? libraryQueryContextOf(queryContext).declaredResultColumn(0) : undefined
     return transformValueFromDB(data, valueSource, value, 'resultColumn', '', undefined, index, undefined, column)
 }
 
-/** The object of a row, or of an element of an aggregated array (output aggregatedArrayValue) */
+/**
+ * The object of a row, or of an element of an aggregated array (output aggregatedArrayValue). A required value without
+ * a value rejects, or, with deferredTo, waits there (see transformProjectedObject)
+ */
 function transformRootObject(
     data: QueryData,
     projectOptionalValuesAsNullable: boolean,
@@ -402,6 +416,7 @@ function transformRootObject(
     output: ProjectionOutput,
     index: number | undefined,
     resultColumns: QueryContextImpl | undefined,
+    deferredTo: MissingRequired | undefined,
 ): Record<string, unknown> {
     const result: Record<string, unknown> = {}
     let nextColumn = 0
@@ -415,7 +430,13 @@ function transformRootObject(
             const column = resultColumns?.declaredResultColumn(nextColumn++)
             const arrayReading = reading.arrays[valueIndex++]
             if (arrayReading !== undefined) {
-                transformed = transformAggregatedArray(data, errorPrefix + prop, valueSource, arrayReading, value, index)
+                transformed = transformAggregatedArray(data, errorPrefix, prop, valueSource, arrayReading, value, index, deferredTo !== undefined)
+                if (deferredTo !== undefined) {
+                    takeMissingRequired(deferredTo, arrayReading, '')
+                }
+            } else if (deferredTo !== undefined) {
+                transformed = valueReadFromDB(data, valueSource, value, output, errorPrefix, prop, index, column, undefined)
+                deferIfMissingRequired(deferredTo, valueSource, transformed, errorPrefix, prop, undefined)
             } else {
                 transformed = transformValueFromDB(data, valueSource, value, output, errorPrefix, prop, index, undefined, column)
             }
@@ -433,7 +454,11 @@ function transformRootObject(
                 resultColumns,
                 nextColumn,
             )
-            rejectMissingRequired(data, nested, errorPrefix, index)
+            if (deferredTo !== undefined) {
+                takeMissingRequired(deferredTo, nested, errorPrefix)
+            } else {
+                rejectMissingRequired(data, nested, errorPrefix, index)
+            }
             nextColumn += nested.columnCount
         } else {
             continue
@@ -452,13 +477,22 @@ function emptyAggregatedArray(valueSource: NodeValueSource): unknown[] | null {
     return isRequiredOptionality(valueSource[impl].optionalType) ? [] : null
 }
 
+/**
+ * The elements of an aggregated array, whose path is `columnPrefix + column`. The path of an element of values is
+ * written only for an error (its index goes apart); an element that is an object or an array writes its own path, the
+ * prefix of what is inside it. A required value without a value in an element rejects, or, when deferred (the array is a value
+ * of an object of the projection, whose rules may leave it out), the first one waits in reading, with its path from
+ * columnPrefix on, for its caller (see transformProjectedObject)
+ */
 function transformAggregatedArray(
     data: QueryData,
-    errorPrefix: string,
+    columnPrefix: string,
+    column: string,
     valueSource: AnyValueSource,
     reading: ArrayReading,
     value: unknown,
-    index?: number,
+    index: number | undefined,
+    deferred: boolean,
 ): unknown[] | null {
     const nodeValueSource = asNodeValueSource(valueSource)
     if (value === null || value === undefined) {
@@ -472,7 +506,7 @@ function transformAggregatedArray(
             json =
                 connectionConvertsFromDB(data.sqlBuilder) || needsTheTextOfItsNumbers(aggregatedArray) ? parseJsonPreservingNumbers(value) : JSON.parse(value)
         } catch (e) {
-            throw invalidJson(value, nodeValueSource, errorPrefix, index, valueForMessage(e) + '. JSON: ' + valueForMessage(value))
+            throw invalidJson(value, nodeValueSource, columnPrefix + column, index, valueForMessage(e) + '. JSON: ' + valueForMessage(value))
         }
     }
 
@@ -480,7 +514,7 @@ function transformAggregatedArray(
         return emptyAggregatedArray(nodeValueSource)
     }
     if (!Array.isArray(json)) {
-        throw invalidJson(value, nodeValueSource, errorPrefix, index, 'An array were expected')
+        throw invalidJson(value, nodeValueSource, columnPrefix + column, index, 'An array were expected')
     }
 
     const elements: readonly unknown[] = json
@@ -491,10 +525,18 @@ function transformAggregatedArray(
     if (isValueSource(columns)) {
         const elementReading = reading.element
         for (let i = 0, length = elements.length; i < length; i++) {
-            const resultValue =
-                elementReading !== undefined
-                    ? transformAggregatedArray(data, errorPrefix + '[' + i + ']', columns, elementReading, elements[i], index)
-                    : transformValueFromDB(data, columns, elements[i], 'aggregatedArrayValue', '', errorPrefix + '[' + i + ']', index)
+            let resultValue
+            if (elementReading !== undefined) {
+                resultValue = transformAggregatedArray(data, columnPrefix, column + '[' + i + ']', columns, elementReading, elements[i], index, deferred)
+                if (deferred) {
+                    takeMissingRequired(reading, elementReading, '')
+                }
+            } else if (deferred) {
+                resultValue = valueReadFromDB(data, columns, elements[i], 'aggregatedArrayValue', columnPrefix, column, index, undefined, i)
+                deferIfMissingRequired(reading, columns, resultValue, columnPrefix, column, i)
+            } else {
+                resultValue = transformValueFromDB(data, columns, elements[i], 'aggregatedArrayValue', columnPrefix, column, index, undefined, undefined, i)
+            }
             if (resultValue === null || resultValue === undefined) {
                 continue
             }
@@ -502,15 +544,17 @@ function transformAggregatedArray(
         }
     } else if (reading.object !== undefined) {
         const objectReading = reading.object
+        const path = columnPrefix + column
         for (let i = 0, length = elements.length; i < length; i++) {
             const row = elements[i]
             if (!isRow(row)) {
-                throw invalidJson(value, nodeValueSource, errorPrefix, index, 'An object were expected as the element ' + i + ' of the array')
+                throw invalidJson(value, nodeValueSource, path, index, 'An object were expected as the element ' + i + ' of the array')
             }
+            const elementPrefix = path + '[' + i + '].'
             const resultObject = transformProjectedObject(
                 data,
                 projectOptionalValuesAsNullable,
-                errorPrefix + '[' + i + '].',
+                elementPrefix,
                 objectReading,
                 columns,
                 row,
@@ -519,7 +563,11 @@ function transformAggregatedArray(
                 undefined,
                 0,
             )
-            rejectMissingRequired(data, objectReading, errorPrefix + '[' + i + '].', index)
+            if (deferred) {
+                takeMissingRequired(reading, objectReading, elementPrefix)
+            } else {
+                rejectMissingRequired(data, objectReading, elementPrefix, index)
+            }
             if (resultObject === undefined) {
                 continue
             }
@@ -528,22 +576,24 @@ function transformAggregatedArray(
     } else if (reading.root !== undefined) {
         // mode ResultObject
         const rootReading = reading.root
+        const path = columnPrefix + column
         for (let i = 0, length = elements.length; i < length; i++) {
             const row = elements[i]
             if (!isRow(row)) {
-                throw invalidJson(value, nodeValueSource, errorPrefix, index, 'An object were expected as the element ' + i + ' of the array')
+                throw invalidJson(value, nodeValueSource, path, index, 'An object were expected as the element ' + i + ' of the array')
             }
             result.push(
                 transformRootObject(
                     data,
                     projectOptionalValuesAsNullable,
-                    errorPrefix + '[' + i + '].',
+                    path + '[' + i + '].',
                     columns,
                     rootReading,
                     row,
                     'aggregatedArrayValue',
                     index,
                     undefined,
+                    deferred ? reading : undefined,
                 ),
             )
         }
@@ -591,11 +641,56 @@ function invalidRow(row: unknown, index: number | undefined): TsSqlProcessingErr
 }
 
 /** A required leaf without a value in an object the rules keep, or in an object nested in it that they keep: it rejects */
-function rejectMissingRequired(data: QueryData, reading: ObjectReading, errorPrefix: string, index: number | undefined): void {
+function rejectMissingRequired(data: QueryData, reading: MissingRequired, errorPrefix: string, index: number | undefined): void {
     const missingRequired = reading.missingRequired
     if (missingRequired !== undefined) {
         reading.missingRequired = undefined
-        throw mandatoryValueNotReceived(data, missingRequired, reading.missingRequiredValue, errorPrefix, reading.missingRequiredPath, index, undefined)
+        throw mandatoryValueNotReceived(
+            data,
+            missingRequired,
+            reading.missingRequiredValue,
+            errorPrefix,
+            reading.missingRequiredPath,
+            index,
+            undefined,
+            undefined,
+        )
+    }
+}
+
+/** The missing value of from goes to to, its path after pathPrefix, when to has none yet; from is left without it */
+function takeMissingRequired(to: MissingRequired, from: MissingRequired, pathPrefix: string): void {
+    if (from.missingRequired === undefined) {
+        return
+    }
+    if (to.missingRequired === undefined) {
+        to.missingRequired = from.missingRequired
+        to.missingRequiredPath = pathPrefix + (from.missingRequiredPath ?? '')
+        to.missingRequiredValue = from.missingRequiredValue
+    }
+    from.missingRequired = undefined
+}
+
+/**
+ * A required value read without a value waits in to, at pathPrefix + pathEnd and `[element]` for an element of an
+ * aggregated array (built only then), when to has none yet
+ */
+function deferIfMissingRequired(
+    to: MissingRequired,
+    valueSource: AnyValueSource,
+    value: unknown,
+    pathPrefix: string,
+    pathEnd: string,
+    element: number | undefined,
+): void {
+    if (value !== null && value !== undefined) {
+        return
+    }
+    const nodeValueSource = asNodeValueSource(valueSource)
+    if (to.missingRequired === undefined && isRequiredOptionality(nodeValueSource[impl].optionalType)) {
+        to.missingRequired = nodeValueSource
+        to.missingRequiredPath = element === undefined ? pathPrefix + pathEnd : pathPrefix + pathEnd + '[' + element + ']'
+        to.missingRequiredValue = value
     }
 }
 
@@ -662,7 +757,16 @@ function transformProjectedObject(
             const nodeValueSource = asNodeValueSource(valueSource)
             const arrayReading = reading.arrays[p]
             if (arrayReading !== undefined) {
-                transformed = transformAggregatedArray(data, propName, valueSource, arrayReading, value, index)
+                transformed = transformAggregatedArray(data, errorPrefix, propName, valueSource, arrayReading, value, index, true)
+                if (arrayReading.missingRequired !== undefined) {
+                    if (missingRequired === undefined) {
+                        missingRequired = arrayReading.missingRequired
+                        // The path of the array starts with errorPrefix; the ones the object keeps are from its own on
+                        missingRequiredPath = arrayReading.missingRequiredPath?.substring(errorPrefix.length)
+                        missingRequiredValue = arrayReading.missingRequiredValue
+                    }
+                    arrayReading.missingRequired = undefined
+                }
             } else {
                 transformed = valueReadFromDB(
                     data,
@@ -673,6 +777,7 @@ function transformProjectedObject(
                     propName,
                     index,
                     resultColumns?.declaredResultColumn(propFirstColumn),
+                    undefined,
                 )
                 if (
                     (transformed === null || transformed === undefined) &&
@@ -761,8 +866,18 @@ interface RootReading {
     readonly arrays: (ArrayReading | undefined)[]
 }
 
+/**
+ * The first required leaf without a value read in an object the rules keep (or in an aggregated array of a value of an
+ * object), until its caller takes it: the path is from the errorPrefix of that caller on
+ */
+interface MissingRequired {
+    missingRequired: NodeValueSource | undefined
+    missingRequiredPath: string | undefined
+    missingRequiredValue: unknown
+}
+
 /** The reading of a nested object of the projection, or of an element of an aggregated array of objects */
-interface ObjectReading {
+interface ObjectReading extends MissingRequired {
     readonly props: string[]
     readonly paths: string[]
     readonly keys: string[]
@@ -776,14 +891,10 @@ interface ObjectReading {
     /** The number of columns of the result of the object, its nested objects included */
     readonly columnCount: number
     readonly allFromSameLeftJoin: boolean
-    /** The first required leaf without a value of the last object read that the rules keep, until its caller takes it */
-    missingRequired: NodeValueSource | undefined
-    missingRequiredPath: string | undefined
-    missingRequiredValue: unknown
 }
 
 /** The reading of the elements of an aggregated array: only one of the three is given, or none for values */
-interface ArrayReading {
+interface ArrayReading extends MissingRequired {
     /** Each element is an aggregated array */
     readonly element: ArrayReading | undefined
     /** Each element is an object read as a root (mode ResultObject) */
@@ -831,12 +942,16 @@ function arrayReadingOf(valueSource: AnyValueSource, sqlBuilder: SqlBuilder): Ar
         return undefined
     }
     if (isValueSource(columns)) {
-        return { element: arrayReadingOf(columns, sqlBuilder), root: undefined, object: undefined }
+        return arrayReading(arrayReadingOf(columns, sqlBuilder), undefined, undefined)
     }
     if (aggregatedArray.mode === 'ResultObject') {
-        return { element: undefined, root: rootReadingOf(columns, sqlBuilder), object: undefined }
+        return arrayReading(undefined, rootReadingOf(columns, sqlBuilder), undefined)
     }
-    return { element: undefined, root: undefined, object: objectReadingOf(columns, '', sqlBuilder) }
+    return arrayReading(undefined, undefined, objectReadingOf(columns, '', sqlBuilder))
+}
+
+function arrayReading(element: ArrayReading | undefined, root: RootReading | undefined, object: ObjectReading | undefined): ArrayReading {
+    return { element, root, object, missingRequired: undefined, missingRequiredPath: undefined, missingRequiredValue: undefined }
 }
 
 function objectReadingOf(columns: QueryColumns, pathPrefix: string, sqlBuilder: SqlBuilder): ObjectReading {

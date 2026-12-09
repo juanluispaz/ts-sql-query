@@ -1463,6 +1463,73 @@ describe(ctx.label, () => {
         expect(row).toEqual({ organizationId: 2, titlesByProject: [['Document /v2/users']] })
     })
 
+    test('aggregate-as-array-of-one-column-keeps-an-empty-required-inner-aggregated-array', async () => {
+        // An array (over the organization's projects) of each project's issue
+        // titles, the inner array required. Organization 2 has project 3 (one
+        // issue) and project 4 (none): project 4's inner array is empty and is
+        // kept. The order of the projects in the outer array isn't fixed, so the
+        // arrays are compared longest first.
+        ctx.mockNext({ organizationId: 2, titlesByProject: [['Document /v2/users'], null] })
+        const issueTitles = ctx.conn
+            .subSelectUsing(tProject)
+            .from(tIssue)
+            .where(tIssue.projectId.equals(tProject.id))
+            .selectOneColumn(tIssue.title)
+            .forUseAsInlineAggregatedArrayValue()
+        const row = await ctx.conn
+            .selectFrom(tProject)
+            .where(tProject.organizationId.equals(2))
+            .select({
+                organizationId: tProject.organizationId,
+                titlesByProject: ctx.conn.aggregateAsArrayOfOneColumn(issueTitles),
+            })
+            .groupBy('organizationId')
+            .executeSelectOne()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select organization_id as organizationId, cast(json_arrayagg((select json_arrayagg(title) from issue where project_id = project.id)) as char) as titlesByProject from project where organization_id = ? group by organization_id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            2,
+          ]
+        `)
+        assertType<Exact<typeof row, { organizationId: number; titlesByProject: string[][] }>>()
+        expect(row.organizationId).toBe(2)
+        expect(row.titlesByProject.toSorted((a, b) => b.length - a.length)).toEqual([['Document /v2/users'], []])
+    })
+
+    test('inline-aggregated-array-of-an-ordered-inline-aggregated-array', async () => {
+        // An inline aggregated array, ordered by project, of each project's issue titles, the inner array required.
+        // Organization 2 has project 3 (one issue) and project 4 (none): project 4's inner array is empty. The order by
+        // makes the outer array aggregate over a subquery of its rows.
+        ctx.mockNext({ result: [['Document /v2/users'], []] })
+        const issueTitles = ctx.conn
+            .subSelectUsing(tProject)
+            .from(tIssue)
+            .where(tIssue.projectId.equals(tProject.id))
+            .selectOneColumn(tIssue.title)
+            .forUseAsInlineAggregatedArrayValue()
+        const titlesByProject = ctx.conn
+            .selectFrom(tProject)
+            .where(tProject.organizationId.equals(2))
+            .selectOneColumn(issueTitles)
+            .orderBy(tProject.id)
+            .forUseAsInlineAggregatedArrayValue()
+        const row = await ctx.conn.selectFromNoTable().select({ result: titlesByProject }).executeSelectOne()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select cast((select json_arrayagg(a_1_.result) from (select (select json_arrayagg(title) from issue where project_id = project.id) as result from project where organization_id = ? order by project.id limit 2147483647) as a_1_) as char) as result"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            2,
+          ]
+        `)
+        assertType<Exact<typeof row, { result: string[][] }>>()
+        expect(row).toEqual({ result: [['Document /v2/users'], []] })
+    })
+
     test('inline-query-value-of-an-aggregate-as-array-then-use-empty-array-for-no-value', async () => {
         ctx.mockNext([
             { pid: 3, issues: [{ id: 4, title: 'Document /v2/users' }] },

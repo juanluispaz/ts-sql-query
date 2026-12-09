@@ -38,7 +38,7 @@ import { oracleUtcOfInstantOfUtc } from './oracleInstantSql.js'
 import { plainTemporalDifferenceOf } from '../../typeSystem/temporalOptions/plainTemporalDifference.js'
 import { isPlainTemporalClass } from '../../queryRunners/plainTemporalValues.js'
 import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
-import { isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
+import { isAggregatedArrayClass, isStringClass, isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { isZonedDateTimeValue } from '../../values/temporal/instantValues.js'
 import { zonedDateTimeText } from '../../values/temporal/plainDateTimeText.js'
 import { arithmeticOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
@@ -2279,6 +2279,16 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
             return this.rawToUuidFunction() + '(' + this.appendSql(nodeOf(value), context, false) + ')'
         }
         return this.appendSql(nodeOf(value), context, false)
+    }
+    protected override appendAggregateArrayOfValuesOnNull(value: AnyValueSource): string {
+        // json_arrayagg and json_array leave a null out (absent on null by default), and a required text is null when it
+        // is empty, as a required array of an inline query without rows is: only those need their null kept
+        const node = asNodeValueSource(value)[impl]
+        if (!isRequiredOptionality(node.optionalType)) {
+            return ''
+        }
+        const typeClass = classOf(value)
+        return isStringClass(typeClass) || isAggregatedArrayClass(typeClass) || this.isValueWhenNullOfNullText(node) ? ' null on null' : ''
     }
     protected override aggregateArrayWrappedValue(value: AnyValueSource, sql: string): string {
         if (isUuidValueSource(asNodeValueSource(value)) && this.uuidUsesRawFunctions()) {

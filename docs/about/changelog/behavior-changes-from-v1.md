@@ -91,6 +91,10 @@ These returned a wrong value in v1, or depended on something they shouldn't. If 
 
 **The rows SQL of several statements reads:** SQL of several statements without parameters, written by hand and executed as a query that reads rows (a select, or a statement with `returning`), is rejected with `UNSUPPORTED_QUERY`, never read as the rows of one of them. v1 gave `undefined` on pg, the array of the results of each statement on postgres.js and on mysql2 and mariadb with `multipleStatements`, the rows of the first statement that gives rows on sqlite-wasm and the first set of rows on mssql; better-sqlite3 rejected it with its own error. The query runners of SQLite reject it before anything runs, the others once it ran. On mssql a select among statements that give no rows still gives its rows: the driver doesn't tell that the others ran.
 
+**An aggregated array of a required text on Oracle:** an element whose value is an empty text, null on Oracle (like `valueWhenNull('')`), was left out of the array without an error; v2 rejects with `MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE`, as a column does and as the other databases do.
+
+**An aggregated array of required arrays on Oracle:** the inner array of a row without rows (`aggregateAsArrayOfOneColumn` of a `forUseAsInlineAggregatedArrayValue()` without `asOptionalNonEmptyArray()`, or `forUseAsInlineAggregatedArrayValue()` of a select of one column that is a required array) was left out of the outer array without an error; v2 gives `[]` in its place, as the other databases do.
+
 **A value of yours is never taken for an object of the library:** the library recognises its value sources, tables, queries, raw fragments and `Default` by their class and reads no property of a value to learn what it is. An object with a method `__toSql` is sent as a parameter (v1 wrote its text into the SQL), a JSON with a key `__operation` no longer changes the parentheses, and a `Proxy` that throws on an unknown key no longer makes a query fail.
 
 **A value that isn't a raw fragment where one goes:** in a customization of a query, a value that `rawFragment` didn't make (code without types, a value read from JSON) is rejected with `INVALID_VALUE_TO_SEND_TO_DATABASE` (`typeName` `'rawFragment'`); v1 failed with a `TypeError`.
@@ -211,6 +215,7 @@ These affect logs, test snapshots, mocks and interceptors that read the SQL. The
 | MySQL | `values (?) on duplicate key update x = values(x)` | `values (?) as _new_ on duplicate key update customer.x = _new_.x` |
 | MySQL, MariaDB | `order by ln is null, ln asc` | `order by last_name is null, ln asc`, with the column |
 | MySQL, MariaDB | `json_arrayagg(...)` | `cast(json_arrayagg(...) as char)` |
+| Oracle | `json_arrayagg(x)` of a required text or a required aggregated array | `json_arrayagg(x null on null)`, also in `json_array` |
 | PostgreSQL | `json_agg(...)` | `(json_agg(...))::text` |
 | PostgreSQL | `update customer as _new_ ... from (select _old_.* ...)` for `oldValues()` | `update customer ... returning old.x` |
 | SQL Server | `getdate()` for `currentDate()` | `current_date`, or `cast(getdate() as date)` below 2025 |

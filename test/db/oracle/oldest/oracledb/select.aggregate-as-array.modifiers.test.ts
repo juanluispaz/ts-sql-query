@@ -1441,7 +1441,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select organization_id as "organizationId", json_arrayagg((select json_arrayagg(title) from issue where project_id = project.id)) as "titlesByProject" from project where organization_id = :0 group by organization_id"`,
+            `"select organization_id as "organizationId", json_arrayagg((select json_arrayagg(title null on null) from issue where project_id = project.id)) as "titlesByProject" from project where organization_id = :0 group by organization_id"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1450,6 +1450,73 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof row, { organizationId: number; titlesByProject: string[][] }>>()
         expect(row).toEqual({ organizationId: 2, titlesByProject: [['Document /v2/users']] })
+    })
+
+    test('aggregate-as-array-of-one-column-keeps-an-empty-required-inner-aggregated-array', async () => {
+        // An array (over the organization's projects) of each project's issue
+        // titles, the inner array required. Organization 2 has project 3 (one
+        // issue) and project 4 (none): project 4's inner array is empty and is
+        // kept. The order of the projects in the outer array isn't fixed, so the
+        // arrays are compared longest first.
+        ctx.mockNext({ organizationId: 2, titlesByProject: [['Document /v2/users'], null] })
+        const issueTitles = ctx.conn
+            .subSelectUsing(tProject)
+            .from(tIssue)
+            .where(tIssue.projectId.equals(tProject.id))
+            .selectOneColumn(tIssue.title)
+            .forUseAsInlineAggregatedArrayValue()
+        const row = await ctx.conn
+            .selectFrom(tProject)
+            .where(tProject.organizationId.equals(2))
+            .select({
+                organizationId: tProject.organizationId,
+                titlesByProject: ctx.conn.aggregateAsArrayOfOneColumn(issueTitles),
+            })
+            .groupBy('organizationId')
+            .executeSelectOne()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select organization_id as "organizationId", json_arrayagg((select json_arrayagg(title null on null) from issue where project_id = project.id) null on null) as "titlesByProject" from project where organization_id = :0 group by organization_id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            2,
+          ]
+        `)
+        assertType<Exact<typeof row, { organizationId: number; titlesByProject: string[][] }>>()
+        expect(row.organizationId).toBe(2)
+        expect(row.titlesByProject.toSorted((a, b) => b.length - a.length)).toEqual([['Document /v2/users'], []])
+    })
+
+    test('inline-aggregated-array-of-an-ordered-inline-aggregated-array', async () => {
+        // An inline aggregated array, ordered by project, of each project's issue titles, the inner array required.
+        // Organization 2 has project 3 (one issue) and project 4 (none): project 4's inner array is empty. The order by
+        // makes the outer array aggregate over a subquery of its rows.
+        ctx.mockNext({ result: [['Document /v2/users'], []] })
+        const issueTitles = ctx.conn
+            .subSelectUsing(tProject)
+            .from(tIssue)
+            .where(tIssue.projectId.equals(tProject.id))
+            .selectOneColumn(tIssue.title)
+            .forUseAsInlineAggregatedArrayValue()
+        const titlesByProject = ctx.conn
+            .selectFrom(tProject)
+            .where(tProject.organizationId.equals(2))
+            .selectOneColumn(issueTitles)
+            .orderBy(tProject.id)
+            .forUseAsInlineAggregatedArrayValue()
+        const row = await ctx.conn.selectFromNoTable().select({ result: titlesByProject }).executeSelectOne()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (select json_arrayagg(a_1_.result null on null) from (select (select json_arrayagg(title null on null) from issue where project_id = project.id) as result from project where organization_id = :0 order by project.id offset 0 rows) a_1_) as "result" from dual"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            2,
+          ]
+        `)
+        assertType<Exact<typeof row, { result: string[][] }>>()
+        expect(row).toEqual({ result: [['Document /v2/users'], []] })
     })
 
     test('inline-query-value-of-an-aggregate-as-array-then-use-empty-array-for-no-value', async () => {
@@ -1511,7 +1578,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "pid", (select json_arrayagg(title || :0 || status || :1) as "result" from issue where project_id = project.id) as "titles" from project where organization_id = :2 order by "pid""`,
+            `"select id as "pid", (select json_arrayagg(title || :0 || status || :1 null on null) as "result" from issue where project_id = project.id) as "titles" from project where organization_id = :2 order by "pid""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1644,7 +1711,7 @@ describe(ctx.label, () => {
             .selectOneColumn(ctx.conn.aggregateAsArrayOfOneColumn(tIssue.title))
             .executeSelectNoneOrOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select json_arrayagg(title) as "result" from issue where project_id = :0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select json_arrayagg(title null on null) as "result" from issue where project_id = :0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             99,
@@ -1664,7 +1731,7 @@ describe(ctx.label, () => {
             .selectOneColumn(ctx.conn.aggregateAsArrayOfOneColumn(tIssue.title))
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select json_arrayagg(title) as "result" from issue group by project_id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select json_arrayagg(title null on null) as "result" from issue group by project_id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof titlesPerProject, string[][]>>()
         // neither the groups nor the arrays have an order: sort both.

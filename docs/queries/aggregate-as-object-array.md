@@ -605,7 +605,7 @@ The executed query is:
         id as "id", 
         name as "name", 
         (
-            select json_arrayagg(a_1_.result) 
+            select json_arrayagg(a_1_.result null on null) 
             from (
                 select first_name || :0 || last_name as result 
                 from customer 
@@ -1145,6 +1145,8 @@ The parameters are: `[ 1 ]`
 ## Optional values in the elements
 
 **In an array of values**, a null is removed from the array: the type is `string[]`, not `(string | null)[]`. An array can then have fewer elements than the rows that produced it.
+
+A required value that comes without one, like an empty text on Oracle (null there) or a `valueWhenNull('')` on a connection without `allowEmptyString`, isn't removed: reading it rejects the query with `MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE`, as a column of the select does.
 
 **In an array of objects**, an optional property with no value is left out of the element by default, like in a select. To have it always present, with `null` when it has no value, call `projectingOptionalValuesAsNullable()`. It goes immediately after `aggregateAsArray(...)`:
 

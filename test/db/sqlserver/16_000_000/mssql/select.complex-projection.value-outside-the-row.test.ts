@@ -724,6 +724,227 @@ describe(ctx.label, () => {
         expect(messageOf(caught)).toContain("valueWhenNull('') gives no value")
     })
 
+    test('an-aggregate-as-array-inside-an-object-its-rule-leaves-out-reads-no-mandatory-value', async () => {
+        // The names of the assignees, with an empty text as their default, next to the parent's id: issue 3 has no
+        // parent, so the object is left out, and with it the array, whose element of issue 3, without an assignee, has
+        // its default, null without allowEmptyString, which isn't required there
+        const { connection, user, q } = source()
+        const parent = tIssue.forUseInLeftJoinAs('parent')
+        ctx.mockNext([{ iid: 3, 'x.a': null, 'x.list': [{ n: null }] }])
+        const result = await q
+            .leftJoin(parent)
+            .on(parent.id.equals(tIssue.parentId))
+            .where(tIssue.id.equals(3))
+            .select({
+                iid: tIssue.id,
+                x: { a: parent.id.asRequiredInOptionalObject(), list: connection.aggregateAsArray({ n: user.fullName.valueWhenNull('') }) },
+            })
+            .groupBy('iid', 'x.a')
+            .executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as iid, parent.id as [x.a], concat('[', string_agg(concat('{', '"n": ', isnull('"' + string_escape(convert(nvarchar(max), coalesce(app_user.full_name, @0)), 'json') + '"', 'null'), '}'), ','), ']') as [x.list] from issue left join app_user on app_user.id = issue.assignee_id left join issue as parent on parent.id = issue.parent_id where issue.id = @1 group by issue.id, parent.id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            null,
+            3,
+          ]
+        `)
+        assertType<Exact<typeof result, Array<{ iid: number; x?: { a: number; list: Array<{ n: string }> } }>>>()
+        expect(result).toEqual([{ iid: 3 }])
+    })
+
+    test('an-aggregate-as-array-inside-an-object-its-rule-keeps-rejects-a-missing-mandatory-value', async () => {
+        // The same array next to the title of the issue, which keeps the object: the default of the name, null without
+        // allowEmptyString, is required there, and reading it rejects with the path of the value in the array
+        const { connection, user, q } = source()
+        ctx.mockNext([{ iid: 3, 'x.t': 'Migrate to ESM', 'x.list': [{ n: null }] }])
+        let caught: unknown
+        try {
+            await q
+                .where(tIssue.id.equals(3))
+                .select({ iid: tIssue.id, x: { t: tIssue.title, list: connection.aggregateAsArray({ n: user.fullName.valueWhenNull('') }) } })
+                .groupBy('iid', 'x.t')
+                .executeSelectMany()
+        } catch (e) {
+            caught = e
+        }
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as iid, issue.title as [x.t], concat('[', string_agg(concat('{', '"n": ', isnull('"' + string_escape(convert(nvarchar(max), coalesce(app_user.full_name, @0)), 'json') + '"', 'null'), '}'), ','), ']') as [x.list] from issue left join app_user on app_user.id = issue.assignee_id where issue.id = @1 group by issue.id, issue.title"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            null,
+            3,
+          ]
+        `)
+        expect(reasonOf(caught)).toBe('MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE')
+        expect(columnPathOf(caught)).toBe('x.list[0].n')
+        expect(messageOf(caught)).toContain("valueWhenNull('') gives no value")
+    })
+
+    test('an-aggregate-as-array-of-values-inside-an-object-its-rule-leaves-out-reads-no-mandatory-value', async () => {
+        // The names of the assignees as values, with an empty text as their default, next to the parent's id: issue 3
+        // has no parent, so the object is left out, and with it the array, whose value of issue 3, without an
+        // assignee, is its default, null without allowEmptyString, which isn't required there
+        const { connection, user, q } = source()
+        const parent = tIssue.forUseInLeftJoinAs('parent')
+        ctx.mockNext([{ iid: 3, 'x.a': null, 'x.list': [null] }])
+        const result = await q
+            .leftJoin(parent)
+            .on(parent.id.equals(tIssue.parentId))
+            .where(tIssue.id.equals(3))
+            .select({
+                iid: tIssue.id,
+                x: { a: parent.id.asRequiredInOptionalObject(), list: connection.aggregateAsArrayOfOneColumn(user.fullName.valueWhenNull('')) },
+            })
+            .groupBy('iid', 'x.a')
+            .executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as iid, parent.id as [x.a], concat('[', string_agg(isnull('"' + string_escape(convert(nvarchar(max), coalesce(app_user.full_name, @0)), 'json') + '"', 'null'), ','), ']') as [x.list] from issue left join app_user on app_user.id = issue.assignee_id left join issue as parent on parent.id = issue.parent_id where issue.id = @1 group by issue.id, parent.id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            null,
+            3,
+          ]
+        `)
+        assertType<Exact<typeof result, Array<{ iid: number; x?: { a: number; list: Array<string> } }>>>()
+        expect(result).toEqual([{ iid: 3 }])
+    })
+
+    test('an-aggregate-as-array-of-values-inside-an-object-its-rule-keeps-rejects-a-missing-mandatory-value', async () => {
+        // The same array of values next to the title of the issue, which keeps the object: the default of the name,
+        // null without allowEmptyString, is required there, and reading it rejects with the path of the value
+        const { connection, user, q } = source()
+        ctx.mockNext([{ iid: 3, 'x.t': 'Migrate to ESM', 'x.list': [null] }])
+        let caught: unknown
+        try {
+            await q
+                .where(tIssue.id.equals(3))
+                .select({ iid: tIssue.id, x: { t: tIssue.title, list: connection.aggregateAsArrayOfOneColumn(user.fullName.valueWhenNull('')) } })
+                .groupBy('iid', 'x.t')
+                .executeSelectMany()
+        } catch (e) {
+            caught = e
+        }
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as iid, issue.title as [x.t], concat('[', string_agg(isnull('"' + string_escape(convert(nvarchar(max), coalesce(app_user.full_name, @0)), 'json') + '"', 'null'), ','), ']') as [x.list] from issue left join app_user on app_user.id = issue.assignee_id where issue.id = @1 group by issue.id, issue.title"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            null,
+            3,
+          ]
+        `)
+        expect(reasonOf(caught)).toBe('MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE')
+        expect(columnPathOf(caught)).toBe('x.list[0]')
+        expect(messageOf(caught)).toContain("valueWhenNull('') gives no value")
+    })
+
+    test('an-aggregate-as-array-two-objects-deep-rejects-with-the-path-from-the-outer-object', async () => {
+        // The array of objects inside an object inside the object kept by the title: the default of the name of issue
+        // 3 rejects with the path from the outer object
+        const { connection, user, q } = source()
+        ctx.mockNext([{ iid: 3, 'x.t': 'Migrate to ESM', 'x.y.list': [{ n: null }] }])
+        let caught: unknown
+        try {
+            await q
+                .where(tIssue.id.equals(3))
+                .select({ iid: tIssue.id, x: { t: tIssue.title, y: { list: connection.aggregateAsArray({ n: user.fullName.valueWhenNull('') }) } } })
+                .groupBy('iid', 'x.t')
+                .executeSelectMany()
+        } catch (e) {
+            caught = e
+        }
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as iid, issue.title as [x.t], concat('[', string_agg(concat('{', '"n": ', isnull('"' + string_escape(convert(nvarchar(max), coalesce(app_user.full_name, @0)), 'json') + '"', 'null'), '}'), ','), ']') as [x.y.list] from issue left join app_user on app_user.id = issue.assignee_id where issue.id = @1 group by issue.id, issue.title"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            null,
+            3,
+          ]
+        `)
+        expect(reasonOf(caught)).toBe('MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE')
+        expect(columnPathOf(caught)).toBe('x.y.list[0].n')
+        expect(messageOf(caught)).toContain("valueWhenNull('') gives no value")
+    })
+
+    test('an-inline-aggregated-array-of-a-select-inside-an-object-its-rule-leaves-out-reads-no-mandatory-value', async () => {
+        // The body of the issue, with an empty text as its default, read as the objects of a select, next to the
+        // parent's id: issue 3 has no parent and no body, so the object is left out, and with it the array
+        const { connection, q } = source()
+        const parent = tIssue.forUseInLeftJoinAs('parent')
+        const other = tIssue.as('other')
+        const bodies = connection
+            .subSelectUsing(tIssue)
+            .from(other)
+            .where(other.id.equals(tIssue.id))
+            .select({ b: other.body.valueWhenNull('') })
+            .forUseAsInlineAggregatedArrayValue()
+        ctx.mockNext([{ iid: 3, 'x.a': null, 'x.list': [{ b: null }] }])
+        const result = await q
+            .leftJoin(parent)
+            .on(parent.id.equals(tIssue.parentId))
+            .where(tIssue.id.equals(3))
+            .select({ iid: tIssue.id, x: { a: parent.id.asRequiredInOptionalObject(), list: bodies } })
+            .executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as iid, parent.id as [x.a], (select coalesce(other.body, @0) as b from issue as other where other.id = issue.id for json path) as [x.list] from issue left join app_user on app_user.id = issue.assignee_id left join issue as parent on parent.id = issue.parent_id where issue.id = @1"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            null,
+            3,
+          ]
+        `)
+        assertType<Exact<typeof result, Array<{ iid: number; x?: { a: number; list: Array<{ b: string }> } }>>>()
+        expect(result).toEqual([{ iid: 3 }])
+    })
+
+    test('an-inline-aggregated-array-of-a-select-inside-an-object-its-rule-keeps-rejects-a-missing-mandatory-value', async () => {
+        // The same array next to the title of the issue, which keeps the object: the default of the body of issue 3,
+        // null without allowEmptyString, rejects with the path of the value in the array
+        const { connection, q } = source()
+        const other = tIssue.as('other')
+        const bodies = connection
+            .subSelectUsing(tIssue)
+            .from(other)
+            .where(other.id.equals(tIssue.id))
+            .select({ b: other.body.valueWhenNull('') })
+            .forUseAsInlineAggregatedArrayValue()
+        ctx.mockNext([{ iid: 3, 'x.t': 'Migrate to ESM', 'x.list': [{ b: null }] }])
+        let caught: unknown
+        try {
+            await q
+                .where(tIssue.id.equals(3))
+                .select({ iid: tIssue.id, x: { t: tIssue.title, list: bodies } })
+                .executeSelectMany()
+        } catch (e) {
+            caught = e
+        }
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as iid, issue.title as [x.t], (select coalesce(other.body, @0) as b from issue as other where other.id = issue.id for json path) as [x.list] from issue left join app_user on app_user.id = issue.assignee_id where issue.id = @1"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            null,
+            3,
+          ]
+        `)
+        expect(reasonOf(caught)).toBe('MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE')
+        expect(columnPathOf(caught)).toBe('x.list[0].b')
+        expect(messageOf(caught)).toContain("valueWhenNull('') gives no value")
+    })
+
     test('value-when-null-of-a-value-is-never-null-in-the-sql', async () => {
         // The body of each issue with a default: never null, so the operations on it write no null handling. Issues 1
         // and 3 have no body

@@ -222,11 +222,11 @@ Before writing, a query finds what it needs from its fields:
   The order by, limit and offset given before `recursiveUnion*` belong to the first part; those given after, to the
   recursive query. A customization, given before or after, applies to the whole recursive query: `beforeWithQuery` and
   `afterWithQuery` go to the body of the `with`, the other hooks to the outer select (used as a `with`, the query that
-reads it replaces the outer select, and `beforeQuery` and `afterQuery` go to the body too, before its `with`s are
-computed, so a `with` read only by their fragments is written), and `queryExecutionName` /
-  `queryExecutionMetadata` stay on the select that is executed. The view gets a name unique among every recursive select (`recursive_select_<n>`, from a counter
-  of the module), and each query writes it with a number of its own (`generatedNameOf` of `SqlBuildContext`), so the
-  SQL doesn't depend on the queries defined before
+  reads it replaces the outer select, and `beforeQuery` and `afterQuery` go to the body too, before its `with`s are
+  computed, so a `with` read only by their fragments is written), and `queryExecutionName` / `queryExecutionMetadata`
+  stay on the select that is executed. The view gets a name unique among every recursive select
+  (`recursive_select_<n>`, from a counter of the module), and each query writes it with a number of its own
+  (`generatedNameOf` of `SqlBuildContext`), so the SQL doesn't depend on the queries defined before
   ([`RecursiveSelectNames.test.ts`](../../test/runners/general/RecursiveSelectNames.test.ts)).
 
 `asSelectData` returns the data of the select itself (or of the recursive one): the data is the `SelectData` the SQL builder reads. Every user of a
@@ -330,7 +330,9 @@ The insert counts what it got: the length of the rows or ids, 1 or 0 for one id,
   missing of an object the rules keep stays in the reading of that object (`missingRequired`), its container takes it
   when the rules keep the container too, and the caller of the outermost object (`rejectMissingRequired`) throws it.
   So an object those rules leave out (a left join that found no row, with a `valueWhenNull('')` of an optional column
-  of it), and an object inside it, throw nothing.
+  of it), and an object inside it, throw nothing. An aggregated array that is a value of such an object defers the same
+  way: the first missing value of its elements (`transformAggregatedArray` with `deferred`, which `transformRootObject`
+  follows for the elements read as a root) waits in its reading until the object takes it.
 - `transformAggregatedArray` reads an aggregated array: its JSON is parsed with `parseJsonPreservingNumbers` (text
   that isn't a JSON array throws `INVALID_JSON_RECEIVED_FROM_DATABASE`), and each element is read as a value, an
   object of the projection or a nested aggregated array; an element read as nothing is left out. An empty or missing

@@ -1920,6 +1920,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 this.appendAggregateArrayValue(aggregatedArrayColumns, aggregatedArrayDistinct, context),
                 context,
             )
+            return result + this.appendAggregateArrayClauses(query, context) + this.appendAggregateArrayOfValuesOnNull(aggregatedArrayColumns) + ')'
         } else {
             const columns: FlatQueryColumns = {}
             flattenQueryColumns(aggregatedArrayColumns, columns, '')
@@ -1956,6 +1957,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                     context,
                     true,
                 ) +
+                this.appendAggregateArrayOfValuesOnNull(aggregatedArrayColumns) +
                 ')'
             )
         } else {
@@ -2006,6 +2008,14 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
     }
     /** The clauses of the select of an aggregated array written inside its aggregate, after the values (its order by, its limit) */
     protected appendAggregateArrayClauses(_query: SelectData | undefined, _context: SqlBuildContext): string {
+        return ''
+    }
+    /**
+     * What goes last inside the function that builds an aggregated array of values, after its clauses: on a database
+     * that leaves a null value out of the array by default, what keeps the null of a required value, so reading it
+     * rejects as on the other databases
+     */
+    protected appendAggregateArrayOfValuesOnNull(_value: AnyValueSource): string {
         return ''
     }
 }

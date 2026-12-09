@@ -679,6 +679,45 @@ export const cases: readonly BenchCase[] = [
         },
     },
     {
+        name: 'read.aggregate-array-in-object',
+        description: 'executes a built select with aggregateAsArray inside an object: 20 rows, each one with an array of 10 objects as JSON',
+        async: true,
+        setup() {
+            const rows = Array.from({ length: 20 }, (_, i) => ({
+                id: i,
+                'company.name': 'Company ' + i,
+                'company.customers': JSON.stringify(
+                    Array.from({ length: 10 }, (_, j) => ({
+                        id: i * 10 + j,
+                        firstName: 'First' + j,
+                        lastName: 'Last' + j,
+                        birthday: j % 4 === 0 ? null : localDateText(i + j),
+                    })),
+                ),
+            }))
+            const conn = createConnection(() => rows)
+            const customer = tCustomer.forUseInLeftJoin()
+            const query = conn
+                .selectFrom(tCompany)
+                .leftJoin(customer)
+                .on(customer.companyId.equals(tCompany.id))
+                .select({
+                    id: tCompany.id,
+                    company: {
+                        name: tCompany.name,
+                        customers: conn.aggregateAsArray({
+                            id: customer.id,
+                            firstName: customer.firstName,
+                            lastName: customer.lastName,
+                            birthday: customer.birthday,
+                        }),
+                    },
+                })
+                .groupBy('id', 'company.name')
+            return () => query.executeSelectMany()
+        },
+    },
+    {
         name: 'run.pg-pool-select',
         description: 'executes a built select by id on a PgPoolQueryRunner over a stand-in pool that resolves 1 row',
         async: true,

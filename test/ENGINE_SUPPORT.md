@@ -579,7 +579,7 @@ running these tests live and only the cells below stay commented.
 | MySQL | 8.0.1 / 8.0.19 | recursive `WITH` / the `VALUES` row constructor |
 | MySQL | 8.0.2 | window functions and the named `WINDOW` clause |
 | MySQL | 8.0.4 | `regexp_replace` (case-insensitive replace; `replaceAll` with an empty text to look for, which the library writes from a declared 8.0) |
-| MySQL | 8.0.14 | `json_arrayagg` over a correlated derived table (`aggregateAsArray`); a recursive `with` that refers to the outer query (8.0.13 rejects it with *Unknown column*, 8.0.14 gives the rows: probed by hand on both, `mysql:8.0.13` / `mysql:8.0.14` under amd64 emulation, outside the matrix) |
+| MySQL | 8.0.14 | `json_arrayagg` over a correlated derived table (`aggregateAsArray`); a `with` that refers to the outer query, recursive or not (a correlated select as a CTE: in a scalar subquery, in the `in` of a subquery with a compound, in an `exists`; 8.0.13 rejects each one with *Unknown column*, 8.0.14 gives the rows: probed by hand on both, `mysql:8.0.13` / `mysql:8.0.14` under amd64 emulation, outside the matrix) |
 | MySQL | 8.0.31 | `EXCEPT` / `INTERSECT` (base and `ALL`) |
 | MySQL | 9 | `col IN (<const>, <subquery>)` evaluated correctly for a `TIME` column |
 | Oracle | 23ai | multi-table `UPDATE … FROM` / `DELETE … USING` |

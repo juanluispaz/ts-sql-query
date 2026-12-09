@@ -453,6 +453,32 @@ describe(ctx.label, () => {
         expect(await aggregatedArrayReason('{"a":1}')).toBe('INVALID_JSON_RECEIVED_FROM_DATABASE')
     })
 
+    test('marshalling/from-db-validation/aggregated-array-of-an-element-error-carries-the-path-of-the-element', async () => {
+        // An array inside an object of an element of another array: its malformed JSON rejects with the path from the
+        // column of the row, through the element, not with the path inside the element alone.
+        // MOCK-ONLY: no real driver of this connector hands this representation back, so mockNext is
+        // the only way to reach the transformValueFromDB arm under test.
+        ctx.mockOnlyConnection()
+        const other = tIssue.as('other')
+        const list = ctx.conn
+            .selectFrom(other)
+            .select({ id: other.id, x: { titles: ctx.conn.aggregateAsArrayOfOneColumn(other.title) } })
+            .groupBy('id')
+            .forUseAsInlineAggregatedArrayValue()
+        ctx.mockNext([{ pid: 1, list: [{ id: 1, 'x.titles': '{not valid json' }] }])
+        let caught: unknown
+        try {
+            sync(ctx.conn.selectFrom(tIssue).select({ pid: tIssue.projectId, list }).executeSelectMany())
+        } catch (e) {
+            caught = e
+        }
+        const reason = caught instanceof TsSqlError ? caught.errorReason : undefined
+        expect(reason?.reason).toBe('INVALID_JSON_RECEIVED_FROM_DATABASE')
+        if (reason?.reason === 'INVALID_JSON_RECEIVED_FROM_DATABASE') {
+            expect(reason.columnPath).toBe('list[0].x.titles')
+        }
+    })
+
     test('marshalling/from-db-validation/mandatory-error-carries-row-index-and-column-path', async () => {
         // A per-row MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE raised by
         // `executeSelectMany` pins WHERE it happened: the 0-based `rowIndex` of the

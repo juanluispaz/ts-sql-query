@@ -581,7 +581,7 @@ The executed query is:
     select 
         id as "id",
         name as "name",
-        (select json_arrayagg(a_1_.result) from (select distinct last_name as result from customer where company_id = company.id) a_1_) as "lastNames"
+        (select json_arrayagg(a_1_.result null on null) from (select distinct last_name as result from customer where company_id = company.id) a_1_) as "lastNames"
     from company
     ```
 ===+ "PostgreSQL"
@@ -1672,6 +1672,6 @@ A [recursive select](recursive-select.md) is a CTE that reads its own results, b
 | SQL Server | Yes | Not offered | Yes |
 | Oracle | Yes | Not offered | Yes |
 | MariaDB | Yes; in front of an update or a delete, from MariaDB 12.3 | Not offered | Not offered |
-| MySQL | From MySQL 8.0; with an older `compatibilityVersion`, the library writes the select in the `from` instead | Yes | Yes |
+| MySQL | From MySQL 8.0; with an older `compatibilityVersion`, the library writes the select in the `from` instead | From MySQL 8.0.14 | Yes |
 
 "Not offered" means that the method doesn't exist for that case in the types of that database, so the code doesn't compile. Inline arrays have their own requirements, explained in [Aggregate as an array of objects](aggregate-as-object-array.md).

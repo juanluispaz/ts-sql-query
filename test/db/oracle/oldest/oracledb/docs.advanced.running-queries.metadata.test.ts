@@ -174,7 +174,9 @@ describe(ctx.label, () => {
             })
             .groupBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", json_arrayagg(name) as "names" from "organization" where id = :0 group by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", json_arrayagg(name null on null) as "names" from "organization" where id = :0 group by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

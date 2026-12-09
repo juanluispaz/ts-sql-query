@@ -113,6 +113,7 @@ bytes of a few % is real.
 | `convert.read-temporal` | reads 100 rows of `plainDate`, `instant` and `plainDateTime` given as text |
 | `read.nested-projection-100` | reads 100 rows of a projection nested 3 levels deep |
 | `read.aggregate-array` | reads 20 rows, each one with an `aggregateAsArray` of 10 objects (JSON text) |
+| `read.aggregate-array-in-object` | the same, with the array inside an object of the projection |
 | `run.pg-pool-select` | executes a select by id on a `PgPoolQueryRunner` whose pool resolves 1 row |
 | `run.mysql2-pool-select` | executes a select by id on a `MySql2PoolQueryRunner` whose pool gives 1 row |
 | `run.mssql-pool-select` | executes a select by id on a `MssqlPoolPromiseQueryRunner` whose pool resolves 1 row |

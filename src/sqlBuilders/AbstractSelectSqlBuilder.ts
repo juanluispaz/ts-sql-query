@@ -416,8 +416,8 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         return this.appendSelectColumnReferenceSql(selectColumn, context)
     }
     appendSelectColumnReferenceForCondition(column: AnyValueSource, context: SqlBuildContext): string {
-        // A boolean column of the select used as a condition of the having: the value the select list writes is
-        // a condition too
+        // A column of the select written where a condition goes: a boolean of the having, or any value of a fragment,
+        // which writes each of its values that way. The value the select list writes is a condition too
         return this.appendSelectColumnReference(column, context)
     }
     protected appendSelectColumnReferenceSql(selectColumn: SelectColumnSql, _context: SqlBuildContext): string {

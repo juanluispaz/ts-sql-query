@@ -255,4 +255,60 @@ describe(ctx.label, () => {
         assertType<Exact<typeof rows, Array<{ level: number; issues: number }>>>()
         expect(rows).toEqual(expected)
     })
+
+    test('having-a-column-of-the-select-in-a-fragment', async () => {
+        // Priorities 2, 1, 3, 2 shifted by ten, taken from the columns of the select and doubled inside a fragment of
+        // the having: 24 and 26 are greater than 23, 22 isn't
+        const expected = [
+            { level: 12, issues: 2 },
+            { level: 13, issues: 1 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const rows = await connection
+            .selectFrom(tIssue)
+            .select({
+                level: tIssue.priority.add(10),
+                issues: connection.countAll(),
+            })
+            .groupBy('level')
+            .having((columns) => connection.fragmentWithType('int', 'required').sql`(${columns.level}) * 2`.greaterThan(23))
+            .orderBy('level')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select priority + :0 as "level", count(*) as "issues" from issue group by priority + :0 having (((priority + :0)) * 2) > :1 order by "level""`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            10,
+            23,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ level: number; issues: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('having-a-count-of-the-select-in-a-fragment', async () => {
+        // The issues of each priority, taken from the columns of the select inside a boolean fragment of the having:
+        // only priority 2 has more than one
+        const expected = [{ priority: 2, issues: 2 }]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const rows = await connection
+            .selectFrom(tIssue)
+            .select({
+                priority: tIssue.priority,
+                issues: connection.countAll(),
+            })
+            .groupBy('priority')
+            .having((columns) => connection.fragmentWithType('boolean', 'required').sql`${columns.issues} > 1`)
+            .orderBy('priority')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select priority as "priority", count(*) as "issues" from issue group by priority having count(*) > 1 order by "priority""`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof rows, Array<{ priority: number; issues: number }>>>()
+        expect(rows).toEqual(expected)
+    })
 })

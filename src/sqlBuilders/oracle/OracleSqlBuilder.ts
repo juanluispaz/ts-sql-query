@@ -490,6 +490,10 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         return this.conditionWrittenAsACase(value) !== undefined
     }
     override appendSelectColumnReferenceForCondition(column: AnyValueSource, context: SqlBuildContext): string {
+        if (!isBooleanValueSource(asNodeValueSource(column))) {
+            // A fragment writes each of its values as a condition: only a boolean is one
+            return this.appendSelectColumnReference(column, context)
+        }
         if (this.nativeBoolean()) {
             if (isColumn(column) && !(typeAdapterOfValueSource(asDBColumnValueSource(column)) instanceof CustomBooleanTypeAdapter)) {
                 // A BOOLEAN column of the table is a condition by itself

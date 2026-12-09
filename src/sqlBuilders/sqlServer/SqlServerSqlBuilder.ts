@@ -157,6 +157,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return this.conditionWrittenAsACase(value) !== undefined
     }
     override appendSelectColumnReferenceForCondition(column: AnyValueSource, context: SqlBuildContext): string {
+        if (!isBooleanValueSource(asNodeValueSource(column))) {
+            // A fragment writes each of its values as a condition: only a boolean is one
+            return this.appendSelectColumnReference(column, context)
+        }
         // The select list writes a boolean as a value (1 / 0), and the having must refer to that same expression
         // (the grouped one): it is compared with 1 to make it a condition, like appendConditionSql does with a
         // boolean value. Only a reference to a column gets here: appendConditionSql handles the other ones

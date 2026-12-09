@@ -188,14 +188,14 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
                 ]: ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>[P]
             }>
         >,
-        'required'
+        'requiredOutsideRow'
     > {
         return asPublicValueSource(aggregateAsArrayDistinctOf(columns))
     }
     /** As `aggregateAsArrayOfOneColumn`, with each different value once */
     aggregateAsArrayOfOneColumnDistinct<VALUE extends TypedValueSource<any, any, any>>(
         value: VALUE & NNotNestedAggregate<VALUE[typeof source], NConnection<'sqlite', NAME>>,
-    ): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'sqlite', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
+    ): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'sqlite', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'requiredOutsideRow'> {
         return asPublicValueSource(aggregateAsArrayOfOneColumnDistinctOf(value))
     }
     /**

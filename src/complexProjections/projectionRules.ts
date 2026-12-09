@@ -13,7 +13,7 @@ export type ContainsRequiredInOptionalObject<TYPE> = FalseWhenNever<
         : never
     }[RequiredKeys<TYPE>]>
 
-export type AllFromSameLeftJoinWithOriginallyRequired<TYPE> = FalseWhenNever<
+export type AllFromSameLeftJoinWithOriginallyRequired<TYPE> = true extends ContainsRequiredOutsideRow<TYPE> ? false : FalseWhenNever<
     { [K in RequiredKeys<TYPE>]-?: 
         TYPE[K] extends TypedValueSource<infer SOURCE, any, infer OPTIONAL_TYPE> | undefined
         ? SOURCE extends NAnyLeftJoin
@@ -78,6 +78,9 @@ type ContainsRequired5<TYPE> = FalseWhenNever<
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+// Every key, also one a pick makes optional: the object read with that key keeps itself (see README.md, "The projection rules")
+type ContainsRequiredOutsideRow<TYPE> = { [K in keyof TYPE]-?: TYPE[K] extends ValueSourceOfOptionality<infer OPTIONAL_TYPE> | undefined ? IsRequiredOutsideRow<OPTIONAL_TYPE> : false }[keyof TYPE]
+
 type InnerTables<TYPE> = ({ [K in RequiredKeys<TYPE>]-?: TYPE[K] extends ValueSourceOf<infer SOURCE> | undefined ? Exclude<SOURCE, NAggregateFrom<SOURCE>> : never})[RequiredKeys<TYPE>]
 
 type IsRequiredInOptionalObject<OPTIONAL_TYPE extends OptionalType> =
@@ -93,6 +96,12 @@ type IsOriginallyRequired<OPTIONAL_TYPE extends OptionalType> =
 type IsRequired<OPTIONAL_TYPE extends OptionalType> =
     'any' extends OPTIONAL_TYPE ? never :
     'required' extends OPTIONAL_TYPE ? true :
+    'requiredOutsideRow' extends OPTIONAL_TYPE ? true :
     never
+
+type IsRequiredOutsideRow<OPTIONAL_TYPE extends OptionalType> =
+    'any' extends OPTIONAL_TYPE ? false :
+    'requiredOutsideRow' extends OPTIONAL_TYPE ? true :
+    false
 
 type FalseWhenNever<T> = [T] extends [never] ? false : T

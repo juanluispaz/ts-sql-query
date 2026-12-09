@@ -22,7 +22,7 @@ export interface AdditiveValueSourceLike<SOURCE extends NSource> extends TypedVa
  * What a position that takes an integer of the query that is never null accepts (limit, offset): an int, a bigint or an
  * integer of the user, of that source
  */
-export interface IntegerValueSourceLike<SOURCE extends NSource> extends TypedValueSource<SOURCE, any, 'required'> {
+export interface IntegerValueSourceLike<SOURCE extends NSource> extends TypedValueSource<SOURCE, any, 'required' | 'requiredOutsideRow'> {
     [integerValueSource]: 'IntegerValueSource'
 }
 

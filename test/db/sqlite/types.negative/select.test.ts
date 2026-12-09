@@ -12,7 +12,21 @@ import { test, expect } from '../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../lib/assertType.js'
 import type { DBConnection } from '../domain/connection.js'
 import { tAppUser, tColMatrixPlain, tCountry, tIssue, tIssueWorklog, tOrganization, tProject, tProjectRelease, tProjectReview } from '../domain/connection.js'
-import { ComparableType, EqualableType, IntegersType, LocalDateTimesType, LocalDatesType, LocalTimesType, RealsType, UuidsType } from '#ts-sql-query'
+import {
+    ComparableType,
+    EqualableType,
+    IntegersType,
+    LocalDateTimesType,
+    LocalDatesType,
+    LocalTimesType,
+    RealsType,
+    UuidsType,
+    type BooleanType,
+    type IfValueSource,
+    type IntType,
+    type StringType,
+    type ValueSource,
+} from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class ReleaseChannelType extends EqualableType<string, 'ReleaseChannel'> { static override readonly type = 'ReleaseChannel' }
@@ -753,6 +767,61 @@ function _typeNegatives() {
     void connection.selectFrom(tIssue).where(havingCondition).select({ id: tIssue.id })
     // @ts-expect-error the condition of a having can hold aggregates, so an on doesn't take it
     void connection.selectFrom(tProject).join(tIssue).on(havingCondition).select({ id: tIssue.id })
+    // Rule: a function of the user typed with 'required' takes a required value, and not a value outside the row of a
+    // left join ('requiredOutsideRow'), as it doesn't take a required column of that join ('originallyRequired'): a
+    // function that takes one names its optionality
+    function requiredText<SOURCE extends string>(value: ValueSource<SOURCE, StringType, 'required'>) {
+        return value
+    }
+    function requiredInt<SOURCE extends string>(value: ValueSource<SOURCE, IntType, 'required'>) {
+        return value
+    }
+    function requiredBool<SOURCE extends string>(value: ValueSource<SOURCE, BooleanType, 'required'>) {
+        return value
+    }
+    function requiredCondition<SOURCE extends string>(value: IfValueSource<SOURCE, 'required'>) {
+        return value
+    }
+    const leftJoinedUser = tAppUser.forUseInLeftJoin()
+    void requiredText(tIssue.title)
+    void requiredText(tIssue.title.valueWhenNull('-'))
+    void requiredBool(tIssue.assigneeId.isNull())
+    void requiredInt(connection.const(1, 'int'))
+    void requiredCondition(tIssue.title.notEqualsIfValue('x'))
+    // @ts-expect-error a required column of a left join is 'originallyRequired'
+    void requiredText(leftJoinedUser.fullName)
+    // @ts-expect-error valueWhenNull of a required column of a left join is 'requiredOutsideRow'
+    void requiredText(leftJoinedUser.fullName.valueWhenNull('-'))
+    // @ts-expect-error isNull of a required column of a left join is 'requiredOutsideRow'
+    void requiredBool(leftJoinedUser.id.isNull())
+    // @ts-expect-error isNotNull of a required column of a left join is 'requiredOutsideRow'
+    void requiredBool(leftJoinedUser.id.isNotNull())
+    // @ts-expect-error a comparison of a value outside the row is 'requiredOutsideRow'
+    void requiredBool(leftJoinedUser.fullName.valueWhenNull('-').equals('-'))
+    // @ts-expect-error count is 'requiredOutsideRow'
+    void requiredInt(connection.count(leftJoinedUser.id))
+    // @ts-expect-error countAll is 'requiredOutsideRow'
+    void requiredInt(connection.countAll())
+    // @ts-expect-error a value computed from a count is 'requiredOutsideRow'
+    void requiredInt(connection.count(leftJoinedUser.id).add(connection.const(1, 'int')))
+    // @ts-expect-error a condition over a value outside the row is 'requiredOutsideRow'
+    void requiredCondition(leftJoinedUser.fullName.valueWhenNull('-').notEqualsIfValue('x'))
+    // Rule: the library takes a value outside the row of a left join where it asks for a required value: the value of
+    // a required column of an update, a column of the select of an insert
+    void connection
+        .update(tIssue)
+        .from(tProject)
+        .leftJoin(leftJoinedUser)
+        .on(leftJoinedUser.id.equals(tProject.organizationId))
+        .set({ priority: leftJoinedUser.id.valueWhenNull(0), title: leftJoinedUser.fullName.valueWhenNull('-') })
+        .where(tIssue.projectId.equals(tProject.id))
+    void connection.insertInto(tOrganization).from(
+        connection
+            .selectFrom(tProject)
+            .leftJoin(leftJoinedUser)
+            .on(leftJoinedUser.id.equals(tProject.organizationId))
+            .select({ name: leftJoinedUser.fullName.valueWhenNull('-'), plan: tProject.name }),
+    )
 }
 
 test('select-negative-types', () => {

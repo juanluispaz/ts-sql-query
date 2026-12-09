@@ -12,10 +12,11 @@ import { ValueSourceBaseType } from './valueSourceBase.js'
 import { conditionDataType, registeredDataType } from './dataTypeRegistry.js'
 import type { BooleanType } from './logical.js'
 import type { DoubleType, IntType, NumberType } from './number.js'
-import type { ColumnMarkersOf } from './valueSource.js'
+import { type ColumnMarkersOf, type NullTestOptionality, type CoalesceOptionality, nullTestOptional, coalesceOptional } from './valueSource.js'
 import { exposeFilterOperations, filterOperation } from './filterOperations.js'
 import { sameTypeClassOf, typeClassOf } from '../nodes/dataTypeClassOf.js'
-import { intOperandIsDouble, getOptionalType2 } from '../nodes/operands.js'
+import { intOperandIsDouble } from '../nodes/operands.js'
+import { impl } from '../nodes/impl.js'
 import { newNoopValueSource, newSqlOperation1ValueSource, newSqlOperationIsNullValueSource } from '../nodes/operations.js'
 import { asRequiredInOptionalObjectOf, ignoreWhenAsNullOf, onlyWhenOrNullOf, isValueSource } from '../nodes/valueSourceRoot.js'
 import { adaptedTypeClassOf, keptClassOf, sqlDataTypeOf, classOf, computedClassOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
@@ -162,32 +163,45 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
         return newSqlOperationConstValueSource(value, adaptedTypeClassOf(dataTypeClassFrom(type), adapter), 'optional')
     }
 
-    /** Whether this value is null, SQL `is null`. The result is never null */
-    isNull(): ValueSource<SourceOf<this>, BooleanType, 'required'>
+    /**
+     * Whether this value is null, SQL `is null`. The result is never null. Of a column required in a left join, it
+     * tells whether the join found the row, so it keeps the object of that join in a projection
+     */
+    isNull(): ValueSource<SourceOf<this>, BooleanType, NullTestOptionality<OptionalityOf<this>>>
     isNull(): unknown {
         const vs = asNodeValueSource(this)
-        return newSqlOperationIsNullValueSource('isNull', vs, conditionDataType(), 'required')
+        return newSqlOperationIsNullValueSource('isNull', vs, conditionDataType(), nullTestOptional(vs[impl].optionalType))
     }
-    /** Whether this value is not null, SQL `is not null`. The result is never null */
-    isNotNull(): ValueSource<SourceOf<this>, BooleanType, 'required'>
+    /**
+     * Whether this value is not null, SQL `is not null`. The result is never null. Of a column required in a left
+     * join, it tells whether the join found the row, so it keeps the object of that join in a projection
+     */
+    isNotNull(): ValueSource<SourceOf<this>, BooleanType, NullTestOptionality<OptionalityOf<this>>>
     isNotNull(): unknown {
         const vs = asNodeValueSource(this)
-        return newSqlOperationIsNullValueSource('isNotNull', vs, conditionDataType(), 'required')
+        return newSqlOperationIsNullValueSource('isNotNull', vs, conditionDataType(), nullTestOptional(vs[impl].optionalType))
     }
     /**
      * This value, or the one given when it is null: SQL `coalesce` (or the function of the
-     * database that does the same, like `nvl` on Oracle). The result is optional only if the
-     * value given is. An int with a fallback with decimals is a double
+     * database that does the same, like `nvl` on Oracle). The result is never null. An int with
+     * a fallback with decimals is a double. Of a column required in a left join, the value given
+     * is the one for a row the join didn't find, so it keeps the object of that join in a
+     * projection. An empty text given is no value without `allowEmptyString` (and on Oracle, an
+     * empty text is null): `valueWhenNull('')` gives null there, and reading it rejects, unless
+     * the object of the projection that holds it is left out
      */
-    valueWhenNull(value: VALUE_TYPE): ValueSource<SourceOf<this>, CoalesceTypeOf<this, 'value'>, 'required'>
+    valueWhenNull(value: VALUE_TYPE): ValueSource<SourceOf<this>, CoalesceTypeOf<this, 'value'>, NullTestOptionality<OptionalityOf<this>>>
     /**
      * This value, or the one given when it is null: SQL `coalesce` (or the function of the
      * database that does the same, like `nvl` on Oracle). The result is optional only if the
-     * value given is. An int with a fallback with decimals is a double
+     * value given is. An int with a fallback with decimals is a double. Of a column required in a
+     * left join, with a value given that is never null, the result tells whether the join found
+     * the row, so it keeps the object of that join in a projection, as the value given does when
+     * it already tells that
      */
     valueWhenNull<VALUE extends OperandOf<this>>(
         value: VALUE,
-    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, CoalesceTypeOf<this, DataTypeOf<VALUE>>, OptionalityOf<VALUE>>
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, CoalesceTypeOf<this, DataTypeOf<VALUE>>, CoalesceOptionality<OptionalityOf<this>, OptionalityOf<VALUE>>>
     valueWhenNull(value: unknown): unknown {
         const vs = asNodeValueSource(this)
         let typeClass = typeClassOf(vs)
@@ -212,7 +226,12 @@ export abstract class NullableType<VALUE_TYPE> extends ValueSourceBaseType<VALUE
         if (typeAdapter !== undefined && !adapterKeptByValueWhenNull(typeAdapter, isValueSource(value) ? typeAdapterOfValueSource(value) : undefined)) {
             resultClass = typeClass
         }
-        return newSqlOperation1ValueSource('valueWhenNull', vs, value, resultClass, getOptionalType2(vs, value))
+        const optionalType = isValueSource(value)
+            ? coalesceOptional(vs[impl].optionalType, asNodeValueSource(value)[impl].optionalType)
+            : value === null || value === undefined
+              ? vs[impl].optionalType
+              : nullTestOptional(vs[impl].optionalType)
+        return newSqlOperation1ValueSource('valueWhenNull', vs, value, resultClass, optionalType)
     }
     /**
      * Null when this value is equal to the one given, and this value otherwise: SQL `nullif`.

@@ -1,14 +1,14 @@
 import type { OptionalityOf, SourceOf, ValueSource, OperandOf, DataTypeOfClass } from './base.js'
 import { NullableType } from './nullable.js'
 import type { BooleanType, IfValueSource } from './logical.js'
-import type { ExecutableSelectQueryLike, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
+import type { ExecutableSelectQueryLike, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType, KeepOutsideRow } from './valueSource.js'
 import type { NSource } from '../vocabulary/sourceName.js'
 import type { optionalType, source, operandTypeName, typeName } from '../vocabulary/marks.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { dataTypeOfName, ofFamily, ofStatics } from './dataTypeOfName.js'
 import { exposeFilterOperations, filterOperation } from './filterOperations.js'
 import { newSqlOperation1ValueSourceIfValueOrNoop, newSqlOperationInValueSourceIfValueOrNoop } from '../nodes/ifValue.js'
-import { getOptionalType2, getOptionalTypeN, getOptionalTypeOfIn } from '../nodes/operands.js'
+import { getOptionalType2, getOptionalTypeN, getOptionalTypeOfIn, keepOutsideRowOf } from '../nodes/operands.js'
 import { newSqlOperation1ValueSource, newSqlOperationInValueSource } from '../nodes/operations.js'
 import { conditionDataType } from './dataTypeRegistry.js'
 import type { OfFamily, OfStatics, WithoutOf } from './dataTypeOfName.js'
@@ -111,56 +111,60 @@ export abstract class EqualableType<VALUE_TYPE, TYPE_NAME extends string> extend
      * connection allows empty strings) or an empty array:
      * `isIfValue(null)` adds no condition: use `is(null)` to look for a null
      */
-    isIfValue(value: VALUE_TYPE | null | undefined): IfValueSource<SourceOf<this>, 'required'>
+    isIfValue(value: VALUE_TYPE | null | undefined): IfValueSource<SourceOf<this>, KeepOutsideRow<OptionalityOf<this>>>
     /* The `is`/`isNot` family is a TOTAL predicate: `IS [NOT] DISTINCT FROM` (and the per-dialect emulation of it)
      * answers true or false even when an operand is NULL — which is the reason to reach for it instead of `equals`.
-     * So the result is ALWAYS `'required'`, whatever the receiver and the operand are. Merging them, the way an
-     * ordinary comparison does (`getOptionalType2`), would report a NULL the operator cannot produce, and that
-     * over-report reaches the SQL: the dialects with no native boolean in a projected position would emit the
-     * 3-branch `case … else null end` with an unreachable branch. The `*IfValue` twins carry the same `'required'`
-     * into the neutral they become when the operand has no value — a neutral inherits the optional type of the
-     * expression it stands for, and for a total predicate that is `'required'`. */
+     * So the result is never null, whatever the receiver and the operand are (`KeepOutsideRow`: required, or
+     * `requiredOutsideRow` when an operand is a value outside the row). Merging them the way an ordinary comparison does
+     * (`getOptionalType2`) would report a NULL the operator cannot produce, and that over-report reaches the SQL: the
+     * dialects with no native boolean in a projected position would emit the 3-branch `case … else null end` with an
+     * unreachable branch. The `*IfValue` twins carry the same optionality into the neutral they become when the
+     * operand has no value: a neutral inherits the optional type of the expression it stands for. */
     isIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('is', this, value, conditionDataType(), 'required')
+        return newSqlOperation1ValueSourceIfValueOrNoop('is', this, value, conditionDataType(), keepOutsideRowOf(this, value))
     }
     /**
      * Whether this value is equal to the one given, comparing null as a value: two nulls are equal, and the
      * result is never null (`is not distinct from`, `<=>` on MariaDB and MySQL, `is` on SQLite, an
      * equivalent expression on Oracle and SQL Server)
      */
-    is(value: VALUE_TYPE | null | undefined): ValueSource<SourceOf<this>, BooleanType, 'required'>
+    is(value: VALUE_TYPE | null | undefined): ValueSource<SourceOf<this>, BooleanType, KeepOutsideRow<OptionalityOf<this>>>
     /**
      * Whether this value is equal to the one given, comparing null as a value: two nulls are equal, and the
      * result is never null (`is not distinct from`, `<=>` on MariaDB and MySQL, `is` on SQLite, an
      * equivalent expression on Oracle and SQL Server)
      */
-    is<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, 'required'>
+    is<VALUE extends OperandOf<this>>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, KeepOutsideRow<OptionalityOf<this> | OptionalityOf<VALUE>>>
     is(value: unknown): unknown {
-        return newSqlOperation1ValueSource('is', this, value, conditionDataType(), 'required')
+        return newSqlOperation1ValueSource('is', this, value, conditionDataType(), keepOutsideRowOf(this, value))
     }
     /**
      * As `isNot`, but the condition disappears when the value is missing: null, undefined, an empty string (unless the
      * connection allows empty strings) or an empty array:
      * `isNotIfValue(null)` adds no condition: use `isNot(null)` to exclude the nulls
      */
-    isNotIfValue(value: VALUE_TYPE | null | undefined): IfValueSource<SourceOf<this>, 'required'>
+    isNotIfValue(value: VALUE_TYPE | null | undefined): IfValueSource<SourceOf<this>, KeepOutsideRow<OptionalityOf<this>>>
     isNotIfValue(value: unknown): unknown {
-        return newSqlOperation1ValueSourceIfValueOrNoop('isNot', this, value, conditionDataType(), 'required')
+        return newSqlOperation1ValueSourceIfValueOrNoop('isNot', this, value, conditionDataType(), keepOutsideRowOf(this, value))
     }
     /**
      * Whether this value is different from the one given, comparing null as a value: a null is different
      * from any value and not from another null, and the result is never null (`is distinct from`, `not
      * <=>` on MariaDB and MySQL, `is not` on SQLite, an equivalent expression on Oracle and SQL Server)
      */
-    isNot(value: VALUE_TYPE | null | undefined): ValueSource<SourceOf<this>, BooleanType, 'required'>
+    isNot(value: VALUE_TYPE | null | undefined): ValueSource<SourceOf<this>, BooleanType, KeepOutsideRow<OptionalityOf<this>>>
     /**
      * Whether this value is different from the one given, comparing null as a value: a null is different
      * from any value and not from another null, and the result is never null (`is distinct from`, `not
      * <=>` on MariaDB and MySQL, `is not` on SQLite, an equivalent expression on Oracle and SQL Server)
      */
-    isNot<VALUE extends OperandOf<this>>(value: VALUE): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, 'required'>
+    isNot<VALUE extends OperandOf<this>>(
+        value: VALUE,
+    ): ValueSource<SourceOf<this> | SourceOf<VALUE>, BooleanType, KeepOutsideRow<OptionalityOf<this> | OptionalityOf<VALUE>>>
     isNot(value: unknown): unknown {
-        return newSqlOperation1ValueSource('isNot', this, value, conditionDataType(), 'required')
+        return newSqlOperation1ValueSource('isNot', this, value, conditionDataType(), keepOutsideRowOf(this, value))
     }
 
     /**

@@ -48,7 +48,7 @@ export type MapArgumentToValueSource<SOURCE extends NSource, ARG> =
  * The optionalities of the value source a required argument takes: any but optional, as an operand of an operation of
  * the library (a required column of a left join, a value required in an optional object)
  */
-export type RequiredArgumentOptionalType = 'required' | 'requiredInOptionalObject' | 'originallyRequired'
+export type RequiredArgumentOptionalType = 'required' | 'requiredOutsideRow' | 'requiredInOptionalObject' | 'originallyRequired'
 
 /**
  * What the function of a fragment takes for an argument as a value source: of the optionality given for a required

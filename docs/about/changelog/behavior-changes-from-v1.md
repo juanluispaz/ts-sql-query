@@ -6,7 +6,7 @@ The sections go from what changes the rows to what only changes the text:
 
 1. [Queries that read or write other rows](#queries-that-read-or-write-other-rows): conditions, inserts and updates that v1 emitted wrong.
 2. [Transactions the database had already lost](#transactions-the-database-had-already-lost): they now reject, where v1 resolved and nothing was saved.
-3. [Values, with a way back](#values-with-a-way-back): `NULL` in `minValue`, `maxValue` and Oracle's `concat`, `replaceAll`, `length` and `round`.
+3. [Values, with a way back](#values-with-a-way-back): `NULL` in `minValue`, `maxValue` and Oracle's `concat`, `replaceAll`, `length` and `round`, and the object of a left join with a value about its missing row.
 4. [Values, corrected](#values-corrected): functions that gave a wrong value.
 5. [Queries that never worked no longer compile](#queries-that-never-worked-no-longer-compile): the database rejected them; now the compiler does.
 6. [What only changes the SQL text](#what-only-changes-the-sql-text): logs, test snapshots, mocks and interceptors.
@@ -50,7 +50,7 @@ v1 emitted these wrong, or did what wasn't asked. Check any code that relied on 
 
 ## Values, with a way back
 
-These give other results on purpose. A property of the connection brings back the old SQL.
+These give other results on purpose. A property of the connection brings back the old SQL, and for the object of a left join, a mark in the query brings back the old result.
 
 | Database | What changes | To go back |
 |---|---|---|
@@ -73,9 +73,13 @@ class DBConnection extends SqlServerConnection<'DBConnection'> {
 }
 ```
 
+**A value about the row of a left join being there keeps the object of that join**, with a mark on a column of the join to go back. In an object whose values come from the same left join, `isNull()`, `isNotNull()` and `valueWhenNull(…)` of a column required in its table (and what is computed from them), and `count`, `countAll`, `countDistinct` and `aggregateAsArray…`, no longer go away with the row: v1 left the object out when the join found no row, so their value for that case never arrived. Now the object is there with those values, and the columns of the join are optional in it. `{ assignee: { id: assignee.id, name: assignee.fullName.valueWhenNull('Unassigned') } }` gave no `assignee` for an issue without assignee, and gives `{ assignee: { name: 'Unassigned' } }`. An element of `aggregateAsArray` with such a value is no longer left out. Code that tested whether the object is there (`!r.assignee`) to find the rows without assignee now never finds them: test the value itself, or mark a column of the join with `asRequiredInOptionalObject()` to keep the object of v1 (see [A value about the missing row keeps the object](../../queries/complex-projections.md#a-value-about-the-missing-row-keeps-the-object)).
+
 ## Values, corrected
 
 These returned a wrong value in v1, or depended on something they shouldn't. If your code compensates for one, remove the compensation; there is no way back.
+
+**`valueWhenNull('')` on a connection without `allowEmptyString`:** the empty text is sent as null, so v1 gave no value where its type promised a text; reading it now rejects with `MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE`, as a required column with an empty text does, with a message that says why. Set `allowEmptyString`, or keep the value optional. On Oracle an empty text is null with `allowEmptyString` too.
 
 **An empty text written in the query:** `''` or `connection.const('', 'string')` as an operand of `concat`, `concatIgnoringNull`, the `contains` / `startsWith` / `endsWith` family or as the replacement of `replaceAll` gives what JavaScript gives (`t.concat('')` is `t`, `t.contains('')` is true for every text, `t.replaceAll('b', '')` deletes each `b`); v1 sent it as `null` without `allowEmptyString`, so the result was `null` on every database but Oracle. And `replaceAll('', r)` and `replaceAllInsensitive('', r)` put `r` at every position, where v1 gave `null` without `allowEmptyString` and the text with it or on Oracle (not on MySQL before 8.0, SQL Server before 2025 nor SQLite without the functions of the library).
 
@@ -219,5 +223,6 @@ These affect logs, test snapshots, mocks and interceptors that read the SQL. The
 | All | `with w as (...)` not used in the query | Left out |
 | All | A column in `beforeOrderByItems` and `afterOrderByItems`, bare | With the name of the table |
 | All | `avg(x)` | `avg(cast(x as float))`, with the floating-point type of each database |
+| All | An operation on a `valueWhenNull(<value>)` checked it for `NULL`: `case when ... then 1 else 0 end = 1` around `is` and `isNot` (SQL Server), `coalesce(..., '')` in `concatIgnoringNull` (PostgreSQL, SQLite), a `NULL` branch in `startsWith`, `endsWith` and `contains` (Oracle, SQL Server), in `concat` and `replaceAll` (Oracle) and `isnull(..., 'null')` in an aggregated array (SQL Server before 2025) | Without the check: the result of `valueWhenNull` with a value is never `NULL`. `valueWhenNull('')` whose empty text is `NULL` (without `allowEmptyString`, or Oracle) keeps it |
 
 `ConsoleLogQueryRunner` with `logTimestamps` writes one space between the time and the type of the query in the line of a query that begins (`[1234] selectOneRow`), where v1 wrote two.

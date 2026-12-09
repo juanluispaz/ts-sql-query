@@ -3,7 +3,7 @@ import { isUsableValue, isUsableValueSource } from '../tables/queryColumns.js'
 import { libraryQueryContextOf, QueryContextImpl, QueryResultColumnImpl } from '../queryRunners/QueryContextImpl.js'
 import type { QueryContext } from '../queryRunners/QueryContext.js'
 import type { QueryRunner } from '../queryRunners/QueryRunner.js'
-import type { AnyValueSource } from '../typeSystem/valueSource.js'
+import { type AnyValueSource, isRequiredOptionality } from '../typeSystem/valueSource.js'
 import { classOf, unadaptedClassOf, sqlDataTypeOf, typeAdapterOf } from '../nodes/adaptedTypeClass.js'
 import { asNodeValueSource, type AggregatedArrayShape, type NodeValueSource } from '../nodes/ValueSourceNode.js'
 import { isObjectLike } from '../objects/plainObjects.js'
@@ -259,7 +259,7 @@ export function checkRowCount(
  * The value read from the database, converted by the transformValueFromDB of its type adapter or of the connection:
  * read where it leaves the database in output (its requested type is the one its transformProjection requests), or
  * without output, as it is. The path of its column, for the errors, is `columnPrefix + column`, written only when
- * there is an error
+ * there is an error. A required value without a value rejects
  */
 export function transformValueFromDB(
     data: QueryData,
@@ -272,14 +272,34 @@ export function transformValueFromDB(
     count?: boolean,
     resultColumn?: QueryResultColumnImpl,
 ): unknown {
+    const result = valueReadFromDB(data, valueSource, value, output, columnPrefix, column, index, resultColumn)
+    if (result !== null && result !== undefined) {
+        return result
+    }
     const nodeValueSource = asNodeValueSource(valueSource)
+    if (isRequiredOptionality(nodeValueSource[impl].optionalType)) {
+        throw mandatoryValueNotReceived(data, nodeValueSource, result, columnPrefix, column, index, count)
+    }
+    return result
+}
+
+/** The value read from the database, as `transformValueFromDB`, without checking that a required value has one */
+function valueReadFromDB(
+    data: QueryData,
+    valueSource: AnyValueSource,
+    value: unknown,
+    output: ProjectionOutput | undefined,
+    columnPrefix: string,
+    column: string | undefined,
+    index: number | undefined,
+    resultColumn: QueryResultColumnImpl | undefined,
+): unknown {
     if (isUuidTextClass(classOf(valueSource)) && typeof value === 'string' && data.sqlBuilder.lowerCaseUuidTextReceived()) {
         // The text of a uuid, which the database gives in upper case
         value = value.toLowerCase()
     }
-    let result
     try {
-        result = data.sqlBuilder.transformValueFromDB(value, valueSource, output, resultColumn)
+        return data.sqlBuilder.transformValueFromDB(value, valueSource, output, resultColumn)
     } catch (e) {
         if (e instanceof TsSqlError) {
             if (
@@ -296,7 +316,7 @@ export function transformValueFromDB(
                 {
                     reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE',
                     value,
-                    typeName: valueSourceTypeNameOf(nodeValueSource),
+                    typeName: valueSourceTypeNameOf(asNodeValueSource(valueSource)),
                     rowIndex: index,
                     columnPath: column === undefined ? undefined : columnPrefix + column,
                 },
@@ -304,34 +324,49 @@ export function transformValueFromDB(
             )
         }
     }
-    if (result !== null && result !== undefined) {
-        return result
+}
+
+/** A required value read without a value */
+function mandatoryValueNotReceived(
+    data: QueryData,
+    nodeValueSource: NodeValueSource,
+    result: unknown,
+    columnPrefix: string,
+    column: string | undefined,
+    index: number | undefined,
+    count: boolean | undefined,
+): TsSqlProcessingError {
+    const columnPath = column === undefined ? undefined : columnPrefix + column
+    let errorMessage = 'Expected a value as result'
+    if (columnPath !== undefined) {
+        errorMessage += ' of the column `' + columnPath + '`'
     }
-    if (nodeValueSource[impl].optionalType === 'required') {
-        const columnPath = column === undefined ? undefined : columnPrefix + column
-        let errorMessage = 'Expected a value as result'
-        if (columnPath !== undefined) {
-            errorMessage += ' of the column `' + columnPath + '`'
-        }
-        if (index !== undefined) {
-            errorMessage += ' at index `' + index + '`'
-        }
-        if (count) {
-            errorMessage += ' of the count number of rows query'
-        }
-        errorMessage += ', but null or undefined value was found'
-        throw new TsSqlProcessingError(
-            {
-                reason: 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE',
-                value: result,
-                typeName: valueSourceTypeNameOf(nodeValueSource),
-                rowIndex: index,
-                columnPath,
-            },
-            errorMessage,
-        )
+    if (index !== undefined) {
+        errorMessage += ' at index `' + index + '`'
     }
-    return result
+    if (count) {
+        errorMessage += ' of the count number of rows query'
+    }
+    errorMessage += ', but null or undefined value was found'
+    if (data.sqlBuilder.isValueWhenNullOfNullText(nodeValueSource[impl])) {
+        if (!data.sqlBuilder.connectionConfiguration.allowEmptyString) {
+            errorMessage += ". valueWhenNull('') gives no value on a connection without allowEmptyString: an empty text is no value there"
+        } else if (data.sqlBuilder.isEmptyTextNullInTheDatabase()) {
+            errorMessage += ". valueWhenNull('') gives no value on this database: an empty text is null there, also with allowEmptyString"
+        } else {
+            errorMessage += ". valueWhenNull('') gives no value: the conversion of its data type sends the empty text as null"
+        }
+    }
+    return new TsSqlProcessingError(
+        {
+            reason: 'MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE',
+            value: result,
+            typeName: valueSourceTypeNameOf(nodeValueSource),
+            rowIndex: index,
+            columnPath,
+        },
+        errorMessage,
+    )
 }
 
 function transformRow(data: QueryData, row: unknown, reading: RootReading, index?: number): Record<string, unknown> {
@@ -398,6 +433,7 @@ function transformRootObject(
                 resultColumns,
                 nextColumn,
             )
+            rejectMissingRequired(data, nested, errorPrefix, index)
             nextColumn += nested.columnCount
         } else {
             continue
@@ -413,7 +449,7 @@ function transformRootObject(
 
 /** An aggregated array without elements: `[]` when it is required, null otherwise */
 function emptyAggregatedArray(valueSource: NodeValueSource): unknown[] | null {
-    return valueSource[impl].optionalType === 'required' ? [] : null
+    return isRequiredOptionality(valueSource[impl].optionalType) ? [] : null
 }
 
 function transformAggregatedArray(
@@ -483,6 +519,7 @@ function transformAggregatedArray(
                 undefined,
                 0,
             )
+            rejectMissingRequired(data, objectReading, errorPrefix + '[' + i + '].', index)
             if (resultObject === undefined) {
                 continue
             }
@@ -553,6 +590,21 @@ function invalidRow(row: unknown, index: number | undefined): TsSqlProcessingErr
     )
 }
 
+/** A required leaf without a value in an object the rules keep, or in an object nested in it that they keep: it rejects */
+function rejectMissingRequired(data: QueryData, reading: ObjectReading, errorPrefix: string, index: number | undefined): void {
+    const missingRequired = reading.missingRequired
+    if (missingRequired !== undefined) {
+        reading.missingRequired = undefined
+        throw mandatoryValueNotReceived(data, missingRequired, reading.missingRequiredValue, errorPrefix, reading.missingRequiredPath, index, undefined)
+    }
+}
+
+/**
+ * The object of the projection, or undefined when the rules leave it out. A required leaf without a value doesn't
+ * reject here: the first one of an object the rules keep, its nested objects included, stays in its reading, and the
+ * caller of the outermost object rejects with it (rejectMissingRequired), so an object the rules of an outer object
+ * leave out rejects nothing
+ */
 function transformProjectedObject(
     data: QueryData,
     projectOptionalValuesAsNullable: boolean,
@@ -571,6 +623,9 @@ function transformProjectedObject(
     let containsRequiredInOptionalObject = false
     let requiredInOptionalObjectHaveValue = true
     let originallyRequiredHaveValue = true
+    let missingRequired: NodeValueSource | undefined
+    let missingRequiredPath: string | undefined
+    let missingRequiredValue: unknown
 
     const props = reading.props
     const paths = reading.paths
@@ -609,7 +664,7 @@ function transformProjectedObject(
             if (arrayReading !== undefined) {
                 transformed = transformAggregatedArray(data, propName, valueSource, arrayReading, value, index)
             } else {
-                transformed = transformValueFromDB(
+                transformed = valueReadFromDB(
                     data,
                     valueSource,
                     value,
@@ -617,9 +672,17 @@ function transformProjectedObject(
                     errorPrefix,
                     propName,
                     index,
-                    undefined,
                     resultColumns?.declaredResultColumn(propFirstColumn),
                 )
+                if (
+                    (transformed === null || transformed === undefined) &&
+                    missingRequired === undefined &&
+                    isRequiredOptionality(nodeValueSource[impl].optionalType)
+                ) {
+                    missingRequired = nodeValueSource
+                    missingRequiredPath = propName
+                    missingRequiredValue = transformed
+                }
             }
 
             if (nodeValueSource[impl].optionalType === 'requiredInOptionalObject') {
@@ -633,11 +696,12 @@ function transformProjectedObject(
                 }
             }
         } else {
+            const nestedReading = reading.nested[nestedIndex++]!
             transformed = transformProjectedObject(
                 data,
                 projectOptionalValuesAsNullable,
                 errorPrefix,
-                reading.nested[nestedIndex++]!,
+                nestedReading,
                 valueSource,
                 row,
                 output,
@@ -645,6 +709,14 @@ function transformProjectedObject(
                 resultColumns,
                 propFirstColumn,
             )
+            if (nestedReading.missingRequired !== undefined) {
+                if (missingRequired === undefined) {
+                    missingRequired = nestedReading.missingRequired
+                    missingRequiredPath = nestedReading.missingRequiredPath
+                    missingRequiredValue = nestedReading.missingRequiredValue
+                }
+                nestedReading.missingRequired = undefined
+            }
         }
         if (transformed !== undefined && transformed !== null) {
             keepObject = true
@@ -654,15 +726,21 @@ function transformProjectedObject(
         }
     }
 
-    if (!keepObject) {
-        return undefined
-    }
-
     if (containsRequiredInOptionalObject) {
         if (!requiredInOptionalObjectHaveValue) {
             return undefined
         }
     } else if (reading.allFromSameLeftJoin && !originallyRequiredHaveValue) {
+        return undefined
+    }
+
+    if (missingRequired !== undefined) {
+        reading.missingRequired = missingRequired
+        reading.missingRequiredPath = missingRequiredPath
+        reading.missingRequiredValue = missingRequiredValue
+    }
+
+    if (!keepObject) {
         return undefined
     }
 
@@ -698,6 +776,10 @@ interface ObjectReading {
     /** The number of columns of the result of the object, its nested objects included */
     readonly columnCount: number
     readonly allFromSameLeftJoin: boolean
+    /** The first required leaf without a value of the last object read that the rules keep, until its caller takes it */
+    missingRequired: NodeValueSource | undefined
+    missingRequiredPath: string | undefined
+    missingRequiredValue: unknown
 }
 
 /** The reading of the elements of an aggregated array: only one of the three is given, or none for values */
@@ -803,6 +885,9 @@ function objectReadingOf(columns: QueryColumns, pathPrefix: string, sqlBuilder: 
         arrays,
         columnCount,
         allFromSameLeftJoin: allValuesFromSameLeftJoin(sqlBuilder.discoveryOfOrigins, columns),
+        missingRequired: undefined,
+        missingRequiredPath: undefined,
+        missingRequiredValue: undefined,
     }
 }
 

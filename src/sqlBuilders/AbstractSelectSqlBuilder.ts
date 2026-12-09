@@ -1,3 +1,4 @@
+import { isRequiredOptionality } from '../typeSystem/valueSource.js'
 import type { SelectColumnSql, SqlBuildContext } from './SqlBuildContext.js'
 import { RawFragmentImpl } from '../nodes/RawFragmentImpl.js'
 import type { OrderByMode } from '../expressions/select.js'
@@ -1617,7 +1618,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                         return this.appendRawColumnName(value.column(), context) // same boolean as column
                     }
 
-                    if (nodeColumn[impl].optionalType === 'required') {
+                    if (isRequiredOptionality(nodeColumn[impl].optionalType)) {
                         return (
                             'case when ' +
                             this.appendRawColumnName(value.column(), context) +
@@ -1648,7 +1649,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                         )
                     }
                 } else {
-                    if (nodeColumn[impl].optionalType === 'required') {
+                    if (isRequiredOptionality(nodeColumn[impl].optionalType)) {
                         return (
                             'case when ' +
                             this.appendConditionValue(value, context, adaptedTypeClassOf(classOf(nodeColumn), columnTypeAdapter), forceTypeCast) +
@@ -1675,7 +1676,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                     }
                 }
             } else if (value instanceof ValueSourceNode) {
-                if (nodeColumn[impl].optionalType === 'required') {
+                if (isRequiredOptionality(nodeColumn[impl].optionalType)) {
                     return (
                         'case when ' +
                         this.appendConditionValue(value, context, adaptedTypeClassOf(classOf(nodeColumn), columnTypeAdapter), forceTypeCast) +
@@ -1700,7 +1701,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 }
             } else {
                 const literalForceTypeCast = forceTypeCast || this.forceTypeCastOfCustomBooleanLiteral()
-                if (nodeColumn[impl].optionalType === 'required') {
+                if (isRequiredOptionality(nodeColumn[impl].optionalType)) {
                     return (
                         'case when ' +
                         this.appendConditionValue(value, context, adaptedTypeClassOf(classOf(nodeColumn), columnTypeAdapter), literalForceTypeCast) +

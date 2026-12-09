@@ -588,6 +588,104 @@ describe(ctx.label, () => {
         expect(projects).toEqual(expected)
     })
 
+    test('docs:complex-projections/a-value-about-the-missing-row-keeps-the-object', async () => {
+        // Section "A value about the missing row keeps the object". Issue 3 has no assignee: the object is there with
+        // the default, without the id.
+        const expected = [
+            { id: 1, assignee: { id: 1, name: 'Ada Lovelace' } },
+            { id: 2, assignee: { id: 2, name: 'Grace Hopper' } },
+            { id: 3, assignee: { name: 'Unassigned' } },
+            { id: 4, assignee: { id: 3, name: 'Alan Turing' } },
+        ]
+        ctx.mockNext([
+            { id: 1, 'assignee.id': 1, 'assignee.name': 'Ada Lovelace' },
+            { id: 2, 'assignee.id': 2, 'assignee.name': 'Grace Hopper' },
+            { id: 3, 'assignee.id': null, 'assignee.name': 'Unassigned' },
+            { id: 4, 'assignee.id': 3, 'assignee.name': 'Alan Turing' },
+        ])
+        const connection = ctx.conn
+
+        // doc-start
+        const assignee = tAppUser.forUseInLeftJoinAs('assignee')
+
+        const issues = sync(
+            connection
+                .selectFrom(tIssue)
+                .leftJoin(assignee)
+                .on(tIssue.assigneeId.equals(assignee.id))
+                .select({
+                    id: tIssue.id,
+                    assignee: {
+                        id: assignee.id,
+                        name: assignee.fullName.valueWhenNull('Unassigned'),
+                    },
+                })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
+        // doc-end
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id, assignee.id as "assignee.id", ifnull(assignee.full_name, ?1) as "assignee.name" from issue left join app_user as assignee on issue.assignee_id = assignee.id order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "Unassigned",
+          ]
+        `)
+        assertType<Exact<typeof issues, Array<{ id: number; assignee: { id?: number; name: string } }>>>()
+        expect(issues).toEqual(expected)
+    })
+
+    test('docs:complex-projections/as-required-in-optional-object-keeps-the-object-of-the-row', async () => {
+        // Section "A value about the missing row keeps the object": with the id marked, rule 1 goes first, and issue 3
+        // has no assignee object.
+        const expected = [
+            { id: 1, assignee: { id: 1, name: 'Ada Lovelace' } },
+            { id: 2, assignee: { id: 2, name: 'Grace Hopper' } },
+            { id: 3 },
+            { id: 4, assignee: { id: 3, name: 'Alan Turing' } },
+        ]
+        ctx.mockNext([
+            { id: 1, 'assignee.id': 1, 'assignee.name': 'Ada Lovelace' },
+            { id: 2, 'assignee.id': 2, 'assignee.name': 'Grace Hopper' },
+            { id: 3, 'assignee.id': null, 'assignee.name': 'Unassigned' },
+            { id: 4, 'assignee.id': 3, 'assignee.name': 'Alan Turing' },
+        ])
+        const connection = ctx.conn
+
+        // doc-start
+        const assignee = tAppUser.forUseInLeftJoinAs('assignee')
+
+        const issues = sync(
+            connection
+                .selectFrom(tIssue)
+                .leftJoin(assignee)
+                .on(tIssue.assigneeId.equals(assignee.id))
+                .select({
+                    id: tIssue.id,
+                    assignee: {
+                        id: assignee.id.asRequiredInOptionalObject(),
+                        name: assignee.fullName.valueWhenNull('Unassigned'),
+                    },
+                })
+                .orderBy('id')
+                .executeSelectMany(),
+        )
+        // doc-end
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as id, assignee.id as "assignee.id", ifnull(assignee.full_name, ?1) as "assignee.name" from issue left join app_user as assignee on issue.assignee_id = assignee.id order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "Unassigned",
+          ]
+        `)
+        assertType<Exact<typeof issues, Array<{ id: number; assignee?: { id: number; name: string } }>>>()
+        expect(issues).toEqual(expected)
+    })
+
     test('docs:complex-projections/rule-3-required-property', async () => {
         // Section "Rule 3": the title of the issue keeps the object, whatever the left
         // join finds. Issue 3 has no body and no assignee.

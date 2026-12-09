@@ -155,7 +155,7 @@ When a nested object is projected, the library has to decide what to do when som
 **Rules (in priority order)**:
 
 1. In the case there are properties defined as `asRequiredInOptionalObject`: all other non-required properties will be marked as optional; the properties defined as `asRequiredInOptionalObject` will be considered required; the object will be considered optional. If any property defined as `asRequiredInOptionalObject` has no value, the whole object will be ignored, independently if there are other properties with value.
-2. In the case that all properties are coming from the same outer (left) join and the original table has required properties, those properties will be treated automatically as `asRequiredInOptionalObject`.
+2. In the case that all properties are coming from the same outer (left) join and the original table has required properties, those properties will be treated automatically as `asRequiredInOptionalObject`. A value that tells whether the join found the row, or a value of the group, keeps the object instead: see [A value about the missing row keeps the object](#a-value-about-the-missing-row-keeps-the-object).
 3. In the case there are required properties or required inner objects: all other non-required properties or non-required inner objects properties will be marked as optional; the object will be considered required.
 4. In any other case: all properties and inner objects will be marked as optional, the object will be considered optional.
 
@@ -164,7 +164,7 @@ The first rule that matches is the one applied, and it's applied to each nested 
 | Rule | What the object has | The object is | It's absent when |
 |---|---|---|---|
 | 1 | A value marked with `asRequiredInOptionalObject` | Optional | Any of the marked values has no value |
-| 2 | Only columns of the same left join, and at least one is required in its table | Optional | Any of those required columns has no value, which means the join found no row |
+| 2 | Only columns of the same left join, and at least one is required in its table; no value about the missing row nor of the group | Optional | Any of those required columns has no value, which means the join found no row |
 | 3 | A required value, or a required inner object | Required | Never |
 | 4 | Anything else | Optional | None of its properties has a value |
 
@@ -180,7 +180,7 @@ The object passed to `select` is the first level, and it's always there: the rul
         - required objects remain as required but must not exist if the `asRequiredInOptionalObject` fields have no value (ignoring the inner objects)
         - inner objects remain as in their definition but must not exist if the `asRequiredInOptionalObject` fields have no value (ignoring the inner objects)
         - required fields coming from a left join & optional fields are marked as optional
-    2. All fields (minimum one, ignoring inner objects) have the same identical outer (left) join dependency
+    2. All fields (minimum one, ignoring inner objects) have the same identical outer (left) join dependency, and none of them tells whether the join found the row (`isNull()`, `isNotNull()` or `valueWhenNull(…)` of a column required in its table) nor is a value of the group (`count`, `countAll`, `countDistinct`, `aggregateAsArray…`)
         - the fields that were required because the value is required in the original table used for the outer join will be treated as
         `asRequiredInOptionalObject` in the same way described in the previous point.
     3. There are required fields or inner objects:
@@ -399,7 +399,7 @@ const companiesWithParent: Promise<{
 | `1` | `'ACME'` | `null` | `{ id: 1, name: 'ACME' }`: the join found a row, and only an optional column has no value |
 | `null` | `null` | `null` | Absent: the join found no row |
 
-The object can have values with no table too, like a [constant](basic-query-structure.md#constant-values), and the rule still applies: they don't keep the object when the join found no row. The rule doesn't apply when the object has an expression that mixes columns of two left joins. Inner objects aren't taken into account here.
+The object can have values with no table too, like a [constant](basic-query-structure.md#constant-values), and the rule still applies: they don't keep the object when the join found no row. The rule doesn't apply when the object has an expression that mixes columns of two left joins, nor when it has a value about the missing row ([below](#a-value-about-the-missing-row-keeps-the-object)). Inner objects aren't taken into account here.
 
 Instead of listing the columns, you can use the left-joined table itself as the nested object. It's an object with all the columns of the table, and it follows the same rule:
 
@@ -505,6 +505,209 @@ The executed query is:
 The parameters are: `[]`
 
 To select only some columns of a table in this way, see [`extractColumnsFrom`](../advanced/tables-and-rows/columns-from-object.md).
+
+#### A value about the missing row keeps the object
+
+In the object of a left join, a value that tells whether the join found a row — `isNull()`, `isNotNull()` or `valueWhenNull(…)` of a column required in its table, and what is computed from them with values that are never null, like a constant — or a value of the group (`count`, `countAll`, `countDistinct`, `aggregateAsArray…`) keeps the object when the join finds no row. Every other value of the join is the row, and goes with it.
+
+Over a column required in its table, those values only change when the join finds no row: with a row, `isNull()` is always `false` and `valueWhenNull(…)` gives the column. They are there to say something about the missing row, so the object stays to carry it. The object follows rule 3 then: it's required, and the columns of the join are optional in it.
+
+```ts
+const parent = tCompany.forUseInLeftJoinAs('parent');
+
+const companiesWithParentName = connection.selectFrom(tCompany)
+    .leftJoin(parent).on(tCompany.parentId.equals(parent.id))
+    .select({
+        id: tCompany.id,
+        parent: {
+            id: parent.id,
+            name: parent.name.valueWhenNull('No parent')
+        }
+    })
+    .executeSelectMany();
+```
+
+The executed query is:
+
+=== "MariaDB"
+    ```mariadb
+    select 
+        company.id as id, 
+        parent.id as `parent.id`, 
+        ifnull(parent.name, ?) as `parent.name` 
+    from company 
+    left join company as parent on company.parent_id = parent.id
+    ```
+=== "MySQL"
+    ```mysql
+    select 
+        company.id as id, 
+        parent.id as `parent.id`, 
+        ifnull(parent.name, ?) as `parent.name` 
+    from company 
+    left join company as parent on company.parent_id = parent.id
+    ```
+=== "Oracle"
+    ```oracle
+    select 
+        company.id as "id", 
+        parent.id as "parent.id", 
+        nvl(parent.name, :0) as "parent.name" 
+    from company 
+    left join company parent on company.parent_id = parent.id
+    ```
+===+ "PostgreSQL"
+    ```postgresql
+    select 
+        company.id as id, 
+        parent.id as "parent.id", 
+        coalesce(parent.name, $1) as "parent.name" 
+    from company 
+    left join company as parent on company.parent_id = parent.id
+    ```
+=== "SQLite"
+    ```sqlite
+    select 
+        company.id as id, 
+        parent.id as "parent.id", 
+        ifnull(parent.name, ?1) as "parent.name" 
+    from company 
+    left join company as parent on company.parent_id = parent.id
+    ```
+=== "SQL Server"
+    ```sqlserver
+    select 
+        company.id as id, 
+        parent.id as [parent.id], 
+        coalesce(parent.name, @0) as [parent.name] 
+    from company 
+    left join company as parent on company.parent_id = parent.id
+    ```
+
+The parameters are: `[ 'No parent' ]`
+
+The result type is:
+```tsx
+const companiesWithParentName: Promise<{
+    id: number;
+    parent: {
+        id?: number;
+        name: string;
+    };
+}[]>
+```
+
+| `parent.id` | `parent.name` | `parent` in the result |
+|---|---|---|
+| `1` | `'ACME'` | `{ id: 1, name: 'ACME' }` |
+| `null` | `'No parent'` | `{ name: 'No parent' }`: the join found no row |
+
+The same happens with `isNotNull()` (`hasParent: parent.id.isNotNull()` gives `{ hasParent: false }` for a company without parent), with what is computed from them (`parent.name.valueWhenNull('-').concat('!')`), and with a count of the group (`count(parent.id)` gives `{ count: 0 }`, and `countAll()` the rows of the group).
+
+Their type says so: the optionality of these values is `'requiredOutsideRow'`, required and outside the row of the join, where a column required in its table is `'originallyRequired'` once reached with a left join. You see it in the hover: `parent.name.valueWhenNull('No parent')` is a `ValueSource<…, StringType, 'requiredOutsideRow'>`, and `connection.count(parent.id)` a `ValueSource<…, IntType, 'requiredOutsideRow'>`. Every method of the library that takes a required value takes them. A function of yours that takes a value source says which optionalities it takes: one with a parameter of type `ValueSource<SOURCE, StringType, 'required'>` doesn't take them, as it doesn't take `parent.name`; declare it `ValueSource<SOURCE, StringType, 'required' | 'requiredOutsideRow'>` to take both.
+
+What goes with the row:
+
+| Value in the object | Why |
+|---|---|
+| A column of the join | It's the row |
+| A comparison: `parent.name.is('ACME')`, `equals`, `is(null)` | It asks about the row found; to ask whether there is a row, use `isNull()` or `isNotNull()` |
+| `isNull()`, `isNotNull()` or `valueWhenNull(…)` of a column optional in its table | It describes the row found: a parent without a value in that column |
+| A [constant](basic-query-structure.md#constant-values) | It says nothing about the row |
+| A [fragment](sql-fragments.md) | The library can't read its SQL: a fragment is what you declare, and its `${…}` only say which tables it reads |
+| `exists(…)` of a select that uses the join | It asks about the row found |
+| `max`, `min`, `sum`, `avg`, `stringConcat` of a column of the join | With no row they have no value either |
+| A value computed from one of those and a column of the join: `parent.id.isNull().or(parent.name.equals('ACME'))`, `parent.name.valueWhenNull(parent.ubicationLatitude)` | It's computed with a column of the row, so it's the row too |
+| `concatIgnoringNull('…')` of a column of the join | It's a text of the row with something added |
+
+To keep the object of the row, so that it's absent when the join finds no row, mark a column of the join with `asRequiredInOptionalObject()`: [rule 1](#rule-1-a-value-marked-as-required-in-the-optional-object) goes first.
+
+```ts
+const parent = tCompany.forUseInLeftJoinAs('parent');
+
+const companiesWithParentRow = connection.selectFrom(tCompany)
+    .leftJoin(parent).on(tCompany.parentId.equals(parent.id))
+    .select({
+        id: tCompany.id,
+        parent: {
+            id: parent.id.asRequiredInOptionalObject(),
+            name: parent.name.valueWhenNull('No parent')
+        }
+    })
+    .executeSelectMany();
+```
+
+The executed query is:
+
+=== "MariaDB"
+    ```mariadb
+    select 
+        company.id as id, 
+        parent.id as `parent.id`, 
+        ifnull(parent.name, ?) as `parent.name` 
+    from company 
+    left join company as parent on company.parent_id = parent.id
+    ```
+=== "MySQL"
+    ```mysql
+    select 
+        company.id as id, 
+        parent.id as `parent.id`, 
+        ifnull(parent.name, ?) as `parent.name` 
+    from company 
+    left join company as parent on company.parent_id = parent.id
+    ```
+=== "Oracle"
+    ```oracle
+    select 
+        company.id as "id", 
+        parent.id as "parent.id", 
+        nvl(parent.name, :0) as "parent.name" 
+    from company 
+    left join company parent on company.parent_id = parent.id
+    ```
+===+ "PostgreSQL"
+    ```postgresql
+    select 
+        company.id as id, 
+        parent.id as "parent.id", 
+        coalesce(parent.name, $1) as "parent.name" 
+    from company 
+    left join company as parent on company.parent_id = parent.id
+    ```
+=== "SQLite"
+    ```sqlite
+    select 
+        company.id as id, 
+        parent.id as "parent.id", 
+        ifnull(parent.name, ?1) as "parent.name" 
+    from company 
+    left join company as parent on company.parent_id = parent.id
+    ```
+=== "SQL Server"
+    ```sqlserver
+    select 
+        company.id as id, 
+        parent.id as [parent.id], 
+        coalesce(parent.name, @0) as [parent.name] 
+    from company 
+    left join company as parent on company.parent_id = parent.id
+    ```
+
+The parameters are: `[ 'No parent' ]`
+
+The result type is:
+```tsx
+const companiesWithParentRow: Promise<{
+    id: number;
+    parent?: {
+        id: number;
+        name: string;
+    };
+}[]>
+```
+
+A company without parent has no `parent`. The same values keep the object in a [compound select](compound-select.md), when read from a [with](cte-subqueries.md#a-select-used-as-a-view-the-with-clause), and in an element of [`aggregateAsArray`](aggregate-as-object-array.md#optional-values-in-the-elements).
 
 ### Rule 3: a required value
 

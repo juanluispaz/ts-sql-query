@@ -172,6 +172,9 @@ export abstract class SqlOperation1BaseNode extends ReceiverNode {
     override operationName(): keyof SqlOperation {
         return this.operation
     }
+    override isValueWhenNullOfEmptyText(): boolean {
+        return this.operation === 'valueWhenNull' && this.value === ''
+    }
     /** What its walks reach, asked once per walk; an operation that disappears without a value overrides it */
     protected reach(_discovery: Discovery): Reach {
         return 'all'

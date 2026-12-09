@@ -29,14 +29,14 @@ export function aggregateAsArrayDistinctOf(columns: object): NodeValueSource {
         AggregatedArrayProjectableAsNullableType,
         aggregatedArrayColumnsOf(columns),
         'InnerResultObject',
-        'required',
+        'requiredOutsideRow',
         true,
     )
 }
 
 /** The body of `aggregateAsArrayOfOneColumnDistinct`: `aggregateAsArrayOfOneColumn` with each different value once */
 export function aggregateAsArrayOfOneColumnDistinctOf(value: AnyValueSource): NodeValueSource {
-    return newAggregateValueAsArrayValueSource(AggregatedArrayProjectableAsNullableType, value, 'InnerResultObject', 'required', true)
+    return newAggregateValueAsArrayValueSource(AggregatedArrayProjectableAsNullableType, value, 'InnerResultObject', 'requiredOutsideRow', true)
 }
 
 /** The body of `anyValue`: one of the values of the group, so it keeps the data type of the value, as `max` */

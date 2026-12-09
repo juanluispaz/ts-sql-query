@@ -172,11 +172,10 @@ describe(ctx.label, () => {
             .select({ id: tIssue.id, v: tIssue.body.concat(tIssue.title).concat(nested) })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", case when "body" is null or nvl(case when "body" is null or "body" is null then null else "body" || "body" end, :0) is null then null else "body" || title || nvl(case when "body" is null or "body" is null then null else "body" || "body" end, :1) end as "v" from issue where id = :2"`,
+            `"select id as "id", case when "body" is null then null else "body" || title || nvl(case when "body" is null or "body" is null then null else "body" || "body" end, :0) end as "v" from issue where id = :1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
-            "Z",
             "Z",
             2,
           ]
@@ -200,11 +199,10 @@ describe(ctx.label, () => {
             .select({ id: tIssue.id, v: tIssue.body.concat(tIssue.title).concat(nested) })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", case when "body" is null or nvl(null, :0) is null then null else "body" || title || nvl(null, :1) end as "v" from issue where id = :2"`,
+            `"select id as "id", case when "body" is null then null else "body" || title || nvl(null, :0) end as "v" from issue where id = :1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
-            "Z",
             "Z",
             2,
           ]

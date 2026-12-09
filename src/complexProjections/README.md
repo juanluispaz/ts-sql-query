@@ -39,12 +39,13 @@ and `aggregateAsArrayDistinct`), [`dynamic/pick.ts`](../dynamic/pick.ts), [`extr
 
 ## The model
 
-**The optionality of a value.** Every value source carries one of four optionalities (`OptionalType` in
+**The optionality of a value.** Every value source carries one of five optionalities (`OptionalType` in
 [`typeSystem/valueSource.ts`](../typeSystem/valueSource.ts)):
 
 | Optionality | Where it comes from | What it says |
 |---|---|---|
 | `required` | a required column, a constant, most operations over required values | it always has a value |
+| `requiredOutsideRow` | `isNull()`, `isNotNull()` and `valueWhenNull(…)` of an `originallyRequired` value (`NullTestOptionality`), what is computed from them, and `count`, `countAll`, `countDistinct` and `aggregateAsArray…` | it always has a value, and it isn't of the row of a left join: it tells whether the join found the row, or something of the group |
 | `optional` | an optional column, `asOptional()`, operations over an optional value | it may be missing |
 | `requiredInOptionalObject` | `asRequiredInOptionalObject()` | the object that holds it makes no sense without it |
 | `originallyRequired` | a required column of a table prepared for a left join (`ColumnsForLeftJoin` turns `required` into it) | it is required in its table, so it is missing only when the join found no row |
@@ -52,6 +53,25 @@ and `aggregateAsArrayDistinct`), [`dynamic/pick.ts`](../dynamic/pick.ts), [`extr
 An operation over two values combines them (`CombinedOptionality` for TypeScript, `mergeOptional` and
 [`nodes/operands.ts`](../nodes/operands.ts) at run time). A projection is an object whose leaves are value sources,
 and the rules below read the optionality of each leaf.
+
+**A value outside the row.** `requiredOutsideRow` is a literal of its own, as the others: the user reads it in a hover
+and in an error. Every position of the library that asks for a required value takes it too: the operands of an
+operation (`OperandOf` reads no optionality), the arguments of a fragment function (`RequiredArgumentOptionalType`),
+limit and offset (`IntegerValueSourceLike`), a column of a select that an insert or another select of a compound
+compares (`RemapValueSourceLikeType`, used by `ExecutableSelectColumns` of
+[`expressions/select.ts`](../expressions/select.ts) and by `SelectForInsertOfGroup`), the mark of a compound
+(`OptionalTypeRequiredOrAny`) and the value of a result (the `ValueSourceValueType…` helpers). A function of the user
+typed `ValueSource<…, 'required'>` doesn't take it, as it doesn't take an `originallyRequired` value: it names the
+optionality it takes. At run time `isRequiredOptionality` answers "required" for both. What rebuilds an optionality
+keeps it by hand: `CombinedOptionality` and `mergeOptional` (it survives a `required` other operand), `MergeRequired`
+(`concatIgnoringNull`), `CombinedOptionalityOfUnion` (the arguments of a fragment function), `CoalesceOptionality`
+(`valueWhenNull` with a value source), `KeepOutsideRow` (`is`, `isNot` and their `IfValue`, which keep it when an
+operand already has it and never make it); and a check written `'required' extends O` asks a second time
+(`OptionalTypeForLeftJoin`, `OptionalTypeForRecursiveView`, `OptionalTypeForWithLeftJoin`, `IsRequired`). Over a
+required column of a left join, `isNull()`, `isNotNull()` and `valueWhenNull()` change only when the join finds no row:
+that is why they are `'requiredOutsideRow'`. Over a column optional in its table they describe the row found (a project
+without an archive date), and stay `required`. A fragment is what the user declares: it is `'requiredOutsideRow'` only
+through a required argument of a fragment function that is, as any other optionality of that argument.
 
 **The input.** `DataToProject<SOURCE>` is what a `select` accepts: a table or view, a table for a left join, or an
 object whose properties are value sources of the sources of the query, other objects, tables or views, or tables for a
@@ -80,7 +100,9 @@ The examples below use `tCompany` of the documentation (`id` and `name` required
 `parentId`. Results are shown with the default projector.
 
 The first rule that matches applies, and each nested object is judged on its own. Only the **required keys** of the
-object count (`RequiredKeys`): a property a pick made optional is never a candidate for rules 1, 2 or 3.
+object count (`RequiredKeys`): a property a pick made optional is never a candidate for rules 1, 2 or 3. The one
+exception is a value outside the row (`requiredOutsideRow`), which takes the object out of rule 2 from any key:
+at run time a picked key is there, and it keeps the object (`ContainsRequiredOutsideRow`).
 
 1. **Rule 1: a value is `requiredInOptionalObject`** (`ContainsRequiredInOptionalObject`). The object is optional.
    Its `required` and `requiredInOptionalObject` leaves are required in it, every other leaf
@@ -100,14 +122,19 @@ object count (`RequiredKeys`): a property a pick made optional is never a candid
    (`AllFromSameLeftJoinWithOriginallyRequired`). Its `originallyRequired` leaves act as `requiredInOptionalObject`:
    the object is optional, those leaves are required in it, and the object is missing when one of them has no value
    (the join found no row). Inner objects are ignored by this check. A leaf with no table (a constant) doesn't break
-   it, and an aggregate counts only the tables of its argument (`countAll()` has none, `count(leftJoin.id)` has the
-   left join), as the run time sees them; a leaf of another table, of two tables, or of a table that isn't a left join
-   does.
+   it, and an aggregate counts only the tables of its argument, as the run time sees them; a leaf of another table, of
+   two tables, or of a table that isn't a left join does, and so does a `requiredOutsideRow` leaf whatever its tables
+   (`IsRequiredOutsideRow`; at run time, `allValuesFromSameLeftJoin`): a value about the row being there, or of the
+   group, keeps the object, which then follows rule 3.
 
    ```ts
    select({ id: tCompany.id, parent: { id: parent.id, parentId: parent.parentId } })
    // { id: number, parent?: { id: number, parentId?: number } }
    // no parent row  →  { id: 1 }
+
+   select({ id: tCompany.id, parent: { id: parent.id, name: parent.name.valueWhenNull('-') } })
+   // rule 3: { id: number, parent: { id?: number, name: string } }
+   // no parent row  →  { id: 1, parent: { name: '-' } }
    ```
 
 3. **Rule 3: a leaf is `required`, or an inner object is required** (`ContainsRequired`). The object is required.
@@ -134,6 +161,7 @@ What each leaf becomes, by its optionality and the rule of its object:
 | Leaf | Rule 1 | Rule 2 | Rule 3 | Rule 4 |
 |---|---|---|---|---|
 | `required` | required | required | required | required |
+| `requiredOutsideRow` | required | (never: it breaks rule 2) | required | (never) |
 | `requiredInOptionalObject` | required | required | optional | optional |
 | `originallyRequired` | optional | required | optional | optional |
 | `optional` | optional | optional | optional | optional |
@@ -157,7 +185,7 @@ the rules answer differently without them for an object with an optional key whe
 stay.
 
 **The value `any`.** When the optionality is `any` (an argument typed `any`), the checks take the least strict answer:
-`IsRequired`, `IsRequiredInOptionalObject` and `IsOriginallyRequired` answer "no".
+`IsRequired`, `IsRequiredInOptionalObject`, `IsOriginallyRequired` and `IsRequiredOutsideRow` answer "no".
 
 **`FalseWhenNever`.** Each rule maps the required keys to `true`, `false` or `never` and takes the union; a union
 that is `never` (nothing matched) becomes `false`, and the rule holds only when the union is exactly `true`. It is
@@ -272,7 +300,7 @@ object into the optionality of its copies, so that the read gives the same answe
 |---|---|
 | 1 | `originallyRequired` becomes `optional` (only the marked leaves decide) |
 | 2 | `originallyRequired` becomes `requiredInOptionalObject` (the read applies rule 1, which drops the object when the join found no row) |
-| 3 and 4 | everything that isn't `required` becomes `optional` |
+| 3 and 4 | `requiredOutsideRow` becomes `required`, and everything else that isn't `required` becomes `optional` |
 | the first level | keeps its optionality |
 
 `getInnerObjectRuleToApply` follows the same order as the types: rule 1 as soon as a leaf is
@@ -305,8 +333,8 @@ required columns are required only when the join finds the row (`originallyRequi
 The with of a compound select, and the view a recursive select gives outside it, are made from the columns of its
 first select, which give its types.
 
-**The compound mark.** `ColumnsForCompound` keeps `required` and makes every other optionality `any`
-(`OptionalTypeRequiredOrAny`), and maps nested objects so they are compared column by column. It is only the mark the
+**The compound mark.** `ColumnsForCompound` takes `required` and `requiredOutsideRow` for either of them and makes every
+other optionality `any` (`OptionalTypeRequiredOrAny`), and maps nested objects so they are compared column by column. It is only the mark the
 two queries are compared with; the result type of the compound select is the one of its first query.
 
 ## Invariants and traps
@@ -314,7 +342,8 @@ two queries are compared with; the result type of the compound select is the one
 - **The rules decide objects, not SQL.** The SQL of a nested projection is flat: one column per leaf, aliased by its
   path (`"ubication.latitude"`). Nothing in this folder changes the query; it changes only what the result is.
 - **Optional keys never trigger a rule.** Rules 1 to 3 read `RequiredKeys`; a pick, which makes keys optional, never
-  makes an object required or optional by itself.
+  makes an object required or optional by itself. A value outside the row in an optional key still takes the object
+  out of rule 2 (it falls to rule 4), since at run time the picked key keeps it.
 - **An inner object counts for its container only as a rule-3 object.** Rules 1 and 2 don't look at inner objects,
   and an optional inner object never makes its container required.
 - **Rule 2 needs at least one `originallyRequired` leaf.** All leaves from the same left join, all optional in their
@@ -336,6 +365,8 @@ fails either the compilation or the comparison of rows.
   projectors), `select.complex-projection.table-object.test.ts`, `select.nested-object-depth3-exact.test.ts` (depth 3
   and 4, both projectors), `select.compound-nested-object.test.ts`, `select.aggregate-as-array.element-projection-rules.test.ts`,
   `select.aggregate-as-array.element-outer-join-rule.test.ts`, `select.aggregate-nested-object.test.ts`,
+  `select.complex-projection.value-outside-the-row.test.ts` (the values outside the row, in a select, a compound, a
+  with and an element, and the functions of the user typed `'required'` that take them),
   `select.projection-alias-recursion.test.ts` (`as` and `forUseInLeftJoinAs` through a nested object),
   `cte.recursive-nested-object.test.ts`, `columns.groups.test.ts` and `docs.complex-projections.test.ts`.
 - `test/db/<db>/types.negative/select.test.ts` (a fifth nested object doesn't compile) and
@@ -357,8 +388,9 @@ A change to these types is checked as any change of the type surface
   `transformProjectedObject` (and `allValuesFromSameLeftJoin` for rule 2); and the user's page,
   [complex-projections.md](../../docs/queries/complex-projections.md). Its tests assert the type and the rows in a
   select, a compound select, a with view and an aggregated array, under both projectors.
-- **A new optionality** is a new case in each `Is…` check, in the table of the leaves above, in `CombinedOptionality`
-  and `mergeOptional`, in `OptionalTypeForRecursiveView` and `OptionalTypeForWithLeftJoin` /
+- **A new optionality** is a new literal of `OptionalType`, never a mark on another one (the user reads it), and a new
+  case in each `Is…` check, in each position that takes a required value, in the table of
+  the leaves above, in `CombinedOptionality` and `mergeOptional`, in `OptionalTypeForRecursiveView` and `OptionalTypeForWithLeftJoin` /
   `flatColumnOptionalType`, `OptionalTypeForLeftJoin` / `setColumnsForLeftJoin`, `CompoundColumnOptionalType`, and in the read.
 - **A new walk over a projection** (a remapping like `ColumnsForAlias`) is written with the same five numbered levels,
   the last one stopping. Over the groups of a table it follows the depths of `columnGroups.ts`.

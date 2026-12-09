@@ -67,7 +67,7 @@ type ColumnsForRecursiveView5<SOURCE extends NSource, COLUMNS> = Expand<{
 
 // See README.md, "The run-time twins"
 type OptionalTypeForRecursiveView<TYPE> =
-    TYPE extends ValueSourceOfOptionality<infer OPTIONAL_TYPE> ? ('required' extends OPTIONAL_TYPE ? 'required' : 'optional') : never
+    TYPE extends ValueSourceOfOptionality<infer OPTIONAL_TYPE> ? ('required' extends OPTIONAL_TYPE ? 'required' : 'requiredOutsideRow' extends OPTIONAL_TYPE ? 'required' : 'optional') : never
 
 // The columns of a with for a left join (`forUseInLeftJoin`, `forUseInLeftJoinAs`): the with is their only source, as
 // for a table; a required column is required only when the join finds the row, every other column is optional
@@ -104,7 +104,7 @@ type ColumnsForWithLeftJoin5<SOURCE extends NSource, COLUMNS> = {
 
 // See README.md, "The run-time twins"
 type OptionalTypeForWithLeftJoin<TYPE> =
-    TYPE extends ValueSourceOfOptionality<infer OPTIONAL_TYPE> ? ('required' extends OPTIONAL_TYPE ? 'originallyRequired' : 'optional') : never
+    TYPE extends ValueSourceOfOptionality<infer OPTIONAL_TYPE> ? ('required' extends OPTIONAL_TYPE ? 'originallyRequired' : 'requiredOutsideRow' extends OPTIONAL_TYPE ? 'originallyRequired' : 'optional') : never
 
 // The columns of a copy of a with: an alias (`as`) or a customization (`createTableOrViewCustomization`). Each column
 // keeps its optionality, and its source changes as the source of the with does

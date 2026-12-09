@@ -1,3 +1,4 @@
+import { isRequiredOptionality } from '../typeSystem/valueSource.js'
 import type { AnyTableOrView } from './TableOrViewLike.js'
 import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
 import { projectedTypeClassOf } from '../typeSystem/dataTypeClasses.js'
@@ -26,7 +27,7 @@ export function projectedColumnClassOf(valueSource: NodeValueSource): DataTypeCl
 
 // See src/complexProjections/README.md, "The run-time twins"
 function flatColumnOptionalType(withColumn: DBColumnValueSource, optionalType: OptionalType): void {
-    withColumn[impl].optionalType = optionalType === 'required' ? 'required' : 'optional'
+    withColumn[impl].optionalType = isRequiredOptionality(optionalType) ? 'required' : 'optional'
 }
 
 /**
@@ -90,7 +91,9 @@ function createColumnsOfObject(
                         break
                     case 3:
                     case 4:
-                        if (optionalType !== 'required') {
+                        if (optionalType === 'requiredOutsideRow') {
+                            optionalType = 'required'
+                        } else if (optionalType !== 'required') {
                             optionalType = 'optional'
                         }
                         break
@@ -194,6 +197,7 @@ function getInnerObjectRuleToApply(discovery: Discovery, columns: QueryColumns):
                 case 'requiredInOptionalObject':
                     return 1 // Rule 1, there is requiredInOptionalObject
                 case 'required':
+                case 'requiredOutsideRow':
                     containsRequired = true
                     break
                 case 'originallyRequired':
@@ -227,8 +231,12 @@ export function allValuesFromSameLeftJoin(discovery: Discovery, columns: QueryCo
         if (!isValueSource(column)) {
             continue
         }
+        const node = asNodeValueSource(column)[impl]
+        if (node.optionalType === 'requiredOutsideRow') {
+            return false
+        }
         requiredTables.clear()
-        asNodeValueSource(column)[impl].registerTableOrView(discovery, requiredTables)
+        node.registerTableOrView(discovery, requiredTables)
         if (requiredTables.size > 1) {
             return false
         }

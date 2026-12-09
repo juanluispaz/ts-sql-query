@@ -347,7 +347,8 @@ describe('The operations of the data types', () => {
         const anArray = conn.aggregateAsArray({ a: aDate })
         type SA = SourceOf<typeof anArray>
         type ArrayType = DataTypeOf<typeof anArray>
-        assertType<Exact<typeof anArray, ValueSource<SA, ArrayType, 'required'>>>()
+        // A value of the group: a value outside the row of a left join ('requiredOutsideRow')
+        assertType<Exact<typeof anArray, ValueSource<SA, ArrayType, 'requiredOutsideRow'>>>()
         // An inline select of one value has no value when it gives no rows
         const optionalArray = conn.selectFrom(tFirst).selectOneColumn(anArray).forUseAsInlineQueryValue()
         type SO = SourceOf<typeof optionalArray>

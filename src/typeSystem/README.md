@@ -18,8 +18,10 @@ type ValueSource<SOURCE, TYPE, OPTIONAL_TYPE> = TYPE & ValueSourceOfType<SOURCE,
   carries the methods, the type of the value (`[valueType]`), the NType (`[typeName]`) and the operand NType
   (`[operandTypeName]`).
 - `ValueSourceOfType` adds what places the value in a query: its source (`[source]`, an `NSource`), its optionality
-  (`[optionalType]`: `required`, `requiredInOptionalObject`, `originallyRequired` for a required column reached with a
-  left join, or `optional`; see `OptionalType` in [`valueSource.ts`](./valueSource.ts)) and a back reference to its
+  (`[optionalType]`: `required`, `requiredOutsideRow` for a value outside the row of a left join,
+  `requiredInOptionalObject`, `originallyRequired` for a required column reached with a left join, or `optional`; see
+  `OptionalType` in [`valueSource.ts`](./valueSource.ts) and
+  [complexProjections, "The model"](../complexProjections/README.md#the-model)) and a back reference to its
   data type (`[valueSourceType]`). It extends `TypedValueSource` of
   [`valueSource.ts`](./valueSource.ts), the base every value source has whatever its data type.
 - The readers `SourceOf<X>`, `OptionalityOf<X>`, `DataTypeOf<X>` and `ValueTypeOf<X>` of [`base.ts`](./base.ts) take those axes

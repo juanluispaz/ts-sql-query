@@ -1120,8 +1120,8 @@ describe(ctx.label, () => {
     })
 
     test('value-when-null-of-a-left-join-column-with-another-of-it', async () => {
-        // The name of the assignee with a default, and its id, both of the assignee's left join: the object is
-        // missing when the join found nothing (issue 3), although the default gives the name a value
+        // The name of the assignee with a default, and its id, both of the assignee's left join: the default tells
+        // that the join found nothing, so the object is there for issue 3, with the default and without the id
         const { connection, user, q, w } = source()
         const raw = [
             { iid: 1, 'x.n': 'Ada Lovelace', 'x.a': 1 },
@@ -1150,18 +1150,19 @@ describe(ctx.label, () => {
           ]
         `)
         assertType<Exact<typeof result, typeof direct>>()
+        assertType<Exact<typeof direct, Array<{ iid: number; x: { n: string; a?: number } }>>>()
         expect(result).toEqual(direct)
         expect(direct).toEqual([
             { iid: 1, x: { n: 'Ada Lovelace', a: 1 } },
             { iid: 2, x: { n: 'Grace Hopper', a: 2 } },
-            { iid: 3 },
+            { iid: 3, x: { n: '-' } },
             { iid: 4, x: { n: 'Alan Turing', a: 3 } },
         ])
     })
 
     test('count-of-a-left-join-column-with-another-of-it', async () => {
-        // The count of the assignee's id and the id, per issue: both of the assignee's left join, so the object is
-        // missing when the join found nothing (issue 3), although the count is 0 there
+        // The count of the assignee's id and the id, per issue: the count is a value of the group, so the object is
+        // there when the join found nothing (issue 3), with a count of 0 and without the id
         const { connection, user, q } = source()
         const raw = [
             { iid: 1, 'x.c': 1, 'x.id': 1 },
@@ -1169,7 +1170,12 @@ describe(ctx.label, () => {
             { iid: 3, 'x.c': 0, 'x.id': null },
             { iid: 4, 'x.c': 1, 'x.id': 3 },
         ]
-        const expected = [{ iid: 1, x: { c: 1, id: 1 } }, { iid: 2, x: { c: 1, id: 2 } }, { iid: 3 }, { iid: 4, x: { c: 1, id: 3 } }]
+        const expected = [
+            { iid: 1, x: { c: 1, id: 1 } },
+            { iid: 2, x: { c: 1, id: 2 } },
+            { iid: 3, x: { c: 0 } },
+            { iid: 4, x: { c: 1, id: 3 } },
+        ]
         ctx.mockNext(raw)
         const direct = await q
             .select({ iid: tIssue.id, x: { c: connection.count(user.id), id: user.id } })
@@ -1188,14 +1194,14 @@ describe(ctx.label, () => {
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, typeof direct>>()
-        assertType<Exact<typeof result, Array<{ iid: number; x?: { c: number; id: number } }>>>()
+        assertType<Exact<typeof result, Array<{ iid: number; x: { c: number; id?: number } }>>>()
         expect(direct).toEqual(expected)
         expect(result).toEqual(expected)
     })
 
     test('count-all-with-a-left-join-column', async () => {
-        // The rows of each issue counted with countAll, which reads no table, and the id of the assignee: the object
-        // is missing when the assignee's left join found nothing (issue 3), although its count is 1 there
+        // The rows of each issue counted with countAll and the id of the assignee: the count is a value of the group,
+        // so the object is there when the assignee's left join found nothing (issue 3), with a count of 1
         const { connection, user, q } = source()
         const raw = [
             { iid: 1, 'x.c': 1, 'x.id': 1 },
@@ -1214,13 +1220,47 @@ describe(ctx.label, () => {
             `"select issue.id as iid, count(*) as "x.c", app_user.id as "x.id" from issue left join app_user on app_user.id = issue.assignee_id left join project on project.id = issue.project_id group by issue.id, app_user.id order by iid"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof direct, Array<{ iid: number; x?: { c: number; id: number } }>>>()
-        expect(direct).toEqual([{ iid: 1, x: { c: 1, id: 1 } }, { iid: 2, x: { c: 1, id: 2 } }, { iid: 3 }, { iid: 4, x: { c: 1, id: 3 } }])
+        assertType<Exact<typeof direct, Array<{ iid: number; x: { c: number; id?: number } }>>>()
+        expect(direct).toEqual([
+            { iid: 1, x: { c: 1, id: 1 } },
+            { iid: 2, x: { c: 1, id: 2 } },
+            { iid: 3, x: { c: 1 } },
+            { iid: 4, x: { c: 1, id: 3 } },
+        ])
+    })
+
+    test('count-of-another-table-with-a-left-join-column', async () => {
+        // The count of the issue's id and the id of the assignee, per issue: the count reads another table than the
+        // assignee's left join, so the object isn't the row of that join and is there for issue 3, without the id
+        const { connection, user, q } = source()
+        ctx.mockNext([
+            { iid: 1, 'x.c': 1, 'x.id': 1 },
+            { iid: 2, 'x.c': 1, 'x.id': 2 },
+            { iid: 3, 'x.c': 1, 'x.id': null },
+            { iid: 4, 'x.c': 1, 'x.id': 3 },
+        ])
+        const direct = await q
+            .select({ iid: tIssue.id, x: { c: connection.count(tIssue.id), id: user.id } })
+            .groupByNonAggregatedColumns()
+            .orderBy('iid')
+            .executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select issue.id as iid, count(issue.id) as "x.c", app_user.id as "x.id" from issue left join app_user on app_user.id = issue.assignee_id left join project on project.id = issue.project_id group by issue.id, app_user.id order by iid"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof direct, Array<{ iid: number; x: { c: number; id?: number } }>>>()
+        expect(direct).toEqual([
+            { iid: 1, x: { c: 1, id: 1 } },
+            { iid: 2, x: { c: 1, id: 2 } },
+            { iid: 3, x: { c: 1 } },
+            { iid: 4, x: { c: 1, id: 3 } },
+        ])
     })
 
     test('aggregate-as-array-of-a-left-join-column-with-another-of-it', async () => {
-        // The names of the assignee as an array and the id, per issue: both of the assignee's left join, so the
-        // object is missing when the join found nothing (issue 3)
+        // The names of the assignee as an array and the id, per issue: the array is a value of the group, so the
+        // object is there when the join found nothing (issue 3), with an empty array and without the id
         const { connection, user, q } = source()
         const raw = [
             { iid: 1, 'x.names': ['Ada Lovelace'], 'x.id': 1 },
@@ -1239,11 +1279,11 @@ describe(ctx.label, () => {
             `"select issue.id as iid, json_group_array(app_user.full_name) as "x.names", app_user.id as "x.id" from issue left join app_user on app_user.id = issue.assignee_id left join project on project.id = issue.project_id group by issue.id, app_user.id order by iid"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
-        assertType<Exact<typeof direct, Array<{ iid: number; x?: { names: Array<string>; id: number } }>>>()
+        assertType<Exact<typeof direct, Array<{ iid: number; x: { names: Array<string>; id?: number } }>>>()
         expect(direct).toEqual([
             { iid: 1, x: { names: ['Ada Lovelace'], id: 1 } },
             { iid: 2, x: { names: ['Grace Hopper'], id: 2 } },
-            { iid: 3 },
+            { iid: 3, x: { names: [] } },
             { iid: 4, x: { names: ['Alan Turing'], id: 3 } },
         ])
     })

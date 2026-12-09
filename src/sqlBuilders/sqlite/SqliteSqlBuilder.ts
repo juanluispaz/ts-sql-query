@@ -1,3 +1,4 @@
+import { isRequiredOptionality } from '../../typeSystem/valueSource.js'
 import { durationFieldsOf } from '../../nodes/durationOfFields.js'
 import type { PlainTemporalConstantFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
@@ -209,7 +210,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
     }
     private canBeNull(value: unknown): boolean {
         if (value instanceof ValueSourceNode) {
-            return value.optionalType !== 'required'
+            return !isRequiredOptionality(value.optionalType)
         }
         return value === null || value === undefined
     }

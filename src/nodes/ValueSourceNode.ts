@@ -64,6 +64,13 @@ export abstract class ValueSourceNode extends SqlPart {
     getConstValue(): unknown {
         throw new TsSqlProcessingError({ reason: 'EXPRESSION_IS_NOT_CONST' }, 'You are trying to access to the const value when the expression is not const')
     }
+    /**
+     * Whether it is a `valueWhenNull('')`, whose empty text can reach the database as null: asked to know whether its
+     * SQL can give null, and to explain a null read where a value was expected
+     */
+    isValueWhenNullOfEmptyText(): boolean {
+        return false
+    }
 
     // The hooks of the methods of a value source that depend on its node: undefined is the general form, which the
     // method makes (see README.md, "What a node does")

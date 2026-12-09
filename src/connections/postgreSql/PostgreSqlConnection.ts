@@ -227,14 +227,18 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
                 ]: ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>[P]
             }>
         >,
-        'required'
+        'requiredOutsideRow'
     > {
         return asPublicValueSource(aggregateAsArrayDistinctOf(columns))
     }
     /** As `aggregateAsArrayOfOneColumn`, with each different value once */
     aggregateAsArrayOfOneColumnDistinct<VALUE extends TypedValueSource<any, any, any>>(
         value: VALUE & NNotNestedAggregate<VALUE[typeof source], NConnection<'postgreSql', NAME>>,
-    ): ValueSource<VALUE[typeof source] | NAggregate<NConnection<'postgreSql', NAME>>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
+    ): ValueSource<
+        VALUE[typeof source] | NAggregate<NConnection<'postgreSql', NAME>>,
+        AggregatedArrayType<Array<VALUE[typeof valueType]>>,
+        'requiredOutsideRow'
+    > {
         return asPublicValueSource(aggregateAsArrayOfOneColumnDistinctOf(value))
     }
     /**

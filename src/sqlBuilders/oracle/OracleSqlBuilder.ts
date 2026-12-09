@@ -1,3 +1,4 @@
+import { isRequiredOptionality } from '../../typeSystem/valueSource.js'
 import { durationFieldsOf } from '../../nodes/durationOfFields.js'
 import { dateOfStoredTimesOf } from '../../values/temporal/temporalReference.js'
 import type { PlainTemporalConstantFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
@@ -465,7 +466,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         if (!this.nativeBoolean() && value instanceof ValueSourceNode && !(value instanceof ColumnNode)) {
             const nodeValueSource = value.valueSource
             if (isCondition(nodeValueSource)) {
-                if (value.optionalType === 'required') {
+                if (isRequiredOptionality(value.optionalType)) {
                     return 'case when ' + super.appendConditionSql(value, context, forceTypeCast) + ' then 1 else 0 end'
                 } else {
                     return (
@@ -590,7 +591,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
         if (isBooleanValueSource(nodeColumn)) {
             if (typeAdapter instanceof CustomBooleanTypeAdapter) {
-                if (nodeColumn[impl].optionalType === 'required') {
+                if (isRequiredOptionality(nodeColumn[impl].optionalType)) {
                     return (
                         'case when ' +
                         this.appendRawColumnName(column, context) +
@@ -931,7 +932,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         } else if (valueSource instanceof ValueSourceNode) {
             const nodeValueSource = valueSource.valueSource
             if (isCondition(nodeValueSource) && !this.nativeBoolean()) {
-                if (valueSource.optionalType === 'required') {
+                if (isRequiredOptionality(valueSource.optionalType)) {
                     return this.falseValueForCondition()
                 } else {
                     // A boolean value (0 or 1 of a column) used as a condition
@@ -953,7 +954,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         } else if (valueSource instanceof ValueSourceNode) {
             const nodeValueSource = valueSource.valueSource
             if (isCondition(nodeValueSource) && !this.nativeBoolean()) {
-                if (valueSource.optionalType === 'required') {
+                if (isRequiredOptionality(valueSource.optionalType)) {
                     return this.trueValueForCondition()
                 } else {
                     // A boolean value (0 or 1 of a column) used as a condition

@@ -22,43 +22,55 @@ import type { NSource } from '../vocabulary/sourceName.js'
 /**
  * The optionality of a value source, from the most strict to the least:
  * - `required`: never null;
+ * - `requiredOutsideRow`: never null, and outside the row of a left join: it tells whether the join found the row
+ *   (`isNull`, `isNotNull` or `valueWhenNull` of a column required in its table, and what is computed from them) or
+ *   something of the group (`count`, `countAll`, `aggregateAsArray`). Every position of the library that takes a
+ *   required value takes it; it keeps the object of a projection that holds it when the join finds no row. See
+ *   complexProjections/README.md, "The model";
  * - `requiredInOptionalObject`: never null when the object of the projection that holds it is there (`asRequiredInOptionalObject`);
  * - `originallyRequired`: a required column of a table reached with a left join, null only when the join finds no row;
  * - `optional`: can be null.
  */
-export type OptionalType = 'required' | 'requiredInOptionalObject' | 'originallyRequired' | 'optional'
+export type OptionalType = 'required' | 'requiredOutsideRow' | 'requiredInOptionalObject' | 'originallyRequired' | 'optional'
 
 /** The optionality of a value computed from two: optional when one of them is */
 export type CombinedOptionality<OP1 extends OptionalType, OP2 extends OptionalType> = 'any' extends OP1
     ? 'optional'
     : 'any' extends OP2
       ? 'optional'
-      : OP1 extends 'required'
-        ? OP2
-        : OP1 extends 'requiredInOptionalObject'
-          ? OP2 extends 'required'
-              ? 'requiredInOptionalObject'
-              : OP2
-          : OP1 extends 'originallyRequired'
-            ? OP2 extends 'required' | 'requiredInOptionalObject'
-                ? 'originallyRequired'
+      : OP1 extends 'requiredOutsideRow'
+        ? OP2 extends 'required'
+            ? 'requiredOutsideRow'
+            : OP2
+        : OP1 extends 'required'
+          ? OP2
+          : OP1 extends 'requiredInOptionalObject'
+            ? OP2 extends 'required' | 'requiredOutsideRow'
+                ? 'requiredInOptionalObject'
                 : OP2
-            : 'optional'
+            : OP1 extends 'originallyRequired'
+              ? OP2 extends 'required' | 'requiredOutsideRow' | 'requiredInOptionalObject'
+                  ? 'originallyRequired'
+                  : OP2
+              : 'optional'
 
 export function mergeOptional(op1: OptionalType, op2: OptionalType): OptionalType {
     // Always select the less strict option
     if (op1 === 'required') {
         return op2
     }
+    if (op1 === 'requiredOutsideRow') {
+        return op2 === 'required' ? 'requiredOutsideRow' : op2
+    }
     if (op1 === 'requiredInOptionalObject') {
-        if (op2 === 'required') {
+        if (op2 === 'required' || op2 === 'requiredOutsideRow') {
             return 'requiredInOptionalObject'
         } else {
             return op2
         }
     }
     if (op1 === 'originallyRequired') {
-        if (op2 === 'required' || op2 === 'requiredInOptionalObject') {
+        if (op2 === 'required' || op2 === 'requiredOutsideRow' || op2 === 'requiredInOptionalObject') {
             return 'originallyRequired'
         } else {
             return op2
@@ -77,19 +89,63 @@ export type MergeRequired<OP1 extends OptionalType, OP2 extends OptionalType> =
         ? 'optional'
         : 'any' extends OP2
           ? 'optional'
-          : OP1 extends 'required'
-            ? 'required'
-            : OP2 extends 'required'
-              ? 'required'
-              : OP1 extends 'requiredInOptionalObject'
-                ? 'requiredInOptionalObject'
-                : OP2 extends 'requiredInOptionalObject'
-                  ? 'requiredInOptionalObject'
-                  : OP1 extends 'originallyRequired'
-                    ? 'originallyRequired'
-                    : OP2 extends 'originallyRequired'
-                      ? 'originallyRequired'
-                      : 'optional'
+          : OP1 extends 'requiredOutsideRow'
+            ? 'requiredOutsideRow'
+            : OP2 extends 'requiredOutsideRow'
+              ? 'requiredOutsideRow'
+              : OP1 extends 'required'
+                ? 'required'
+                : OP2 extends 'required'
+                  ? 'required'
+                  : OP1 extends 'requiredInOptionalObject'
+                    ? 'requiredInOptionalObject'
+                    : OP2 extends 'requiredInOptionalObject'
+                      ? 'requiredInOptionalObject'
+                      : OP1 extends 'originallyRequired'
+                        ? 'originallyRequired'
+                        : OP2 extends 'originallyRequired'
+                          ? 'originallyRequired'
+                          : 'optional'
+
+/** Whether an optionality is required, inside or outside the row (`required` or `requiredOutsideRow`) */
+export function isRequiredOptionality(op: OptionalType): boolean {
+    return op === 'required' || op === 'requiredOutsideRow'
+}
+
+/**
+ * The optionality of a test or a replacement of the null of a value (`isNull`, `isNotNull`, `valueWhenNull` with a
+ * value never null): outside the row when the value is a required column of a left join (it changes only when the
+ * join finds no row) or already a value outside the row, required otherwise
+ */
+export type NullTestOptionality<OP extends OptionalType> = 'any' extends OP
+    ? 'required'
+    : OP extends 'originallyRequired' | 'requiredOutsideRow'
+      ? 'requiredOutsideRow'
+      : 'required'
+export function nullTestOptional(op: OptionalType): OptionalType {
+    return op === 'originallyRequired' || op === 'requiredOutsideRow' ? 'requiredOutsideRow' : 'required'
+}
+
+/** A value never null computed from others (`is`, `isNot`): outside the row only when one of them already is */
+export type KeepOutsideRow<OP extends OptionalType> = 'any' extends OP ? 'required' : 'requiredOutsideRow' extends OP ? 'requiredOutsideRow' : 'required'
+export function keepOutsideRow(op1: OptionalType, op2?: OptionalType): OptionalType {
+    return op1 === 'requiredOutsideRow' || op2 === 'requiredOutsideRow' ? 'requiredOutsideRow' : 'required'
+}
+
+/**
+ * The optionality of `valueWhenNull` with a value source: the one of the fallback, and when the fallback is never null,
+ * the one of a test of the null of the receiver
+ */
+export type CoalesceOptionality<RECEIVER extends OptionalType, FALLBACK extends OptionalType> = 'any' extends FALLBACK
+    ? 'optional'
+    : FALLBACK extends 'requiredOutsideRow'
+      ? 'requiredOutsideRow'
+      : FALLBACK extends 'required'
+        ? NullTestOptionality<RECEIVER>
+        : FALLBACK
+export function coalesceOptional(receiver: OptionalType, fallback: OptionalType): OptionalType {
+    return fallback === 'required' ? nullTestOptional(receiver) : fallback
+}
 
 /** The optionality of a value computed from several, given as a union of their optionalities: optional when one of them is */
 export type CombinedOptionalityOfUnion<OPTIONAL_TYPE extends OptionalType> = 'any' extends OPTIONAL_TYPE
@@ -100,7 +156,9 @@ export type CombinedOptionalityOfUnion<OPTIONAL_TYPE extends OptionalType> = 'an
         ? 'originallyRequired'
         : 'requiredInOptionalObject' extends OPTIONAL_TYPE
           ? 'requiredInOptionalObject'
-          : 'required'
+          : 'requiredOutsideRow' extends OPTIONAL_TYPE
+            ? 'requiredOutsideRow'
+            : 'required'
 
 /**
  * What a position accepts for a value source of the given optionality: a required one when it is required (a column
@@ -108,8 +166,8 @@ export type CombinedOptionalityOfUnion<OPTIONAL_TYPE extends OptionalType> = 'an
  */
 export type OptionalTypeRequiredOrAny<OPTIONAL_TYPE extends OptionalType> = 'any' extends OPTIONAL_TYPE
     ? any
-    : OPTIONAL_TYPE extends 'required'
-      ? 'required'
+    : OPTIONAL_TYPE extends 'required' | 'requiredOutsideRow'
+      ? 'required' | 'requiredOutsideRow'
       : any
 
 /** What an optional value adds to the type of the value: `null | undefined`; nothing to a value of another optionality */
@@ -141,23 +199,25 @@ export type ColumnMarkersOf<T> = T extends { [sourceKind]: 'column' }
 export type ValueSourceValueType<T> = T extends TypedValueSource<any, infer TYPE, infer OPTIONAL_TYPE> ? TYPE | OptionalValueType<OPTIONAL_TYPE> : never
 /** The type of the value of a value source in a result of one column, not an object: with `null` when it isn't required */
 export type ValueSourceValueTypeForResult<T> =
-    T extends TypedValueSource<any, infer TYPE, infer OPTIONAL_TYPE> ? TYPE | (OPTIONAL_TYPE extends 'required' ? never : null) : never
+    T extends TypedValueSource<any, infer TYPE, infer OPTIONAL_TYPE> ? TYPE | (OPTIONAL_TYPE extends 'required' | 'requiredOutsideRow' ? never : null) : never
 /** The type of a property of an object of the result: with `undefined` (the property is left out) when it isn't required */
 export type ValueSourceValueTypeForObjectResult<T> =
-    T extends TypedValueSource<any, infer TYPE, infer OPTIONAL_TYPE> ? TYPE | (OPTIONAL_TYPE extends 'required' ? never : undefined) : never
+    T extends TypedValueSource<any, infer TYPE, infer OPTIONAL_TYPE>
+        ? TYPE | (OPTIONAL_TYPE extends 'required' | 'requiredOutsideRow' ? never : undefined)
+        : never
 /**
  * The type of a property of an object of the result, with the optional values projected as nullable: with `null` when
  * it isn't required
  */
 export type ValueSourceValueTypeForNullableObjectResult<T> =
-    T extends TypedValueSource<any, infer TYPE, infer OPTIONAL_TYPE> ? TYPE | (OPTIONAL_TYPE extends 'required' ? never : null) : never
+    T extends TypedValueSource<any, infer TYPE, infer OPTIONAL_TYPE> ? TYPE | (OPTIONAL_TYPE extends 'required' | 'requiredOutsideRow' ? never : null) : never
 /**
  * The type of a property of an optional nested object of the result: without `undefined` when it is required or
  * required in an optional object
  */
 export type ValueSourceValueTypeForRequiredInOptionalObject<T> =
     T extends TypedValueSource<any, infer TYPE, infer OPTIONAL_TYPE>
-        ? TYPE | (OPTIONAL_TYPE extends 'required' | 'requiredInOptionalObject' ? never : undefined)
+        ? TYPE | (OPTIONAL_TYPE extends 'required' | 'requiredOutsideRow' | 'requiredInOptionalObject' ? never : undefined)
         : never
 /**
  * The type of a property of an optional nested object of the result, with the optional values projected as nullable:
@@ -165,7 +225,7 @@ export type ValueSourceValueTypeForRequiredInOptionalObject<T> =
  */
 export type ValueSourceValueTypeForRequiredInNullableOptionalObject<T> =
     T extends TypedValueSource<any, infer TYPE, infer OPTIONAL_TYPE>
-        ? TYPE | (OPTIONAL_TYPE extends 'required' | 'requiredInOptionalObject' ? never : null)
+        ? TYPE | (OPTIONAL_TYPE extends 'required' | 'requiredOutsideRow' | 'requiredInOptionalObject' ? never : null)
         : never
 /**
  * The type of a property of an optional nested object whose values all come from the same left join: without
@@ -173,7 +233,7 @@ export type ValueSourceValueTypeForRequiredInNullableOptionalObject<T> =
  */
 export type ValueSourceValueTypeForOptionalObjectResultSameOuterJoin<T> =
     T extends TypedValueSource<any, infer TYPE, infer OPTIONAL_TYPE>
-        ? TYPE | (OPTIONAL_TYPE extends 'required' | 'requiredInOptionalObject' | 'originallyRequired' ? never : undefined)
+        ? TYPE | (OPTIONAL_TYPE extends 'required' | 'requiredOutsideRow' | 'requiredInOptionalObject' | 'originallyRequired' ? never : undefined)
         : never
 /**
  * The type of a property of an optional nested object whose values all come from the same left join, with the
@@ -182,7 +242,7 @@ export type ValueSourceValueTypeForOptionalObjectResultSameOuterJoin<T> =
  */
 export type ValueSourceValueTypeForOptionalNullableObjectResultSameOuterJoin<T> =
     T extends TypedValueSource<any, infer TYPE, infer OPTIONAL_TYPE>
-        ? TYPE | (OPTIONAL_TYPE extends 'required' | 'requiredInOptionalObject' | 'originallyRequired' ? never : null)
+        ? TYPE | (OPTIONAL_TYPE extends 'required' | 'requiredOutsideRow' | 'requiredInOptionalObject' | 'originallyRequired' ? never : null)
         : never
 
 /**

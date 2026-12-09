@@ -1,3 +1,4 @@
+import { isRequiredOptionality } from '../typeSystem/valueSource.js'
 import type { SqlBuildContext } from './SqlBuildContext.js'
 import type { SqlOperation } from './SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
@@ -165,7 +166,18 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         if (!(value instanceof ValueSourceNode)) {
             return false
         }
-        return value.optionalType !== 'required'
+        return !isRequiredOptionality(value.optionalType) || this.isValueWhenNullOfNullText(value)
+    }
+    /**
+     * Whether the value is a `valueWhenNull('')` whose empty text reaches the database as null (the connection without
+     * `allowEmptyString`, or Oracle): its type says it is never null, but the database gives null
+     */
+    isValueWhenNullOfNullText(value: ValueSourceNode): boolean {
+        return value.isValueWhenNullOfEmptyText() && this.isNullSent(this.emptyTextSent('', classOf(value.valueSource)))
+    }
+    /** Whether the database takes an empty text as null, whatever the connection sends (Oracle) */
+    isEmptyTextNullInTheDatabase(): boolean {
+        return this.isNullSent('')
     }
     /** A concat of one operand: a `concat`, or a `concatIfValue`, which is its receiver when it has no value */
     protected isConcatOfOneOperand(node: unknown): node is SqlOperation1BaseNode {

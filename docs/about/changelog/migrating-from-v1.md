@@ -220,6 +220,8 @@ See [grouping by every non-aggregated column](../../queries/aggregate-and-group-
 
 **An object of a select over a view that puts a column that the select of the view marked with `asRequiredInOptionalObject()` with a required column.** The column keeps its mark outside the view, as in the select of the view: the object follows [rule 1](../../queries/complex-projections.md#rule-1-a-value-marked-as-required-in-the-optional-object) and is absent when that column is null. In v1 the object was typed as always there, although the row didn't bring it when the value was null; now it is optional (`x?:`), so code that reads it without checking it (`row.x.i`) doesn't compile: check that it exists (`row.x?.i`).
 
+**An object of a left join with a value about the missing row.** `isNull()`, `isNotNull()` or `valueWhenNull(…)` of a column required in its table, or a `count`, `countAll`, `countDistinct` or `aggregateAsArray…`, keeps the object of the left join when the join finds no row (see [Behavior changes from v1](behavior-changes-from-v1.md#values-with-a-way-back)): the object is required, and the other columns of the join are optional in it (`id?:`). Code that read such a column as required after checking the object (`if (r.assignee) r.assignee.id.toFixed()`) doesn't compile: check the column (`r.assignee.id?.toFixed()`), or mark a column of the join with `asRequiredInOptionalObject()` to keep the object of v1.
+
 **Result types:**
 
 - `connection.average(...)` and `connection.averageDistinct(...)` always return `number`. Drop an annotation that says `bigint` or a type of yours.

@@ -298,8 +298,10 @@ The insert counts what it got: the length of the rows or ids, 1 or 0 for one id,
   object that is neither a group nor a nested object of the projection), reads each value by its name or by its `resultColumnKey`, and converts it.
 - `transformValueFromDB` converts one value: the text of a uuid in lower case when the SQL builder asks for it
   (`lowerCaseUuidTextReceived`), then the `transformValueFromDB` of the type adapter chain, through the SQL builder
-  (`transformValueFromDB`, which points its context at the value). A null for a required value throws `MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE`;
-  an error of the conversion gets the index of the row and the path of the column.
+  (`transformValueFromDB`, which points its context at the value). A null for a required value throws `MANDATORY_VALUE_NOT_RECEIVED_FROM_DATABASE`
+  (with one more sentence for a `valueWhenNull('')` whose empty text reaches the database as null, which says why: the
+  connection without `allowEmptyString`, Oracle (`isEmptyTextNullInTheDatabase`), or else the conversion of its data
+  type); an error of the conversion gets the index of the row and the path of the column.
 - **Each value with its column.** A value of a column of the result is read with the `QueryResultColumnImpl` its
   construction declared: its requested type, its SQL data type and its metadata are already resolved, so the reading
   calls no `transformProjection`. A row is read synchronously and its values in the order the columns were declared
@@ -322,12 +324,17 @@ The insert counts what it got: the length of the rows or ids, 1 or 0 for one id,
   so a change to one is a change to the other, and in the same order: rule 2 is checked only for an object without a
   value required in it (rule 1). Rule 2 (every value from the same left join) is
   `allValuesFromSameLeftJoin` of [`columnsFrom.ts`](../tables/columnsFrom.ts), shared with the columns of a compound
-  select. Rule 3 needs no check here (a required value without a value already throws), and rule 4 is the object
-  without any value, which is left out.
+  select; a value outside the row (`requiredOutsideRow`) breaks it. Rule 3 needs no check here, and rule 4 is the
+  object without any value, which is left out. A required value without a value throws only when the rules keep the
+  object and every object around it: its leaves are read with `valueReadFromDB`, which doesn't check it; the first one
+  missing of an object the rules keep stays in the reading of that object (`missingRequired`), its container takes it
+  when the rules keep the container too, and the caller of the outermost object (`rejectMissingRequired`) throws it.
+  So an object those rules leave out (a left join that found no row, with a `valueWhenNull('')` of an optional column
+  of it), and an object inside it, throw nothing.
 - `transformAggregatedArray` reads an aggregated array: its JSON is parsed with `parseJsonPreservingNumbers` (text
   that isn't a JSON array throws `INVALID_JSON_RECEIVED_FROM_DATABASE`), and each element is read as a value, an
   object of the projection or a nested aggregated array; an element read as nothing is left out. An empty or missing
-  array is `[]` when it is required, `null` otherwise. `transformOneColumnValue` reads the only column of a query of one
+  array is `[]` when it is required (also `requiredOutsideRow`), `null` otherwise. `transformOneColumnValue` reads the only column of a query of one
   column, an aggregated array too.
 - `projectOptionalValuesAsNullable` (`projectingOptionalValuesAsNullable()`) writes `null` for a property without a
   value instead of leaving it out. A compound select keeps the one of its first select.

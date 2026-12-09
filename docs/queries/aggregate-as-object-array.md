@@ -1311,7 +1311,7 @@ In both, the type of the elements is `{ id: number; birthday: Date | null }`, an
 
 The elements of the two forms follow different rules, because of what each one is:
 
-- **`aggregateAsArray`**: each element is treated as a [nested object](complex-projections.md#rules-for-nested-object-projections). An element whose properties are all null is left out of the array, and so is an element with no value in a column marked with `asRequiredInOptionalObject`, or, when all the columns come from the same left join, in a column that's required in its table. This is what removes the empty element of a left join with no match.
+- **`aggregateAsArray`**: each element is treated as a [nested object](complex-projections.md#rules-for-nested-object-projections). An element whose properties are all null is left out of the array, and so is an element with no value in a column marked with `asRequiredInOptionalObject`, or, when all the columns come from the same left join, in a column that's required in its table. This is what removes the empty element of a left join with no match. An element with a [value about the missing row](complex-projections.md#a-value-about-the-missing-row-keeps-the-object) stays: `aggregateAsArray({ id: customer.id, name: customer.firstName.valueWhenNull('-') })` gives `[{ name: '-' }]` for a company without customers, with the type `{ id?: number; name: string }[]`.
 - **Inline query**: each element is a row of the query, as in any select, and it's kept even when all its properties are null.
 
 ## How the values go through JSON

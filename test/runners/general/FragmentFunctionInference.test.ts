@@ -1408,10 +1408,11 @@ describe('The calls of a fragment built with arguments', () => {
         const r16 = conn.maybeMixed(lj1.req, null, 5, undefined, 1)
         assertType<Exact<typeof r16, ValueSource<L1, IntType, 'optional'>>>()
         // An aggregate fragment gives the optionality it declares: the aggregates of the library don't take the one of
-        // their operand (count(lj1.req) is required); the maybe-optional form combines it with the one of its
+        // their operand (count(lj1.req) is required, a value of the group outside the row of the left join, where the
+        // fragment declared 'required' is only required); the maybe-optional form combines it with the one of its
         // arguments, and declared optional (max over no rows is null) it is optional with any argument
         const countOfLeftJoin = conn.count(lj1.req)
-        assertType<Exact<typeof countOfLeftJoin, ValueSource<L1 | SA, IntType, 'required'>>>()
+        assertType<Exact<typeof countOfLeftJoin, ValueSource<L1 | SA, IntType, 'requiredOutsideRow'>>>()
         const r17 = conn.argsAggregateRequired(lj1.req)
         assertType<Exact<typeof r17, ValueSource<L1 | SA, IntType, 'required'>>>()
         const r18 = conn.argsAggregateRequired(t1.req.asRequiredInOptionalObject())
@@ -1424,9 +1425,49 @@ describe('The calls of a fragment built with arguments', () => {
         assertType<Exact<typeof r21, ValueSource<L1 | SA, IntType, 'optional'>>>()
         const r22 = conn.maybeAggregateOfARequiredArgument(t1.req)
         assertType<Exact<typeof r22, ValueSource<S1 | SA, IntType, 'optional'>>>()
-        expect([reference, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, countOfLeftJoin, r17, r18, r19, r20, r21, r22].length).toBe(
-            24,
-        )
+        // A value outside the row of the left join ('requiredOutsideRow': a count, the default of a required column of
+        // the join) in a required argument of a fragment that isn't an aggregate gives what an operation gives with it,
+        // the same literal
+        const r23 = conn.argsMixed(countOfLeftJoin, null, 5, undefined, 1)
+        assertType<Exact<typeof r23, ValueSource<L1 | SA, IntType, 'requiredOutsideRow'>>>()
+        const r24 = conn.argsMixed(lj1.req.valueWhenNull(0), null, 5, undefined, t1.req)
+        assertType<Exact<typeof r24, ValueSource<L1 | S1, IntType, 'requiredOutsideRow'>>>()
+        const r25 = conn.ifValueMixed(lj1.req.valueWhenNull(0), null, 5, undefined, 1)
+        assertType<Exact<typeof r25, IfValueSource<L1, 'requiredOutsideRow'>>>()
+        const r26 = conn.maybeMixed(countOfLeftJoin, 5, 5, 5, 1)
+        assertType<Exact<typeof r26, ValueSource<L1 | SA, IntType, 'requiredOutsideRow'>>>()
+        expect(
+            [
+                reference,
+                r1,
+                r2,
+                r3,
+                r4,
+                r5,
+                r6,
+                r7,
+                r8,
+                r9,
+                r10,
+                r11,
+                r12,
+                r13,
+                r14,
+                r15,
+                r16,
+                countOfLeftJoin,
+                r17,
+                r18,
+                r19,
+                r20,
+                r21,
+                r22,
+                r23,
+                r24,
+                r25,
+                r26,
+            ].length,
+        ).toBe(28)
     })
 
     test('a-call-with-a-required-argument-of-a-left-join-gives-what-an-operation-gives', async () => {

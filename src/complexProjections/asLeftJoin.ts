@@ -43,5 +43,7 @@ type OptionalTypeForLeftJoin<TYPE> =
     TYPE extends ValueSourceOfOptionality<infer OPTIONAL_TYPE> ? (
         'required' extends OPTIONAL_TYPE
         ? 'originallyRequired'
+        : 'requiredOutsideRow' extends OPTIONAL_TYPE
+        ? 'originallyRequired'
         : OPTIONAL_TYPE
     ) : never

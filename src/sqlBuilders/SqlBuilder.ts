@@ -193,6 +193,8 @@ export interface SqlBuilderForQueryBuilders {
     buildDelete(query: DeleteData, context: SqlBuildContext): string
     checkConnectionConfiguration(): void
     lowerCaseUuidTextReceived(): boolean
+    isValueWhenNullOfNullText(value: ValueSourceNode): boolean
+    isEmptyTextNullInTheDatabase(): boolean
     resultColumnKey(name: string): string
     /**
      * Declares in the context of the construction the columns of the result of the outermost query that projects these

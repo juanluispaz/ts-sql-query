@@ -1,4 +1,4 @@
-import { type OptionalType, mergeOptional } from '../typeSystem/valueSource.js'
+import { type OptionalType, mergeOptional, keepOutsideRow } from '../typeSystem/valueSource.js'
 import { selectDataOf } from './inlineSelect.js'
 import { type NodeValueSource, nodeOf } from './ValueSourceNode.js'
 import { isValueSource } from './valueSourceRoot.js'
@@ -15,6 +15,9 @@ function mergeRequired(op1: OptionalType, op2: OptionalType): OptionalType {
     // The dual of `mergeOptional`: keep the MORE strict option. See `MergeRequired` in
     // typeSystem/valueSource.ts for why an operation that reads NULL as the empty string merges
     // this way.
+    if (op1 === 'requiredOutsideRow' || op2 === 'requiredOutsideRow') {
+        return 'requiredOutsideRow'
+    }
     if (op1 === 'required' || op2 === 'required') {
         return 'required'
     }
@@ -36,7 +39,12 @@ export function getRequiredType2(a: AnyType | NodeValueSource, b: unknown): Opti
         return nodeOf(a).optionalType
     }
     // A constant of the language is never NULL, so it alone makes the result always present.
-    return 'required'
+    return keepOutsideRow(nodeOf(a).optionalType)
+}
+
+/** The optionality of a value never null of the receiver with one operand (`is`, `isNot`): see `KeepOutsideRow` */
+export function keepOutsideRowOf(a: AnyType | NodeValueSource, b: unknown): OptionalType {
+    return keepOutsideRow(nodeOf(a).optionalType, isValueSource(b) ? nodeOf(b).optionalType : undefined)
 }
 
 /** The optionality of an operation of the receiver with one operand */
@@ -59,7 +67,9 @@ export function getOptionalTypeOfIn(a: AnyType | NodeValueSource, b: unknown): O
         }
         const column = select.columns['result']
         if (isValueSource(column)) {
-            return mergeOptional(nodeOf(a).optionalType, nodeOf(column).optionalType)
+            // A value of the group of the select is not about a row of the query that has the in
+            const columnOptionalType = nodeOf(column).optionalType
+            return mergeOptional(nodeOf(a).optionalType, columnOptionalType === 'requiredOutsideRow' ? 'required' : columnOptionalType)
         }
     }
     return getOptionalType2(a, b)

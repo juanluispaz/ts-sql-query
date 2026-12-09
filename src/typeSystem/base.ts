@@ -151,7 +151,9 @@ export type RemapValueSourceTypeWithOptionalType<SOURCE extends NSource, VALUE_S
 
 /** What a position that takes a value source of the same data type and optionality with another source accepts */
 export type RemapValueSourceLikeType<SOURCE extends NSource, VALUE_SOURCE> =
-    VALUE_SOURCE extends ValueSourceOfType<any, infer TYPE, infer OPTIONAL_TYPE> ? ValueSourceLike<SOURCE, TYPE, OPTIONAL_TYPE> : never
+    VALUE_SOURCE extends ValueSourceOfType<any, infer TYPE, infer OPTIONAL_TYPE>
+        ? ValueSourceLike<SOURCE, TYPE, OPTIONAL_TYPE extends 'required' | 'requiredOutsideRow' ? 'required' | 'requiredOutsideRow' : OPTIONAL_TYPE>
+        : never
 
 /** What a position that takes a value source of the same data type with another source and optionality accepts */
 export type RemapValueSourceLikeTypeWithOptionalType<SOURCE extends NSource, VALUE_SOURCE, OPTIONAL_TYPE extends OptionalType> =

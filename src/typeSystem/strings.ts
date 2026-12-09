@@ -4,7 +4,7 @@ import type { OfFamily } from './dataTypeOfName.js'
 import { ComparableType } from './comparable.js'
 import type { OperandOfType, OptionalityOf, SourceOf, DataTypeOf, ValueSource, NumberOperand } from './base.js'
 import { BooleanConditionType, type BooleanType, type IfValueSource } from './logical.js'
-import type { CombinedOptionality, MergeRequired } from './valueSource.js'
+import type { CombinedOptionality, MergeRequired, KeepOutsideRow } from './valueSource.js'
 import type { operandTypeName, typeName } from '../vocabulary/marks.js'
 import { exposeFilterOperations, filterOperation } from './filterOperations.js'
 import { IntType } from './number.js'
@@ -725,7 +725,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableTypeWithoutOf<VA
      * On Oracle an all-NULL concatenation answers NULL rather than the empty string — the engine's
      * own `'' IS NULL`, the same trait that keeps a `varchar2` from holding `''`.
      */
-    concatIgnoringNull(value: string): ValueSource<SourceOf<this>, DataTypeOf<this>, 'required'>
+    concatIgnoringNull(value: string): ValueSource<SourceOf<this>, DataTypeOf<this>, KeepOutsideRow<OptionalityOf<this>>>
     /**
      * Concatenation that reads a NULL operand as the empty string, instead of propagating it the
      * way {@link concat} does: `'Issue: '.concatIgnoringNull(<null>)` is `'Issue: '`, where

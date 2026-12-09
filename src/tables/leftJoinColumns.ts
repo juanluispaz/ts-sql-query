@@ -1,3 +1,4 @@
+import { isRequiredOptionality } from '../typeSystem/valueSource.js'
 import { isUsableValue, type ColumnsObject } from './queryColumns.js'
 import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
@@ -11,7 +12,7 @@ export function setColumnsForLeftJoin(columns: ColumnsObject): void {
         }
         if (isValueSource(column)) {
             const nodeColumn = asNodeValueSource(column)
-            if (nodeColumn[impl].optionalType === 'required') {
+            if (isRequiredOptionality(nodeColumn[impl].optionalType)) {
                 // The columns of a copy of the table being created
                 nodeColumn[impl].optionalType = 'originallyRequired'
             }

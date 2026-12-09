@@ -210,8 +210,8 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
 
     /**
      * Whether an empty string is a value. By default (`false`) it is treated as no value: a `''` sent goes as null, a
-     * `''` read is no value, and the methods ending in `IfValue` leave out their condition or column for it. Oracle
-     * stores null for `''` whatever this property says
+     * `''` read is no value, and the methods ending in `IfValue` leave out their condition or column for it, so
+     * `valueWhenNull('')` gives no value. Oracle stores null for `''` whatever this property says
      */
     protected allowEmptyString: boolean = false
     /**
@@ -1739,21 +1739,21 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         return asPublicValueSource(createIfValueAlwaysNoop('required'))
     }
 
-    /** `count(*)`: the number of rows, the ones with nulls too. An int, 0 without rows */
-    countAll(): ValueSource<NNoTableOrViewRequired<DB> | NAggregate<DB>, IntType, 'required'> {
-        return asPublicValueSource(newAggregateFunctions0ValueSource('countAll', IntType, 'required'))
+    /** `count(*)`: the number of rows, the ones with nulls too. An int, 0 without rows; a value of the group, it keeps the object of a left join in a projection */
+    countAll(): ValueSource<NNoTableOrViewRequired<DB> | NAggregate<DB>, IntType, 'requiredOutsideRow'> {
+        return asPublicValueSource(newAggregateFunctions0ValueSource('countAll', IntType, 'requiredOutsideRow'))
     }
-    /** `count(value)`: the number of rows where the value isn't null. An int, 0 without rows */
+    /** `count(value)`: the number of rows where the value isn't null. An int, 0 without rows; a value of the group, it keeps the object of a left join in a projection */
     count<SOURCE extends NSource>(
         value: ValueSourceOf<SOURCE> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>,
-    ): ValueSource<SOURCE | NAggregate<DB>, IntType, 'required'> {
-        return asPublicValueSource(newAggregateFunctions1ValueSource('count', value, IntType, 'required'))
+    ): ValueSource<SOURCE | NAggregate<DB>, IntType, 'requiredOutsideRow'> {
+        return asPublicValueSource(newAggregateFunctions1ValueSource('count', value, IntType, 'requiredOutsideRow'))
     }
-    /** `count(distinct value)`: the number of different values, null not counted. An int, 0 without rows */
+    /** `count(distinct value)`: the number of different values, null not counted. An int, 0 without rows; a value of the group, it keeps the object of a left join in a projection */
     countDistinct<SOURCE extends NSource>(
         value: ValueSourceOf<SOURCE> & SameDB<DB> & NNotNestedAggregate<SOURCE, DB>,
-    ): ValueSource<SOURCE | NAggregate<DB>, IntType, 'required'> {
-        return asPublicValueSource(newAggregateFunctions1ValueSource('countDistinct', value, IntType, 'required'))
+    ): ValueSource<SOURCE | NAggregate<DB>, IntType, 'requiredOutsideRow'> {
+        return asPublicValueSource(newAggregateFunctions1ValueSource('countDistinct', value, IntType, 'requiredOutsideRow'))
     }
     /**
      * `max(value)`: the highest value, of the data type of the value. Optional: no value without rows or with only
@@ -1916,14 +1916,14 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
                 ]: ResultObjectValuesProjectedAsNullableForAggregatedArray<COLUMNS>[P]
             }>
         >,
-        'required'
+        'requiredOutsideRow'
     > {
         return asPublicValueSource(
             newAggregateValueAsArrayValueSource(
                 AggregatedArrayProjectableAsNullableType,
                 aggregatedArrayColumnsOf(columns),
                 'InnerResultObject',
-                'required',
+                'requiredOutsideRow',
                 false,
             ),
         )
@@ -1935,8 +1935,10 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
      */
     aggregateAsArrayOfOneColumn<VALUE extends TypedValueSource<any, any, any>>(
         value: VALUE & NNotNestedAggregate<VALUE[typeof source], DB>,
-    ): ValueSource<VALUE[typeof source] | NAggregate<DB>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'required'> {
-        return asPublicValueSource(newAggregateValueAsArrayValueSource(AggregatedArrayProjectableAsNullableType, value, 'InnerResultObject', 'required', false))
+    ): ValueSource<VALUE[typeof source] | NAggregate<DB>, AggregatedArrayType<Array<VALUE[typeof valueType]>>, 'requiredOutsideRow'> {
+        return asPublicValueSource(
+            newAggregateValueAsArrayValueSource(AggregatedArrayProjectableAsNullableType, value, 'InnerResultObject', 'requiredOutsideRow', false),
+        )
     }
 
     /**

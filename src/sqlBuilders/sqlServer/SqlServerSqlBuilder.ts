@@ -1,3 +1,4 @@
+import { isRequiredOptionality } from '../../typeSystem/valueSource.js'
 import { durationFieldsOf } from '../../nodes/durationOfFields.js'
 import type { PlainTemporalConstantFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
@@ -132,7 +133,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         if (value instanceof ValueSourceNode && !(value instanceof ColumnNode)) {
             const nodeValueSource = value.valueSource
             if (isCondition(nodeValueSource)) {
-                if (value.optionalType === 'required') {
+                if (isRequiredOptionality(value.optionalType)) {
                     return 'cast(case when ' + super.appendConditionSql(value, context, forceTypeCast) + ' then 1 else 0 end as bit)'
                 } else {
                     return (
@@ -261,7 +262,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         const typeAdapter = typeAdapterOfValueSource(nodeColumn)
         if (isBooleanValueSource(nodeColumn)) {
             if (typeAdapter instanceof CustomBooleanTypeAdapter) {
-                if (nodeColumn[impl].optionalType === 'required') {
+                if (isRequiredOptionality(nodeColumn[impl].optionalType)) {
                     return (
                         'cast(case when ' +
                         this.appendRawColumnName(column, context) +
@@ -540,7 +541,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         } else if (valueSource instanceof ValueSourceNode) {
             const nodeValueSource = valueSource.valueSource
             if (isCondition(nodeValueSource)) {
-                if (valueSource.optionalType === 'required') {
+                if (isRequiredOptionality(valueSource.optionalType)) {
                     return this.falseValueForCondition()
                 } else {
                     // A boolean value (0 or 1 of a column) used as a condition
@@ -568,7 +569,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         } else if (valueSource instanceof ValueSourceNode) {
             const nodeValueSource = valueSource.valueSource
             if (isCondition(nodeValueSource)) {
-                if (valueSource.optionalType === 'required') {
+                if (isRequiredOptionality(valueSource.optionalType)) {
                     return this.trueValueForCondition()
                 } else {
                     // A boolean value (0 or 1 of a column) used as a condition
@@ -2303,7 +2304,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             result = `'"' + ` + result + ` + '"'`
         }
 
-        if (nodeValueSource[impl].optionalType !== 'required') {
+        if (this.isOptionalValue(nodeValueSource[impl])) {
             result = `isnull(` + result + `, 'null')`
         }
 

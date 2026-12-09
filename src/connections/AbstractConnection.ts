@@ -4,7 +4,16 @@ import { connectionClassIdOf, keepNativeSqlDataType, keptNativeSqlDataType } fro
 import type { InsertExpression } from '../expressions/insert.js'
 import type { UpdateExpression } from '../expressions/update.js'
 import type { DeleteExpression } from '../expressions/delete.js'
-import type { NoTableOrViewRequired, TableOrViewLike, TableLike, ForUseInLeftJoin, AnyTableOrView, ConnectionLike } from '../tables/TableOrViewLike.js'
+import type {
+    NoTableOrViewRequired,
+    TableOrViewLike,
+    TableLike,
+    ForUseInLeftJoin,
+    AnyTableOrView,
+    ConnectionLike,
+    MaybeRefersToOuterSources,
+    OuterSourcesRequired,
+} from '../tables/TableOrViewLike.js'
 import type { SameDB, HasSource } from '../vocabulary/sources.js'
 import type { SelectExpression, SelectExpressionFromNoTable, SelectGroupByCheck, SubSelectExpression } from '../expressions/select.js'
 import type {
@@ -476,17 +485,19 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         return startedIn(new DeleteQueryBuilderOf(new DeleteData(connectionImplOf(this).sqlBuilder, table, true)))
     }
     /** Starts a select from the table or view; the joins add more. Each method of the query returns a new query */
-    selectFrom<T extends TableOrViewLike<any>>(table: T & SameDB<DB>): SelectExpression<T, NoTableOrViewRequired<DB>, never, undefined, undefined> {
-        return startedIn(new SelectQueryBuilderOf(new PlainSelectData(connectionImplOf(this).sqlBuilder, [table], false)))
+    selectFrom<T extends TableOrViewLike<any>, OUTER extends NSource = never>(
+        table: T & SameDB<DB> & MaybeRefersToOuterSources<OUTER>,
+    ): SelectExpression<T, NoTableOrViewRequired<DB> | OuterSourcesRequired<OUTER>, never, undefined, undefined> {
+        return startedIn(new SelectQueryBuilderOf(PlainSelectData.startingFrom(connectionImplOf(this).sqlBuilder, table, false)))
     }
     /**
      * Starts a `select distinct` from the table or view: the rows of the result without duplicates. Each method of the
      * query returns a new query
      */
-    selectDistinctFrom<T extends TableOrViewLike<any>>(
-        table: T & SameDB<DB>,
-    ): SelectExpression<T, NoTableOrViewRequired<DB>, 'distinct', undefined, undefined> {
-        return startedIn(new SelectQueryBuilderOf(new PlainSelectData(connectionImplOf(this).sqlBuilder, [table], true)))
+    selectDistinctFrom<T extends TableOrViewLike<any>, OUTER extends NSource = never>(
+        table: T & SameDB<DB> & MaybeRefersToOuterSources<OUTER>,
+    ): SelectExpression<T, NoTableOrViewRequired<DB> | OuterSourcesRequired<OUTER>, 'distinct', undefined, undefined> {
+        return startedIn(new SelectQueryBuilderOf(PlainSelectData.startingFrom(connectionImplOf(this).sqlBuilder, table, true)))
     }
     /**
      * Starts a select without a table, of values that need none, like `currentDate()`. Each method of the query returns
@@ -556,7 +567,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     ): SubSelectExpression<T1 | T2 | T3 | T4 | T5 | NoTableOrViewRequired<DB>, never>
     subSelectUsing(...tables: AnyTableOrView[]): unknown {
         const data = new PlainSelectData(connectionImplOf(this).sqlBuilder, [], false)
-        data.subSelectUsing = tables
+        data.outerTablesOrViews = tables
         return startedIn(new SelectQueryBuilderOf(data))
     }
     /**
@@ -617,7 +628,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     ): SubSelectExpression<T1 | T2 | T3 | T4 | T5 | NoTableOrViewRequired<DB>, 'distinct'>
     subSelectDistinctUsing(...tables: AnyTableOrView[]): unknown {
         const data = new PlainSelectData(connectionImplOf(this).sqlBuilder, [], true)
-        data.subSelectUsing = tables
+        data.outerTablesOrViews = tables
         return startedIn(new SelectQueryBuilderOf(data))
     }
 

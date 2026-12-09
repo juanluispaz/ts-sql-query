@@ -24,6 +24,16 @@ interface MySqlSqlBuilderConfiguration extends ConnectionConfiguration {
 
 export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuilderConfiguration> {
     declare [database]: 'mySql'
+    /**
+     * The withs that refer to the outer query written by the selects around the one being written, when one of them is
+     * recursive: the selects inside don't write them again (README.md, "`with`")
+     */
+    private withsWrittenAbove: AnyTableOrView[] | undefined
+
+    constructor() {
+        super()
+        this.withsWrittenAbove = undefined
+    }
     // MySQL 8.0.17 added DOUBLE (and FLOAT / REAL) as cast targets.
     protected override supportCastAsDouble(): boolean {
         return this.connectionConfiguration.compatibilityVersion >= 8_000_017
@@ -151,12 +161,76 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
         return sql
     }
 
+    // MySQL evaluates once a recursive with that refers to a query two levels up, for the first row of that query
+    override writesRecursiveWithsNearTheQueryTheyReferTo(): boolean {
+        return this.connectionConfiguration.compatibilityVersion >= 8_000_000
+    }
     protected override buildWith(withData: WithQueryData, context: SqlBuildContext): string {
         if (this.connectionConfiguration.compatibilityVersion < 8_000_000) {
             // Before 8.0 MySQL has no with: each one is written inline where it is used
             return ''
         }
+        const withs = withData.withs
+        for (let i = 0, length = withs.length; i < length; i++) {
+            if (tableOrViewImplOf(withs[i]!).hasExternalDependencies) {
+                return this.buildWithThatRefersToTheOuterQuery(withData, context)
+            }
+        }
         return super.buildWith(withData, context)
+    }
+    /**
+     * A with that refers to the outer query is written by a select whose outer tables are all the ones it refers to,
+     * and only once: the highest one, when it is recursive (a select that holds it carries it in its withs)
+     */
+    private buildWithThatRefersToTheOuterQuery(withData: WithQueryData, context: SqlBuildContext): string {
+        const writtenAbove = this.withsWrittenAbove
+        const outerTablesOrViews = withData.outerTablesOrViews
+        const allWiths = withData.withs
+        const withs: AnyTableOrView[] = []
+        let written: AnyTableOrView[] | undefined = undefined
+        let recursive = false
+        for (let i = 0, length = allWiths.length; i < length; i++) {
+            const withView = allWiths[i]!
+            const withViewImpl = tableOrViewImplOf(withView)
+            if (withViewImpl.hasExternalDependencies) {
+                if ((writtenAbove && writtenAbove.includes(withView)) || !refersOnlyTo(withViewImpl.outerTablesOrViewsOfItsSelect(), outerTablesOrViews)) {
+                    continue
+                }
+                recursive = recursive || withViewImpl.isRecursiveWithOfTheOuterQuery()
+                written ??= []
+                written.push(withView)
+            }
+            withs.push(withView)
+        }
+        const writesTheOnesOfTheOuterQuery = context.withGenerated && context.generateExternalWith
+        const result = super.buildWith({ withs }, context)
+        if (recursive && written && writesTheOnesOfTheOuterQuery) {
+            this.withsWrittenAbove = writtenAbove ? writtenAbove.concat(written) : written
+        }
+        return result
+    }
+    override buildInlineSelect(query: SelectData, context: SqlBuildContext): string {
+        const outerTablesOrViews = query.outerTablesOrViews
+        if (!outerTablesOrViews || outerTablesOrViews.length <= 0) {
+            return super.buildInlineSelect(query, context)
+        }
+        const writtenAbove = this.withsWrittenAbove
+        try {
+            return super.buildInlineSelect(query, context)
+        } finally {
+            this.withsWrittenAbove = writtenAbove
+        }
+    }
+    /** A recursive with that refers to the outer query goes before the wrapper of an aggregated array, not inside it */
+    protected override appendAggregateArrayWrapperBegin(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
+        const withs = query.withs
+        for (let i = 0, length = withs.length; i < length; i++) {
+            if (tableOrViewImplOf(withs[i]!).isRecursiveWithOfTheOuterQuery()) {
+                const withSql = this.buildWith(query, context)
+                return withSql + super.appendAggregateArrayWrapperBegin(query, context, aggregateId)
+            }
+        }
+        return super.appendAggregateArrayWrapperBegin(query, context, aggregateId)
     }
     protected override appendTableOrViewNameForFrom(table: AnyTableOrView, context: SqlBuildContext): string {
         if (this.connectionConfiguration.compatibilityVersion < 8_000_000) {
@@ -251,4 +325,17 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
         }
         return super.zonedTextUtc(context, valueSource)
     }
+}
+
+/** Whether the tables a with refers to are all among outerTablesOrViews */
+function refersOnlyTo(tablesOrViews: readonly AnyTableOrView[] | undefined, outerTablesOrViews: readonly AnyTableOrView[] | undefined): boolean {
+    if (!tablesOrViews || !outerTablesOrViews) {
+        return false
+    }
+    for (let i = 0, length = tablesOrViews.length; i < length; i++) {
+        if (!outerTablesOrViews.includes(tablesOrViews[i]!)) {
+            return false
+        }
+    }
+    return true
 }

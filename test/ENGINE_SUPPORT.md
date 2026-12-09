@@ -579,7 +579,7 @@ running these tests live and only the cells below stay commented.
 | MySQL | 8.0.1 / 8.0.19 | recursive `WITH` / the `VALUES` row constructor |
 | MySQL | 8.0.2 | window functions and the named `WINDOW` clause |
 | MySQL | 8.0.4 | `regexp_replace` (case-insensitive replace; `replaceAll` with an empty text to look for, which the library writes from a declared 8.0) |
-| MySQL | 8.0.14 | `json_arrayagg` over a correlated derived table (`aggregateAsArray`) |
+| MySQL | 8.0.14 | `json_arrayagg` over a correlated derived table (`aggregateAsArray`); a recursive `with` that refers to the outer query (8.0.13 rejects it with *Unknown column*, 8.0.14 gives the rows: probed by hand on both, `mysql:8.0.13` / `mysql:8.0.14` under amd64 emulation, outside the matrix) |
 | MySQL | 8.0.31 | `EXCEPT` / `INTERSECT` (base and `ALL`) |
 | MySQL | 9 | `col IN (<const>, <subquery>)` evaluated correctly for a `TIME` column |
 | Oracle | 23ai | multi-table `UPDATE … FROM` / `DELETE … USING` |
@@ -1207,6 +1207,18 @@ path` select and not an aggregate. The test
 `aggregate-of-object-with-custom-booleans-of-inline-subqueries` is commented out
 with `// NOT-SUPPORTED` in the SQL Server cells, and runs live on the other
 databases.
+
+### SQL Server rejects an aggregate in the recursive part of a recursive `with`
+
+The recursive part of a recursive `with` can't hold an aggregate: an `afterQuery`
+of a recursive select used as a `with`, written at the end of its recursive part,
+that reads `(select count(*) … from other_cte) > 0` fails with error 467 (`GROUP
+BY, HAVING, or aggregate functions are not allowed in the recursive part of a
+recursive common table expression`), measured on SQL Server 2025. An `exists` in
+that place is written as a value, not a condition, and fails too. The test
+`customize-query.select` →
+`customize-recursive-select-after-query-reads-a-cte-as-cte` is commented out with
+`// NOT-SUPPORTED` in the SQL Server cells, and runs live on the other databases.
 
 
 

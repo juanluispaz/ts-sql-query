@@ -100,4 +100,48 @@ describe(ctx.label, () => {
         expect(firstNames).toEqual(expected)
         assertType<Exact<typeof firstNames, Array<{ id: number; name: string }>>>()
     })
+
+    test('docs:compound-select/a-select-that-refers-to-the-outer-query', async () => {
+        // Section "A select that refers to the outer query": the second select of
+        // the union refers to the organization of the outer query. Projects 1 and
+        // 3 are published, organization 1 has projects 1 and 2 and organization 2
+        // projects 3 and 4: each organization counts three projects (1, 2 and 3;
+        // 1, 3 and 4), where without the reference both would count four.
+        const expected = [
+            { id: 1, name: 'Acme Corp', projectCount: 3 },
+            { id: 2, name: 'Globex Ltd', projectCount: 3 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+
+        // doc-start
+        const ofTheOrganizationOrPublished = connection
+            .selectFrom(tProject)
+            .where(tProject.published)
+            .selectOneColumn(tProject.id)
+            .union(connection.subSelectUsing(tOrganization).from(tProject).where(tProject.organizationId.equals(tOrganization.id)).selectOneColumn(tProject.id))
+
+        const organizations = await connection
+            .selectFrom(tOrganization)
+            .select({
+                id: tOrganization.id,
+                name: tOrganization.name,
+                projectCount: connection
+                    .subSelectUsing(tOrganization)
+                    .from(tProject)
+                    .where(tProject.id.in(ofTheOrganizationOrPublished))
+                    .selectCountAll()
+                    .forUseAsInlineQueryValue(),
+            })
+            .orderBy('id')
+            .executeSelectMany()
+        // doc-end
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as name, (select count(*) as result from project where id in (select id as result from project where (published = 't') union select id as result from project where organization_id = organization.id)) as projectCount from organization order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof organizations, Array<{ id: number; name: string; projectCount: number }>>>()
+        expect(organizations).toEqual(expected)
+    })
 })

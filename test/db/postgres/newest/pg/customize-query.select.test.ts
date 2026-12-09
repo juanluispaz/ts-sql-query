@@ -183,6 +183,41 @@ describe(ctx.label, () => {
         expect(result).toEqual([{ id: 2 }])
     })
 
+    test('customize-recursive-select-after-query-reads-a-cte-as-cte', async () => {
+        // A recursive select consumed as a CTE, whose `afterQuery` (written at the
+        // end of the recursive part, here inside its `on`) reads another CTE in a
+        // subquery: that CTE is read only by the fragment, and it is written in
+        // the `with` too. Issue 2 has no parent, and there are open issues, so
+        // the tree has issue 2 alone.
+        ctx.mockNext([{ id: 2 }])
+        const connection = ctx.conn
+        const openIssues = connection.selectFrom(tIssue).where(tIssue.status.equals('open')).select({ id: tIssue.id }).forUseInQueryAs('open_issues')
+        const openCount = connection.selectFrom(openIssues).selectCountAll().forUseAsInlineQueryValue()
+        const tree = connection
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(2))
+            .select({ id: tIssue.id, parentId: tIssue.parentId })
+            .recursiveUnionAllOn((parent) => tIssue.id.equals(parent.parentId))
+            .customizeQuery({
+                afterQuery: connection.rawFragment` and ${openCount} > 0`,
+            })
+            .forUseInQueryAs('tree')
+
+        const result = await connection.selectFrom(tree).select({ id: tree.id }).executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with recursive open_issues as (select id as id from issue where status = $1), tree as (select id as id, parent_id as parentId from issue where id = $2 union all select issue.id as id, issue.parent_id as parentId from issue join tree on issue.id = tree.parentId  and (select count(*) as result from open_issues) > 0) select id as id from tree"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "open",
+            2,
+          ]
+        `)
+        assertType<Exact<typeof result, Array<{ id: number }>>>()
+        expect(result).toEqual([{ id: 2 }])
+    })
+
     test('customize-recursive-select-projection-only-hooks-not-applicable-as-cte', async () => {
         // Same recursive select consumed as a CTE via `.forUseInQueryAs(...)`,
         // now ALSO carrying the projection-only hooks `afterSelectKeyword` /

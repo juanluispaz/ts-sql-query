@@ -635,4 +635,62 @@ describe(ctx.label, () => {
         assertType<Exact<typeof bigOrganizations, Array<{ organizationId: number }>>>()
         expect(bigOrganizations).toEqual(expected)
     })
+
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MySQL 5.7 has no with, so the correlated CTE is written as a derived table that refers to the outer query, which needs MySQL 8.0.14+; MySQL 5.7 rejects it (1054).
+    /*
+    test('docs:cte-subqueries/with-refers-to-the-outer-query', async () => {
+        // Section "A view that refers to the outer query": the view holds the
+        // issues of the outer project; the select that reads it also names the
+        // project. Project 1 has two issues, projects 2 and 3 one each, project 4
+        // none (and so no first issue).
+        const expected = [
+            { id: 1, name: 'Marketing site', issueCount: 2, firstIssueTitle: 'Update hero copy' },
+            { id: 2, name: 'Internal tools', issueCount: 1, firstIssueTitle: 'Migrate to ESM' },
+            { id: 3, name: 'Public API', issueCount: 1, firstIssueTitle: 'Document /v2/users' },
+            { id: 4, name: 'Legacy app', issueCount: 0 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+
+        // doc-start
+        const issuesOfTheProject = connection
+            .subSelectUsing(tProject)
+            .from(tIssue)
+            .where(tIssue.projectId.equals(tProject.id))
+            .select({
+                projectId: tIssue.projectId,
+                number: tIssue.number,
+                title: tIssue.title,
+            })
+            .forUseInQueryAs('issuesOfTheProject')
+
+        const projects = await connection
+            .selectFrom(tProject)
+            .select({
+                id: tProject.id,
+                name: tProject.name,
+                issueCount: connection.selectFrom(issuesOfTheProject).selectCountAll().forUseAsInlineQueryValue(),
+                firstIssueTitle: connection
+                    .selectFrom(issuesOfTheProject)
+                    .where(issuesOfTheProject.projectId.equals(tProject.id))
+                    .where(issuesOfTheProject.number.equals(1))
+                    .selectOneColumn(issuesOfTheProject.title)
+                    .forUseAsInlineQueryValue(),
+            })
+            .orderBy('id')
+            .executeSelectMany()
+        // doc-end
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, name as name, (select count(*) as result from (select project_id as projectId, number as number, title as title from issue where project_id = project.id) as issuesOfTheProject) as issueCount, (select issuesOfTheProject.title as result from (select project_id as projectId, number as number, title as title from issue where project_id = project.id) as issuesOfTheProject where issuesOfTheProject.projectId = project.id and issuesOfTheProject.number = ?) as firstIssueTitle from project order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+        assertType<Exact<typeof projects, Array<{ id: number; name: string; issueCount: number; firstIssueTitle?: string }>>>()
+        expect(projects).toEqual(expected)
+    })
+    */
 })

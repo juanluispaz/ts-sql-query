@@ -14,6 +14,7 @@ export declare const columnsType: unique symbol
 export declare const compoundableColumns: unique symbol
 export declare const missingGroupBy: unique symbol
 export declare const recursivePartShape: unique symbol
+export declare const outerSources: unique symbol
 
 export declare const valueType: unique symbol
 export declare const writable: unique symbol

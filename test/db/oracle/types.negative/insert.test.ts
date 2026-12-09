@@ -204,6 +204,34 @@ function _typeNegatives() {
     // @ts-expect-error `extra` is not a column of the table
     void connection.insertInto(tOrganization).from(connection.selectFrom(tProject).select({ name: tProject.name, plan: tProject.slug, extra: tProject.id }))
 
+    // Rule: the select of insertInto(...).from(select) refers to no table of an
+    // outer query: an insert has none around the select, not even its own table.
+    void connection.insertInto(tOrganization).from(connection.selectFrom(tProject).where(tProject.organizationId.equals(1)).select({ name: tProject.name, plan: tProject.slug }))
+    // @ts-expect-error the select refers to tOrganization, the table of the insert, which isn't around the select
+    void connection.insertInto(tOrganization).from(connection.subSelectUsing(tOrganization).from(tProject).where(tProject.organizationId.equals(tOrganization.id)).select({ name: tProject.name, plan: tProject.slug }))
+    // @ts-expect-error the select refers to tIssue, and an insert has no outer query
+    void connection.insertInto(tOrganization).from(connection.subSelectUsing(tIssue).from(tProject).where(tProject.id.equals(tIssue.projectId)).select({ name: tProject.name, plan: tProject.slug }))
+    // The rejection says why, with a message of its own.
+    const insertFromSelect = connection.insertInto(tOrganization).from
+    const projectsOfTheOrganization = connection
+        .subSelectUsing(tOrganization)
+        .from(tProject)
+        .where(tProject.organizationId.equals(tOrganization.id))
+        .select({ name: tProject.name, plan: tProject.slug })
+    type InsertFromProjectsOfTheOrganization = Parameters<typeof insertFromSelect<typeof projectsOfTheOrganization>>[0]
+    assertType<
+        Exact<
+            [InsertFromProjectsOfTheOrganization] extends [never]
+                ? false
+                : InsertFromProjectsOfTheOrganization extends {
+                'The select of an insert refers to tables of an outer query (a select of subSelectUsing, or one that reads a with of it): there is no outer query around an insert': never
+            }
+                ? true
+                : false,
+            true
+        >
+    >()
+
     // Rule: defaultValues() is offered only when no column is required.
     void connection.insertInto(tDefaultsOnly).defaultValues()
     const defaultValuesMessage1 = connection.insertInto(tIssue).defaultValues

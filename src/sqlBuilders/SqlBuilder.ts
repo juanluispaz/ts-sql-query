@@ -71,7 +71,7 @@ export interface JoinData {
 export interface WithQueryData {
     withs: Array<AnyTableOrView>
     customization?: SelectCustomization<HasSource<NSource>> | undefined
-    subSelectUsing?: Array<AnyTableOrView> | undefined
+    outerTablesOrViews?: Array<AnyTableOrView> | undefined
 }
 
 export type OrderByEntry = {
@@ -230,6 +230,12 @@ export interface SqlBuilderForNodes {
     inlineSelectAsValueForCondition(query: SelectData, context: SqlBuildContext): string
     aggregateValueAsArray(node: AggregateValueAsArrayNode, context: SqlBuildContext): string
     isValue(value: unknown): boolean
+    /**
+     * A recursive with that refers to the outer query is written in the highest select that still has those tables as
+     * outer ones, not inside the select that reads it: the selects that hold it carry it in their withs (see README.md,
+     * "`with`")
+     */
+    writesRecursiveWithsNearTheQueryTheyReferTo(): boolean
 }
 
 /** What the connection asks of the dialect: the calls of procedures and functions, its names and its time zones */

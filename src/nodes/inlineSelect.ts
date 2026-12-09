@@ -8,11 +8,11 @@ import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, asNodeValueSource, keepAggregatedArrayShape, newValueSource } from './ValueSourceNode.js'
 import { isValueSource } from './valueSourceRoot.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { type Discovery, type QueryPart, operandOf } from './queryPart.js'
+import { type Discovery, operandOf } from './queryPart.js'
 import { SelectQueryData } from './QueryData.js'
 
 /** What a select used as a value, or as the operand of an `in`, gives the node: the data of the select, which says its SQL and what it reaches */
-export type InlineSelectData = SelectData & QueryPart
+export type InlineSelectData = SelectData & SelectQueryData
 
 /** A select of one column used as a value */
 export class InlineSelectNode extends ValueSourceNode {
@@ -68,23 +68,27 @@ export function newInlineSelectValueSource(selectData: InlineSelectData, require
 
 /**
  * The withs a select used as a value brings to the query that holds it: the ones it uses, except the ones it takes from
- * the outer query (subSelectUsing), the ones already there, and the ones that depend on the outer query
- * (hasExternalDependencies of its `[impl]`), which stay inside the select
+ * the outer query (outerTablesOrViews), the ones already there, and the ones that depend on the outer query
+ * (hasExternalDependencies of its `[impl]`), which stay inside the select; but a recursive one, with the withs it reads,
+ * where the SQL builder writes it near the query it refers to (sqlBuilders/README.md, "`with`")
  */
 export function addInlineQueryWiths(discovery: Discovery, withs: AnyTableOrView[], selectData: InlineSelectData): void {
     const withViews: AnyTableOrView[] = []
-    const subSelectUsing = selectData.subSelectUsing || []
+    const outerTablesOrViews = selectData.outerTablesOrViews || []
     selectData.addWiths(discovery, withViews)
     for (let i = 0, length = withViews.length; i < length; i++) {
         const withView = withViews[i]!
-        if (subSelectUsing.includes(withView)) {
+        if (outerTablesOrViews.includes(withView)) {
             continue
         }
         if (withs.includes(withView)) {
             continue
         }
         const withViewImpl = tableOrViewImplOf(withView)
-        if (withViewImpl.hasExternalDependencies) {
+        if (
+            withViewImpl.hasExternalDependencies &&
+            !(withViewImpl.isRecursiveWithOfTheOuterQuery() && selectData.sqlBuilder.writesRecursiveWithsNearTheQueryTheyReferTo())
+        ) {
             continue
         }
         withViewImpl.addWiths(discovery, withs)

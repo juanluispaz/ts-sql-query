@@ -11,6 +11,7 @@
 // only in the thing under test.
 
 import { test, expect } from '../../../lib/testRunner.js'
+import { assertType, type Exact } from '../../../lib/assertType.js'
 import type { DBConnection } from '../domain/connection.js'
 import { tIssue, tOrganization, tProject } from '../domain/connection.js'
 
@@ -159,6 +160,269 @@ function _typeNegatives() {
     // @ts-expect-error `name` comes from a left join, so it is optional in the row
     const leftAsRequired: Promise<{ id: number; name: string }[]> = connection.selectFrom(tProject).leftJoin(orgLeft).on(orgLeft.id.equals(tProject.organizationId)).select({ id: tProject.id, name: orgLeft.name }).executeSelectMany()
     void leftRequired; void leftAsRequired
+
+    // ---- A compound select that refers to the outer query -----------------
+
+    // A compound select refers to the tables of the outer query its selects
+    // refer to: here its first select, of subSelectUsing, refers to the project.
+    const issuesOfTheProjectOrRoot = connection
+        .subSelectUsing(tProject)
+        .from(tIssue)
+        .where(tIssue.projectId.equals(tProject.id))
+        .selectOneColumn(tIssue.id)
+        .union(connection.selectFrom(tIssue).where(tIssue.parentId.isNull()).selectOneColumn(tIssue.id))
+
+    // Rule: it runs only inside a query that has the outer table.
+    const firstIssueOrRoot = connection.selectFrom(tProject).select({ id: tProject.id, firstIssue: issuesOfTheProjectOrRoot.limit(1).forUseAsInlineQueryValue() }).executeSelectMany()
+    assertType<Exact<typeof firstIssueOrRoot, Promise<{ id: number; firstIssue?: number }[]>>>()
+    // @ts-expect-error the compound refers to the outer project, so it is not executed on its own
+    void issuesOfTheProjectOrRoot.executeSelectMany()
+    void connection.selectFrom(tOrganization).select({
+        id: tOrganization.id,
+        // @ts-expect-error the value refers to tProject, which isn't in the FROM(tOrganization)
+        firstIssue: issuesOfTheProjectOrRoot.limit(1).forUseAsInlineQueryValue(),
+    })
+
+    // Rule: its second select can refer to tables of the outer query the first
+    // one doesn't; the compound refers to them too.
+    const rootOrIssuesOfTheProject = connection
+        .selectFrom(tIssue)
+        .where(tIssue.parentId.isNull())
+        .selectOneColumn(tIssue.id)
+        .union(connection.subSelectUsing(tProject).from(tIssue).where(tIssue.projectId.equals(tProject.id)).selectOneColumn(tIssue.id))
+    const firstRootOrIssue = connection.selectFrom(tProject).select({ id: tProject.id, firstIssue: rootOrIssuesOfTheProject.limit(1).forUseAsInlineQueryValue() }).executeSelectMany()
+    assertType<Exact<typeof firstRootOrIssue, Promise<{ id: number; firstIssue?: number }[]>>>()
+    // @ts-expect-error the compound refers to the outer project, so it is not executed on its own
+    void rootOrIssuesOfTheProject.executeSelectMany()
+    void connection.selectFrom(tOrganization).select({
+        id: tOrganization.id,
+        // @ts-expect-error the value refers to tProject, which isn't in the FROM(tOrganization)
+        firstIssue: rootOrIssuesOfTheProject.limit(1).forUseAsInlineQueryValue(),
+    })
+
+    // Rule: each select brings its own tables of the outer query; the compound
+    // refers to all of them.
+    const ofTheProjectOrOfTheOrganization = connection
+        .subSelectUsing(tProject)
+        .from(tIssue)
+        .where(tIssue.projectId.equals(tProject.id))
+        .selectOneColumn(tIssue.id)
+        .union(connection.subSelectUsing(tOrganization).from(tIssue).where(tIssue.projectId.equals(tOrganization.id)).selectOneColumn(tIssue.id))
+    void connection.selectFrom(tProject).join(tOrganization).on(tOrganization.id.equals(tProject.organizationId)).select({ id: tProject.id, firstIssue: ofTheProjectOrOfTheOrganization.limit(1).forUseAsInlineQueryValue() })
+    void connection.selectFrom(tProject).select({
+        id: tProject.id,
+        // @ts-expect-error the value refers to tOrganization too, which isn't in the FROM(tProject)
+        firstIssue: ofTheProjectOrOfTheOrganization.limit(1).forUseAsInlineQueryValue(),
+    })
+
+    // Rule: a compound of selects that refer to no outer table runs on its own.
+    const rootOrFirstProjectIssues = connection
+        .selectFrom(tIssue)
+        .where(tIssue.parentId.isNull())
+        .selectOneColumn(tIssue.id)
+        .union(connection.selectFrom(tIssue).where(tIssue.projectId.equals(1)).selectOneColumn(tIssue.id))
+        .executeSelectMany()
+    assertType<Exact<typeof rootOrFirstProjectIssues, Promise<number[]>>>()
+
+    // ---- A with that refers to the outer query ----------------------------
+
+    // A with made of a select of subSelectUsing refers to the outer project: a
+    // select that reads it refers to that project too, as a select of
+    // subSelectUsing does.
+    const projectIssues = connection
+        .subSelectUsing(tProject)
+        .from(tIssue)
+        .where(tIssue.projectId.equals(tProject.id))
+        .select({ id: tIssue.id, projectId: tIssue.projectId })
+        .forUseInQueryAs('project_issues')
+    const issuesOfTheProject = connection.selectFrom(projectIssues).selectOneColumn(projectIssues.id)
+
+    // Rule: it runs only inside a query that has the outer table.
+    void connection.selectFrom(tProject).select({ id: tProject.id, firstIssue: issuesOfTheProject.limit(1).forUseAsInlineQueryValue() })
+    // @ts-expect-error the select refers to the outer project, so it is not executed on its own
+    void issuesOfTheProject.executeSelectMany()
+
+    // Rule: its value, its in and its exists need the outer table in the query.
+    void connection.selectFrom(tOrganization).select({
+        id: tOrganization.id,
+        // @ts-expect-error the value refers to tProject, which isn't in the FROM(tOrganization)
+        firstIssue: issuesOfTheProject.limit(1).forUseAsInlineQueryValue(),
+    })
+    void connection.selectFrom(tProject).where(tProject.id.in(connection.selectFrom(projectIssues).selectOneColumn(projectIssues.projectId))).select({ id: tProject.id })
+    void connection.selectFrom(tOrganization)
+        // @ts-expect-error the in refers to tProject, which isn't in the FROM(tOrganization)
+        .where(tOrganization.id.in(connection.selectFrom(projectIssues).selectOneColumn(projectIssues.projectId)))
+        .select({ id: tOrganization.id })
+    void connection.selectFrom(tProject).where(connection.exists(issuesOfTheProject)).select({ id: tProject.id })
+    void connection.selectFrom(tOrganization)
+        // @ts-expect-error the exists refers to tProject, which isn't in the FROM(tOrganization)
+        .where(connection.exists(issuesOfTheProject))
+        .select({ id: tOrganization.id })
+
+    // Rule: next to an aggregate, its value is grouped like a column of the outer table.
+    void connection.selectFrom(tProject).select({ id: tProject.id, firstIssue: issuesOfTheProject.limit(1).forUseAsInlineQueryValue(), n: connection.countAll() }).groupBy('id')
+    const ungrouped = connection.selectFrom(tProject).select({ firstIssue: issuesOfTheProject.limit(1).forUseAsInlineQueryValue(), n: connection.countAll() })
+    // @ts-expect-error the value refers to the outer project and isn't aggregated nor grouped
+    void ungrouped.executeSelectMany()
+
+    // Rule: the select that reads it can refer to the outer table, which is in its scope.
+    void connection.selectFrom(projectIssues).where(projectIssues.projectId.equals(tProject.id)).selectCountAll().forUseAsInlineQueryValue()
+    // @ts-expect-error tOrganization is not a table of the outer query of the with
+    void connection.selectFrom(projectIssues).where(projectIssues.projectId.equals(tOrganization.id)).selectCountAll().forUseAsInlineQueryValue()
+
+    // Rule: a compound select whose second select reads it refers to the outer table too.
+    const rootOrOfTheProject = connection.selectFrom(tIssue).where(tIssue.parentId.isNull()).selectOneColumn(tIssue.id).union(connection.selectFrom(projectIssues).selectOneColumn(projectIssues.id))
+    void connection.selectFrom(tProject).where(connection.exists(rootOrOfTheProject)).select({ id: tProject.id })
+    // @ts-expect-error the compound refers to the outer project, so it is not executed on its own
+    void rootOrOfTheProject.executeSelectMany()
+    void connection.selectFrom(tOrganization)
+        // @ts-expect-error the exists refers to tProject, which isn't in the FROM(tOrganization)
+        .where(connection.exists(rootOrOfTheProject))
+        .select({ id: tOrganization.id })
+
+    // Rule: an update has no outer query, so its from takes no with that refers to one.
+    const openIssues = connection.selectFrom(tIssue).where(tIssue.status.equals('open')).select({ id: tIssue.id, projectId: tIssue.projectId }).forUseInQueryAs('open_issues')
+    void connection.update(tOrganization).from(openIssues).set({ name: 'x' }).where(tOrganization.id.equals(openIssues.projectId))
+    // @ts-expect-error the with refers to the outer project, and an update has no outer query
+    void connection.update(tOrganization).from(projectIssues).set({ name: 'x' }).where(tOrganization.id.equals(projectIssues.projectId))
+
+    // Rule: neither a select distinct nor a second table of a from that reads it
+    // is executed on its own.
+    void connection.selectFrom(tProject).select({ id: tProject.id, firstIssue: connection.selectDistinctFrom(projectIssues).selectOneColumn(projectIssues.id).limit(1).forUseAsInlineQueryValue() })
+    // @ts-expect-error the select distinct refers to the outer project, so it is not executed on its own
+    void connection.selectDistinctFrom(projectIssues).select({ id: projectIssues.id }).executeSelectMany()
+    void connection.selectFrom(tIssue).from(openIssues).where(tIssue.id.equals(openIssues.id)).select({ id: tIssue.id }).executeSelectMany()
+    // @ts-expect-error the second table of the from refers to the outer project, so the select is not executed on its own
+    void connection.selectFrom(tIssue).from(projectIssues).where(tIssue.id.equals(projectIssues.id)).select({ id: tIssue.id }).executeSelectMany()
+
+    // Rule: its alias, its left join and its customization refer to the outer table too.
+    const aliasedProjectIssues = projectIssues.as('pi')
+    void connection.selectFrom(tProject).select({ id: tProject.id, firstIssue: connection.selectFrom(aliasedProjectIssues).selectOneColumn(aliasedProjectIssues.id).limit(1).forUseAsInlineQueryValue() })
+    // @ts-expect-error the alias refers to the outer project, so its select is not executed on its own
+    void connection.selectFrom(aliasedProjectIssues).select({ id: aliasedProjectIssues.id }).executeSelectMany()
+    const leftJoinedProjectIssues = projectIssues.forUseInLeftJoin()
+    void connection.selectFrom(tIssue).leftJoin(openIssues.forUseInLeftJoin()).on(openIssues.forUseInLeftJoin().id.equals(tIssue.id)).select({ id: tIssue.id }).executeSelectMany()
+    // @ts-expect-error the left join refers to the outer project, so its select is not executed on its own
+    void connection.selectFrom(tIssue).leftJoin(leftJoinedProjectIssues).on(leftJoinedProjectIssues.id.equals(tIssue.id)).select({ id: tIssue.id }).executeSelectMany()
+    const leftJoinedAsProjectIssues = projectIssues.forUseInLeftJoinAs('lpi')
+    // @ts-expect-error the aliased left join refers to the outer project, so its select is not executed on its own
+    void connection.selectFrom(tIssue).leftJoin(leftJoinedAsProjectIssues).on(leftJoinedAsProjectIssues.id.equals(tIssue.id)).select({ id: tIssue.id }).executeSelectMany()
+    const hintedProjectIssues = connection.withSqlHint(projectIssues, 'hinted')
+    // @ts-expect-error the customization refers to the outer project, so its select is not executed on its own
+    void connection.selectFrom(hintedProjectIssues).select({ id: hintedProjectIssues.id }).executeSelectMany()
+
+    // Rule: an insert has no outer query, so its select reads no with that refers to one.
+    const openTitles = connection.selectFrom(tIssue).where(tIssue.status.equals('open')).select({ name: tIssue.title, plan: tIssue.status }).forUseInQueryAs('open_titles')
+    void connection.insertInto(tOrganization).from(connection.selectFrom(openTitles).select({ name: openTitles.name, plan: openTitles.plan }))
+    const projectTitles = connection.subSelectUsing(tProject).from(tIssue).where(tIssue.projectId.equals(tProject.id)).select({ name: tIssue.title, plan: tIssue.status }).forUseInQueryAs('project_titles')
+    // @ts-expect-error the select reads a with that refers to tProject, and an insert has no outer query
+    void connection.insertInto(tOrganization).from(connection.selectFrom(projectTitles).select({ name: projectTitles.name, plan: projectTitles.plan }))
+    const organizationProjects = connection.subSelectUsing(tOrganization).from(tProject).where(tProject.organizationId.equals(tOrganization.id)).select({ name: tProject.name, plan: tProject.slug }).forUseInQueryAs('organization_projects')
+    // @ts-expect-error the select reads a with that refers to tOrganization, the table of the insert, which isn't around the select
+    void connection.insertInto(tOrganization).from(connection.selectFrom(organizationProjects).select({ name: organizationProjects.name, plan: organizationProjects.plan }))
+
+    // Rule: neither do the joins of an update.
+    void connection.update(tOrganization).from(tProject).join(openIssues).on(openIssues.projectId.equals(tProject.id)).set({ name: 'x' }).where(tOrganization.id.equals(tProject.organizationId))
+    // @ts-expect-error the with refers to the outer project, and an update has no outer query
+    void connection.update(tOrganization).from(tProject).join(projectIssues).on(projectIssues.projectId.equals(tProject.id)).set({ name: 'x' }).where(tOrganization.id.equals(tProject.organizationId))
+    // @ts-expect-error the left join of the with refers to the outer project, and an update has no outer query
+    void connection.update(tOrganization).from(tProject).leftJoin(leftJoinedProjectIssues).on(leftJoinedProjectIssues.projectId.equals(tProject.id)).set({ name: 'x' }).where(tOrganization.id.equals(tProject.organizationId))
+
+    // ---- A recursive select that refers to the outer query ----------------
+
+    // A recursive select refers to the tables of the outer query its parts
+    // refer to: here its first part, of subSelectUsing, refers to the project.
+    const ancestorIssue = tIssue.as('ancestorIssue')
+    const chainOfTheProject = connection
+        .subSelectUsing(tProject)
+        .from(tIssue)
+        .where(tIssue.projectId.equals(tProject.id))
+        .select({ id: tIssue.id, parentId: tIssue.parentId })
+        .recursiveUnionAll((child) =>
+            connection.selectFrom(ancestorIssue).join(child).on(child.parentId.equals(ancestorIssue.id)).select({ id: ancestorIssue.id, parentId: ancestorIssue.parentId }),
+        )
+
+    // Rule: it runs only inside a query that has the outer table.
+    const chains = connection.selectFrom(tProject).select({ id: tProject.id, chain: chainOfTheProject.forUseAsInlineAggregatedArrayValue() }).executeSelectMany()
+    assertType<Exact<typeof chains, Promise<{ id: number; chain: { id: number; parentId?: number }[] }[]>>>()
+    // @ts-expect-error the recursive select refers to the outer project, so it is not executed on its own
+    void chainOfTheProject.executeSelectMany()
+
+    // The recursive part can refer to the outer query when the first part
+    // doesn't: the recursive select then refers to the outer project too.
+    const chainInTheProject = connection
+        .selectFrom(tIssue)
+        .where(tIssue.id.equals(2))
+        .select({ id: tIssue.id, parentId: tIssue.parentId })
+        .recursiveUnionAll((child) =>
+            connection
+                .subSelectUsing(tProject)
+                .from(ancestorIssue)
+                .join(child)
+                .on(child.parentId.equals(ancestorIssue.id))
+                .where(ancestorIssue.projectId.equals(tProject.id))
+                .select({ id: ancestorIssue.id, parentId: ancestorIssue.parentId }),
+        )
+    const chainsInTheProject = connection.selectFrom(tProject).select({ id: tProject.id, chain: chainInTheProject.forUseAsInlineAggregatedArrayValue() }).executeSelectMany()
+    assertType<Exact<typeof chainsInTheProject, Promise<{ id: number; chain: { id: number; parentId?: number }[] }[]>>>()
+    void connection.selectFrom(tOrganization).select({
+        id: tOrganization.id,
+        // @ts-expect-error the value refers to tProject, which isn't in the FROM(tOrganization)
+        chain: chainInTheProject.forUseAsInlineAggregatedArrayValue(),
+    })
+    // @ts-expect-error the recursive part refers to the outer project, so the recursive select is not executed on its own
+    void chainInTheProject.executeSelectMany()
+    const unionInTheProject = connection
+        .selectFrom(tIssue)
+        .where(tIssue.id.equals(2))
+        .select({ id: tIssue.id, parentId: tIssue.parentId })
+        .recursiveUnion((child) =>
+            connection
+                .subSelectUsing(tProject)
+                .from(ancestorIssue)
+                .join(child)
+                .on(child.parentId.equals(ancestorIssue.id))
+                .where(ancestorIssue.projectId.equals(tProject.id))
+                .select({ id: ancestorIssue.id, parentId: ancestorIssue.parentId }),
+        )
+    // @ts-expect-error the recursive part of the recursiveUnion refers to the outer project, so it is not executed on its own
+    void unionInTheProject.executeSelectMany()
+
+    // Rule: it can be a value, an exists or an in of another query.
+    const recursiveIssuesOfTheProject = connection
+        .subSelectUsing(tProject)
+        .from(ancestorIssue)
+        .where(ancestorIssue.projectId.equals(tProject.id))
+        .selectOneColumn(ancestorIssue.id)
+        .recursiveUnionAllOn((child) => ancestorIssue.parentId.equals(child.result))
+    const firstOfEachProject = connection
+        .selectFrom(tProject)
+        .select({ id: tProject.id, first: recursiveIssuesOfTheProject.limit(1).forUseAsInlineQueryValue() })
+        .executeSelectMany()
+    assertType<Exact<typeof firstOfEachProject, Promise<{ id: number; first?: number }[]>>>()
+    void connection.selectFrom(tProject).where(connection.exists(recursiveIssuesOfTheProject)).select({ id: tProject.id })
+    void connection.selectFrom(tProject).where(connection.notExists(recursiveIssuesOfTheProject)).select({ id: tProject.id })
+    void connection.selectFrom(tProject).where(tProject.id.in(recursiveIssuesOfTheProject)).select({ id: tProject.id })
+    void connection.selectFrom(tProject).where(tProject.id.notIn(recursiveIssuesOfTheProject)).select({ id: tProject.id })
+    void connection.rawFragment`${recursiveIssuesOfTheProject}`
+    // Rule: and so can a compound select whose first select is that recursive select.
+    const recursiveIssuesOfTheProjectOrTheFourth = recursiveIssuesOfTheProject.union(connection.selectFrom(tIssue).where(tIssue.id.equals(4)).selectOneColumn(tIssue.id))
+    void connection.selectFrom(tProject).where(connection.exists(recursiveIssuesOfTheProjectOrTheFourth)).select({ id: tProject.id })
+    void connection.selectFrom(tProject).where(connection.notExists(recursiveIssuesOfTheProjectOrTheFourth)).select({ id: tProject.id })
+    void connection.selectFrom(tProject).where(tProject.id.in(recursiveIssuesOfTheProjectOrTheFourth)).select({ id: tProject.id })
+    void connection.selectFrom(tProject).where(tProject.id.notIn(recursiveIssuesOfTheProjectOrTheFourth)).select({ id: tProject.id })
+    void connection.rawFragment`${recursiveIssuesOfTheProjectOrTheFourth}`
+
+    // Rule: a recursive select whose parts refer to no outer table runs on its own.
+    const chainOfAnIssue = connection
+        .selectFrom(tIssue)
+        .where(tIssue.id.equals(2))
+        .select({ id: tIssue.id, parentId: tIssue.parentId })
+        .recursiveUnionAll((child) =>
+            connection.selectFrom(ancestorIssue).join(child).on(child.parentId.equals(ancestorIssue.id)).select({ id: ancestorIssue.id, parentId: ancestorIssue.parentId }),
+        )
+        .executeSelectMany()
+    assertType<Exact<typeof chainOfAnIssue, Promise<{ id: number; parentId?: number }[]>>>()
 
     // ---- Recursive selects -------------------------------------------------
 

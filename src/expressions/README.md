@@ -55,7 +55,11 @@ The three statements model their states in three ways, each chosen for what its 
   together is rejected with a message. A union, intersect, except or minus gives a `CompoundSelectExpression`, whose
   `where`, `select`, `join`, `groupBy` and `having` are compile errors. `FROM` are the tables of the from and the
   joins; `REQUIRED` carries the database (also when the tables are generic) and, in a select of `subSelectUsing`, the
-  tables of the outer query.
+  tables of the outer query, which a select also takes from a `with` of its from or its joins that refers to them
+  ([tables, "A with that refers to the outer query"](../tables/README.md#a-with-that-refers-to-the-outer-query)). The
+  `REQUIRED` of a compound select is the union of the `REQUIRED` of its selects (`RequiredOfBoth`, in `CompoundFn`), and
+  so is the one of a recursive select with the recursive part of `recursiveUnion` and `recursiveUnionAll`: the next
+  select can refer to tables of the outer query the first one doesn't, and the result refers to them too.
 - **The update and the delete: one interface, the states as parameters.** `UpdateExpression<TABLE, USING, SHAPE,
   WHERE, SETS, FROM>` and `DeleteExpression<TABLE, USING, WHERE, FROM>`, with `UpdateWhereState`, `UpdateSetsState`,
   `UpdateFromState` (and the `Delete…` ones). `Ready` (update: the values to set and the where) and `WhereFirst` (delete:
@@ -74,7 +78,11 @@ The three statements model their states in three ways, each chosen for what its 
 `'SelectWithoutColumns'` before), `[source]`, `[resultType]`, `[columnsType]`; an update `[queryState]`
 `'ExecutableUpdateQuery'` once it is ready, `'UpdateQueryNotReady'` before. A fragment, `exists`, `in`, an insert from
 a select or another arm of a compound select accepts the statement through these marks, so a statement that isn't
-ready can't be placed there.
+ready can't be placed there. A recursive select that refers to the tables of the outer query, and a compound select
+whose first select is one, have another `[queryState]` on MariaDB, Oracle and SQL Server (`RecursiveSelectQueryMark`, a
+text that says why): its `with` would be written inside the other query, which SQL Server doesn't allow and where
+Oracle and MariaDB don't let it refer to the outer query; `forUseAsInlineQueryValue` and
+`forUseAsInlineAggregatedArrayValue` reject it there too, through the same mark.
 
 **The group by.** A select with an aggregate and a column that refers to a table, is not an aggregate and is not
 grouped needs a group by. `SelectColumnsKinds` walks the projection, level by level up to its 5 levels, and gives

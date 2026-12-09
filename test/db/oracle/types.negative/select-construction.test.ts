@@ -65,6 +65,11 @@ function _typeNegatives() {
     // @ts-expect-error the union arm is a select of another connection
     void connection.selectFrom(tIssue).select({ id: tIssue.id }).union(other.selectFrom(tOther).select({ id: tOther.id }))
 
+    // Rule: a select of another connection cannot be the recursive part of a recursive select.
+    void connection.selectFrom(tIssue).select({ id: tIssue.id }).recursiveUnionAll((child) => connection.selectFrom(tProject).join(child).on(child.id.equals(tProject.id)).select({ id: tProject.id }))
+    // @ts-expect-error the recursive part is a select of another connection
+    void connection.selectFrom(tIssue).select({ id: tIssue.id }).recursiveUnionAll(() => other.selectFrom(tOther).select({ id: tOther.id }))
+
     // Rule: a left join takes the `forUseInLeftJoin()` version of a table,
     // whose columns are optional; the plain table is refused.
     void connection.selectFrom(tIssue).leftJoin(pj)

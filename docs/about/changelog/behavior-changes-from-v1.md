@@ -34,9 +34,10 @@ v1 emitted these wrong, or did what wasn't asked. Check any code that relied on 
 - `returningLastInsertedId()` after an `onConflictDoNothing()` that skips the row is `null`. It was `0` on MySQL and MariaDB, and an older id on `BetterSqlite3QueryRunner` when `compatibilityVersion` is below SQLite 3.35.
 - Oracle: a multi-row insert was emitted as a malformed `insert allinto ...`. It is now a `begin ... end;` block.
 
-**Ordering and limits:**
+**Ordering, limits and `customizeQuery`:**
 
 - `orderBy`, `limit` and `offset` of a recursive select applied to its first part, before the recursion. They now apply to the whole result.
+- The hooks of `customizeQuery` of a recursive select applied to its first part too: `beforeQuery` was written inside the `with`, before that part, and `afterQuery` after its `where`, before the `union`. They now apply to the whole recursive select: executed directly, `beforeQuery` goes before `with recursive` and `afterQuery` after the select that reads it; used as a `with` (`forUseInQueryAs`), they go around the whole recursive select inside its `with`. A `with` that only those hooks read was left out of the query, and the database rejected it; it is now written in the `with` of the query: after the recursive one when the recursive select is executed directly, and before it when it is used as a `with`.
 - `orderBy('alias', mode)`, with a mode that wraps the column like `'insensitive'`, could order by another column: `lower("n")` means the column `n` of the table, if there is one, on PostgreSQL. It is now `lower(first_name)`, the expression of the select. On Oracle, it doesn't change.
 - MySQL, MariaDB: `'asc nulls last insensitive'` and `'desc nulls first insensitive'` lost the case insensitivity.
 - Oracle: an `orderBy` in a subquery gets `offset 0 rows`, which makes Oracle honour it.
@@ -57,6 +58,7 @@ These give other results on purpose. A property of the connection brings back th
 | SQL Server | `.minValue(...)` and `.maxValue(...)` are `NULL` when an operand is `NULL`. v1's `iif(a > b, a, b)` gave `b` when `a` was `NULL`, and `NULL` when `b` was | [`ignoreNullInMinAndMaxValue = true`](../../databases/sqlserver/index.md#minvalue-maxvalue-and-null). This isn't quite v1: it emits `greatest(a, b)`, which ignores a `NULL` on either side. v1's `iif` only comes back with a `compatibilityVersion` below 2022 |
 | Oracle | `.concat(...)` is `NULL` when an operand is `NULL`. `startsWith`, `endsWith`, `contains` and their `Insensitive` variants with a `NULL` search term match no row; v1 matched them all | [`ignoreNullInConcat = true`](../../databases/oracle/index.md#concatenation-and-null), or [`.concatIgnoringNull(...)`](../../databases/oracle/index.md#concatenation-and-null) for one concatenation |
 | Oracle | `.replaceAll(...)` and `.replaceAllInsensitive(...)` are `NULL` when the text to look for or the replacement is `NULL`; v1 gave the text (a `NULL` text to look for) or deleted each match (a `NULL` replacement) | [`ignoreNullInConcat = true`](../../databases/oracle/index.md#replaceall-and-null) |
+| Every database | In an object whose values come from the same left join, `isNull()`, `isNotNull()` and `valueWhenNull(…)` of a column required in its table (and what is computed from them), and `count`, `countAll`, `countDistinct` and `aggregateAsArray…` keep the object when the join finds no row, with the columns of the join optional in it; v1 left the object out, so their value for that case never arrived. `{ assignee: { id: assignee.id, name: assignee.fullName.valueWhenNull('Unassigned') } }` gives `{ assignee: { name: 'Unassigned' } }` for an issue without assignee, so code that tested `!r.assignee` to find those rows no longer finds them. An element of `aggregateAsArray` with such a value is no longer left out | Mark a column of the join with [`asRequiredInOptionalObject()`](../../queries/complex-projections.md#a-value-about-the-missing-row-keeps-the-object), or test the value itself |
 | SQL Server, Oracle | `.replaceAll(...)` is case-sensitive even in a case-insensitive database | [`replaceCollation = ''`](../../configuration/collations.md#replacecollation-sql-server-and-oracle) |
 | SQL Server | `.length()` counts trailing blanks | [`excludeTrailingBlanksInLength = true`](../../databases/sqlserver/index.md#length-and-trailing-blanks) |
 | Oracle | A `localTime` is stored on 1972-01-01, the date Oracle keeps a time of the day on; v1 stored it on 1970-01-01, so a time v1 wrote doesn't match a comparison with one of v2, and orders before it | [`dateOfStoredTimes = '1970-01-01'`](../../databases/oracle/index.md#a-time-of-the-day) |
@@ -170,6 +172,11 @@ v2 refuses, when your code compiles, queries that the database rejects or that a
 
 - PostgreSQL: `.onConflictDoUpdateSet(...)`, `.onConflictDoUpdateSetIfValue(...)` and `.onConflictDoUpdateDynamicSet()` without a target are gone (deprecated in v1.69.0; PostgreSQL requires a target for `do update`). Use [`.onConflictOn(column).doUpdateSet(...)`](../../queries/insert-on-conflict.md#update-the-existing-row-upsert).
 - `insertInto(table).from(select)` with a column the table doesn't have.
+
+**A `with` that refers to the outer query:**
+
+- A select that reads a `with` that refers to the outer query (`forUseInQueryAs` of a select of `subSelectUsing`) refers to that query too, like a select of `subSelectUsing`: executing it on its own, using it as the select of `insertInto(...).from(...)`, using its value, its `in` or its `exists` in a query without the tables of the outer query, and using the `with` in the `from`, the `using` or a join of an update or a delete no longer compile. Nor does placing its value next to an aggregate without grouping by it; SQLite ran that query and gave the value of any row of the group.
+- MariaDB, Oracle and SQL Server: a recursive select that refers to tables of the outer query, or a compound select whose first select is one, as `forUseAsInlineQueryValue()` or inside `exists`, `notExists`, `in`, `notIn`, another compound select or a `${…}` of `rawFragment`. Its `with` is written inside the other query, which SQL Server doesn't allow and where Oracle and MariaDB don't let it refer to the outer query.
 
 **Limit and offset:**
 

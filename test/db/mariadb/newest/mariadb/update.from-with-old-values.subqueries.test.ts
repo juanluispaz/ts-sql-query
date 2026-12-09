@@ -85,6 +85,44 @@ describe(ctx.label, () => {
     })
     */
 
+    // NOT-APPLICABLE: MariaDB doesn't see a column of the outer query inside an inner with, so forUseInQueryAs is a compile error on a select that uses a table of the outer query.
+    /*
+    test('correlated-cte-of-a-from-table-in-returning-reads-the-pre-update-row', async () => {
+        // The organization of the project of issue 2 read from a CTE that refers
+        // to the project of the update's from: inside the CTE the project's
+        // column is read as the pre-update row reads it, as in a subquery of
+        // subSelectUsing. Issue 2 is of project 1, of Acme Corp.
+        const expected = { id: 2, oldTitle: 'Redesign navbar', orgName: 'Acme Corp' }
+        ctx.mockNext(expected)
+
+        await ctx.withRollback(async () => {
+            const oldIssue = tIssue.oldValues()
+            const projectOrganizations = ctx.conn
+                .subSelectUsing(tProject)
+                .from(tOrganization)
+                .where(tOrganization.id.equals(tProject.organizationId))
+                .select({ name: tOrganization.name })
+                .forUseInQueryAs('project_organizations')
+            const orgName = ctx.conn.selectFrom(projectOrganizations).selectOneColumn(projectOrganizations.name).forUseAsInlineQueryValue()
+            const row = await ctx.conn
+                .update(tIssue)
+                .from(tProject)
+                .set({ title: tIssue.title.concat('!') })
+                .where(tIssue.id.equals(2))
+                .where(tProject.id.equals(tIssue.projectId))
+                .returning({ id: tIssue.id, oldTitle: oldIssue.title, orgName })
+                .executeUpdateOne()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue set title = issue.title || $1 from project where issue.id = $2 and project.id = issue.project_id returning issue.id as id, old.title as "oldTitle", (with project_organizations as (select name as name from organization where id = project.organization_id) select name as result from project_organizations) as "orgName""`,
+            )
+            expect(ctx.lastParams).toMatchInlineSnapshot()
+            assertType<Exact<typeof row, { id: number; oldTitle: string; orgName?: string }>>()
+            expect(row).toEqual(expected)
+        })
+    })
+    */
+
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
     /*
     test('subselect-using-from-table-in-returning-with-order-by-and-limit', async () => {

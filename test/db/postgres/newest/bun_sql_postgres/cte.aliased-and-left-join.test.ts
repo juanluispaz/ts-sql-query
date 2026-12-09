@@ -26,7 +26,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { tIssue, tProject } from '../../domain/connection.js'
+import { tIssue, tProject, tOrganization } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 describe(ctx.label, () => {
@@ -302,6 +302,227 @@ describe(ctx.label, () => {
           ]
         `)
         assertType<Exact<typeof result, Array<{ id: number; name: string }>>>()
+        expect(result).toEqual(expected)
+    })
+
+    test('correlated-cte-in-exists-is-declared-only-inside-the-subquery', async () => {
+        // The CTE holds the issues of the outer project, so its `with` goes
+        // inside the parentheses of the `exists`, and only there: written at the
+        // top of the statement too, it would refer to a project that isn't in its
+        // scope. Projects 1, 2 and 3 have issues; project 4 has none.
+        const expected = [{ id: 1 }, { id: 2 }, { id: 3 }]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+
+        const projectIssues = connection
+            .subSelectUsing(tProject)
+            .from(tIssue)
+            .where(tIssue.projectId.equals(tProject.id))
+            .select({ id: tIssue.id, projectId: tIssue.projectId })
+            .forUseInQueryAs('project_issues')
+
+        const result = await connection
+            .selectFrom(tProject)
+            .where(connection.exists(connection.selectFrom(projectIssues).selectOneColumn(projectIssues.id)))
+            .select({ id: tProject.id })
+            .orderBy('id')
+            .executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from project where exists(with project_issues as (select id as id, project_id as projectId from issue where project_id = project.id) select id as result from project_issues) order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof result, Array<{ id: number }>>>()
+        expect(result).toEqual(expected)
+    })
+
+    test('correlated-cte-read-by-a-value-of-the-outer-query', async () => {
+        // The first issue of each project, read from a CTE that holds the
+        // issues of the outer project: issues 1 and 2 are of project 1, issue 3
+        // of project 2, issue 4 of project 3, and project 4 has none, so its
+        // value is missing.
+        const expected = [{ id: 1, firstIssue: 1 }, { id: 2, firstIssue: 3 }, { id: 3, firstIssue: 4 }, { id: 4 }]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+
+        const projectIssues = connection
+            .subSelectUsing(tProject)
+            .from(tIssue)
+            .where(tIssue.projectId.equals(tProject.id))
+            .select({ id: tIssue.id, projectId: tIssue.projectId })
+            .forUseInQueryAs('project_issues')
+        const firstIssue = connection.selectFrom(projectIssues).selectOneColumn(projectIssues.id).orderBy('result').limit(1).forUseAsInlineQueryValue()
+
+        const result = await connection.selectFrom(tProject).select({ id: tProject.id, firstIssue }).orderBy('id').executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (with project_issues as (select id as id, project_id as projectId from issue where project_id = project.id) select id as result from project_issues order by result limit $1) as "firstIssue" from project order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+        assertType<Exact<typeof result, Array<{ id: number; firstIssue?: number }>>>()
+        expect(result).toEqual(expected)
+    })
+
+    test('correlated-cte-keeps-the-optional-join-of-its-outer-table', async () => {
+        // The project comes to the query by an optional left join that nothing
+        // but the CTE uses: the CTE refers to it, so the join stays, with a row
+        // per project. Acme Corp (org 1) has projects 1 (two issues) and 2 (one);
+        // Globex Ltd (org 2) has projects 3 (one issue) and 4 (none).
+        const expected = [
+            { id: 1, issueCount: 2 },
+            { id: 1, issueCount: 1 },
+            { id: 2, issueCount: 1 },
+            { id: 2, issueCount: 0 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+
+        const project = tProject.forUseInLeftJoin()
+        const projectIssues = connection
+            .subSelectUsing(project)
+            .from(tIssue)
+            .where(tIssue.projectId.equals(project.id))
+            .select({ id: tIssue.id })
+            .forUseInQueryAs('project_issues')
+        const issueCount = connection.selectFrom(projectIssues).selectCountAll().forUseAsInlineQueryValue()
+
+        const result = await connection
+            .selectFrom(tOrganization)
+            .optionalLeftJoin(project)
+            .on(project.organizationId.equals(tOrganization.id))
+            .select({ id: tOrganization.id, issueCount })
+            .orderBy('id')
+            .orderBy('issueCount', 'desc')
+            .executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select organization.id as id, (with project_issues as (select id as id from issue where project_id = project.id) select count(*) as result from project_issues) as "issueCount" from organization left join project on project.organization_id = organization.id order by id, "issueCount" desc"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof result, Array<{ id: number; issueCount: number }>>>()
+        expect(result).toEqual(expected)
+    })
+
+    test('select-of-a-correlated-cte-refers-to-the-outer-table', async () => {
+        // The select that reads the CTE is inside the query of the projects, so
+        // it can refer to the project too, without declaring it again: it counts
+        // the issues of the CTE whose project is the outer one. Project 1 has
+        // two issues, projects 2 and 3 one each, and project 4 none.
+        const expected = [
+            { id: 1, issues: 2 },
+            { id: 2, issues: 1 },
+            { id: 3, issues: 1 },
+            { id: 4, issues: 0 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+
+        const projectIssues = connection
+            .subSelectUsing(tProject)
+            .from(tIssue)
+            .where(tIssue.projectId.equals(tProject.id))
+            .select({ id: tIssue.id, projectId: tIssue.projectId })
+            .forUseInQueryAs('project_issues')
+        const issues = connection.selectFrom(projectIssues).where(projectIssues.projectId.equals(tProject.id)).selectCountAll().forUseAsInlineQueryValue()
+
+        const result = await connection.selectFrom(tProject).select({ id: tProject.id, issues }).orderBy('id').executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (with project_issues as (select id as id, project_id as projectId from issue where project_id = project.id) select count(*) as result from project_issues where projectId = project.id) as issues from project order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof result, Array<{ id: number; issues: number }>>>()
+        expect(result).toEqual(expected)
+    })
+
+    test('compound-whose-second-select-reads-a-correlated-cte', async () => {
+        // The CTE refers to the project of the outer query, and the second
+        // select of the union reads it; the first one doesn't. For each project
+        // the union has the closed issue 4 and the issues of that project with
+        // priority 1 (issue 2, of project 1). So project 1 counts two issues
+        // and every other project one; without the reference to the project,
+        // each would count two.
+        const expected = [
+            { id: 1, issues: 2 },
+            { id: 2, issues: 1 },
+            { id: 3, issues: 1 },
+            { id: 4, issues: 1 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+
+        const urgentIssues = connection
+            .subSelectUsing(tProject)
+            .from(tIssue)
+            .where(tIssue.projectId.equals(tProject.id).and(tIssue.priority.equals(1)))
+            .select({ id: tIssue.id })
+            .forUseInQueryAs('urgent_issues')
+        const closedOrUrgent = connection
+            .selectFrom(tIssue)
+            .where(tIssue.status.equals('closed'))
+            .selectOneColumn(tIssue.id)
+            .union(connection.selectFrom(urgentIssues).selectOneColumn(urgentIssues.id))
+        const issues = connection.subSelectUsing(tProject).from(tIssue).where(tIssue.id.in(closedOrUrgent)).selectCountAll().forUseAsInlineQueryValue()
+
+        const result = await connection.selectFrom(tProject).select({ id: tProject.id, issues }).orderBy('id').executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (select count(*) as result from issue where id in (with urgent_issues as (select id as id from issue where project_id = project.id and priority = $1) select id as result from issue where status = $2 union select id as result from urgent_issues)) as issues from project order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+            "closed",
+          ]
+        `)
+        assertType<Exact<typeof result, Array<{ id: number; issues: number }>>>()
+        expect(result).toEqual(expected)
+    })
+
+    test('copies-of-a-correlated-cte-refer-to-the-outer-table', async () => {
+        // The alias, the left join and the customization of the CTE refer to
+        // the project of the outer query as the CTE does, so each counts the
+        // issues of the project: project 1 has two, projects 2 and 3 one
+        // each, and project 4 none.
+        const expected = [
+            { id: 1, aliased: 2, leftJoined: 2, hinted: 2 },
+            { id: 2, aliased: 1, leftJoined: 1, hinted: 1 },
+            { id: 3, aliased: 1, leftJoined: 1, hinted: 1 },
+            { id: 4, aliased: 0, leftJoined: 0, hinted: 0 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+
+        const projectIssues = connection
+            .subSelectUsing(tProject)
+            .from(tIssue)
+            .where(tIssue.projectId.equals(tProject.id))
+            .select({ id: tIssue.id })
+            .forUseInQueryAs('project_issues')
+        const aliasedIssues = projectIssues.as('pi')
+        const aliased = connection.selectFrom(aliasedIssues).selectCountAll().forUseAsInlineQueryValue()
+        const leftJoinedIssues = projectIssues.forUseInLeftJoinAs('lpi')
+        const leftJoined = connection
+            .selectFrom(tIssue)
+            .leftJoin(leftJoinedIssues)
+            .on(leftJoinedIssues.id.equals(tIssue.id))
+            .where(leftJoinedIssues.id.isNotNull())
+            .selectCountAll()
+            .forUseAsInlineQueryValue()
+        const hintedIssues = connection.withSqlHint(projectIssues, 'hinted')
+        const hinted = connection.selectFrom(hintedIssues).selectCountAll().forUseAsInlineQueryValue()
+
+        const result = await connection.selectFrom(tProject).select({ id: tProject.id, aliased, leftJoined, hinted }).orderBy('id').executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (with project_issues as (select id as id from issue where project_id = project.id) select count(*) as result from project_issues as pi) as aliased, (with project_issues as (select id as id from issue where project_id = project.id) select count(*) as result from issue left join project_issues as lpi on lpi.id = issue.id where lpi.id is not null) as "leftJoined", (with project_issues as (select id as id from issue where project_id = project.id) select count(*) as result from /*+ hint */ project_issues ) as hinted from project order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof result, Array<{ id: number; aliased: number; leftJoined: number; hinted: number }>>>()
         expect(result).toEqual(expected)
     })
     test('cte-only-referenced-by-a-pruned-optional-join-is-omitted-from-with', async () => {

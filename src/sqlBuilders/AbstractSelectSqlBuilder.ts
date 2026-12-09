@@ -226,6 +226,9 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         result += ')'
         return result
     }
+    writesRecursiveWithsNearTheQueryTheyReferTo(): boolean {
+        return false
+    }
     protected withValuesRowConstructorKeyword(): string {
         return ''
     }
@@ -652,15 +655,15 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         }
 
         // Inside a subquery the fake names (the columns pre-projected into the `_old_` subquery of an update) apply
-        // only to the outer tables the subquery references, the ones it declares in subSelectUsing; its own tables
+        // only to the outer tables the subquery references, the ones of its outerTablesOrViews; its own tables
         // keep their names.
-        const subSelectUsing = query.subSelectUsing
+        const outerTablesOrViews = query.outerTablesOrViews
         const oldFakeNameOf = context.fakeNamesOf
         if (oldFakeNameOf) {
-            if (subSelectUsing) {
+            if (outerTablesOrViews) {
                 const newFakeNameOf = new Set<AnyTableOrView>()
-                for (let i = 0, length = subSelectUsing.length; i < length; i++) {
-                    const v = subSelectUsing[i]!
+                for (let i = 0, length = outerTablesOrViews.length; i < length; i++) {
+                    const v = outerTablesOrViews[i]!
                     if (oldFakeNameOf.has(v)) {
                         newFakeNameOf.add(v)
                     }

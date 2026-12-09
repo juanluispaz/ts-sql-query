@@ -1175,10 +1175,103 @@ The order of the rows isn't defined unless you ask for it; in particular, don't 
 ## Using a recursive select in other queries
 
 - **As a view of another select:** `forUseInQueryAs`, the same as any other select. See [Using a select as a view](cte-subqueries.md#a-select-used-as-a-view-the-with-clause).
-- **As a value of another select:** `forUseAsInlineQueryValue`, and `forUseAsInlineAggregatedArrayValue` to receive the rows as an array. See [Recursive query as an inline array of objects](aggregate-as-object-array.md#recursive-query-as-an-inline-array-of-objects), and its limitation when referencing an outer table.
+- **As a value of another select:** `forUseAsInlineQueryValue`, and `forUseAsInlineAggregatedArrayValue` to receive the rows as an array. See [Recursive query as an inline array of objects](aggregate-as-object-array.md#recursive-query-as-an-inline-array-of-objects), and, for one that starts from the row of the outer query, [A recursive select that refers to the outer query](#a-recursive-select-that-refers-to-the-outer-query).
 - **As a page:** `executeSelectPage` returns the requested rows, and the count of the whole result.
 
 `customizeQuery` written on a recursive select customizes the whole query, and [`projectingOptionalValuesAsNullable`](basic-query-structure.md#projecting-optional-values) goes after `select`, before or after the recursive method, with the same result.
+
+## A recursive select that refers to the outer query
+
+The starting rows, the part that repeats, or both can be a [subquery that refers to the outer query](cte-subqueries.md#inline-subquery-referencing-the-outer-query), started with `subSelectUsing`, or a select that reads a [view that refers to the outer query](cte-subqueries.md#a-view-that-refers-to-the-outer-query). The recursive select then refers to the tables of the outer query of both parts: it is written inside the query that uses it, it walks again for each row of that query, and it is used only inside a query that has those tables. Executing it on its own doesn't compile.
+
+For each company, the ids of the company and of every company below it. The starting row is the company of the outer query, and the part that repeats looks for children:
+
+```ts
+const below = tCompany.as('below');
+const theCompanyAndBelow = connection.subSelectUsing(tCompany)
+    .from(below)
+    .where(below.id.equals(tCompany.id))
+    .selectOneColumn(below.id)
+    .recursiveUnionAllOn((parent) => parent.result.equals(below.parentId));
+
+const companies = await connection.selectFrom(tCompany)
+    .select({
+        id: tCompany.id,
+        name: tCompany.name,
+        companyAndBelow: theCompanyAndBelow.forUseAsInlineAggregatedArrayValue()
+    })
+    .orderBy('id')
+    .executeSelectMany();
+```
+
+The executed query is:
+
+=== "MariaDB"
+    ```mariadb
+    -- Not available on MariaDB: the with can't refer to the outer query
+    ```
+=== "MySQL"
+    ```mysql
+    select 
+        id as id, 
+        name as name, 
+        cast((with recursive recursive_select_1 as (select below.id as result from company as below where below.id = company.id union all select below.id as result from company as below join recursive_select_1 on recursive_select_1.result = below.parent_id) select json_arrayagg(result) from recursive_select_1) as char) as companyAndBelow 
+    from company 
+    order by id
+    ```
+=== "Oracle"
+    ```oracle
+    -- Not available on Oracle: the with can't refer to the outer query
+    ```
+===+ "PostgreSQL"
+    ```postgresql
+    select 
+        id as id, 
+        name as name, 
+        ((with recursive recursive_select_1 as (select below.id as result from company as below where below.id = company.id union all select below.id as result from company as below join recursive_select_1 on recursive_select_1.result = below.parent_id) select json_agg(result) from recursive_select_1))::text as "companyAndBelow" 
+    from company 
+    order by id
+    ```
+=== "SQLite"
+    ```sqlite
+    select 
+        id as id, 
+        name as name, 
+        (with recursive recursive_select_1 as (select below.id as result from company as below where below.id = company.id union all select below.id as result from company as below join recursive_select_1 on recursive_select_1.result = below.parent_id) select json_group_array(result) from recursive_select_1) as companyAndBelow 
+    from company 
+    order by id
+    ```
+=== "SQL Server"
+    ```sqlserver
+    -- Not available on SQL Server: there is no with inside a query
+    ```
+
+The parameters are: `[]`
+
+With the companies of [How it works](#how-it-works), the result is (the order of the ids inside each array isn't defined):
+
+| `id` | `name` | `companyAndBelow` |
+|---|---|---|
+| 1 | Acme | `[1, 2, 3, 4]` |
+| 2 | Acme Europe | `[2, 3, 4]` |
+| 3 | Acme Spain | `[3]` |
+| 4 | Acme France | `[4]` |
+
+On MariaDB, Oracle and SQL Server, a recursive select that refers to the outer query, or a compound select whose first select is one, can't be used inside another query: as a value (`forUseAsInlineQueryValue`, `forUseAsInlineAggregatedArrayValue`), in `exists`, `notExists`, `in` or `notIn`, in a compound select or in a `rawFragment`. It doesn't compile, and the error says so. Its `with` would be written inside the other query: SQL Server has no `with` inside a query, and Oracle and MariaDB don't let that `with` refer to the outer query.
+
+| Database | A recursive select that refers to the outer query |
+|---|---|
+| PostgreSQL | Yes |
+| SQLite | Yes |
+| SQL Server | Not offered |
+| Oracle | Not offered |
+| MariaDB | Not offered |
+| MySQL | From MySQL 8.0.14; MySQL 8.0.13 and older reject a `with` that refers to the outer query (*Unknown column*) |
+
+On MySQL, the `with` of such a recursive select is written in the subquery right below the query it refers to, also
+when the recursive select is used further down: inside the `in` of a subquery, or ordered and read as an array
+(`forUseAsInlineAggregatedArrayValue()` after `orderBy`). Written further down, MySQL evaluates a recursive `with` only
+once, for the first row of the outer query, and gives those rows for every row.
 
 ## Recursive connect by
 

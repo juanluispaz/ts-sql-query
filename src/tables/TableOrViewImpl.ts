@@ -76,6 +76,14 @@ export class TableOrViewImpl extends QueryPart {
     originsOf(_discovery: Discovery, _value: NodeValueSource): readonly AnyTableOrView[] | undefined {
         return undefined
     }
+    /** The tables of the outer query the select of a with refers to (see README.md, "A with that refers to the outer query") */
+    outerTablesOrViewsOfItsSelect(): readonly AnyTableOrView[] | undefined {
+        return undefined
+    }
+    /** A recursive with whose select refers to the outer query */
+    isRecursiveWithOfTheOuterQuery(): boolean {
+        return false
+    }
 }
 
 /** What makes the origins of the columns of a with */
@@ -111,8 +119,8 @@ export class WithSelectImpl extends TableOrViewImpl implements WithSelectData {
         this.recursive = false
         this.flatColumns = flatColumns
         this.originsOfColumns = undefined
-        if (selectData.subSelectUsing) {
-            this.hasExternalDependencies = selectData.subSelectUsing.length > 0
+        if (selectData.outerTablesOrViews) {
+            this.hasExternalDependencies = selectData.outerTablesOrViews.length > 0
         }
     }
 
@@ -143,6 +151,19 @@ export class WithSelectImpl extends TableOrViewImpl implements WithSelectData {
     override originsOf(discovery: Discovery, value: NodeValueSource): readonly AnyTableOrView[] | undefined {
         const originsOfColumns = this.originsOfColumns
         return originsOfColumns === undefined ? undefined : originsOfColumns.of(discovery, value)
+    }
+    override outerTablesOrViewsOfItsSelect(): readonly AnyTableOrView[] | undefined {
+        return this.hasExternalDependencies ? this.selectData.outerTablesOrViews : undefined
+    }
+    override isRecursiveWithOfTheOuterQuery(): boolean {
+        return this.recursive && this.hasExternalDependencies
+    }
+    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        super.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        // Its select writes the columns of the tables of the outer query it refers to, which the query around it must have
+        if (this.hasExternalDependencies) {
+            this.selectData.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        }
     }
 }
 

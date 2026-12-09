@@ -1,5 +1,5 @@
 import type { HasSource, OfDB } from '../vocabulary/sources.js'
-import type { AnyResolvedShape } from '../tables/TableOrViewLike.js'
+import type { AnyResolvedShape, OuterSourcesOf } from '../tables/TableOrViewLike.js'
 import type { columnsType, from, source, using, queryState, resultType } from '../vocabulary/marks.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type {
@@ -29,7 +29,7 @@ import type {
     ResolveShape,
 } from '../tables/tableOrViewTypes.js'
 import type { MandatoryPropertiesOf } from '../vocabulary/objectTypes.js'
-import type { NNoTableOrViewRequiredFrom, NSource, NValuesForInsertFrom } from '../vocabulary/sourceName.js'
+import type { NNoTableOrViewRequiredFrom, NSource, NValuesForInsertFrom, NWithSameDB } from '../vocabulary/sourceName.js'
 import type { DataToProject } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesProjectedAsNullable } from '../complexProjections/resultWithOptionalsAsNull.js'
 import type { ResultObjectValues } from '../complexProjections/resultWithOptionalsAsUndefined.js'
@@ -761,8 +761,8 @@ export interface InsertExpression<
         ? any
         : [SHAPE] extends [AnyResolvedShape]
           ? CompileError<'an insert from a select takes the columns of the select by their names: it has no use for a shape'>
-          : <SELECT extends ExecutableSelectQueryLike<USING[typeof source], SelectForInsertColumns<TABLE>, SelectForInsertResultType<TABLE>>>(
-                select: SELECT & OnlyColumnsOfTheTable<SELECT, TABLE> & SelectGroupByCheck<SELECT>,
+          : <SELECT extends ExecutableSelectQueryLike<NWithSameDB<TABLE[typeof source]>, SelectForInsertColumns<TABLE>, SelectForInsertResultType<TABLE>>>(
+                select: SELECT & OnlyColumnsOfTheTable<SELECT, TABLE> & SelectGroupByCheck<SELECT> & SelectWithoutOuterSources<SELECT>,
             ) => CustomizableExecutableInsertFromSelect<TABLE, USING, undefined>
 }
 
@@ -2413,6 +2413,12 @@ type OnlyColumnsOfTheTable<SELECT, TABLE extends HasSource<any>> = SELECT extend
         ? unknown
         : never
     : unknown
+
+type SelectWithoutOuterSources<SELECT extends HasSource<NSource>> = 0 extends 1 & SELECT[typeof source]
+    ? unknown
+    : [OuterSourcesOf<SELECT[typeof source]>] extends [never]
+      ? unknown
+      : CompileError<'The select of an insert refers to tables of an outer query (a select of subSelectUsing, or one that reads a with of it): there is no outer query around an insert'>
 
 type SelectForInsertColumns<TABLE extends HasSource<any>> = SelectForInsertOfGroup<TABLE>
 

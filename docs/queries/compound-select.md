@@ -292,6 +292,98 @@ The operators can be chained, and they compose as they are written in the code:
 
 The databases don't all read a chain of operators in the same way, so the library groups the selects in the SQL when it's needed, and the result is the same in all of them.
 
+## A select that refers to the outer query
+
+A select of a compound can be a [subquery that refers to the outer query](cte-subqueries.md#inline-subquery-referencing-the-outer-query), started with `subSelectUsing`, or a select that reads a [view that refers to the outer query](cte-subqueries.md#a-view-that-refers-to-the-outer-query). The other selects don't need to: the compound then refers to the tables of the outer query of all its selects, and it is used only inside a query that has them, like any subquery of `subSelectUsing`.
+
+For each company, the number of customers that are of that company or are called John. The first select is the same for every company; the second one changes with the company of the outer query:
+
+```ts
+const ofTheCompanyOrJohns = connection.selectFrom(tCustomer)
+    .where(tCustomer.firstName.equals('John'))
+    .selectOneColumn(tCustomer.id)
+    .union(
+        connection.subSelectUsing(tCompany)
+            .from(tCustomer)
+            .where(tCustomer.companyId.equals(tCompany.id))
+            .selectOneColumn(tCustomer.id)
+    );
+
+const companies = await connection.selectFrom(tCompany)
+    .select({
+        id: tCompany.id,
+        name: tCompany.name,
+        customerCount: connection.subSelectUsing(tCompany)
+            .from(tCustomer)
+            .where(tCustomer.id.in(ofTheCompanyOrJohns))
+            .selectCountAll()
+            .forUseAsInlineQueryValue()
+    })
+    .orderBy('id')
+    .executeSelectMany();
+```
+
+The executed query is:
+
+=== "MariaDB"
+    ```mariadb
+    select 
+        id as id, 
+        name as name, 
+        (select count(*) as result from customer where id in (select id as result from customer where first_name = ? union select id as result from customer where company_id = company.id)) as customerCount 
+    from company 
+    order by id
+    ```
+=== "MySQL"
+    ```mysql
+    select 
+        id as id, 
+        name as name, 
+        (select count(*) as result from customer where id in (select id as result from customer where first_name = ? union select id as result from customer where company_id = company.id)) as customerCount 
+    from company 
+    order by id
+    ```
+=== "Oracle"
+    ```oracle
+    select 
+        id as "id", 
+        name as "name", 
+        (select count(*) as "result" from customer where id in (select id as "result" from customer where first_name = :0 union select id as "result" from customer where company_id = company.id)) as "customerCount" 
+    from company 
+    order by "id"
+    ```
+===+ "PostgreSQL"
+    ```postgresql
+    select 
+        id as id, 
+        name as name, 
+        (select count(*) as result from customer where id in (select id as result from customer where first_name = $1 union select id as result from customer where company_id = company.id)) as "customerCount" 
+    from company 
+    order by id
+    ```
+=== "SQLite"
+    ```sqlite
+    select 
+        id as id, 
+        name as name, 
+        (select count(*) as result from customer where id in (select id as result from customer where first_name = ?1 union select id as result from customer where company_id = company.id)) as customerCount 
+    from company 
+    order by id
+    ```
+=== "SQL Server"
+    ```sqlserver
+    select 
+        id as id, 
+        name as name, 
+        (select count(*) as result from customer where id in (select id as result from customer where first_name = @0 union select id as result from customer where company_id = company.id)) as customerCount 
+    from company 
+    order by id
+    ```
+
+The parameters are: `[ 'John' ]`
+
+The select that counts uses the compound, which refers to the company, so it starts with `subSelectUsing(tCompany)` too. Executing the compound on its own, or using it in a query without the company, doesn't compile.
+
 ## Availability in each database
 
 | Database | `union`, `unionAll` | `intersect`, `except`, `minus` | `intersectAll`, `exceptAll`, `minusAll` |

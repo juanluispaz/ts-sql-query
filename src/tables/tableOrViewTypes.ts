@@ -19,6 +19,8 @@ import type {
     ValuesForInsert,
     ForUseInLeftJoin,
     TableOrViewAliasLike,
+    OuterSourceNamesOf,
+    OuterSourcesMark,
 } from './TableOrViewLike.js'
 import type { HasSource } from '../vocabulary/sources.js'
 import type { source } from '../vocabulary/marks.js'
@@ -102,15 +104,21 @@ type AddAliasMethods<T extends TableOrViewLike<any>> = T & {
 /**
  * A with (`forUseInQueryAs`): its columns, already remapped with ColumnsForWithView so the type is readable, and the
  * source of the with, which has the with and the source of each column. Its alias and its customization keep where
- * each column comes from; a left join of it has the with as the only source of its columns, as a table has
+ * each column comes from; a left join of it has the with as the only source of its columns, as a table has. OUTER are
+ * the sources of the outer query its select refers to, which it and its copies keep in their mark
  */
-export type WithView<SOURCE extends NSource, COLUMNS> = COLUMNS &
-    WithViewLike<SOURCE> & {
-        as<ALIAS extends string>(as: ALIAS): ColumnsForWithCopy<{ alias: ALIAS }, COLUMNS> & TableOrViewAliasLike<NWithAlias<SOURCE, ALIAS>>
-        forUseInLeftJoin(): ColumnsForWithLeftJoin<NWithAsLeftJoin<SOURCE>, COLUMNS> & ForUseInLeftJoin<NWithAsLeftJoin<SOURCE>>
+export type WithView<SOURCE extends NSource, COLUMNS, OUTER extends NSource = never> = COLUMNS &
+    WithViewLike<SOURCE> &
+    OuterSourcesMark<OUTER> & {
+        as<ALIAS extends string>(
+            as: ALIAS,
+        ): ColumnsForWithCopy<{ alias: ALIAS }, COLUMNS> & TableOrViewAliasLike<NWithAlias<SOURCE, ALIAS>> & OuterSourcesMark<OUTER>
+        forUseInLeftJoin(): ColumnsForWithLeftJoin<NWithAsLeftJoin<SOURCE>, COLUMNS> & ForUseInLeftJoin<NWithAsLeftJoin<SOURCE>> & OuterSourcesMark<OUTER>
         forUseInLeftJoinAs<ALIAS extends string>(
             as: ALIAS,
-        ): ColumnsForWithLeftJoin<NAlias<NWithAsLeftJoin<SOURCE>, ALIAS>, COLUMNS> & ForUseInLeftJoin<NAlias<NWithAsLeftJoin<SOURCE>, ALIAS>>
+        ): ColumnsForWithLeftJoin<NAlias<NWithAsLeftJoin<SOURCE>, ALIAS>, COLUMNS> &
+            ForUseInLeftJoin<NAlias<NWithAsLeftJoin<SOURCE>, ALIAS>> &
+            OuterSourcesMark<OUTER>
     }
 
 /** The view a recursive select gives to its recursive part: COLUMNS already remapped with ColumnsForRecursiveView */
@@ -136,11 +144,12 @@ type CustomizedWithNoAliasable<T extends TableOrViewLike<NSource>, CUSTOMIZATION
     { customization: CUSTOMIZATION_NAME },
     T
 > &
-    CustomizedTableOrViewType<T, NCustomizeAs<T[typeof source], CUSTOMIZATION_NAME>>
+    CustomizedTableOrViewType<T, NCustomizeAs<T[typeof source], CUSTOMIZATION_NAME>> &
+    OuterSourcesMark<OuterSourceNamesOf<T>>
 
 export type CustomizedTableOrView<T extends TableOrViewLike<any>, CUSTOMIZATION_NAME extends string> = (T[typeof source] extends NAnyWith
     ? T extends WithViewLike<NSource>
-        ? WithView<NCustomizeAs<T[typeof source], CUSTOMIZATION_NAME>, ColumnsForWithCopy<{ customization: CUSTOMIZATION_NAME }, T>>
+        ? WithView<NCustomizeAs<T[typeof source], CUSTOMIZATION_NAME>, ColumnsForWithCopy<{ customization: CUSTOMIZATION_NAME }, T>, OuterSourceNamesOf<T>>
         : CustomizedWithNoAliasable<T, CUSTOMIZATION_NAME>
     : T extends { as(as: any): any }
       ? AddAliasMethods<CustomizedTableOrViewNoAliasable<T, NCustomizeAs<T[typeof source], CUSTOMIZATION_NAME>>>

@@ -1675,4 +1675,43 @@ describe(ctx.label, () => {
         assertType<Exact<typeof result, Array<{ ref: number }>>>()
         expect(result).toEqual(expected)
     })
+
+    test('compound-whose-second-select-refers-to-the-outer-query', async () => {
+        // The second select of the union refers to the project of the outer
+        // query, the first one doesn't: for each project the union has the
+        // closed issue 4 and the issues of that project with priority 1 (issue
+        // 2, of project 1). So project 1 counts two issues and every other
+        // project one; without the reference to the project, each would count two.
+        const expected = [
+            { id: 1, issues: 2 },
+            { id: 2, issues: 1 },
+            { id: 3, issues: 1 },
+            { id: 4, issues: 1 },
+        ]
+        ctx.mockNext(expected)
+        const closedOrUrgent = ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.status.equals('closed'))
+            .selectOneColumn(tIssue.id)
+            .union(
+                ctx.conn
+                    .subSelectUsing(tProject)
+                    .from(tIssue)
+                    .where(tIssue.projectId.equals(tProject.id).and(tIssue.priority.equals(1)))
+                    .selectOneColumn(tIssue.id),
+            )
+        const issues = ctx.conn.subSelectUsing(tProject).from(tIssue).where(tIssue.id.in(closedOrUrgent)).selectCountAll().forUseAsInlineQueryValue()
+        const result = await ctx.conn.selectFrom(tProject).select({ id: tProject.id, issues }).orderBy('id').executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (select count(*) as result from issue where id in (select id as result from issue where status = ? union select id as result from issue where project_id = project.id and priority = ?)) as issues from project order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "closed",
+            1,
+          ]
+        `)
+        assertType<Exact<typeof result, Array<{ id: number; issues: number }>>>()
+        expect(result).toEqual(expected)
+    })
 })

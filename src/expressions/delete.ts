@@ -1,4 +1,4 @@
-import type { ForUseInLeftJoin, TableOrViewLike } from '../tables/TableOrViewLike.js'
+import type { ForUseInLeftJoin, TableOrViewLike, MaybeRefersToOuterSources, WithoutOuterSources } from '../tables/TableOrViewLike.js'
 import type { HasSource, OfDB, OfSameDB } from '../vocabulary/sources.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { NNoTableOrViewRequiredFrom, NSource } from '../vocabulary/sourceName.js'
@@ -153,8 +153,8 @@ type UsingFn<TABLE extends HasSource<any>, USING extends HasSource<any>, WHERE e
     TABLE extends OfDB<'postgreSql' | 'sqlServer' | 'mariaDB' | 'mySql' | 'oracle'>
         ? FROM extends 'join open' | 'joins'
             ? CompileError<'using after a join is not available: write the tables of using before the joins'>
-            : <T2 extends TableOrViewLike<any>>(
-                  table: T2 & OfSameDB<TABLE>,
+            : <T2 extends TableOrViewLike<any>, OUTER extends NSource = never>(
+                  table: T2 & OfSameDB<TABLE> & MaybeRefersToOuterSources<OUTER> & WithoutOuterSources<OUTER, 'The using of a delete'>,
               ) => DeleteExpression<TABLE, USING | T2, WHERE, FROM extends 'no using or join' ? 'one using' : 'several using'>
         : NotOnThisDatabase<
               TABLE,
@@ -174,9 +174,13 @@ type JoinFn<
       ? // Right after the table of the delete, only MariaDB and MySQL write a join; after a table of using, every
         // database with using does
         TABLE extends OfDB<'mariaDB' | 'mySql'>
-          ? <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<TABLE>) => DeleteExpression<TABLE, USING | T2, WHERE, 'join open'>
+          ? <T2 extends TableOrViewLike<any>, OUTER extends NSource = never>(
+                table: T2 & OfSameDB<TABLE> & MaybeRefersToOuterSources<OUTER> & WithoutOuterSources<OUTER, 'A join of a delete'>,
+            ) => DeleteExpression<TABLE, USING | T2, WHERE, 'join open'>
           : DeleteJoinNotAvailable<TABLE>
-      : <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<TABLE>) => DeleteExpression<TABLE, USING | T2, WHERE, 'join open'>
+      : <T2 extends TableOrViewLike<any>, OUTER extends NSource = never>(
+            table: T2 & OfSameDB<TABLE> & MaybeRefersToOuterSources<OUTER> & WithoutOuterSources<OUTER, 'A join of a delete'>,
+        ) => DeleteExpression<TABLE, USING | T2, WHERE, 'join open'>
 
 type LeftJoinFn<
     TABLE extends HasSource<any>,
@@ -189,9 +193,13 @@ type LeftJoinFn<
       ? // Right after the table of the delete, only MariaDB and MySQL write a join; after a table of using, every
         // database with using does
         TABLE extends OfDB<'mariaDB' | 'mySql'>
-          ? <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => DeleteExpression<TABLE, USING | T2, WHERE, 'join open'>
+          ? <T2 extends ForUseInLeftJoin<any>, OUTER extends NSource = never>(
+                source: T2 & OfSameDB<TABLE> & MaybeRefersToOuterSources<OUTER> & WithoutOuterSources<OUTER, 'A join of a delete'>,
+            ) => DeleteExpression<TABLE, USING | T2, WHERE, 'join open'>
           : DeleteJoinNotAvailable<TABLE>
-      : <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => DeleteExpression<TABLE, USING | T2, WHERE, 'join open'>
+      : <T2 extends ForUseInLeftJoin<any>, OUTER extends NSource = never>(
+            source: T2 & OfSameDB<TABLE> & MaybeRefersToOuterSources<OUTER> & WithoutOuterSources<OUTER, 'A join of a delete'>,
+        ) => DeleteExpression<TABLE, USING | T2, WHERE, 'join open'>
 
 type OnFn<TABLE extends HasSource<any>, USING extends HasSource<any>, WHERE extends DeleteWhereState, FROM extends DeleteFromState> = FROM extends 'join open'
     ? (condition: LogicalValueSourceLike<USING[typeof source], any>) => DeleteExpression<TABLE, USING, WHERE, 'join open'>

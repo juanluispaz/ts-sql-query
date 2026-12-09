@@ -373,6 +373,260 @@ describe(ctx.label, () => {
     })
     */
 
+    // NOT-APPLICABLE: MariaDB doesn't let the with of a recursive select inside another query refer to the outer query, so such a recursive select doesn't compile there
+    /*
+    test('docs:recursive-select/refers-to-the-outer-query', async () => {
+        // Issue 2 becomes a child of issue 1, and issue 3 of issue 2, inside the
+        // rollback. Each issue gets the ids of itself and of the issues below
+        // it; the order of the elements isn't defined, so they are sorted.
+        const expected = [
+            { id: 1, issueAndBelow: [1, 2, 3] },
+            { id: 2, issueAndBelow: [2, 3] },
+            { id: 3, issueAndBelow: [3] },
+            { id: 4, issueAndBelow: [4] },
+        ]
+        ctx.mockNext(1)
+        ctx.mockNext(1)
+        ctx.mockNext(expected.map((row) => ({ id: row.id, issueAndBelow: JSON.stringify(row.issueAndBelow) })))
+        const connection = ctx.conn
+
+        await ctx.withRollback(async () => {
+            await connection.update(tIssue).set({ parentId: 1 }).where(tIssue.id.equals(2)).executeUpdate()
+            await connection.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(3)).executeUpdate()
+
+            // doc-start
+            const below = tIssue.as('below')
+            const theIssueAndBelow = connection
+                .subSelectUsing(tIssue)
+                .from(below)
+                .where(below.id.equals(tIssue.id))
+                .selectOneColumn(below.id)
+                .recursiveUnionAllOn((parent) => parent.result.equals(below.parentId))
+
+            const issues = await connection
+                .selectFrom(tIssue)
+                .select({
+                    id: tIssue.id,
+                    issueAndBelow: theIssueAndBelow.forUseAsInlineAggregatedArrayValue(),
+                })
+                .orderBy('id')
+                .executeSelectMany()
+            // doc-end
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, ((with recursive recursive_select_1 as (select below.id as result from issue as below where below.id = issue.id union all select below.id as result from issue as below join recursive_select_1 on recursive_select_1.result = below.parent_id) select json_agg(result) from recursive_select_1))::text as "issueAndBelow" from issue order by id"`,
+            )
+            expect(ctx.lastParams).toMatchInlineSnapshot()
+            assertType<Exact<typeof issues, Array<{ id: number; issueAndBelow: number[] }>>>()
+            expect(issues.map((row) => ({ id: row.id, issueAndBelow: [...row.issueAndBelow].sort((a, b) => a - b) }))).toEqual(expected)
+        })
+    })
+    */
+
+    // NOT-APPLICABLE: MariaDB doesn't let the with of a recursive select inside another query refer to the outer query, so such a recursive select doesn't compile there
+    /*
+    test('docs-extra:recursive-select/refers-to-the-query-two-levels-up', async () => {
+        // The recursive select refers to the issue of the outermost query from inside
+        // a subquery of a subquery: for each issue, how many issues are it or below it.
+        const expected = [
+            { id: 1, issuesBelow: 3 },
+            { id: 2, issuesBelow: 2 },
+            { id: 3, issuesBelow: 1 },
+            { id: 4, issuesBelow: 1 },
+        ]
+        ctx.mockNext(1)
+        ctx.mockNext(1)
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+
+        await ctx.withRollback(async () => {
+            await connection.update(tIssue).set({ parentId: 1 }).where(tIssue.id.equals(2)).executeUpdate()
+            await connection.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(3)).executeUpdate()
+
+            const below = tIssue.as('below')
+            const other = tIssue.as('other')
+            const theIssueAndBelow = connection
+                .subSelectUsing(tIssue)
+                .from(below)
+                .where(below.id.equals(tIssue.id))
+                .selectOneColumn(below.id)
+                .recursiveUnionAllOn((parent) => parent.result.equals(below.parentId))
+            const issuesBelow = connection.subSelectUsing(tIssue).from(other).where(other.id.in(theIssueAndBelow)).selectCountAll().forUseAsInlineQueryValue()
+
+            const issues = await connection.selectFrom(tIssue).select({ id: tIssue.id, issuesBelow }).orderBy('id').executeSelectMany()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot()
+            expect(ctx.lastParams).toMatchInlineSnapshot()
+            assertType<Exact<typeof issues, Array<{ id: number; issuesBelow: number }>>>()
+            expect(issues).toEqual(expected)
+        })
+    })
+    */
+
+    // NOT-APPLICABLE: MariaDB doesn't let the with of a recursive select inside another query refer to the outer query, so such a recursive select doesn't compile there
+    /*
+    test('docs-extra:recursive-select/refers-to-the-outer-query-ordered-array', async () => {
+        // An ordered recursive select as an array: the array is written over the
+        // ordered select, which still refers to the issue of the outer query.
+        const expected = [
+            { id: 1, issueAndBelow: [1, 2, 3] },
+            { id: 2, issueAndBelow: [2, 3] },
+            { id: 3, issueAndBelow: [3] },
+            { id: 4, issueAndBelow: [4] },
+        ]
+        ctx.mockNext(1)
+        ctx.mockNext(1)
+        ctx.mockNext(expected.map((row) => ({ id: row.id, issueAndBelow: JSON.stringify(row.issueAndBelow) })))
+        const connection = ctx.conn
+
+        await ctx.withRollback(async () => {
+            await connection.update(tIssue).set({ parentId: 1 }).where(tIssue.id.equals(2)).executeUpdate()
+            await connection.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(3)).executeUpdate()
+
+            const below = tIssue.as('below')
+            const theIssueAndBelow = connection
+                .subSelectUsing(tIssue)
+                .from(below)
+                .where(below.id.equals(tIssue.id))
+                .selectOneColumn(below.id)
+                .recursiveUnionAllOn((parent) => parent.result.equals(below.parentId))
+                .orderBy('result')
+
+            const issues = await connection
+                .selectFrom(tIssue)
+                .select({ id: tIssue.id, issueAndBelow: theIssueAndBelow.forUseAsInlineAggregatedArrayValue() })
+                .orderBy('id')
+                .executeSelectMany()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot()
+            expect(ctx.lastParams).toMatchInlineSnapshot()
+            assertType<Exact<typeof issues, Array<{ id: number; issueAndBelow: number[] }>>>()
+            expect(issues).toEqual(expected)
+        })
+    })
+    */
+
+    test('docs-extra:recursive-select/starts-from-a-with', async () => {
+        // The first part of the recursive select reads a with: issue 1 and the
+        // issues below it.
+        const expected = [1, 2, 3]
+        ctx.mockNext(1)
+        ctx.mockNext(1)
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+
+        await ctx.withRollback(async () => {
+            await connection.update(tIssue).set({ parentId: 1 }).where(tIssue.id.equals(2)).executeUpdate()
+            await connection.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(3)).executeUpdate()
+
+            const below = tIssue.as('below')
+            const start = connection.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ id: tIssue.id }).forUseInQueryAs('start_issue')
+            const issues = await connection
+                .selectFrom(start)
+                .selectOneColumn(start.id)
+                .recursiveUnionAll((parent) => connection.selectFrom(below).join(parent).on(parent.result.equals(below.parentId)).selectOneColumn(below.id))
+                .orderBy('result')
+                .executeSelectMany()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"with recursive start_issue as (select id as id from issue where id = ?), recursive_select_1 as (select id as result from start_issue union all select below.id as result from issue as below join recursive_select_1 on recursive_select_1.result = below.parent_id) select result as result from recursive_select_1 order by result"`,
+            )
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                1,
+              ]
+            `)
+            assertType<Exact<typeof issues, Array<number>>>()
+            expect(issues).toEqual(expected)
+        })
+    })
+
+    // NOT-APPLICABLE: MariaDB doesn't let the with of a recursive select inside another query refer to the outer query, so such a recursive select doesn't compile there
+    /*
+    test('docs-extra:recursive-select/refers-to-the-query-two-levels-up-through-a-with', async () => {
+        // The recursive select starts from a with that refers to the issue of the
+        // outermost query, two levels down: for each issue, how many issues are it
+        // or below it.
+        const expected = [
+            { id: 1, issuesBelow: 3 },
+            { id: 2, issuesBelow: 2 },
+            { id: 3, issuesBelow: 1 },
+            { id: 4, issuesBelow: 1 },
+        ]
+        ctx.mockNext(1)
+        ctx.mockNext(1)
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+
+        await ctx.withRollback(async () => {
+            await connection.update(tIssue).set({ parentId: 1 }).where(tIssue.id.equals(2)).executeUpdate()
+            await connection.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(3)).executeUpdate()
+
+            const below = tIssue.as('below')
+            const other = tIssue.as('other')
+            const start = connection
+                .subSelectUsing(tIssue)
+                .from(below)
+                .where(below.id.equals(tIssue.id))
+                .select({ id: below.id })
+                .forUseInQueryAs('start_issue')
+            const theIssueAndBelow = connection
+                .selectFrom(start)
+                .selectOneColumn(start.id)
+                .recursiveUnionAll((parent) => connection.selectFrom(below).join(parent).on(parent.result.equals(below.parentId)).selectOneColumn(below.id))
+            const issuesBelow = connection.subSelectUsing(tIssue).from(other).where(other.id.in(theIssueAndBelow)).selectCountAll().forUseAsInlineQueryValue()
+
+            const issues = await connection.selectFrom(tIssue).select({ id: tIssue.id, issuesBelow }).orderBy('id').executeSelectMany()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot()
+            expect(ctx.lastParams).toMatchInlineSnapshot()
+            assertType<Exact<typeof issues, Array<{ id: number; issuesBelow: number }>>>()
+            expect(issues).toEqual(expected)
+        })
+    })
+    */
+
+    // NOT-APPLICABLE: MariaDB doesn't let the with of a recursive select inside another query refer to the outer query, so such a recursive select doesn't compile there
+    /*
+    test('docs-extra:recursive-select/refers-to-the-two-queries-above', async () => {
+        // The recursive select refers to the issue of the subquery above it and to
+        // the issue of the outermost query: for each issue, how many issues have it
+        // at or below them.
+        const expected = [
+            { id: 1, issuesAbove: 1 },
+            { id: 2, issuesAbove: 2 },
+            { id: 3, issuesAbove: 3 },
+            { id: 4, issuesAbove: 1 },
+        ]
+        ctx.mockNext(1)
+        ctx.mockNext(1)
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+
+        await ctx.withRollback(async () => {
+            await connection.update(tIssue).set({ parentId: 1 }).where(tIssue.id.equals(2)).executeUpdate()
+            await connection.update(tIssue).set({ parentId: 2 }).where(tIssue.id.equals(3)).executeUpdate()
+
+            const below = tIssue.as('below')
+            const other = tIssue.as('other')
+            const theOtherAndBelow = connection
+                .subSelectUsing(tIssue, other)
+                .from(below)
+                .where(below.id.equals(other.id))
+                .selectOneColumn(below.id)
+                .recursiveUnionAllOn((parent) => parent.result.equals(below.parentId).and(parent.result.notEquals(tIssue.id)))
+            const issuesAbove = connection.subSelectUsing(tIssue).from(other).where(tIssue.id.in(theOtherAndBelow)).selectCountAll().forUseAsInlineQueryValue()
+
+            const issues = await connection.selectFrom(tIssue).select({ id: tIssue.id, issuesAbove }).orderBy('id').executeSelectMany()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot()
+            expect(ctx.lastParams).toMatchInlineSnapshot()
+            assertType<Exact<typeof issues, Array<{ id: number; issuesAbove: number }>>>()
+            expect(issues).toEqual(expected)
+        })
+    })
+    */
+
     test('docs-extra:recursive-select/recursive-union-dedup', async () => {
         // Section "UNION vs UNION ALL inside a recursive CTE": `recursiveUnionOn`
         // emits a plain union. Issues 2 and 3 become children of issue 1, inside

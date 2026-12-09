@@ -958,6 +958,72 @@ describe(ctx.label, () => {
     })
     */
 
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — recursive queries require MySQL 8.0.1+ (recursive WITH); below it the library refuses to emit them (UNSUPPORTED_QUERY), and MySQL 5.7 has no recursive CTE.
+    /*
+    test('inline-aggregate-of-recursive-select-whose-recursive-part-refers-to-the-outer-query', async () => {
+        // The recursive select starts at issue 2 and walks up its parent chain,
+        // and its recursive part keeps only the ancestors of the outer project.
+        // Inside the rollback issue 2's parent becomes issue 3 (project 2) and
+        // issue 3's parent becomes issue 4 (project 3), so project 2 gets issues
+        // 2 and 3, and every other project only issue 2: its parent isn't of
+        // that project. The elements are sorted by id.
+        ctx.mockNext(1)
+        ctx.mockNext(1)
+        ctx.mockNext([
+            { id: 1, chain: JSON.stringify([{ id: 2, parentId: 3 }]) },
+            {
+                id: 2,
+                chain: JSON.stringify([
+                    { id: 2, parentId: 3 },
+                    { id: 3, parentId: 4 },
+                ]),
+            },
+            { id: 3, chain: JSON.stringify([{ id: 2, parentId: 3 }]) },
+            { id: 4, chain: JSON.stringify([{ id: 2, parentId: 3 }]) },
+        ])
+        await ctx.withRollback(async () => {
+            await ctx.conn.update(tIssue).set({ parentId: 3 }).where(tIssue.id.equals(2)).executeUpdate()
+            await ctx.conn.update(tIssue).set({ parentId: 4 }).where(tIssue.id.equals(3)).executeUpdate()
+
+            const parentIssue = tIssue.as('parentIssue')
+            const chain = ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(2))
+                .select({ id: tIssue.id, parentId: tIssue.parentId })
+                .recursiveUnionAll((child) =>
+                    ctx.conn
+                        .subSelectUsing(tProject)
+                        .from(parentIssue)
+                        .join(child)
+                        .on(child.parentId.equals(parentIssue.id))
+                        .where(parentIssue.projectId.equals(tProject.id))
+                        .select({ id: parentIssue.id, parentId: parentIssue.parentId }),
+                )
+                .forUseAsInlineAggregatedArrayValue()
+
+            const result = await ctx.conn.selectFrom(tProject).select({ id: tProject.id, chain }).orderBy('id').executeSelectMany()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as id, cast((with recursive recursive_select_1 as (select id as id, parent_id as parentId from issue where id = ? union all select parentIssue.id as id, parentIssue.parent_id as parentId from issue as parentIssue join recursive_select_1 on recursive_select_1.parentId = parentIssue.id where parentIssue.project_id = project.id) select json_arrayagg(json_object('id', id, 'parentId', parentId)) from recursive_select_1) as char) as chain from project order by id"`,
+            )
+            expect(ctx.lastParams).toMatchInlineSnapshot()
+            assertType<Exact<typeof result, Array<{ id: number; chain: Array<{ id: number; parentId?: number }> }>>>()
+            expect(result.map((row) => ({ ...row, chain: [...row.chain].sort((a, b) => a.id - b.id) }))).toEqual([
+                { id: 1, chain: [{ id: 2, parentId: 3 }] },
+                {
+                    id: 2,
+                    chain: [
+                        { id: 2, parentId: 3 },
+                        { id: 3, parentId: 4 },
+                    ],
+                },
+                { id: 3, chain: [{ id: 2, parentId: 3 }] },
+                { id: 4, chain: [{ id: 2, parentId: 3 }] },
+            ])
+        })
+    })
+    */
+
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — aggregateAsArray emits json_arrayagg over a correlated derived table, which needs MySQL 8.0.14+ (outer references in derived tables); MySQL 5.7 rejects it (1054).
     //     test('inline-aggregate-of-compound-union-with-customize-query-survives-in-derived-table', async () => {
     //         // A compound (UNION) consumed via `forUseAsInlineAggregatedArrayValue()` that

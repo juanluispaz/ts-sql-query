@@ -221,7 +221,9 @@ Before writing, a query finds what it needs from its fields:
   select over that view with the projection, the order by, the limit and the offset. It is kept in `recursiveSelect`.
   The order by, limit and offset given before `recursiveUnion*` belong to the first part; those given after, to the
   recursive query. A customization, given before or after, applies to the whole recursive query: `beforeWithQuery` and
-  `afterWithQuery` go to the body of the `with`, the other hooks to the outer select, and `queryExecutionName` /
+  `afterWithQuery` go to the body of the `with`, the other hooks to the outer select (used as a `with`, the query that
+reads it replaces the outer select, and `beforeQuery` and `afterQuery` go to the body too, before its `with`s are
+computed, so a `with` read only by their fragments is written), and `queryExecutionName` /
   `queryExecutionMetadata` stay on the select that is executed. The view gets a name unique among every recursive select (`recursive_select_<n>`, from a counter
   of the module), and each query writes it with a number of its own (`generatedNameOf` of `SqlBuildContext`), so the
   SQL doesn't depend on the queries defined before
@@ -390,7 +392,7 @@ executions, the compound operators, the uses inside another query.
   the column, written by the SQL builder as the select list writes it), and remembers them in `havingColumnNames`.
 - **The compound.** `union`, `intersect`, `except`, `minus` and their `All` forms create a
   `CompoundSelectQueryBuilder` with the `SelectData` of both selects. Its columns are made from the first select's
-  (`createColumnsFrom`), its `subSelectUsing` merges both without repeating one. A compound of a compound nests: the
+  (`createColumnsFrom`), its `outerTablesOrViews` (the tables of the outer query it refers to) merges both without repeating one. A compound of a compound nests: the
   code reads left to right.
 - **Inside another query.** `forUseInQueryAs(name)` is a `WithViewImpl` over the select's data;
   `forUseAsInlineQueryValue()` a value source of the select; `forUseAsInlineAggregatedArrayValue()` an aggregate over a

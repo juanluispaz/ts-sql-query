@@ -1,4 +1,11 @@
-import type { ForUseInLeftJoin, TableOrViewLike, NoTableOrViewRequired } from '../tables/TableOrViewLike.js'
+import type {
+    ForUseInLeftJoin,
+    TableOrViewLike,
+    NoTableOrViewRequired,
+    MaybeRefersToOuterSources,
+    OuterSourcesOf,
+    OuterSourcesRequired,
+} from '../tables/TableOrViewLike.js'
 import type { HasSource, OfDB, OfSameDB } from '../vocabulary/sources.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { RecursiveWithView, WithView } from '../tables/tableOrViewTypes.js'
@@ -11,6 +18,7 @@ import type {
     NSourceAllowingAggregate,
     NWithColumnSource,
     NWithFrom,
+    NWithSameDB,
 } from '../vocabulary/sourceName.js'
 import type { DataToProject, GetDataToProjectSource, NonAggregatedColumnNames, RequiredColumnNames } from '../complexProjections/dataToProject.js'
 import type { ResultObjectValuesProjectedAsNullable } from '../complexProjections/resultWithOptionalsAsNull.js'
@@ -136,7 +144,7 @@ type TableClause = 'distinct' | 'several from' | 'join' | 'join open'
 
 // What a select refers to: FROM and REQUIRED (see README.md, "A statement as interfaces")
 type ScopeOf<FROM extends HasSource<any>, REQUIRED extends HasSource<any>> = FROM[typeof source] | REQUIRED[typeof source]
-// Whether the select refers to tables of the outer query (a select of subSelectUsing)
+// Whether the select refers to tables of the outer query (a select of subSelectUsing, or one that reads a with of it)
 type IsSubselect<REQUIRED extends HasSource<any>> = [REQUIRED[typeof source]] extends [NAnyNoTableOrViewRequired] ? false : true
 
 // Gate, and why IsAny isn't written with `1 & CLAUSES`: see README.md, "A statement as interfaces"
@@ -164,7 +172,7 @@ type TablesFirst<CLAUSES, WHAT extends string> = [Exclude<CLAUSES, TableClause>]
 type NotOnSubselect<REQUIRED extends HasSource<any>, WHAT extends string> =
     IsSubselect<REQUIRED> extends false
         ? never
-        : `${WHAT} is not available on a select of subSelectUsing: it refers to tables of the outer query; use it inside that query`
+        : `${WHAT} is not available on a select that refers to tables of the outer query (a select of subSelectUsing, or one that reads a with of it): use it inside that query`
 
 // The check of the group by: see README.md, "A statement as interfaces"
 type SelectColumnKind<SOURCE, CONSTANTS> = [Extract<SOURCE, `${string}/aggregate/`>] extends [never]
@@ -235,7 +243,25 @@ export type SelectGroupByCheck<SELECT> = SELECT extends { [missingGroupBy]: true
     ? CompileError<'The select has an aggregate and other columns that are not aggregated: group them with groupByNonAggregatedColumns() or groupBy(...)'>
     : unknown
 
-type SelectQueryMark<CLAUSES> = IsAny<CLAUSES> extends true ? any : 'select' extends CLAUSES ? 'ExecutableSelectQuery' : 'SelectWithoutColumns'
+type SelectQueryMark<CLAUSES, REQUIRED extends HasSource<NSource>> =
+    IsAny<CLAUSES> extends true
+        ? any
+        : 'select' extends CLAUSES
+          ? 'recursive' extends CLAUSES
+              ? RecursiveSelectQueryMark<REQUIRED>
+              : 'ExecutableSelectQuery'
+          : 'SelectWithoutColumns'
+
+// The with of a select that refers to the tables of the outer query is written inside that query: SQL Server has no with
+// inside a query, and Oracle and MariaDB don't let it refer to the outer query. So a recursive select that refers to
+// them, or a compound select whose first select is one, is no select another query can take there (exists, in, a
+// compound, a fragment), and forUseAsInlineQueryValue and forUseAsInlineAggregatedArrayValue reject such a select
+// there (forUseInQueryAs rejects there any select that refers to the outer query, recursive or not)
+type RecursiveSelectQueryMark<REQUIRED extends HasSource<NSource>> = [REQUIRED] extends [OfDB<'sqlServer' | 'oracle' | 'mariaDB'>]
+    ? IsSubselect<REQUIRED> extends true
+        ? 'A recursive select that refers to tables of the outer query is not available inside another query on MariaDB, Oracle and SQL Server; it is on MySQL, PostgreSQL and SQLite'
+        : 'ExecutableSelectQuery'
+    : 'ExecutableSelectQuery'
 
 type ExecutableSelectColumns<COLUMNS> = COLUMNS extends AnyValueSource
     ? RemapValueSourceLikeType<any, COLUMNS>
@@ -265,7 +291,7 @@ export interface CompoundableSelectLike<SOURCE extends NSource, COLUMNS, RESULT>
  */
 export interface SelectExpression<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> {
     [source]: REQUIRED[typeof source]
-    [queryState]: SelectQueryMark<CLAUSES>
+    [queryState]: SelectQueryMark<CLAUSES, REQUIRED>
     // Whether the select needs a group by it doesn't have: read where the select is used inside another query
     [missingGroupBy]: MissingGroupBy<COLUMNS, CLAUSES, REQUIRED[typeof source]>
     // What the recursive part of a recursive select can't have, read when the select is that part
@@ -595,11 +621,7 @@ export interface SelectExpression<FROM extends HasSource<any>, REQUIRED extends 
      * This select of one column as a value of another query, a subquery in parentheses: in its columns, a condition or
      * an `orderBy`. Without rows the value is null, so it is optional, except a `selectCountAll`
      */
-    forUseAsInlineQueryValue: Gate<
-        CLAUSES,
-        NeedsColumns<CLAUSES, 'forUseAsInlineQueryValue'>,
-        ForUseAsInlineQueryValue<REQUIRED[typeof source], CLAUSES, COLUMNS>
-    >
+    forUseAsInlineQueryValue: Gate<CLAUSES, NeedsColumns<CLAUSES, 'forUseAsInlineQueryValue'>, ForUseAsInlineQueryValue<REQUIRED, CLAUSES, COLUMNS>>
     /**
      * This select as an array value of another query: an element for each row, an object, or the value with
      * `selectOneColumn`; an empty array when there are no rows
@@ -664,7 +686,9 @@ export interface SubSelectExpression<REQUIRED extends HasSource<any>, CLAUSES ex
      * The table or view of the `from` of this select, which can also refer to the tables of the outer query given to
      * `subSelectUsing`
      */
-    from<T extends TableOrViewLike<any>>(table: T & OfSameDB<REQUIRED>): SelectExpression<T, REQUIRED, CLAUSES, undefined, undefined>
+    from<T extends TableOrViewLike<any>, OUTER extends NSource = never>(
+        table: T & OfSameDB<REQUIRED> & MaybeRefersToOuterSources<OUTER>,
+    ): SelectExpression<T, REQUIRED | OuterSourcesRequired<OUTER>, CLAUSES, undefined, undefined>
 }
 
 /**
@@ -676,7 +700,7 @@ export interface SubSelectExpression<REQUIRED extends HasSource<any>, CLAUSES ex
  */
 export interface CompoundSelectExpression<REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> {
     [source]: REQUIRED[typeof source]
-    [queryState]: 'ExecutableSelectQuery'
+    [queryState]: 'recursive' extends CLAUSES ? RecursiveSelectQueryMark<REQUIRED> : 'ExecutableSelectQuery'
     [missingGroupBy]: false
     [recursivePartShape]: { aggregates: false; clauses: CLAUSES }
     [resultType]: RESULT
@@ -850,7 +874,7 @@ export interface CompoundSelectExpression<REQUIRED extends HasSource<any>, CLAUS
      * This select of one column as a value of another query, a subquery in parentheses: in its columns, a condition or
      * an `orderBy`. Without rows the value is null, so it is optional, except a `selectCountAll`
      */
-    forUseAsInlineQueryValue: Gate<CLAUSES, never, ForUseAsInlineQueryValue<REQUIRED[typeof source], CLAUSES, COLUMNS>>
+    forUseAsInlineQueryValue: Gate<CLAUSES, never, ForUseAsInlineQueryValue<REQUIRED, CLAUSES, COLUMNS>>
     /**
      * This select as an array value of another query: an element for each row, an object, or the value with
      * `selectOneColumn`; an empty array when there are no rows
@@ -950,7 +974,9 @@ type FromFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSE
             >
         >
     >,
-    <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<REQUIRED>) => SelectExpression<FROM | T2, REQUIRED, CLAUSES | 'several from', RESULT, COLUMNS>
+    <T2 extends TableOrViewLike<any>, OUTER extends NSource = never>(
+        table: T2 & OfSameDB<REQUIRED> & MaybeRefersToOuterSources<OUTER>,
+    ) => SelectExpression<FROM | T2, REQUIRED | OuterSourcesRequired<OUTER>, CLAUSES | 'several from', RESULT, COLUMNS>
 >
 
 type JoinMessage<FROM extends HasSource<any>, CLAUSES, WHAT extends string> = First<
@@ -969,15 +995,17 @@ type JoinMessage<FROM extends HasSource<any>, CLAUSES, WHAT extends string> = Fi
 type JoinFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS, WHAT extends string> = Gate<
     CLAUSES,
     JoinMessage<FROM, CLAUSES, WHAT>,
-    <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<REQUIRED>) => SelectExpression<FROM | T2, REQUIRED, CLAUSES | 'join' | 'join open', RESULT, COLUMNS>
+    <T2 extends TableOrViewLike<any>, OUTER extends NSource = never>(
+        table: T2 & OfSameDB<REQUIRED> & MaybeRefersToOuterSources<OUTER>,
+    ) => SelectExpression<FROM | T2, REQUIRED | OuterSourcesRequired<OUTER>, CLAUSES | 'join' | 'join open', RESULT, COLUMNS>
 >
 
 type LeftJoinFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS, WHAT extends string> = Gate<
     CLAUSES,
     JoinMessage<FROM, CLAUSES, WHAT>,
-    <T2 extends ForUseInLeftJoin<any>>(
-        source: T2 & OfSameDB<REQUIRED>,
-    ) => SelectExpression<FROM | T2, REQUIRED, CLAUSES | 'join' | 'join open', RESULT, COLUMNS>
+    <T2 extends ForUseInLeftJoin<any>, OUTER extends NSource = never>(
+        source: T2 & OfSameDB<REQUIRED> & MaybeRefersToOuterSources<OUTER>,
+    ) => SelectExpression<FROM | T2, REQUIRED | OuterSourcesRequired<OUTER>, CLAUSES | 'join' | 'join open', RESULT, COLUMNS>
 >
 
 type OnFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> = Gate<
@@ -1203,15 +1231,26 @@ type CompoundAfterOrdering<CLAUSES, WHAT extends string> = [Extract<CLAUSES, 'or
     ? never
     : `${WHAT} after orderBy, limit, offset or customizeQuery of a compound select is not available: they apply to the final compound select; write them at its end`
 
-// What a compound select keeps of its first arm
-type CompoundClauses<CLAUSES> = Extract<CLAUSES, 'required result' | 'recursive' | 'nullable optionals'> | 'compound'
+// What a compound select keeps of its first arm: 'recursive' only when that arm refers to the outer query, the only case
+// RecursiveSelectQueryMark reads it (a recursive arm that doesn't refer to it writes its with at the top of the query)
+type CompoundClauses<CLAUSES, REQUIRED extends HasSource<NSource>> =
+    | Extract<CLAUSES, 'required result' | 'nullable optionals'>
+    | (IsSubselect<REQUIRED> extends true ? Extract<CLAUSES, 'recursive'> : never)
+    | 'compound'
 
-type CompoundFn<REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> =
-    // The first select is checked here (a compound select keeps nothing of its group by); the next ones aren't
-    <SELECT extends CompoundableSelectLike<REQUIRED[typeof source], COLUMNS, RESULT>>(
-        this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>,
-        select: SELECT & SelectGroupByCheck<SELECT>,
-    ) => CompoundSelectExpression<REQUIRED, CompoundClauses<CLAUSES>, RESULT, COLUMNS>
+/*
+ * The second select of a compound select, or the recursive part of a recursive select, can refer to other tables of the
+ * outer query than the first select: the result refers to the tables of both
+ */
+type RequiredOfBoth<REQUIRED, SELECT extends HasSource<NSource>> = REQUIRED | OuterSourcesRequired<OuterSourcesOf<SELECT[typeof source]>>
+
+// The first select is checked here (a compound select keeps nothing of its group by); the next ones aren't
+type CompoundFn<REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> = <
+    SELECT extends CompoundableSelectLike<NWithSameDB<REQUIRED[typeof source]>, COLUMNS, RESULT>,
+>(
+    this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>,
+    select: SELECT & SelectGroupByCheck<SELECT>,
+) => CompoundSelectExpression<RequiredOfBoth<REQUIRED, SELECT>, CompoundClauses<CLAUSES, REQUIRED>, RESULT, COLUMNS>
 
 type CompoundAllFn<WHAT extends string, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> = [REQUIRED] extends [
     OfDB<'mariaDB' | 'mySql' | 'postgreSql' | 'oracle'>,
@@ -1270,9 +1309,9 @@ type RecursiveView<REQUIRED extends HasSource<any>, COLUMNS> = RecursiveWithView
 type RecursiveUnionFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> = [REQUIRED] extends [
     OfDB<RECURSIVE_UNION_DBS>,
 ]
-    ? <SELECT extends CompoundableSelectLike<REQUIRED[typeof source], COLUMNS, RESULT>>(
+    ? <SELECT extends CompoundableSelectLike<NWithSameDB<REQUIRED[typeof source]>, COLUMNS, RESULT>>(
           fn: (view: RecursiveView<REQUIRED, COLUMNS>) => SELECT & RecursivePartCheck<SELECT, REQUIRED>,
-      ) => SelectExpression<FROM, REQUIRED, RecursiveClauses<CLAUSES>, RESULT, COLUMNS>
+      ) => SelectExpression<FROM, RequiredOfBoth<REQUIRED, SELECT>, RecursiveClauses<CLAUSES>, RESULT, COLUMNS>
     : NotOnThisDatabase<
           REQUIRED,
           'recursiveUnion',
@@ -1294,10 +1333,10 @@ type RecursiveUnionOnFn<FROM extends HasSource<any>, REQUIRED extends HasSource<
       >
 
 type RecursiveUnionAllFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> = <
-    SELECT extends CompoundableSelectLike<REQUIRED[typeof source], COLUMNS, RESULT>,
+    SELECT extends CompoundableSelectLike<NWithSameDB<REQUIRED[typeof source]>, COLUMNS, RESULT>,
 >(
     fn: (view: RecursiveView<REQUIRED, COLUMNS>) => SELECT & RecursivePartCheck<SELECT, REQUIRED>,
-) => SelectExpression<FROM, REQUIRED, RecursiveClauses<CLAUSES>, RESULT, COLUMNS>
+) => SelectExpression<FROM, RequiredOfBoth<REQUIRED, SELECT>, RecursiveClauses<CLAUSES>, RESULT, COLUMNS>
 
 type RecursiveUnionAllOnFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> = (
     fn: (view: RecursiveView<REQUIRED, COLUMNS>) => ValueSourceLike<NRecursiveFrom<REQUIRED[typeof source]> | ScopeOf<FROM, REQUIRED>, BooleanType, any>,
@@ -1313,59 +1352,74 @@ type ForUseInQueryAs<REQUIRED extends HasSource<any>, CLAUSES, COLUMNS> = [COLUM
           ? <ALIAS extends string>(
                 this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>,
                 as: ALIAS,
-            ) => ForUseInQueryAsView<NWithFrom<REQUIRED[typeof source], ALIAS>, COLUMNS>
-          : // SQL Server has no with inside a query, and in Oracle and MariaDB the with can't refer to the tables of the outer query
-            NotOnThisDatabase<REQUIRED, 'forUseInQueryAs of a select that refers to tables of the outer query', 'MySQL, PostgreSQL and SQLite'>
+            ) => ForUseInQueryAsView<NWithFrom<REQUIRED[typeof source], ALIAS>, COLUMNS, never>
+          : NotOnThisDatabase<REQUIRED, 'forUseInQueryAs of a select that refers to tables of the outer query', 'MySQL, PostgreSQL and SQLite'>
       : <ALIAS extends string>(
             this: GroupByCheck<COLUMNS, CLAUSES, REQUIRED[typeof source]>,
             as: ALIAS,
-        ) => ForUseInQueryAsView<NWithFrom<REQUIRED[typeof source], ALIAS>, COLUMNS>
+        ) => ForUseInQueryAsView<NWithFrom<REQUIRED[typeof source], ALIAS>, COLUMNS, OuterSourcesOf<REQUIRED[typeof source]>>
 
 // The source of the with has the with and the source of each column (see complexProjections/README.md, "The columns of
-// a with view")
-type ForUseInQueryAsView<WITH extends NSource, COLUMNS> = WithView<
+// a with view"); OUTER are the tables of the outer query its select refers to, kept in its mark
+type ForUseInQueryAsView<WITH extends NSource, COLUMNS, OUTER extends NSource> = WithView<
     WITH | NWithColumnSource<WITH, GetDataToProjectSource<COLUMNS>>,
-    ColumnsForWithView<WITH, COLUMNS>
+    ColumnsForWithView<WITH, COLUMNS>,
+    OUTER
 >
 
-type ForUseAsInlineQueryValue<REQUIRED extends NSource, CLAUSES, COLUMNS> = COLUMNS extends AnyValueSource
-    ? 'required result' extends CLAUSES
-        ? () => RemapValueSourceType<REQUIRED, COLUMNS>
-        : () => RemapValueSourceTypeWithOptionalType<REQUIRED, COLUMNS, 'optional'>
+type ForUseAsInlineQueryValue<REQUIRED extends HasSource<NSource>, CLAUSES, COLUMNS> = COLUMNS extends AnyValueSource
+    ? 'recursive' extends CLAUSES
+        ? RecursiveSelectQueryMark<REQUIRED> extends 'ExecutableSelectQuery'
+            ? ForUseAsInlineQueryValueFn<REQUIRED[typeof source], CLAUSES, COLUMNS>
+            : NotOnThisDatabase<
+                  REQUIRED,
+                  'forUseAsInlineQueryValue of a recursive select that refers to tables of the outer query',
+                  'MySQL, PostgreSQL and SQLite'
+              >
+        : ForUseAsInlineQueryValueFn<REQUIRED[typeof source], CLAUSES, COLUMNS>
     : CompileError<'forUseAsInlineQueryValue needs a select of one column: use selectOneColumn(...)'>
 
-type ForUseAsInlineAggregatedArrayValue<REQUIRED extends HasSource<any>, CLAUSES, COLUMNS> = [REQUIRED] extends [OfDB<'sqlServer' | 'oracle' | 'mariaDB'>]
+type ForUseAsInlineQueryValueFn<REQUIRED extends NSource, CLAUSES, COLUMNS extends AnyValueSource> = 'required result' extends CLAUSES
+    ? () => RemapValueSourceType<REQUIRED, COLUMNS>
+    : () => RemapValueSourceTypeWithOptionalType<REQUIRED, COLUMNS, 'optional'>
+
+type ForUseAsInlineAggregatedArrayValue<REQUIRED extends HasSource<NSource>, CLAUSES, COLUMNS> = 'recursive' extends CLAUSES
+    ? RecursiveSelectQueryMark<REQUIRED> extends 'ExecutableSelectQuery'
+        ? ForUseAsInlineAggregatedArrayValueOnTheDatabase<REQUIRED, CLAUSES, COLUMNS>
+        : NotOnThisDatabase<
+              REQUIRED,
+              'forUseAsInlineAggregatedArrayValue of a recursive select that refers to tables of the outer query',
+              'MySQL, PostgreSQL and SQLite'
+          >
+    : ForUseAsInlineAggregatedArrayValueOnTheDatabase<REQUIRED, CLAUSES, COLUMNS>
+
+type ForUseAsInlineAggregatedArrayValueOnTheDatabase<REQUIRED extends HasSource<NSource>, CLAUSES, COLUMNS> = [REQUIRED] extends [
+    OfDB<'sqlServer' | 'oracle' | 'mariaDB'>,
+]
     ? IsSubselect<REQUIRED> extends false
         ? ForUseAsInlineAggregatedArrayValueFn<REQUIRED[typeof source], CLAUSES, COLUMNS>
-        : 'recursive' extends CLAUSES
-          ? // SQL Server has no with inside a query, and in Oracle and MariaDB the with can't refer to the tables of the outer query
-            NotOnThisDatabase<
-                REQUIRED,
-                'forUseAsInlineAggregatedArrayValue of a recursive select that refers to tables of the outer query',
-                'MySQL, PostgreSQL and SQLite'
-            >
-          : REQUIRED extends OfDB<'sqlServer' | 'oracle'>
-            ? ForUseAsInlineAggregatedArrayValueFn<REQUIRED[typeof source], CLAUSES, COLUMNS>
-            : // Only in MariaDB: the from of a query inside another can't refer to the tables of the outer query
-              'compound' extends CLAUSES
+        : REQUIRED extends OfDB<'sqlServer' | 'oracle'>
+          ? ForUseAsInlineAggregatedArrayValueFn<REQUIRED[typeof source], CLAUSES, COLUMNS>
+          : // Only in MariaDB: the from of a query inside another can't refer to the tables of the outer query
+            'compound' extends CLAUSES
+            ? NotOnThisDatabase<
+                  REQUIRED,
+                  'forUseAsInlineAggregatedArrayValue of a compound select that refers to tables of the outer query',
+                  'MySQL, Oracle, PostgreSQL, SQLite and SQL Server'
+              >
+            : 'group by' extends CLAUSES
               ? NotOnThisDatabase<
                     REQUIRED,
-                    'forUseAsInlineAggregatedArrayValue of a compound select that refers to tables of the outer query',
+                    'forUseAsInlineAggregatedArrayValue of a select with group by that refers to tables of the outer query',
                     'MySQL, Oracle, PostgreSQL, SQLite and SQL Server'
                 >
-              : 'group by' extends CLAUSES
+              : 'distinct' extends CLAUSES
                 ? NotOnThisDatabase<
                       REQUIRED,
-                      'forUseAsInlineAggregatedArrayValue of a select with group by that refers to tables of the outer query',
+                      'forUseAsInlineAggregatedArrayValue of a select distinct that refers to tables of the outer query',
                       'MySQL, Oracle, PostgreSQL, SQLite and SQL Server'
                   >
-                : 'distinct' extends CLAUSES
-                  ? NotOnThisDatabase<
-                        REQUIRED,
-                        'forUseAsInlineAggregatedArrayValue of a select distinct that refers to tables of the outer query',
-                        'MySQL, Oracle, PostgreSQL, SQLite and SQL Server'
-                    >
-                  : ForUseAsInlineAggregatedArrayValueFn<REQUIRED[typeof source], CLAUSES, COLUMNS>
+                : ForUseAsInlineAggregatedArrayValueFn<REQUIRED[typeof source], CLAUSES, COLUMNS>
     : ForUseAsInlineAggregatedArrayValueFn<REQUIRED[typeof source], CLAUSES, COLUMNS>
 
 type ForUseAsInlineAggregatedArrayValueFn<REQUIRED extends NSource, CLAUSES, COLUMNS> =

@@ -75,7 +75,8 @@ export abstract class AbstractSelectData extends SelectQueryData {
     oneColumn: boolean
     requiredResult?: boolean | undefined
 
-    subSelectUsing?: AnyTableOrView[] | undefined
+    /** The tables of the outer query it refers to: those of subSelectUsing, and those of a with it reads that refers to them */
+    outerTablesOrViews?: AnyTableOrView[] | undefined
 
     asInlineAggregatedArrayValue?: boolean | undefined
 
@@ -90,7 +91,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
         this.customization = undefined
         this.oneColumn = false
         this.requiredResult = undefined
-        this.subSelectUsing = undefined
+        this.outerTablesOrViews = undefined
         this.asInlineAggregatedArrayValue = undefined
     }
 
@@ -298,24 +299,50 @@ export abstract class AbstractSelectData extends SelectQueryData {
             tableOrViewImplOf(withView).addWiths(discovery, withs)
         }
     }
-    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        const subSelectUsing = this.subSelectUsing
-        if (!subSelectUsing) {
+    /**
+     * A with that refers to tables of the outer query, given to the from or a join, makes this select refer to them too:
+     * they join its outerTablesOrViews, without repeating one, in the order they come (see tables/README.md, "A with that
+     * refers to the outer query")
+     */
+    addOuterTablesOrViewsOf(tableOrView: AnyTableOrView): void {
+        const outerOfTheWith = tableOrViewImplOf(tableOrView).outerTablesOrViewsOfItsSelect()
+        if (!outerOfTheWith) {
             return
         }
-        for (let i = 0, length = subSelectUsing.length; i < length; i++) {
-            const tableOrView = subSelectUsing[i]!
+        const current = this.outerTablesOrViews
+        let result: AnyTableOrView[] | undefined = undefined
+        for (let i = 0, length = outerOfTheWith.length; i < length; i++) {
+            const outer = outerOfTheWith[i]!
+            if ((current && current.includes(outer)) || (result && result.includes(outer))) {
+                continue
+            }
+            if (!result) {
+                result = current ? current.slice() : []
+            }
+            result.push(outer)
+        }
+        if (result) {
+            this.outerTablesOrViews = result
+        }
+    }
+    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+        const outerTablesOrViews = this.outerTablesOrViews
+        if (!outerTablesOrViews) {
+            return
+        }
+        for (let i = 0, length = outerTablesOrViews.length; i < length; i++) {
+            const tableOrView = outerTablesOrViews[i]!
             tableOrViewImplOf(tableOrView).registerTableOrView(discovery, requiredTablesOrViews)
         }
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        const subSelectUsing = this.subSelectUsing
-        if (!subSelectUsing) {
+        const outerTablesOrViews = this.outerTablesOrViews
+        if (!outerTablesOrViews) {
             return
         }
         const newOnly = new Set<AnyTableOrView>()
-        for (let i = 0, length = subSelectUsing.length; i < length; i++) {
-            const tableOrView = subSelectUsing[i]!
+        for (let i = 0, length = outerTablesOrViews.length; i < length; i++) {
+            const tableOrView = outerTablesOrViews[i]!
             if (onlyForTablesOrViews.has(tableOrView)) {
                 newOnly.add(tableOrView)
             }
@@ -350,12 +377,12 @@ export abstract class AbstractSelectData extends SelectQueryData {
     }
     abstract registerRequiredColumnInSelect(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void
     override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        const subSelectUsing = this.subSelectUsing
-        if (!subSelectUsing) {
+        const outerTablesOrViews = this.outerTablesOrViews
+        if (!outerTablesOrViews) {
             return undefined
         }
-        for (let i = 0, length = subSelectUsing.length; i < length; i++) {
-            const tableOrView = subSelectUsing[i]!
+        for (let i = 0, length = outerTablesOrViews.length; i < length; i++) {
+            const tableOrView = outerTablesOrViews[i]!
             const result = tableOrViewImplOf(tableOrView).getOldValues(discovery)
             if (result) {
                 return result
@@ -364,12 +391,12 @@ export abstract class AbstractSelectData extends SelectQueryData {
         return undefined
     }
     override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        const subSelectUsing = this.subSelectUsing
-        if (!subSelectUsing) {
+        const outerTablesOrViews = this.outerTablesOrViews
+        if (!outerTablesOrViews) {
             return undefined
         }
-        for (let i = 0, length = subSelectUsing.length; i < length; i++) {
-            const tableOrView = subSelectUsing[i]!
+        for (let i = 0, length = outerTablesOrViews.length; i < length; i++) {
+            const tableOrView = outerTablesOrViews[i]!
             const result = tableOrViewImplOf(tableOrView).getValuesForInsert(discovery)
             if (result) {
                 return result
@@ -459,11 +486,11 @@ export abstract class AbstractSelectData extends SelectQueryData {
                 hasAggregationIn(customization.afterWithQuery, discovery))
         )
     }
-    protected subSelectUsingIsAllowed(discovery: Discovery): boolean {
-        const subSelectUsing = this.subSelectUsing
-        if (subSelectUsing) {
-            for (let i = 0, length = subSelectUsing.length; i < length; i++) {
-                if (!tableOrViewImplOf(subSelectUsing[i]!).isAllowed(discovery)) {
+    protected outerTablesOrViewsAreAllowed(discovery: Discovery): boolean {
+        const outerTablesOrViews = this.outerTablesOrViews
+        if (outerTablesOrViews) {
+            for (let i = 0, length = outerTablesOrViews.length; i < length; i++) {
+                if (!tableOrViewImplOf(outerTablesOrViews[i]!).isAllowed(discovery)) {
                     return false
                 }
             }
@@ -737,6 +764,12 @@ export class PlainSelectData extends AbstractSelectData {
         this.recursiveSelect = undefined
     }
 
+    static startingFrom(sqlBuilder: SqlBuilder, tableOrView: AnyTableOrView, distinct: boolean): PlainSelectData {
+        const result = new PlainSelectData(sqlBuilder, [tableOrView], distinct)
+        result.addOuterTablesOrViewsOf(tableOrView)
+        return result
+    }
+
     override derive(): this {
         return new PlainSelectData.Copy(this) as this
     }
@@ -758,7 +791,7 @@ export class PlainSelectData extends AbstractSelectData {
         this.customization = source.customization
         this.oneColumn = source.oneColumn
         this.requiredResult = source.requiredResult
-        this.subSelectUsing = source.subSelectUsing
+        this.outerTablesOrViews = source.outerTablesOrViews
         this.asInlineAggregatedArrayValue = source.asInlineAggregatedArrayValue
         this.distinct = source.distinct
         this.tablesOrViews = source.tablesOrViews
@@ -835,7 +868,7 @@ export class PlainSelectData extends AbstractSelectData {
             selectCountData.oneColumn = true
             selectCountData.withs = withs
             selectCountData.withsGenerated = true
-            selectCountData.subSelectUsing = this.subSelectUsing
+            selectCountData.outerTablesOrViews = this.outerTablesOrViews
             selectCountData.requiredTablesOrViews = this.requiredTablesOrViews
             return this.sqlBuilder.buildSelect(selectCountData, context)
         }
@@ -848,7 +881,7 @@ export class PlainSelectData extends AbstractSelectData {
         selectCountData.where = this.where
         selectCountData.withs = this.withs
         selectCountData.withsGenerated = true
-        selectCountData.subSelectUsing = this.subSelectUsing
+        selectCountData.outerTablesOrViews = this.outerTablesOrViews
         selectCountData.requiredTablesOrViews = this.requiredTablesOrViews
         return this.sqlBuilder.buildSelect(selectCountData, context)
     }
@@ -857,6 +890,7 @@ export class PlainSelectData extends AbstractSelectData {
         if (optional) {
             result.hasOptionalJoin = true
         }
+        result.addOuterTablesOrViewsOf(tableOrView)
         return result
     }
     createSelectColumnReferences(columns: QueryColumns): QueryColumns {
@@ -887,7 +921,7 @@ export class PlainSelectData extends AbstractSelectData {
             tableOrView: view,
             on,
         })
-        result.subSelectUsing = anchor.subSelectUsing
+        result.outerTablesOrViews = anchor.outerTablesOrViews
         result.projectOptionalValuesAsNullable = anchor.projectOptionalValuesAsNullable
         return result
     }
@@ -904,7 +938,11 @@ export class PlainSelectData extends AbstractSelectData {
         result.offset = undefined
         return result
     }
-    buildRecursive(): { internalView: WithViewImpl; view: WithViewImpl; outer: PlainSelectData } {
+    /**
+     * The view of the recursive select and the outer select over it. Used as a with (asWith), the query that reads the view
+     * replaces the outer select, so beforeQuery and afterQuery bracket the body of the view instead
+     */
+    buildRecursive(asWith: boolean): { internalView: WithViewImpl; view: WithViewImpl; outer: PlainSelectData } {
         const sqlBuilder = this.sqlBuilder
         let anchor = this.recursiveAnchor!
         if (anchor.customization) {
@@ -945,7 +983,9 @@ export class PlainSelectData extends AbstractSelectData {
             columns[columnName] = view[columnName] as QueryColumns[string]
         }
         outer.oneColumn = this.oneColumn
-        outer.subSelectUsing = this.subSelectUsing
+        outer.outerTablesOrViews = this.outerTablesOrViews
+        // Its recursive part can refer to tables of the outer query its first part doesn't: the select over the view does
+        outer.addOuterTablesOrViewsOf(view)
         outer.projectOptionalValuesAsNullable = this.projectOptionalValuesAsNullable
         outer.orderBy = this.orderBy
         outer.orderingSiblingsOnly = this.orderingSiblingsOnly
@@ -962,7 +1002,9 @@ export class PlainSelectData extends AbstractSelectData {
                 ...outerCustomization
             } = customization
             outer.customization = outerCustomization
-            if (beforeWithQuery !== undefined || afterWithQuery !== undefined) {
+            const beforeQuery = asWith ? customization.beforeQuery : undefined
+            const afterQuery = asWith ? customization.afterQuery : undefined
+            if (beforeWithQuery !== undefined || afterWithQuery !== undefined || beforeQuery !== undefined || afterQuery !== undefined) {
                 const withCustomization: SelectCustomization<any> = {}
                 if (beforeWithQuery !== undefined) {
                     withCustomization.beforeWithQuery = beforeWithQuery
@@ -970,10 +1012,17 @@ export class PlainSelectData extends AbstractSelectData {
                 if (afterWithQuery !== undefined) {
                     withCustomization.afterWithQuery = afterWithQuery
                 }
+                if (beforeQuery !== undefined) {
+                    withCustomization.beforeQuery = beforeQuery
+                }
+                if (afterQuery !== undefined) {
+                    withCustomization.afterQuery = afterQuery
+                }
                 cteBody.customization = withCustomization
             }
         }
 
+        cteBody.asSelectData() // The withs of its two parts, which the view writes before it
         outer.asSelectData() // See README.md, "Building the SQL"
         return { internalView, view, outer }
     }
@@ -982,7 +1031,7 @@ export class PlainSelectData extends AbstractSelectData {
         if (this.recursiveAnchor) {
             let recursiveSelect = this.recursiveSelect
             if (!recursiveSelect) {
-                recursiveSelect = this.buildRecursive().outer
+                recursiveSelect = this.buildRecursive(false).outer
                 this.recursiveSelect = recursiveSelect
             }
             return recursiveSelect
@@ -1137,7 +1186,7 @@ export class PlainSelectData extends AbstractSelectData {
         return undefined
     }
     isAllowed(discovery: Discovery): boolean {
-        if (!this.subSelectUsingIsAllowed(discovery)) {
+        if (!this.outerTablesOrViewsAreAllowed(discovery)) {
             return false
         }
         const tablesOrViews = this.tablesOrViews
@@ -1240,6 +1289,7 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> {
     from(table: AnyTableOrView): SelectQueryBuilder {
         const result = this[impl].derive()
         result.tablesOrViews = this[impl].tablesOrViews.concat(table)
+        result.addOuterTablesOrViewsOf(table)
         return new SelectQueryBuilderOf(result)
     }
     join(table: AnyTableOrView): SelectQueryBuilder {
@@ -1398,30 +1448,21 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> {
         if (!this[impl].recursiveAnchor) {
             return super.forUseInQueryAs(as)
         }
-        const { internalView: recursiveInternalView, view: recursiveView, outer: outerSelect } = this[impl].buildRecursive()
+        const { internalView: recursiveInternalView, view: recursiveView, outer: outerSelect } = this[impl].buildRecursive(true)
         const outerCustomization = outerSelect.customization
         // The outer-select SQL hooks and the ORDER BY / LIMIT / OFFSET belong to the outer `select ... from <cte>`,
         // which only exists when the recursive query is executed directly. Consumed as a CTE that outer projection is
-        // discarded — the consuming query supplies it — so re-home the hooks that have a place on the compound
-        // anchor∪recursive CTE body: `beforeQuery` / `afterQuery` bracket the union, mirroring the non-recursive CTE
-        // path. The projection-only hooks `afterSelectKeyword` / `beforeColumns` / `customWindow` customize a plain
+        // discarded — the consuming query supplies it — so the hooks that have a place on the compound
+        // anchor∪recursive CTE body go there: `beforeQuery` / `afterQuery` bracket the union, mirroring the non-recursive
+        // CTE path (`buildRecursive(true)` puts them on the body before it computes its withs, which their fragments can
+        // read). The projection-only hooks `afterSelectKeyword` / `beforeColumns` / `customWindow` customize a plain
         // SELECT clause the compound body does not have, so they are dropped here — but when ORDER BY / LIMIT / OFFSET
         // force a wrapping `<as> as (select ... from <recursive-member> order by ...)`, that wrapping select IS a plain
         // SELECT carrying the projection, so they are re-homed onto it in the ordering branch below (they still apply
         // when the query is executed directly). This is an explicit allow-list on purpose: it keeps any current or
         // future projection-only hook from silently landing on a body that cannot emit it. See
         // docs/queries/sql-fragments.md § Customizing a select.
-        if (outerCustomization) {
-            const cteBody = recursiveView[impl].selectData
-            const cteBodyCustomization: SelectCustomization<any> = { ...cteBody.customization }
-            if (outerCustomization.beforeQuery !== undefined) {
-                cteBodyCustomization.beforeQuery = outerCustomization.beforeQuery
-            }
-            if (outerCustomization.afterQuery !== undefined) {
-                cteBodyCustomization.afterQuery = outerCustomization.afterQuery
-            }
-            cteBody.customization = cteBodyCustomization
-        }
+        //
         // The ORDER BY / LIMIT / OFFSET and the ORDER BY hooks (`beforeOrderByItems` / `afterOrderByItems`) order and
         // page the recursive RESULT, not the consuming query — they belong to `as`. They cannot fold into the
         // recursive term (`... union all ... order by ... limit ...` is rejected by every engine), so when present
@@ -1490,27 +1531,27 @@ export class CompoundSelectData extends AbstractSelectData {
         this.secondQuery = secondQuery
         this.oneColumn = firstQuery.oneColumn
 
-        if (firstQuery.subSelectUsing && secondQuery.subSelectUsing) {
-            const subSelectUsing: Array<AnyTableOrView> = []
-            const firstSubSelectUsing = firstQuery.subSelectUsing
-            for (let i = 0, length = firstSubSelectUsing.length; i < length; i++) {
-                const value = firstSubSelectUsing[i]!
-                if (!subSelectUsing.includes(value)) {
-                    subSelectUsing.push(value)
+        if (firstQuery.outerTablesOrViews && secondQuery.outerTablesOrViews) {
+            const outerTablesOrViews: Array<AnyTableOrView> = []
+            const firstOuterTablesOrViews = firstQuery.outerTablesOrViews
+            for (let i = 0, length = firstOuterTablesOrViews.length; i < length; i++) {
+                const value = firstOuterTablesOrViews[i]!
+                if (!outerTablesOrViews.includes(value)) {
+                    outerTablesOrViews.push(value)
                 }
             }
-            const secondSubSelectUsing = secondQuery.subSelectUsing
-            for (let i = 0, length = secondSubSelectUsing.length; i < length; i++) {
-                const value = secondSubSelectUsing[i]!
-                if (!subSelectUsing.includes(value)) {
-                    subSelectUsing.push(value)
+            const secondOuterTablesOrViews = secondQuery.outerTablesOrViews
+            for (let i = 0, length = secondOuterTablesOrViews.length; i < length; i++) {
+                const value = secondOuterTablesOrViews[i]!
+                if (!outerTablesOrViews.includes(value)) {
+                    outerTablesOrViews.push(value)
                 }
             }
-            this.subSelectUsing = subSelectUsing
+            this.outerTablesOrViews = outerTablesOrViews
         } else {
-            this.subSelectUsing = firstQuery.subSelectUsing || secondQuery.subSelectUsing
-            if (this.subSelectUsing) {
-                this.subSelectUsing = this.subSelectUsing.concat()
+            this.outerTablesOrViews = firstQuery.outerTablesOrViews || secondQuery.outerTablesOrViews
+            if (this.outerTablesOrViews) {
+                this.outerTablesOrViews = this.outerTablesOrViews.concat()
             }
         }
 
@@ -1538,7 +1579,7 @@ export class CompoundSelectData extends AbstractSelectData {
         this.customization = source.customization
         this.oneColumn = source.oneColumn
         this.requiredResult = source.requiredResult
-        this.subSelectUsing = source.subSelectUsing
+        this.outerTablesOrViews = source.outerTablesOrViews
         this.asInlineAggregatedArrayValue = source.asInlineAggregatedArrayValue
         this.firstQuery = source.firstQuery
         this.compoundOperator = source.compoundOperator
@@ -1569,7 +1610,7 @@ export class CompoundSelectData extends AbstractSelectData {
         selectCountData.oneColumn = true
         selectCountData.withs = withs
         selectCountData.withsGenerated = true
-        selectCountData.subSelectUsing = this.subSelectUsing
+        selectCountData.outerTablesOrViews = this.outerTablesOrViews
         return this.sqlBuilder.buildSelect(selectCountData, context)
     }
     override asSelectData(): SelectData & AbstractSelectData {
@@ -1598,7 +1639,7 @@ export class CompoundSelectData extends AbstractSelectData {
     }
     isAllowed(discovery: Discovery): boolean {
         return (
-            this.subSelectUsingIsAllowed(discovery) &&
+            this.outerTablesOrViewsAreAllowed(discovery) &&
             isAllowedIn(this.firstQuery, discovery) &&
             isAllowedIn(this.secondQuery, discovery) &&
             this.theEndIsAllowed(discovery)

@@ -1578,6 +1578,83 @@ The parameters are: `[ 2 ]`
 
 A select started with `subSelectUsing` can also be a CTE, to be read from a subquery of that outer query. The `with` clause then goes inside the subquery, because it needs the row of the outer query. It's offered only in the databases that accept it, see [Availability in each database](#availability-in-each-database).
 
+The select that reads the view is inside the outer query too, so it can use the columns of the outer tables without listing them again in `subSelectUsing`. For example, the number of customers of each company and the first name of its favourite customer, both read from a view with the customers of the company:
+
+```ts
+const customersOfTheCompany = connection.subSelectUsing(tCompany)
+    .from(tCustomer)
+    .where(tCustomer.companyId.equals(tCompany.id))
+    .select({
+        id: tCustomer.id,
+        firstName: tCustomer.firstName
+    })
+    .forUseInQueryAs('customersOfTheCompany');
+
+const companies = await connection.selectFrom(tCompany)
+    .select({
+        id: tCompany.id,
+        name: tCompany.name,
+        customerCount: connection.selectFrom(customersOfTheCompany)
+            .selectCountAll()
+            .forUseAsInlineQueryValue(),
+        favouriteCustomerName: connection.selectFrom(customersOfTheCompany)
+            .where(customersOfTheCompany.id.equals(tCompany.favouriteCustomerId))
+            .selectOneColumn(customersOfTheCompany.firstName)
+            .forUseAsInlineQueryValue()
+    })
+    .orderBy('id')
+    .executeSelectMany();
+```
+
+The executed query is:
+
+=== "MariaDB"
+    ```mariadb
+    -- Not available on MariaDB
+    ```
+=== "MySQL"
+    ```mysql
+    select 
+        id as id, 
+        name as name, 
+        (with customersOfTheCompany as (select id as id, first_name as firstName from customer where company_id = company.id) select count(*) as result from customersOfTheCompany) as customerCount, 
+        (with customersOfTheCompany as (select id as id, first_name as firstName from customer where company_id = company.id) select firstName as result from customersOfTheCompany where id = company.favourite_customer_id) as favouriteCustomerName 
+    from company 
+    order by id
+    ```
+=== "Oracle"
+    ```oracle
+    -- Not available on Oracle
+    ```
+===+ "PostgreSQL"
+    ```postgresql
+    select 
+        id as id, 
+        name as name, 
+        (with customersOfTheCompany as (select id as id, first_name as firstName from customer where company_id = company.id) select count(*) as result from customersOfTheCompany) as "customerCount", 
+        (with customersOfTheCompany as (select id as id, first_name as firstName from customer where company_id = company.id) select firstName as result from customersOfTheCompany where id = company.favourite_customer_id) as "favouriteCustomerName" 
+    from company 
+    order by id
+    ```
+=== "SQLite"
+    ```sqlite
+    select 
+        id as id, 
+        name as name, 
+        (with customersOfTheCompany as (select id as id, first_name as firstName from customer where company_id = company.id) select count(*) as result from customersOfTheCompany) as customerCount, 
+        (with customersOfTheCompany as (select id as id, first_name as firstName from customer where company_id = company.id) select firstName as result from customersOfTheCompany where id = company.favourite_customer_id) as favouriteCustomerName 
+    from company 
+    order by id
+    ```
+=== "SQL Server"
+    ```sqlserver
+    -- Not available on SQL Server
+    ```
+
+The parameters are: `[]`
+
+A select that reads such a view, like a select of `subSelectUsing`, refers to the tables of the outer query, so it's used only inside a query that has them: executing it on its own, using its value, its `in` or its `exists` in a query without those tables, or placing its value next to an aggregate without grouping by it, doesn't compile. The same holds for its alias, its `forUseInLeftJoin()` and a [compound select](compound-select.md) with such a select. Nor is the view used in an update, a delete or an insert, which have no outer query: in the `from`, the `using` or a join of an update or a delete, or in the select of an [insert from select](insert.md#insert-from-select).
+
 ### Adding raw SQL to the with clause
 
 `customizeQuery` has `beforeWithQuery` and `afterWithQuery`, for what the database accepts around the select of a CTE, as explained in [Customizing a select](sql-fragments.md#customizing-a-select).

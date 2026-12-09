@@ -87,6 +87,46 @@ describe(ctx.label, () => {
         })
     })
 
+    test('correlated-cte-of-a-from-table-in-returning-reads-the-pre-update-row', async () => {
+        // The organization of the project of issue 2 read from a CTE that refers
+        // to the project of the update's from: inside the CTE the project's
+        // column is read as the pre-update row reads it, as in a subquery of
+        // subSelectUsing. Issue 2 is of project 1, of Acme Corp.
+        const expected = { id: 2, oldTitle: 'Redesign navbar', orgName: 'Acme Corp' }
+        ctx.mockNext(expected)
+
+        await ctx.withRollback(async () => {
+            const oldIssue = tIssue.oldValues()
+            const projectOrganizations = ctx.conn
+                .subSelectUsing(tProject)
+                .from(tOrganization)
+                .where(tOrganization.id.equals(tProject.organizationId))
+                .select({ name: tOrganization.name })
+                .forUseInQueryAs('project_organizations')
+            const orgName = ctx.conn.selectFrom(projectOrganizations).selectOneColumn(projectOrganizations.name).forUseAsInlineQueryValue()
+            const row = await ctx.conn
+                .update(tIssue)
+                .from(tProject)
+                .set({ title: tIssue.title.concat('!') })
+                .where(tIssue.id.equals(2))
+                .where(tProject.id.equals(tIssue.projectId))
+                .returning({ id: tIssue.id, oldTitle: oldIssue.title, orgName })
+                .executeUpdateOne()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue as _new_ set title = _new_.title || $1 from (select _old_.*, project.organization_id as project__organization_id from issue as _old_, project where _old_.id = $2 and project.id = _old_.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.title as "oldTitle", (with project_organizations as (select name as name from organization where id = _old_.project__organization_id) select name as result from project_organizations) as "orgName""`,
+            )
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                "!",
+                2,
+              ]
+            `)
+            assertType<Exact<typeof row, { id: number; oldTitle: string; orgName?: string }>>()
+            expect(row).toEqual(expected)
+        })
+    })
+
     test('subselect-using-from-table-in-returning-with-order-by-and-limit', async () => {
         // The latest activity logged on the issue, read in RETURNING. The order by
         // and limit of the subquery stay inside it; the correlation on `issue.id`

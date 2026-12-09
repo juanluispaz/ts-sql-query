@@ -18,7 +18,7 @@ and a column knows its table ([`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-whe
 | [`WithViewImpl.ts`](./WithViewImpl.ts) | `WithViewImpl`, a `with` of a select: a `TableOrViewRoot` with the select it writes. The select creates it: `forUseInQueryAs`, the views of a recursive select, the count of `executeSelectPage` of a compound select, or of a select with a distinct, a group by, a customization, a connect by or an aggregate (`result_for_count`) |
 | [`columnsFrom.ts`](./columnsFrom.ts) | The columns of a `with` and of a compound select, copied from the columns of the select: their class (`projectedColumnClassOf`), their optionality and the origins of a column of a `with`; `allValuesFromSameLeftJoin`, which the reading of a result shares |
 | [`queryColumns.ts`](./queryColumns.ts) | The walks over the columns of a query: flatten them, find one by its dotted name, its position, whether one is an aggregate, whether all are allowed (see [The columns of a query](#the-columns-of-a-query)) |
-| [`TableOrViewLike.ts`](./TableOrViewLike.ts) | `TableOrViewLike` and its kinds by `[sourceKind]` (`TableLike`, `ViewLike`, `ValuesLike`, `WithViewLike`, `TableOrViewAliasLike`, `OldValues`, `ValuesForInsert`, `ForUseInLeftJoin`, `ResolvedShape` with its mark `AnyResolvedShape`), and `ConnectionLike<DB>`, what a table, a view or values reads of its connection (its `[connection]`); what has a source and the constraints of a database are in [`vocabulary/sources.ts`](../vocabulary/sources.ts) |
+| [`TableOrViewLike.ts`](./TableOrViewLike.ts) | `TableOrViewLike` and its kinds by `[sourceKind]` (`TableLike`, `ViewLike`, `ValuesLike`, `WithViewLike`, `TableOrViewAliasLike`, `OldValues`, `ValuesForInsert`, `ForUseInLeftJoin`, `ResolvedShape` with its mark `AnyResolvedShape`), the mark of a `with` that refers to the outer query (`RefersToOuterSources` and the types that read it, see [A with that refers to the outer query](#a-with-that-refers-to-the-outer-query)), and `ConnectionLike<DB>`, what a table, a view or values reads of its connection (its `[connection]`); what has a source and the constraints of a database are in [`vocabulary/sources.ts`](../vocabulary/sources.ts) |
 | [`Column.ts`](./Column.ts) | The marks of a column (`DBColumn`, `WritableDBColumn`, the primary key and default value marks, `Column`, `PrimaryKeyColumn`, …) and `getColumnOfObject`, a column of a table by its name or its path |
 | [`tableOrViewTypes.ts`](./tableOrViewTypes.ts) | The types that derive a table or a view: aliased (`AliasedTableOrView`), for a left join (`AsForUseInLeftJoin`), the old values (`AsOldValues`), customized (`CustomizedTableOrView`), a `with` (`WithView`), from a reference (`FromRefBySource`), and the required and optional columns of a set, with or without a shape |
 | [`columnPaths.ts`](./columnPaths.ts) | The columns of a table in groups as flat paths (`'coords.lat'`): `columnPathsOf`, `tableWithColumnPaths`, `columnsInfoOfSets`, `flattenSets`, `expandColumnNames`, `flattenShape` (see [The columns in a group](#the-columns-in-a-group)) |
@@ -72,10 +72,10 @@ the original, which the `source` of the impl of the copy keeps). A declared colu
 (`WithSelectImpl`); its columns are created by its constructor (`createColumnsFrom`, see below). A copy (`as`,
 `forUseInLeftJoinAs`) keeps the impl of the `with` it was made from in `originalWith`, and the query writes the
 original once, however many copies it uses. The view of a recursive select inside its own recursive member writes no
-`with` of its own (`ignoreWith`). A `with` whose select uses tables of the query around it (`subSelectUsing`) has
-`hasExternalDependencies`, so the select used as a value writes it. A
-gate (`allowWhen`) or an aggregate inside its select is one of the `with` (`isAllowed`, `hasAggregation` of its impl
-ask the select).
+`with` of its own (`ignoreWith`). A `with` whose select uses tables of the query around it has
+`hasExternalDependencies`, so the select used as a value writes it: see [A with that refers to the outer
+query](#a-with-that-refers-to-the-outer-query). A gate (`allowWhen`) or an aggregate inside its select is one of the
+`with` (`isAllowed`, `hasAggregation` of its impl ask the select).
 
 **The columns of a `with` or a compound select** ([`columnsFrom.ts`](./columnsFrom.ts)) are new columns of the view
 that copy the columns of the select. Their class is the data type the select projects with the type adapter of the
@@ -84,6 +84,37 @@ value; a boolean whose adapter is a `CustomBooleanTypeAdapter` is projected as a
 adapter). The columns of a compound select belong to one view without a name, shared by every compound select: no query
 writes it nor compares it. Their optionality is the run-time twin of the types of `src/complexProjections/`, and must give the same
 answer: the rules and why are in [complexProjections, "The run-time twins"](../complexProjections/README.md#the-run-time-twins).
+
+### A with that refers to the outer query
+
+A `with` made of a select that refers to tables of the outer query (`forUseInQueryAs` of a select of `subSelectUsing`,
+or of a select that reads such a `with`) can only be read inside that outer query: it is written inside the select
+that reads it, never at the top of the statement. Its own source stays the `with`'s; the tables of the outer query go
+apart, so the scope of the select that reads it grows without mixing them into the source of its columns.
+
+- **In the types**, the `with` carries the mark `[outerSources]` (`RefersToOuterSources<OUTER>`, the sources of those
+  tables), kept by its alias, its left join and its customization (`OuterSourcesMark` in `tableOrViewTypes.ts`). The
+  from and the joins of a select take it with an extra type parameter `OUTER`, inferred from the optional mark
+  (`MaybeRefersToOuterSources<OUTER>`), and add it to `REQUIRED` (`OuterSourcesRequired<OUTER>`). It is inferred, not
+  computed from the type of the table: a conditional over a generic table would stay unresolved in `REQUIRED`, and a
+  query over a generic table would no longer execute; with nothing to infer, `OUTER` keeps its default, `never`, and
+  `REQUIRED` doesn't change. With them in `REQUIRED` the select is a subquery for the types (no `execute*`), its
+  value, its `in` and its `exists` need those tables in the query around them, and its select can name their columns.
+  `OuterSourcesOf<SOURCE>` reads them back from the source of a select (the next part of a compound or recursive
+  select, `forUseInQueryAs`, an insert from a select). The from of an update and the using of a delete, which are inside no other query, reject it with
+  `WithoutOuterSources`.
+- **At run time**, the select data adds the tables of the outer query of such a `with`, given to its from or a join,
+  to its `outerTablesOrViews` (`addOuterTablesOrViewsOf`, which asks `outerTablesOrViewsOfItsSelect` of the impl),
+  once, when the query is built. That list is what `registerTableOrView` (the optional joins of the outer query it
+  needs), `isAllowed`, `getOldValues` and the fake names of the old values of an update read, and what
+  `hasExternalDependencies` of a `with` made of that select is computed from. `WithSelectImpl.registerRequiredColumn`
+  asks its select for the columns of those tables it writes, so the `_old_` subquery of an update pre-projects them.
+  The select a recursive select gives outside it (over the view of the recursive one) adds them too: its part that
+  repeats can refer to tables of the outer query its first part doesn't.
+- **Where it is written**: inside the select that reads it, except a recursive one where the SQL builder writes it near
+  the query it refers to (MySQL, [sqlBuilders, "`with`"](../sqlBuilders/README.md#with)): `isRecursiveWithOfTheOuterQuery`
+  of the impl says it is one, and a select used as a value carries it, with the `with`s it reads, in the `with`s of
+  the select that holds it (`addInlineQueryWiths`).
 
 ### The columns of a with
 

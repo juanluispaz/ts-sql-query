@@ -1,4 +1,4 @@
-import type { AnyResolvedShape, ForUseInLeftJoin, TableOrViewLike } from '../tables/TableOrViewLike.js'
+import type { AnyResolvedShape, ForUseInLeftJoin, TableOrViewLike, MaybeRefersToOuterSources, WithoutOuterSources } from '../tables/TableOrViewLike.js'
 import type { HasSource, OfDB, OfSameDB } from '../vocabulary/sources.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { from, source, using, queryState, resultType } from '../vocabulary/marks.js'
@@ -466,8 +466,8 @@ type FromFn<
     FROM extends UpdateFromState,
 > = FROM extends 'join open' | 'joins'
     ? CompileError<'from after a join is not available: write the tables of from before the joins'>
-    : <T2 extends TableOrViewLike<any>>(
-          table: T2 & OfSameDB<TABLE>,
+    : <T2 extends TableOrViewLike<any>, OUTER extends NSource = never>(
+          table: T2 & OfSameDB<TABLE> & MaybeRefersToOuterSources<OUTER> & WithoutOuterSources<OUTER, 'The from of an update'>,
       ) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, FROM extends 'no from or join' ? 'one from' : 'several from'>
 
 type JoinFn<
@@ -483,9 +483,13 @@ type JoinFn<
       ? // Right after the table of the update, only MariaDB and MySQL write a join; after a table of from, every
         // database does
         TABLE extends OfDB<'mariaDB' | 'mySql'>
-          ? <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
+          ? <T2 extends TableOrViewLike<any>, OUTER extends NSource = never>(
+                table: T2 & OfSameDB<TABLE> & MaybeRefersToOuterSources<OUTER> & WithoutOuterSources<OUTER, 'A join of an update'>,
+            ) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
           : UpdateJoinNotAvailable<TABLE>
-      : <T2 extends TableOrViewLike<any>>(table: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
+      : <T2 extends TableOrViewLike<any>, OUTER extends NSource = never>(
+            table: T2 & OfSameDB<TABLE> & MaybeRefersToOuterSources<OUTER> & WithoutOuterSources<OUTER, 'A join of an update'>,
+        ) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
 
 type LeftJoinFn<
     TABLE extends HasSource<any>,
@@ -498,9 +502,13 @@ type LeftJoinFn<
     ? CompileError<'a join after several tables of from is not available: it would bind only to the last one; write the condition in the where'>
     : FROM extends 'no from or join'
       ? TABLE extends OfDB<'mariaDB' | 'mySql'>
-          ? <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
+          ? <T2 extends ForUseInLeftJoin<any>, OUTER extends NSource = never>(
+                source: T2 & OfSameDB<TABLE> & MaybeRefersToOuterSources<OUTER> & WithoutOuterSources<OUTER, 'A join of an update'>,
+            ) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
           : UpdateJoinNotAvailable<TABLE>
-      : <T2 extends ForUseInLeftJoin<any>>(source: T2 & OfSameDB<TABLE>) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
+      : <T2 extends ForUseInLeftJoin<any>, OUTER extends NSource = never>(
+            source: T2 & OfSameDB<TABLE> & MaybeRefersToOuterSources<OUTER> & WithoutOuterSources<OUTER, 'A join of an update'>,
+        ) => UpdateExpression<TABLE, USING | T2, SHAPE, WHERE, SETS, 'join open'>
 
 type OnFn<
     TABLE extends HasSource<any>,

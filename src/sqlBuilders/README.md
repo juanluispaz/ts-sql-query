@@ -145,7 +145,7 @@ the data of the query keeps for its executions.
 | `orderByOnWrapper` | The order by being written is the one of a select that wraps the query: its names are columns of the wrapper | Set to `true` around the order by over a wrapper (and, on SQL Server, around the order by of a compound inside the wrapper of an aggregated array); **every select starts with it `false` and restores it at its end**, so a select used as a value inside that order by orders by its own columns |
 | `resultConversionDeferred`, `resultConversionWrapperAlias`, `resultConversionWithAllColumns` | The columns are converted by a select that wraps the query (see "The conversion of the result columns" below): the inner select writes them as they are; the alias of the wrapper; whether the wrapper also passes on every other column (`wrapper.*`, when a customization adds columns) | `buildSelectWithColumnsInfo`, saved and restored around the part they apply to |
 | `forceAliasFor`, `forceAliasAs` | A table written with another alias: the target of an update with old values (`_new_`), the old values subquery (`_old_`), `inserted` / `deleted` in an output of SQL Server, the table name in the on duplicate key update of MySQL 8.0.19+ | Set and restored by the method that writes that part |
-| `fakeNamesOf` | The tables whose columns are written as columns of the `_old_` subquery of an update (`_old_.<table>__<column>`) | `buildUpdate`; cleared by every insert, delete and the `_old_` subquery itself; a select narrows it to its `subSelectUsing` |
+| `fakeNamesOf` | The tables whose columns are written as columns of the `_old_` subquery of an update (`_old_.<table>__<column>`) | `buildUpdate`; cleared by every insert, delete and the `_old_` subquery itself; a select narrows it to its `outerTablesOrViews` |
 | `generateExternalWith`, `withGenerated`, `withGeneratedFinished` | Which `with`s are still to be written: the outermost query writes its own; an inline select writes only the ones with external dependencies | `buildWith`, `buildInlineSelect`, saved and restored by each select |
 | `aggregateArrayWrapped` | The select being written is inside the wrapper of an aggregated array | `buildSelectWithColumnsInfo` |
 | `resultingOperation` | The logical operation (`and` / `or`) a condition just written ends in, so the next one knows whether it needs parentheses | `and`, `or`; `buildInlineSelect` saves and restores it, so the and/or inside a subquery don't leak out |
@@ -349,7 +349,7 @@ result (see below) and whether an aggregated array is finalized to text.
 In order:
 
 1. Save the context fields this select changes (`safeTableOrView`, the `with` state, `aggregateArrayWrapped`,
-   `orderByOnWrapper`, which it resets to `false`) and narrow `fakeNamesOf` to `subSelectUsing`.
+   `orderByOnWrapper`, which it resets to `false`) and narrow `fakeNamesOf` to `outerTablesOrViews`.
 2. The safe table: the only table of the from when no join is written (an optional join is written only when something
    uses its table: `requiredTablesOrViews` of the data of the select).
 3. The wrapper of an aggregated array, if needed (see below); `customization.beforeQuery`; the `with`.
@@ -524,7 +524,27 @@ rewrites a duplicate-removing compound of exact decimals so that `1.5` and `1.50
 ### `with`
 
 `buildWith` writes the `with`s of the outermost query once (`withGenerated`); an inline select then writes only the
-ones with external dependencies (`generateExternalWith`). A `with` is written `name [(columns)] as (<select>)`, with
+ones with external dependencies (`generateExternalWith`).
+
+MySQL evaluates a recursive `with` that refers to a query two levels up (in the `in` of a subquery, or inside the
+derived table that wraps an ordered aggregated array) only once, for the first row of that query, and gives those rows
+for every row, without an error; written one level below the query it refers to, it is evaluated for each row (raw SQL
+on 8.0.46 and 26.10.0). So on MySQL (`writesRecursiveWithsNearTheQueryTheyReferTo()`, from 8.0) such a `with` goes up:
+
+- **The withs of each select carry it.** A select used as a value brings to the select that holds it a recursive `with`
+  that refers to the outer query, with the `with`s it reads (`addInlineQueryWiths` of the nodes), up to the outermost
+  query; the other `with`s that refer to the outer query stay inside the select that reads them, as on every database.
+- **The highest select that can write it does.** `buildWith` of `MySqlSqlBuilder` writes a `with` that refers to the
+  outer query only in a select whose outer tables are all the ones it refers to (never in the outermost query), and
+  not again where a select around already wrote it: the `with`s written by the selects around the one being written,
+  when one of them is recursive, are a frame kept by the SQL builder (`withsWrittenAbove`, not a field of
+  `SqlBuildContext`), restored at the end of each correlated inline select. A recursive `with` that refers to tables of
+  the select right above it stays where it is read.
+- **The `with` of an aggregated array** whose select reads a recursive `with` that refers to the outer query goes
+  before its wrapper (`appendAggregateArrayWrapperBegin`), not inside the derived table.
+
+The other databases and the queries without such a `with` write as before: the cost on MySQL is a look at the
+`hasExternalDependencies` of each `with` a select writes. A `with` is written `name [(columns)] as (<select>)`, with
 `recursive` where the database wants it (not on Oracle nor SQL Server); values are `name(columns) as (values (...),
 ...)`: MySQL needs `row(...)` for each row, PostgreSQL types each value, Oracle before 23.4 writes
 `select ... from dual union all ...`, SQL Server `name as (select * from (values ...) as name(columns))`. MySQL before

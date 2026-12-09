@@ -10,6 +10,7 @@ import { classOf } from './adaptedTypeClass.js'
 import { impl } from './impl.js'
 import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { type Discovery, QueryPart, operandOf } from './queryPart.js'
+import { addInlineQueryWiths, selectDataOf } from './inlineSelect.js'
 
 /** A function or a constant of the database without operands (`currentDate`, ...) */
 class SqlOperationStatic0Node extends ValueSourceNode {
@@ -73,7 +74,12 @@ class SqlOperationStatic1Node extends ValueSourceNode {
         return this.operation
     }
     override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
-        this.valuePart?.addWiths(discovery, withs)
+        const selectData = selectDataOf(this.value)
+        if (selectData) {
+            addInlineQueryWiths(discovery, withs, selectData)
+        } else {
+            this.valuePart?.addWiths(discovery, withs)
+        }
     }
     override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
         this.valuePart?.registerTableOrView(discovery, requiredTablesOrViews)

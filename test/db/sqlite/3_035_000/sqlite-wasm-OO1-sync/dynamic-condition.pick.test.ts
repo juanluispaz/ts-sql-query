@@ -297,7 +297,9 @@ describe(ctx.label, () => {
                 priority: tIssue.priority,
             },
         }
-        const rows = [{ id: 1, meta: { priority: 2 } }]
+        // Typed as the rows of a select of dynamicPickPaths over these fields: every field, id required because it is always
+        // included, the others optional.
+        const rows: { id: number; title?: string; meta?: { priority?: number } }[] = [{ id: 1, meta: { priority: 2 } }]
         const expanded = expandTypeProjectedAsNullableFromDynamicPickPaths(availableFields, ['meta.priority'], rows, ['id'])
 
         assertType<

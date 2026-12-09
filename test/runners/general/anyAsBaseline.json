@@ -14,7 +14,7 @@
     "connections/valuesFromDB.ts": { "any": 0, "instanceof": 14, "predicate": 0, "bridgeCall": 0 },
     "connections/valuesToDB.ts": { "any": 0, "instanceof": 10, "predicate": 0, "bridgeCall": 0 },
     "dynamic/condition.ts": { "any": 8, "instanceof": 0, "predicate": 0, "bridgeCall": 0 },
-    "dynamic/pick.ts": { "any": 8, "instanceof": 0, "predicate": 0, "bridgeCall": 4 },
+    "dynamic/pick.ts": { "any": 0, "instanceof": 0, "predicate": 0, "bridgeCall": 4 },
     "errors/TsSqlError.ts": { "any": 0, "instanceof": 3, "predicate": 0, "bridgeCall": 0 },
     "exports/v1/expressions/dynamicConditionUsingFilters.ts": { "any": 5, "instanceof": 0, "predicate": 0, "bridgeCall": 0 },
     "expressions/delete.ts": { "any": 34, "instanceof": 0, "predicate": 0, "bridgeCall": 0 },

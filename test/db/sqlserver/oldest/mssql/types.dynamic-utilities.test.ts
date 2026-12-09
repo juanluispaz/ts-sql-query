@@ -279,6 +279,64 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
+    test('dynamic-utilities/expand-type-over-generic-fields-of-one-row', async () => {
+        interface Project {
+            id: number
+            name: string
+            archivedAt?: Date
+        }
+        const fields = { id: tProject.id, name: tProject.name, archivedAt: tProject.archivedAt }
+
+        async function getProject<FIELDS extends keyof Project>(picked: FIELDS[]): Promise<Pick<Project, FIELDS> | null> {
+            const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select(dynamicPickPaths(fields, picked)).executeSelectNoneOrOne()
+            return expandTypeFromDynamicPickPaths(fields, picked, row)
+        }
+
+        const expected = { name: 'Marketing site' }
+        ctx.mockNext(expected)
+        const result = await getProject(['name'])
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as name from project where id = @0"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+        assertType<Exact<typeof result, { name: string } | null>>()
+        expect(result).toEqual(expected)
+    })
+
+    test('dynamic-utilities/expand-type-keeps-columns-next-to-the-pick', async () => {
+        interface Project {
+            id: number
+            name: string
+            archivedAt?: Date
+        }
+        const fields = { id: tProject.id, name: tProject.name, archivedAt: tProject.archivedAt }
+
+        async function getProjects<FIELDS extends Exclude<keyof Project, 'id'>>(picked: FIELDS[]): Promise<Pick<Project, FIELDS | 'id'>[]> {
+            const rows = await ctx.conn
+                .selectFrom(tProject)
+                .where(tProject.id.equals(1))
+                .select({ ...dynamicPickPaths(fields, picked, ['id']), slug: tProject.slug })
+                .executeSelectMany()
+            return expandTypeFromDynamicPickPaths(fields, picked, rows, ['id'])
+        }
+
+        const expected = [{ id: 1, name: 'Marketing site', slug: 'mktg-site' }]
+        ctx.mockNext(expected)
+        const result = await getProjects(['name'])
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, name as name, slug as slug from project where id = @0"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+        assertType<Exact<typeof result, { id: number; name: string }[]>>()
+        expect(result).toEqual(expected)
+    })
+
     test('dynamic-utilities/sibling-of-a-mandatory-path-is-optional', async () => {
         const fields = { id: tIssue.id, info: { priority: tIssue.priority, status: tIssue.status } }
 

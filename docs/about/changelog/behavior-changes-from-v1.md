@@ -150,6 +150,7 @@ These returned a wrong value in v1, or depended on something they shouldn't. If 
 
 - SQL Server, Oracle: a projected `between` whose upper bound is optional is `NULL` when that bound is `NULL`. It was `false`.
 - [`dynamicPickPaths`](../../dynamic/helper-types/picks.md) with a path of 3 or more levels dropped it.
+- [`expandTypeFromDynamicPickPaths`](../../dynamic/helper-types/picks.md#expanding-result-types-from-dynamic-picks) gave a `readonly` array of rows the type of one row, without `length` nor `map` (with the names picked as a type parameter), or of an object that wasn't an array and whose rows didn't get the pick (with the names fixed); it gives an array, as for the same rows not `readonly`. A page whose `data` is a `readonly` array got the type of one row too; it gets the type of a page.
 
 **The value an error message repeats:** a message of an error writes an object or an array as its JSON, where v1 wrote `[object Object]`, and cuts a value longer than 100 characters, followed by `…` and its length; the whole value stays in `errorReason` (see [Security](../../advanced/security.md)).
 

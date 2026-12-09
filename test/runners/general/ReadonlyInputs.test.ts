@@ -138,7 +138,7 @@ describe('readonly inputs', () => {
         expect(Object.keys(dynamicPick(available, { name: true }, mandatory))).toEqual(['id', 'name'])
         const paths = ['note'] as const
         expect(Object.keys(dynamicPickPaths(available, paths, mandatory))).toEqual(['id', 'note'])
-        const rows = [{ id: 1, note: 'x' }]
+        const rows: { id: number; name?: string; note?: string }[] = [{ id: 1, note: 'x' }]
         expect(expandTypeFromDynamicPickPaths(available, paths, rows, mandatory)).toBe(rows)
         const value = { id: 1, info: { name: 'a', note: 'x' } }
         const pickedPaths: readonly 'info.name'[] = ['info.name']

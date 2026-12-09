@@ -61,6 +61,36 @@ type FlatPickValuesProjectedAsNullable<COLUMNS extends Pickable, PICKED extends 
     PICKED & keyof ResultObjectValuesProjectedAsNullable<COLUMNS>
 >
 
+// The rows expandTypeFromDynamicPickPaths accepts: see README.md, "The rows expandTypeFromDynamicPickPaths accepts"
+type RowOfThePick<ROW, PICKED_ROW, MANDATORY_IN_ROW> = object & {
+    [K in keyof ROW]: K extends keyof PICKED_ROW
+        ? Exclude<PICKED_ROW[K], undefined>
+        : K extends number
+          ? FieldsOfThePick<ROW[K], PICKED_ROW, MANDATORY_IN_ROW>
+          : ROW[K]
+} & RowOfASelectOfDynamicPickPaths<FieldsMissingIn<ROW, PICKED_ROW>> &
+    (number extends keyof ROW ? unknown : MANDATORY_IN_ROW)
+type FieldsOfThePick<ROW, PICKED_ROW, MANDATORY_IN_ROW> = {
+    [K in keyof ROW]: K extends keyof PICKED_ROW ? Exclude<PICKED_ROW[K], undefined> : ROW[K]
+} & RowOfASelectOfDynamicPickPaths<FieldsMissingIn<ROW, PICKED_ROW>> &
+    MANDATORY_IN_ROW
+// The names of the next two are what an error shows
+type RowOfASelectOfDynamicPickPaths<FIELDS extends PropertyKey> = { [K in FIELDS]: unknown }
+type PassItAsMandatoryToDynamicPickPathsToo<NAMES extends PropertyKey> = { [K in NAMES]: unknown }
+type FieldsMissingIn<ROW, PICKED_ROW> = number extends keyof ROW ? never : Exclude<keyof PICKED_ROW & string, keyof ROW>
+type RowOfDynamicPickPaths<ROW, TYPE extends Pickable, MANDATORY> = RowOfThePick<
+    ROW,
+    ResultObjectValues<PickWithOthersAsOptionals<TYPE, never>>,
+    MandatoryInTheRow<MANDATORY & KeysRequiredIn<ResultObjectValues<TYPE>>>
+>
+type RowOfDynamicPickPathsProjectedAsNullable<ROW, TYPE extends Pickable, MANDATORY> = RowOfThePick<
+    ROW,
+    ResultObjectValuesProjectedAsNullable<PickWithOthersAsOptionals<TYPE, never>>,
+    MandatoryInTheRow<MANDATORY & KeysRequiredIn<ResultObjectValues<TYPE>>>
+>
+type MandatoryInTheRow<NAMES extends PropertyKey> = [NAMES] extends [never] ? unknown : PassItAsMandatoryToDynamicPickPathsToo<NAMES>
+type KeysRequiredIn<ROW> = { [K in keyof ROW]-?: {} extends Pick<ROW, K> ? never : K }[keyof ROW]
+
 /**
  * A new object with the properties of the available fields marked `true` in the second argument; for a nested object,
  * `{ company: true }` keeps all of it and `{ company: { name: true } }` one property. Only `true` picks, and a name not
@@ -215,12 +245,17 @@ function pickedAs<T>(picked: Record<string, unknown>): T {
  * type parameter can return it as `PickValuesPath`, `Pick` or `DeepPick` of them, without a cast. The arguments: the
  * available fields, the names picked, the result (the rows of `executeSelectMany`, the row of `executeSelectOne`, the
  * row or `null` of `executeSelectNoneOrOne`, or the page of `executeSelectPage`, whose `data` gets the type) and,
- * optional, the names always included. At run time it returns the result as it is
+ * optional, the names always included. The result must come from a select of what `dynamicPickPaths` picked from the
+ * same fields: rows without one of the fields (each one can be optional, as in the rows of the pick), or with another
+ * type, don't compile, and other columns selected next to the pick are kept. An array of rows typed as the pick of the
+ * names passed (`PickValuesPath` or `PickValuesPathWithAllProperties` of them) compiles too. A required field of the
+ * first level in the names always included must be required in the rows too, as `dynamicPickPaths` gives it when it
+ * receives it as mandatory. At run time it returns the result as it is
  */
 export function expandTypeFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends { data: any[]; count: number },
+    RESULT extends { data: readonly RowOfDynamicPickPaths<RESULT['data'][number], TYPE, MANDATORY>[]; count: number },
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
@@ -237,12 +272,17 @@ export function expandTypeFromDynamicPickPaths<
  * type parameter can return it as `PickValuesPath`, `Pick` or `DeepPick` of them, without a cast. The arguments: the
  * available fields, the names picked, the result (the rows of `executeSelectMany`, the row of `executeSelectOne`, the
  * row or `null` of `executeSelectNoneOrOne`, or the page of `executeSelectPage`, whose `data` gets the type) and,
- * optional, the names always included. At run time it returns the result as it is
+ * optional, the names always included. The result must come from a select of what `dynamicPickPaths` picked from the
+ * same fields: rows without one of the fields (each one can be optional, as in the rows of the pick), or with another
+ * type, don't compile, and other columns selected next to the pick are kept. An array of rows typed as the pick of the
+ * names passed (`PickValuesPath` or `PickValuesPathWithAllProperties` of them) compiles too. A required field of the
+ * first level in the names always included must be required in the rows too, as `dynamicPickPaths` gives it when it
+ * receives it as mandatory. At run time it returns the result as it is
  */
 export function expandTypeFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends { data: any[]; count: number },
+    RESULT extends { data: readonly RowOfDynamicPickPaths<RESULT['data'][number], TYPE, MANDATORY>[]; count: number },
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
@@ -261,12 +301,17 @@ export function expandTypeFromDynamicPickPaths<
  * type parameter can return it as `PickValuesPath`, `Pick` or `DeepPick` of them, without a cast. The arguments: the
  * available fields, the names picked, the result (the rows of `executeSelectMany`, the row of `executeSelectOne`, the
  * row or `null` of `executeSelectNoneOrOne`, or the page of `executeSelectPage`, whose `data` gets the type) and,
- * optional, the names always included. At run time it returns the result as it is
+ * optional, the names always included. The result must come from a select of what `dynamicPickPaths` picked from the
+ * same fields: rows without one of the fields (each one can be optional, as in the rows of the pick), or with another
+ * type, don't compile, and other columns selected next to the pick are kept. An array of rows typed as the pick of the
+ * names passed (`PickValuesPath` or `PickValuesPathWithAllProperties` of them) compiles too. A required field of the
+ * first level in the names always included must be required in the rows too, as `dynamicPickPaths` gives it when it
+ * receives it as mandatory. At run time it returns the result as it is
  */
 export function expandTypeFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends { data: any[]; count: number },
+    RESULT extends { data: readonly RowOfDynamicPickPaths<RESULT['data'][number], TYPE, MANDATORY>[]; count: number },
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
@@ -285,12 +330,17 @@ export function expandTypeFromDynamicPickPaths<
  * type parameter can return it as `PickValuesPath`, `Pick` or `DeepPick` of them, without a cast. The arguments: the
  * available fields, the names picked, the result (the rows of `executeSelectMany`, the row of `executeSelectOne`, the
  * row or `null` of `executeSelectNoneOrOne`, or the page of `executeSelectPage`, whose `data` gets the type) and,
- * optional, the names always included. At run time it returns the result as it is
+ * optional, the names always included. The result must come from a select of what `dynamicPickPaths` picked from the
+ * same fields: rows without one of the fields (each one can be optional, as in the rows of the pick), or with another
+ * type, don't compile, and other columns selected next to the pick are kept. An array of rows typed as the pick of the
+ * names passed (`PickValuesPath` or `PickValuesPathWithAllProperties` of them) compiles too. A required field of the
+ * first level in the names always included must be required in the rows too, as `dynamicPickPaths` gives it when it
+ * receives it as mandatory. At run time it returns the result as it is
  */
 export function expandTypeFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends { data: any[]; count: number },
+    RESULT extends { data: readonly RowOfDynamicPickPaths<RESULT['data'][number], TYPE, MANDATORY>[]; count: number },
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
@@ -310,17 +360,22 @@ export function expandTypeFromDynamicPickPaths<
  * type parameter can return it as `PickValuesPath`, `Pick` or `DeepPick` of them, without a cast. The arguments: the
  * available fields, the names picked, the result (the rows of `executeSelectMany`, the row of `executeSelectOne`, the
  * row or `null` of `executeSelectNoneOrOne`, or the page of `executeSelectPage`, whose `data` gets the type) and,
- * optional, the names always included. At run time it returns the result as it is
+ * optional, the names always included. The result must come from a select of what `dynamicPickPaths` picked from the
+ * same fields: rows without one of the fields (each one can be optional, as in the rows of the pick), or with another
+ * type, don't compile, and other columns selected next to the pick are kept. An array of rows typed as the pick of the
+ * names passed (`PickValuesPath` or `PickValuesPathWithAllProperties` of them) compiles too. A required field of the
+ * first level in the names always included must be required in the rows too, as `dynamicPickPaths` gives it when it
+ * receives it as mandatory. At run time it returns the result as it is
  */
 export function expandTypeFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends {},
+    RESULT extends RowOfDynamicPickPaths<RESULT, TYPE, MANDATORY>,
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
     pick: readonly PICK[],
-    result: RESULT[],
+    result: readonly RESULT[],
     mandatory?: readonly MANDATORY[],
 ): (Expand<RESULT & ResultObjectValues<PickMandatoryOnly<TYPE, PICK | MANDATORY>>> &
     FlatPickValues<TYPE, PICK | MANDATORY> &
@@ -330,17 +385,22 @@ export function expandTypeFromDynamicPickPaths<
  * type parameter can return it as `PickValuesPath`, `Pick` or `DeepPick` of them, without a cast. The arguments: the
  * available fields, the names picked, the result (the rows of `executeSelectMany`, the row of `executeSelectOne`, the
  * row or `null` of `executeSelectNoneOrOne`, or the page of `executeSelectPage`, whose `data` gets the type) and,
- * optional, the names always included. At run time it returns the result as it is
+ * optional, the names always included. The result must come from a select of what `dynamicPickPaths` picked from the
+ * same fields: rows without one of the fields (each one can be optional, as in the rows of the pick), or with another
+ * type, don't compile, and other columns selected next to the pick are kept. An array of rows typed as the pick of the
+ * names passed (`PickValuesPath` or `PickValuesPathWithAllProperties` of them) compiles too. A required field of the
+ * first level in the names always included must be required in the rows too, as `dynamicPickPaths` gives it when it
+ * receives it as mandatory. At run time it returns the result as it is
  */
 export function expandTypeFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends {},
+    RESULT extends RowOfDynamicPickPaths<RESULT, TYPE, MANDATORY>,
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
     pick: readonly PICK[],
-    result: RESULT[] | null,
+    result: readonly RESULT[] | null,
     mandatory?: readonly MANDATORY[],
 ):
     | (Expand<RESULT & ResultObjectValues<PickMandatoryOnly<TYPE, PICK | MANDATORY>>> &
@@ -352,17 +412,22 @@ export function expandTypeFromDynamicPickPaths<
  * type parameter can return it as `PickValuesPath`, `Pick` or `DeepPick` of them, without a cast. The arguments: the
  * available fields, the names picked, the result (the rows of `executeSelectMany`, the row of `executeSelectOne`, the
  * row or `null` of `executeSelectNoneOrOne`, or the page of `executeSelectPage`, whose `data` gets the type) and,
- * optional, the names always included. At run time it returns the result as it is
+ * optional, the names always included. The result must come from a select of what `dynamicPickPaths` picked from the
+ * same fields: rows without one of the fields (each one can be optional, as in the rows of the pick), or with another
+ * type, don't compile, and other columns selected next to the pick are kept. An array of rows typed as the pick of the
+ * names passed (`PickValuesPath` or `PickValuesPathWithAllProperties` of them) compiles too. A required field of the
+ * first level in the names always included must be required in the rows too, as `dynamicPickPaths` gives it when it
+ * receives it as mandatory. At run time it returns the result as it is
  */
 export function expandTypeFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends {},
+    RESULT extends RowOfDynamicPickPaths<RESULT, TYPE, MANDATORY>,
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
     pick: readonly PICK[],
-    result: RESULT[] | undefined,
+    result: readonly RESULT[] | undefined,
     mandatory?: readonly MANDATORY[],
 ):
     | (Expand<RESULT & ResultObjectValues<PickMandatoryOnly<TYPE, PICK | MANDATORY>>> &
@@ -374,17 +439,22 @@ export function expandTypeFromDynamicPickPaths<
  * type parameter can return it as `PickValuesPath`, `Pick` or `DeepPick` of them, without a cast. The arguments: the
  * available fields, the names picked, the result (the rows of `executeSelectMany`, the row of `executeSelectOne`, the
  * row or `null` of `executeSelectNoneOrOne`, or the page of `executeSelectPage`, whose `data` gets the type) and,
- * optional, the names always included. At run time it returns the result as it is
+ * optional, the names always included. The result must come from a select of what `dynamicPickPaths` picked from the
+ * same fields: rows without one of the fields (each one can be optional, as in the rows of the pick), or with another
+ * type, don't compile, and other columns selected next to the pick are kept. An array of rows typed as the pick of the
+ * names passed (`PickValuesPath` or `PickValuesPathWithAllProperties` of them) compiles too. A required field of the
+ * first level in the names always included must be required in the rows too, as `dynamicPickPaths` gives it when it
+ * receives it as mandatory. At run time it returns the result as it is
  */
 export function expandTypeFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends {},
+    RESULT extends RowOfDynamicPickPaths<RESULT, TYPE, MANDATORY>,
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
     pick: readonly PICK[],
-    result: RESULT[] | null | undefined,
+    result: readonly RESULT[] | null | undefined,
     mandatory?: readonly MANDATORY[],
 ):
     | (Expand<RESULT & ResultObjectValues<PickMandatoryOnly<TYPE, PICK | MANDATORY>>> &
@@ -397,12 +467,132 @@ export function expandTypeFromDynamicPickPaths<
  * type parameter can return it as `PickValuesPath`, `Pick` or `DeepPick` of them, without a cast. The arguments: the
  * available fields, the names picked, the result (the rows of `executeSelectMany`, the row of `executeSelectOne`, the
  * row or `null` of `executeSelectNoneOrOne`, or the page of `executeSelectPage`, whose `data` gets the type) and,
- * optional, the names always included. At run time it returns the result as it is
+ * optional, the names always included. The result must come from a select of what `dynamicPickPaths` picked from the
+ * same fields: rows without one of the fields (each one can be optional, as in the rows of the pick), or with another
+ * type, don't compile, and other columns selected next to the pick are kept. An array of rows typed as the pick of the
+ * names passed (`PickValuesPath` or `PickValuesPathWithAllProperties` of them) compiles too. A required field of the
+ * first level in the names always included must be required in the rows too, as `dynamicPickPaths` gives it when it
+ * receives it as mandatory. At run time it returns the result as it is
  */
 export function expandTypeFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends {},
+    RESULT extends
+        | Expand<ResultObjectValues<PickMandatoryOnly<TYPE, PICK | MANDATORY>>>
+        | Expand<ResultObjectValues<PickWithOthersAsOptionals<TYPE, PICK | MANDATORY>>>,
+    MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
+>(
+    obj: TYPE,
+    pick: readonly PICK[],
+    result: readonly RESULT[],
+    mandatory?: readonly MANDATORY[],
+): (Expand<RESULT & ResultObjectValues<PickMandatoryOnly<TYPE, PICK | MANDATORY>>> &
+    FlatPickValues<TYPE, PICK | MANDATORY> &
+    DeepPick<ResultObjectValues<TYPE>, PICK | MANDATORY>)[]
+/**
+ * Gives the result of a query with `dynamicPickPaths` the type of what was picked, so a function with the names as a
+ * type parameter can return it as `PickValuesPath`, `Pick` or `DeepPick` of them, without a cast. The arguments: the
+ * available fields, the names picked, the result (the rows of `executeSelectMany`, the row of `executeSelectOne`, the
+ * row or `null` of `executeSelectNoneOrOne`, or the page of `executeSelectPage`, whose `data` gets the type) and,
+ * optional, the names always included. The result must come from a select of what `dynamicPickPaths` picked from the
+ * same fields: rows without one of the fields (each one can be optional, as in the rows of the pick), or with another
+ * type, don't compile, and other columns selected next to the pick are kept. An array of rows typed as the pick of the
+ * names passed (`PickValuesPath` or `PickValuesPathWithAllProperties` of them) compiles too. A required field of the
+ * first level in the names always included must be required in the rows too, as `dynamicPickPaths` gives it when it
+ * receives it as mandatory. At run time it returns the result as it is
+ */
+export function expandTypeFromDynamicPickPaths<
+    TYPE extends Pickable,
+    PICK extends DynamicPickPaths<NoInfer<TYPE>>,
+    RESULT extends
+        | Expand<ResultObjectValues<PickMandatoryOnly<TYPE, PICK | MANDATORY>>>
+        | Expand<ResultObjectValues<PickWithOthersAsOptionals<TYPE, PICK | MANDATORY>>>,
+    MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
+>(
+    obj: TYPE,
+    pick: readonly PICK[],
+    result: readonly RESULT[] | null,
+    mandatory?: readonly MANDATORY[],
+):
+    | (Expand<RESULT & ResultObjectValues<PickMandatoryOnly<TYPE, PICK | MANDATORY>>> &
+          FlatPickValues<TYPE, PICK | MANDATORY> &
+          DeepPick<ResultObjectValues<TYPE>, PICK | MANDATORY>)[]
+    | null
+/**
+ * Gives the result of a query with `dynamicPickPaths` the type of what was picked, so a function with the names as a
+ * type parameter can return it as `PickValuesPath`, `Pick` or `DeepPick` of them, without a cast. The arguments: the
+ * available fields, the names picked, the result (the rows of `executeSelectMany`, the row of `executeSelectOne`, the
+ * row or `null` of `executeSelectNoneOrOne`, or the page of `executeSelectPage`, whose `data` gets the type) and,
+ * optional, the names always included. The result must come from a select of what `dynamicPickPaths` picked from the
+ * same fields: rows without one of the fields (each one can be optional, as in the rows of the pick), or with another
+ * type, don't compile, and other columns selected next to the pick are kept. An array of rows typed as the pick of the
+ * names passed (`PickValuesPath` or `PickValuesPathWithAllProperties` of them) compiles too. A required field of the
+ * first level in the names always included must be required in the rows too, as `dynamicPickPaths` gives it when it
+ * receives it as mandatory. At run time it returns the result as it is
+ */
+export function expandTypeFromDynamicPickPaths<
+    TYPE extends Pickable,
+    PICK extends DynamicPickPaths<NoInfer<TYPE>>,
+    RESULT extends
+        | Expand<ResultObjectValues<PickMandatoryOnly<TYPE, PICK | MANDATORY>>>
+        | Expand<ResultObjectValues<PickWithOthersAsOptionals<TYPE, PICK | MANDATORY>>>,
+    MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
+>(
+    obj: TYPE,
+    pick: readonly PICK[],
+    result: readonly RESULT[] | undefined,
+    mandatory?: readonly MANDATORY[],
+):
+    | (Expand<RESULT & ResultObjectValues<PickMandatoryOnly<TYPE, PICK | MANDATORY>>> &
+          FlatPickValues<TYPE, PICK | MANDATORY> &
+          DeepPick<ResultObjectValues<TYPE>, PICK | MANDATORY>)[]
+    | undefined
+/**
+ * Gives the result of a query with `dynamicPickPaths` the type of what was picked, so a function with the names as a
+ * type parameter can return it as `PickValuesPath`, `Pick` or `DeepPick` of them, without a cast. The arguments: the
+ * available fields, the names picked, the result (the rows of `executeSelectMany`, the row of `executeSelectOne`, the
+ * row or `null` of `executeSelectNoneOrOne`, or the page of `executeSelectPage`, whose `data` gets the type) and,
+ * optional, the names always included. The result must come from a select of what `dynamicPickPaths` picked from the
+ * same fields: rows without one of the fields (each one can be optional, as in the rows of the pick), or with another
+ * type, don't compile, and other columns selected next to the pick are kept. An array of rows typed as the pick of the
+ * names passed (`PickValuesPath` or `PickValuesPathWithAllProperties` of them) compiles too. A required field of the
+ * first level in the names always included must be required in the rows too, as `dynamicPickPaths` gives it when it
+ * receives it as mandatory. At run time it returns the result as it is
+ */
+export function expandTypeFromDynamicPickPaths<
+    TYPE extends Pickable,
+    PICK extends DynamicPickPaths<NoInfer<TYPE>>,
+    RESULT extends
+        | Expand<ResultObjectValues<PickMandatoryOnly<TYPE, PICK | MANDATORY>>>
+        | Expand<ResultObjectValues<PickWithOthersAsOptionals<TYPE, PICK | MANDATORY>>>,
+    MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
+>(
+    obj: TYPE,
+    pick: readonly PICK[],
+    result: readonly RESULT[] | null | undefined,
+    mandatory?: readonly MANDATORY[],
+):
+    | (Expand<RESULT & ResultObjectValues<PickMandatoryOnly<TYPE, PICK | MANDATORY>>> &
+          FlatPickValues<TYPE, PICK | MANDATORY> &
+          DeepPick<ResultObjectValues<TYPE>, PICK | MANDATORY>)[]
+    | null
+    | undefined
+/**
+ * Gives the result of a query with `dynamicPickPaths` the type of what was picked, so a function with the names as a
+ * type parameter can return it as `PickValuesPath`, `Pick` or `DeepPick` of them, without a cast. The arguments: the
+ * available fields, the names picked, the result (the rows of `executeSelectMany`, the row of `executeSelectOne`, the
+ * row or `null` of `executeSelectNoneOrOne`, or the page of `executeSelectPage`, whose `data` gets the type) and,
+ * optional, the names always included. The result must come from a select of what `dynamicPickPaths` picked from the
+ * same fields: rows without one of the fields (each one can be optional, as in the rows of the pick), or with another
+ * type, don't compile, and other columns selected next to the pick are kept. An array of rows typed as the pick of the
+ * names passed (`PickValuesPath` or `PickValuesPathWithAllProperties` of them) compiles too. A required field of the
+ * first level in the names always included must be required in the rows too, as `dynamicPickPaths` gives it when it
+ * receives it as mandatory. At run time it returns the result as it is
+ */
+export function expandTypeFromDynamicPickPaths<
+    TYPE extends Pickable,
+    PICK extends DynamicPickPaths<NoInfer<TYPE>>,
+    RESULT extends RowOfDynamicPickPaths<RESULT, TYPE, MANDATORY>,
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
@@ -417,12 +607,17 @@ export function expandTypeFromDynamicPickPaths<
  * type parameter can return it as `PickValuesPath`, `Pick` or `DeepPick` of them, without a cast. The arguments: the
  * available fields, the names picked, the result (the rows of `executeSelectMany`, the row of `executeSelectOne`, the
  * row or `null` of `executeSelectNoneOrOne`, or the page of `executeSelectPage`, whose `data` gets the type) and,
- * optional, the names always included. At run time it returns the result as it is
+ * optional, the names always included. The result must come from a select of what `dynamicPickPaths` picked from the
+ * same fields: rows without one of the fields (each one can be optional, as in the rows of the pick), or with another
+ * type, don't compile, and other columns selected next to the pick are kept. An array of rows typed as the pick of the
+ * names passed (`PickValuesPath` or `PickValuesPathWithAllProperties` of them) compiles too. A required field of the
+ * first level in the names always included must be required in the rows too, as `dynamicPickPaths` gives it when it
+ * receives it as mandatory. At run time it returns the result as it is
  */
 export function expandTypeFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends {},
+    RESULT extends RowOfDynamicPickPaths<RESULT, TYPE, MANDATORY>,
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
@@ -439,12 +634,17 @@ export function expandTypeFromDynamicPickPaths<
  * type parameter can return it as `PickValuesPath`, `Pick` or `DeepPick` of them, without a cast. The arguments: the
  * available fields, the names picked, the result (the rows of `executeSelectMany`, the row of `executeSelectOne`, the
  * row or `null` of `executeSelectNoneOrOne`, or the page of `executeSelectPage`, whose `data` gets the type) and,
- * optional, the names always included. At run time it returns the result as it is
+ * optional, the names always included. The result must come from a select of what `dynamicPickPaths` picked from the
+ * same fields: rows without one of the fields (each one can be optional, as in the rows of the pick), or with another
+ * type, don't compile, and other columns selected next to the pick are kept. An array of rows typed as the pick of the
+ * names passed (`PickValuesPath` or `PickValuesPathWithAllProperties` of them) compiles too. A required field of the
+ * first level in the names always included must be required in the rows too, as `dynamicPickPaths` gives it when it
+ * receives it as mandatory. At run time it returns the result as it is
  */
 export function expandTypeFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends {},
+    RESULT extends RowOfDynamicPickPaths<RESULT, TYPE, MANDATORY>,
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
@@ -461,12 +661,17 @@ export function expandTypeFromDynamicPickPaths<
  * type parameter can return it as `PickValuesPath`, `Pick` or `DeepPick` of them, without a cast. The arguments: the
  * available fields, the names picked, the result (the rows of `executeSelectMany`, the row of `executeSelectOne`, the
  * row or `null` of `executeSelectNoneOrOne`, or the page of `executeSelectPage`, whose `data` gets the type) and,
- * optional, the names always included. At run time it returns the result as it is
+ * optional, the names always included. The result must come from a select of what `dynamicPickPaths` picked from the
+ * same fields: rows without one of the fields (each one can be optional, as in the rows of the pick), or with another
+ * type, don't compile, and other columns selected next to the pick are kept. An array of rows typed as the pick of the
+ * names passed (`PickValuesPath` or `PickValuesPathWithAllProperties` of them) compiles too. A required field of the
+ * first level in the names always included must be required in the rows too, as `dynamicPickPaths` gives it when it
+ * receives it as mandatory. At run time it returns the result as it is
  */
 export function expandTypeFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends {},
+    RESULT extends RowOfDynamicPickPaths<RESULT, TYPE, MANDATORY>,
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
@@ -485,13 +690,14 @@ export function expandTypeFromDynamicPickPaths(_obj: unknown, _pick: unknown, re
 
 /**
  * Like `expandTypeFromDynamicPickPaths`, for a query with `projectingOptionalValuesAsNullable()`: an optional value is
- * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. At run
- * time it returns the result as it is
+ * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. The
+ * result must come from a select of what `dynamicPickPaths` picked from the same fields, or be an array of rows typed
+ * as the pick of the names passed, as in `expandTypeFromDynamicPickPaths`. At run time it returns the result as it is
  */
 export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends { data: any[]; count: number },
+    RESULT extends { data: readonly RowOfDynamicPickPathsProjectedAsNullable<RESULT['data'][number], TYPE, MANDATORY>[]; count: number },
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
@@ -505,13 +711,14 @@ export function expandTypeProjectedAsNullableFromDynamicPickPaths<
 }
 /**
  * Like `expandTypeFromDynamicPickPaths`, for a query with `projectingOptionalValuesAsNullable()`: an optional value is
- * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. At run
- * time it returns the result as it is
+ * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. The
+ * result must come from a select of what `dynamicPickPaths` picked from the same fields, or be an array of rows typed
+ * as the pick of the names passed, as in `expandTypeFromDynamicPickPaths`. At run time it returns the result as it is
  */
 export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends { data: any[]; count: number },
+    RESULT extends { data: readonly RowOfDynamicPickPathsProjectedAsNullable<RESULT['data'][number], TYPE, MANDATORY>[]; count: number },
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
@@ -527,13 +734,14 @@ export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     | null
 /**
  * Like `expandTypeFromDynamicPickPaths`, for a query with `projectingOptionalValuesAsNullable()`: an optional value is
- * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. At run
- * time it returns the result as it is
+ * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. The
+ * result must come from a select of what `dynamicPickPaths` picked from the same fields, or be an array of rows typed
+ * as the pick of the names passed, as in `expandTypeFromDynamicPickPaths`. At run time it returns the result as it is
  */
 export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends { data: any[]; count: number },
+    RESULT extends { data: readonly RowOfDynamicPickPathsProjectedAsNullable<RESULT['data'][number], TYPE, MANDATORY>[]; count: number },
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
@@ -549,13 +757,14 @@ export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     | undefined
 /**
  * Like `expandTypeFromDynamicPickPaths`, for a query with `projectingOptionalValuesAsNullable()`: an optional value is
- * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. At run
- * time it returns the result as it is
+ * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. The
+ * result must come from a select of what `dynamicPickPaths` picked from the same fields, or be an array of rows typed
+ * as the pick of the names passed, as in `expandTypeFromDynamicPickPaths`. At run time it returns the result as it is
  */
 export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends { data: any[]; count: number },
+    RESULT extends { data: readonly RowOfDynamicPickPathsProjectedAsNullable<RESULT['data'][number], TYPE, MANDATORY>[]; count: number },
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
@@ -572,36 +781,38 @@ export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     | undefined
 /**
  * Like `expandTypeFromDynamicPickPaths`, for a query with `projectingOptionalValuesAsNullable()`: an optional value is
- * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. At run
- * time it returns the result as it is
+ * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. The
+ * result must come from a select of what `dynamicPickPaths` picked from the same fields, or be an array of rows typed
+ * as the pick of the names passed, as in `expandTypeFromDynamicPickPaths`. At run time it returns the result as it is
  */
 export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends {},
+    RESULT extends RowOfDynamicPickPathsProjectedAsNullable<RESULT, TYPE, MANDATORY>,
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
     pick: readonly PICK[],
-    result: RESULT[],
+    result: readonly RESULT[],
     mandatory?: readonly MANDATORY[],
 ): (Expand<RESULT & ResultObjectValuesProjectedAsNullable<PickMandatoryOnly<TYPE, PICK | MANDATORY>>> &
     FlatPickValuesProjectedAsNullable<TYPE, PICK | MANDATORY> &
     DeepPick<ResultObjectValuesProjectedAsNullable<TYPE>, PICK | MANDATORY>)[]
 /**
  * Like `expandTypeFromDynamicPickPaths`, for a query with `projectingOptionalValuesAsNullable()`: an optional value is
- * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. At run
- * time it returns the result as it is
+ * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. The
+ * result must come from a select of what `dynamicPickPaths` picked from the same fields, or be an array of rows typed
+ * as the pick of the names passed, as in `expandTypeFromDynamicPickPaths`. At run time it returns the result as it is
  */
 export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends {},
+    RESULT extends RowOfDynamicPickPathsProjectedAsNullable<RESULT, TYPE, MANDATORY>,
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
     pick: readonly PICK[],
-    result: RESULT[] | null,
+    result: readonly RESULT[] | null,
     mandatory?: readonly MANDATORY[],
 ):
     | (Expand<RESULT & ResultObjectValuesProjectedAsNullable<PickMandatoryOnly<TYPE, PICK | MANDATORY>>> &
@@ -610,18 +821,19 @@ export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     | null
 /**
  * Like `expandTypeFromDynamicPickPaths`, for a query with `projectingOptionalValuesAsNullable()`: an optional value is
- * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. At run
- * time it returns the result as it is
+ * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. The
+ * result must come from a select of what `dynamicPickPaths` picked from the same fields, or be an array of rows typed
+ * as the pick of the names passed, as in `expandTypeFromDynamicPickPaths`. At run time it returns the result as it is
  */
 export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends {},
+    RESULT extends RowOfDynamicPickPathsProjectedAsNullable<RESULT, TYPE, MANDATORY>,
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
     pick: readonly PICK[],
-    result: RESULT[] | undefined,
+    result: readonly RESULT[] | undefined,
     mandatory?: readonly MANDATORY[],
 ):
     | (Expand<RESULT & ResultObjectValuesProjectedAsNullable<PickMandatoryOnly<TYPE, PICK | MANDATORY>>> &
@@ -630,18 +842,19 @@ export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     | undefined
 /**
  * Like `expandTypeFromDynamicPickPaths`, for a query with `projectingOptionalValuesAsNullable()`: an optional value is
- * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. At run
- * time it returns the result as it is
+ * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. The
+ * result must come from a select of what `dynamicPickPaths` picked from the same fields, or be an array of rows typed
+ * as the pick of the names passed, as in `expandTypeFromDynamicPickPaths`. At run time it returns the result as it is
  */
 export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends {},
+    RESULT extends RowOfDynamicPickPathsProjectedAsNullable<RESULT, TYPE, MANDATORY>,
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
     pick: readonly PICK[],
-    result: RESULT[] | null | undefined,
+    result: readonly RESULT[] | null | undefined,
     mandatory?: readonly MANDATORY[],
 ):
     | (Expand<RESULT & ResultObjectValuesProjectedAsNullable<PickMandatoryOnly<TYPE, PICK | MANDATORY>>> &
@@ -651,13 +864,105 @@ export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     | undefined
 /**
  * Like `expandTypeFromDynamicPickPaths`, for a query with `projectingOptionalValuesAsNullable()`: an optional value is
- * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. At run
- * time it returns the result as it is
+ * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. The
+ * result must come from a select of what `dynamicPickPaths` picked from the same fields, or be an array of rows typed
+ * as the pick of the names passed, as in `expandTypeFromDynamicPickPaths`. At run time it returns the result as it is
  */
 export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends {},
+    RESULT extends
+        | Expand<ResultObjectValuesProjectedAsNullable<PickMandatoryOnly<TYPE, PICK | MANDATORY>>>
+        | Expand<ResultObjectValuesProjectedAsNullable<PickWithOthersAsOptionals<TYPE, PICK | MANDATORY>>>,
+    MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
+>(
+    obj: TYPE,
+    pick: readonly PICK[],
+    result: readonly RESULT[],
+    mandatory?: readonly MANDATORY[],
+): (Expand<RESULT & ResultObjectValuesProjectedAsNullable<PickMandatoryOnly<TYPE, PICK | MANDATORY>>> &
+    FlatPickValuesProjectedAsNullable<TYPE, PICK | MANDATORY> &
+    DeepPick<ResultObjectValuesProjectedAsNullable<TYPE>, PICK | MANDATORY>)[]
+/**
+ * Like `expandTypeFromDynamicPickPaths`, for a query with `projectingOptionalValuesAsNullable()`: an optional value is
+ * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. The
+ * result must come from a select of what `dynamicPickPaths` picked from the same fields, or be an array of rows typed
+ * as the pick of the names passed, as in `expandTypeFromDynamicPickPaths`. At run time it returns the result as it is
+ */
+export function expandTypeProjectedAsNullableFromDynamicPickPaths<
+    TYPE extends Pickable,
+    PICK extends DynamicPickPaths<NoInfer<TYPE>>,
+    RESULT extends
+        | Expand<ResultObjectValuesProjectedAsNullable<PickMandatoryOnly<TYPE, PICK | MANDATORY>>>
+        | Expand<ResultObjectValuesProjectedAsNullable<PickWithOthersAsOptionals<TYPE, PICK | MANDATORY>>>,
+    MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
+>(
+    obj: TYPE,
+    pick: readonly PICK[],
+    result: readonly RESULT[] | null,
+    mandatory?: readonly MANDATORY[],
+):
+    | (Expand<RESULT & ResultObjectValuesProjectedAsNullable<PickMandatoryOnly<TYPE, PICK | MANDATORY>>> &
+          FlatPickValuesProjectedAsNullable<TYPE, PICK | MANDATORY> &
+          DeepPick<ResultObjectValuesProjectedAsNullable<TYPE>, PICK | MANDATORY>)[]
+    | null
+/**
+ * Like `expandTypeFromDynamicPickPaths`, for a query with `projectingOptionalValuesAsNullable()`: an optional value is
+ * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. The
+ * result must come from a select of what `dynamicPickPaths` picked from the same fields, or be an array of rows typed
+ * as the pick of the names passed, as in `expandTypeFromDynamicPickPaths`. At run time it returns the result as it is
+ */
+export function expandTypeProjectedAsNullableFromDynamicPickPaths<
+    TYPE extends Pickable,
+    PICK extends DynamicPickPaths<NoInfer<TYPE>>,
+    RESULT extends
+        | Expand<ResultObjectValuesProjectedAsNullable<PickMandatoryOnly<TYPE, PICK | MANDATORY>>>
+        | Expand<ResultObjectValuesProjectedAsNullable<PickWithOthersAsOptionals<TYPE, PICK | MANDATORY>>>,
+    MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
+>(
+    obj: TYPE,
+    pick: readonly PICK[],
+    result: readonly RESULT[] | undefined,
+    mandatory?: readonly MANDATORY[],
+):
+    | (Expand<RESULT & ResultObjectValuesProjectedAsNullable<PickMandatoryOnly<TYPE, PICK | MANDATORY>>> &
+          FlatPickValuesProjectedAsNullable<TYPE, PICK | MANDATORY> &
+          DeepPick<ResultObjectValuesProjectedAsNullable<TYPE>, PICK | MANDATORY>)[]
+    | undefined
+/**
+ * Like `expandTypeFromDynamicPickPaths`, for a query with `projectingOptionalValuesAsNullable()`: an optional value is
+ * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. The
+ * result must come from a select of what `dynamicPickPaths` picked from the same fields, or be an array of rows typed
+ * as the pick of the names passed, as in `expandTypeFromDynamicPickPaths`. At run time it returns the result as it is
+ */
+export function expandTypeProjectedAsNullableFromDynamicPickPaths<
+    TYPE extends Pickable,
+    PICK extends DynamicPickPaths<NoInfer<TYPE>>,
+    RESULT extends
+        | Expand<ResultObjectValuesProjectedAsNullable<PickMandatoryOnly<TYPE, PICK | MANDATORY>>>
+        | Expand<ResultObjectValuesProjectedAsNullable<PickWithOthersAsOptionals<TYPE, PICK | MANDATORY>>>,
+    MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
+>(
+    obj: TYPE,
+    pick: readonly PICK[],
+    result: readonly RESULT[] | null | undefined,
+    mandatory?: readonly MANDATORY[],
+):
+    | (Expand<RESULT & ResultObjectValuesProjectedAsNullable<PickMandatoryOnly<TYPE, PICK | MANDATORY>>> &
+          FlatPickValuesProjectedAsNullable<TYPE, PICK | MANDATORY> &
+          DeepPick<ResultObjectValuesProjectedAsNullable<TYPE>, PICK | MANDATORY>)[]
+    | null
+    | undefined
+/**
+ * Like `expandTypeFromDynamicPickPaths`, for a query with `projectingOptionalValuesAsNullable()`: an optional value is
+ * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. The
+ * result must come from a select of what `dynamicPickPaths` picked from the same fields, or be an array of rows typed
+ * as the pick of the names passed, as in `expandTypeFromDynamicPickPaths`. At run time it returns the result as it is
+ */
+export function expandTypeProjectedAsNullableFromDynamicPickPaths<
+    TYPE extends Pickable,
+    PICK extends DynamicPickPaths<NoInfer<TYPE>>,
+    RESULT extends RowOfDynamicPickPathsProjectedAsNullable<RESULT, TYPE, MANDATORY>,
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
@@ -669,13 +974,14 @@ export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     DeepPick<ResultObjectValuesProjectedAsNullable<TYPE>, PICK | MANDATORY>
 /**
  * Like `expandTypeFromDynamicPickPaths`, for a query with `projectingOptionalValuesAsNullable()`: an optional value is
- * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. At run
- * time it returns the result as it is
+ * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. The
+ * result must come from a select of what `dynamicPickPaths` picked from the same fields, or be an array of rows typed
+ * as the pick of the names passed, as in `expandTypeFromDynamicPickPaths`. At run time it returns the result as it is
  */
 export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends {},
+    RESULT extends RowOfDynamicPickPathsProjectedAsNullable<RESULT, TYPE, MANDATORY>,
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
@@ -689,13 +995,14 @@ export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     | null
 /**
  * Like `expandTypeFromDynamicPickPaths`, for a query with `projectingOptionalValuesAsNullable()`: an optional value is
- * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. At run
- * time it returns the result as it is
+ * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. The
+ * result must come from a select of what `dynamicPickPaths` picked from the same fields, or be an array of rows typed
+ * as the pick of the names passed, as in `expandTypeFromDynamicPickPaths`. At run time it returns the result as it is
  */
 export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends {},
+    RESULT extends RowOfDynamicPickPathsProjectedAsNullable<RESULT, TYPE, MANDATORY>,
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,
@@ -709,13 +1016,14 @@ export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     | undefined
 /**
  * Like `expandTypeFromDynamicPickPaths`, for a query with `projectingOptionalValuesAsNullable()`: an optional value is
- * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. At run
- * time it returns the result as it is
+ * a required property that can be `null`, and the result can be returned as `PickValuesPathProjectedAsNullable`. The
+ * result must come from a select of what `dynamicPickPaths` picked from the same fields, or be an array of rows typed
+ * as the pick of the names passed, as in `expandTypeFromDynamicPickPaths`. At run time it returns the result as it is
  */
 export function expandTypeProjectedAsNullableFromDynamicPickPaths<
     TYPE extends Pickable,
     PICK extends DynamicPickPaths<NoInfer<TYPE>>,
-    RESULT extends {},
+    RESULT extends RowOfDynamicPickPathsProjectedAsNullable<RESULT, TYPE, MANDATORY>,
     MANDATORY extends PickablePaths<NoInfer<TYPE>> = never,
 >(
     obj: TYPE,

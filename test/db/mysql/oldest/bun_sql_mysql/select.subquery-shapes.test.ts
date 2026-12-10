@@ -69,8 +69,6 @@ describe(ctx.label, () => {
         else expect(rows).toEqual(expected)
     })
 
-    // NOT-APPLICABLE: MySQL's `only_full_group_by` mode rejects grouping by a subquery whose body references a column not in the explicit GROUP BY list (ER_WRONG_FIELD_WITH_GROUP), even when the subquery deterministically maps each outer row to a single value.
-    /*
     test('scalar-correlated-subquery-in-group-by', async () => {
         // Group issues by their project's organization id (derived via
         // a correlated scalar subquery), aggregate count per group.
@@ -85,12 +83,15 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
 
-        const orgIdSub = ctx.conn.subSelectUsing(tIssue).from(tProject)
+        const orgIdSub = ctx.conn
+            .subSelectUsing(tIssue)
+            .from(tProject)
             .where(tProject.id.equals(tIssue.projectId))
             .selectOneColumn(tProject.organizationId)
             .forUseAsInlineQueryValue()
 
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .groupBy(orgIdSub)
             .select({
                 orgId: orgIdSub,
@@ -99,8 +100,10 @@ describe(ctx.label, () => {
             .orderBy('orgId')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot()
-        expect(ctx.lastParams).toMatchInlineSnapshot()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (select organization_id as result from project where id = issue.project_id) as orgId, count(id) as total from issue group by 1 order by orgId"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         // `orgId` is `number | undefined` at the type level because
         // the correlated subquery could return zero rows (the type
         // system can't see that the WHERE makes that impossible).
@@ -108,7 +111,6 @@ describe(ctx.label, () => {
         if (!ctx.realDbEnabled) expect(rows).toEqual(expected)
         else expect(rows).toEqual(expected)
     })
-    */
 
     test('scalar-subquery-in-having-clause', async () => {
         // HAVING with a scalar uncorrelated subquery on the RHS. Group

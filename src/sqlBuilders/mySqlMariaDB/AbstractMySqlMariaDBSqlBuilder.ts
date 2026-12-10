@@ -1,7 +1,7 @@
 import { withFieldsOf } from '../../nodes/durationOfFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
 import { mySqlMariaDBOperationsThatNeedParenthesis } from './mySqlMariaDBOperationsThatNeedParenthesis.js'
-import type { SqlOperation, SelectData, InsertData, UpdateData, DeleteData, OrderByEntry, PlainSelectData } from '../SqlBuilder.js'
+import type { AggregateFunctions1, SqlOperation, SelectData, InsertData, UpdateData, DeleteData, OrderByEntry, PlainSelectData } from '../SqlBuilder.js'
 import { getQueryColumn } from '../../tables/queryColumns.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { AbstractSqlBuilder } from '../AbstractSqlBuilder.js'
@@ -12,7 +12,9 @@ import { type DBColumn, getColumnOfObject } from '../../tables/Column.js'
 import { columnPathsOf } from '../../tables/columnPaths.js'
 import type { AnyTableOrView } from '../../tables/TableOrViewLike.js'
 import { isColumn } from '../../nodes/nodeQuestions.js'
-import { asDBColumnValueSource } from '../../nodes/column.js'
+import { AllowWhenNode } from '../../nodes/allowWhen.js'
+import { NoopNode } from '../../nodes/operations.js'
+import { ColumnNode, asDBColumnValueSource } from '../../nodes/column.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
@@ -32,6 +34,36 @@ import { SelectColumnReferenceNode } from '../../nodes/selectColumnReference.js'
 import { ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
 import { valueForMessage } from '../../errors/valueForMessage.js'
+
+/** A parameter of the data type that mysql2 and mariadb may write in the SQL as a number or a boolean */
+function parameterMayBeAPosition(typeClass: DataTypeClass): boolean {
+    if (isIntClass(typeClass) || isBigintClass(typeClass) || isDoubleClass(typeClass) || isBooleanClass(typeClass)) {
+        return true
+    }
+    if (!isEnumClass(typeClass)) {
+        return false
+    }
+    const values = valuesOfEnumClass(typeClass)
+    if (values === null) {
+        // Any value
+        return true
+    }
+    for (let i = 0, length = values.length; i < length; i++) {
+        if (typeof values[i] !== 'string') {
+            return true
+        }
+    }
+    return false
+}
+
+/** The column the value is written as: the column itself, or the one under a wrapper that writes its value as it is (`asOptional()`) */
+function columnWrittenBy(value: AnyValueSource): ColumnNode | undefined {
+    let node: SqlPart = nodeOf(value)
+    while (node instanceof NoopNode || node instanceof AllowWhenNode) {
+        node = node.receiver
+    }
+    return node instanceof ColumnNode ? node : undefined
+}
 
 interface UpdateAssignment {
     readonly property: string
@@ -90,28 +122,26 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
         isOutermostQuery: boolean,
         selectColumnsSql?: Map<AnyValueSource, SelectColumnSql>,
     ): string {
-        if (selectColumnsSql) {
-            // In a having, MySQL and MariaDB resolve a name to a column of the group by written as a bare column
+        if (selectColumnsSql && query.havingColumnNames !== undefined) {
+            // In a having that refers to the columns of the select, MySQL and MariaDB resolve a name to a column of the group by written as a bare column
             // before the alias of the select: when they are different values, the alias would silently filter by
             // that column. The column of the select is marked to be written as its expression instead
             const groupBy = query.groupBy
             for (let i = 0, length = groupBy.length; i < length; i++) {
                 const entry = groupBy[i]!
-                if (!isColumn(entry)) {
+                const groupedColumn = columnWrittenBy(entry)
+                if (groupedColumn === undefined) {
                     continue
                 }
-                const nodeEntry = asDBColumnValueSource(entry)
-                const entryName = nodeEntry[impl].name.toLowerCase()
+                const groupedName = groupedColumn.name.toLowerCase()
                 for (const [column, selectColumn] of selectColumnsSql) {
-                    if (selectColumn.name.toLowerCase() !== entryName) {
+                    if (selectColumn.name.toLowerCase() !== groupedName) {
                         continue
                     }
-                    if (isColumn(column)) {
-                        const nodeColumn = asDBColumnValueSource(column)
-                        if (nodeColumn[impl].name === nodeEntry[impl].name && nodeColumn[impl].tableOrView === nodeEntry[impl].tableOrView) {
-                            // The column of the select is that same column
-                            continue
-                        }
+                    const selectedColumn = columnWrittenBy(column)
+                    if (selectedColumn?.name === groupedColumn.name && selectedColumn.tableOrView === groupedColumn.tableOrView) {
+                        // The column of the select is that same column
+                        continue
                     }
                     selectColumn.shadowedByGroupByColumn = true
                 }
@@ -1543,23 +1573,83 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
     protected override literalBackslash(): string {
         return '\\\\'
     }
+    override count(context: SqlBuildContext, value: SqlPart): string {
+        return context.selectColumnsSql ? this.aggregateOfTheHaving('count', context, value) : super.count(context, value)
+    }
+    override countDistinct(context: SqlBuildContext, value: SqlPart): string {
+        return context.selectColumnsSql ? this.aggregateOfTheHaving('countDistinct', context, value) : super.countDistinct(context, value)
+    }
+    override max(context: SqlBuildContext, value: SqlPart): string {
+        return context.selectColumnsSql ? this.aggregateOfTheHaving('max', context, value) : super.max(context, value)
+    }
+    override min(context: SqlBuildContext, value: SqlPart): string {
+        return context.selectColumnsSql ? this.aggregateOfTheHaving('min', context, value) : super.min(context, value)
+    }
+    override sum(context: SqlBuildContext, value: SqlPart): string {
+        return context.selectColumnsSql ? this.aggregateOfTheHaving('sum', context, value) : super.sum(context, value)
+    }
+    override sumDistinct(context: SqlBuildContext, value: SqlPart): string {
+        return context.selectColumnsSql ? this.aggregateOfTheHaving('sumDistinct', context, value) : super.sumDistinct(context, value)
+    }
+    override average(context: SqlBuildContext, value: SqlPart): string {
+        return context.selectColumnsSql ? this.aggregateOfTheHaving('average', context, value) : super.average(context, value)
+    }
+    override averageDistinct(context: SqlBuildContext, value: SqlPart): string {
+        return context.selectColumnsSql ? this.aggregateOfTheHaving('averageDistinct', context, value) : super.averageDistinct(context, value)
+    }
+    override anyValue(context: SqlBuildContext, value: SqlPart): string {
+        return context.selectColumnsSql ? this.aggregateOfTheHaving('anyValue', context, value) : super.anyValue(context, value)
+    }
+    /**
+     * An aggregate written while a column of the select can be referred to (the having): inside an aggregate MySQL and
+     * MariaDB read a bare name as the column of the table before the alias of the select, so there a column of the
+     * select is written as its value (`max(issue.title)`, not `max(status)`), which an aggregate can read
+     */
+    private aggregateOfTheHaving(operation: keyof AggregateFunctions1, context: SqlBuildContext, value: SqlPart): string {
+        const selectColumnsSql = context.selectColumnsSql
+        context.selectColumnsSql = undefined
+        const result = super[operation](context, value)
+        context.selectColumnsSql = selectColumnsSql
+        return result
+    }
+    /** A column of the select is written as its value, as in any aggregate of the having (see aggregateOfTheHaving) */
+    override aggregateFragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly SqlPart[]): string {
+        const selectColumnsSql = context.selectColumnsSql
+        context.selectColumnsSql = undefined
+        const result = super.aggregateFragment(context, sql, sqlParams)
+        context.selectColumnsSql = selectColumnsSql
+        return result
+    }
+    /** The value of an aggregate of these databases, with a column of the select written as its value (see aggregateOfTheHaving) */
+    private appendAggregateValue(value: SqlPart, context: SqlBuildContext): string {
+        const selectColumnsSql = context.selectColumnsSql
+        if (!selectColumnsSql) {
+            return this.appendSql(value, context, false)
+        }
+        context.selectColumnsSql = undefined
+        const result = this.appendSql(value, context, false)
+        context.selectColumnsSql = selectColumnsSql
+        return result
+    }
     // GROUP_CONCAT takes only a literal as SEPARATOR: a server-side prepared statement rejects a placeholder there
     override stringConcat(context: SqlBuildContext, separator: string | undefined, value: SqlPart): string {
+        const valueSql = this.appendAggregateValue(value, context)
         if (separator === undefined || separator === null) {
-            return 'group_concat(' + this.appendSql(value, context, false) + ')'
+            return 'group_concat(' + valueSql + ')'
         } else if (separator === '') {
-            return 'group_concat(' + this.appendSql(value, context, false) + " separator '')"
+            return 'group_concat(' + valueSql + " separator '')"
         } else {
-            return 'group_concat(' + this.appendSql(value, context, false) + ' separator ' + this.appendUnsafeLiteralValue(separator, context) + ')'
+            return 'group_concat(' + valueSql + ' separator ' + this.appendUnsafeLiteralValue(separator, context) + ')'
         }
     }
     override stringConcatDistinct(context: SqlBuildContext, separator: string | undefined, value: SqlPart): string {
+        const valueSql = this.appendAggregateValue(value, context)
         if (separator === undefined || separator === null) {
-            return 'group_concat(distinct ' + this.appendSql(value, context, false) + ')'
+            return 'group_concat(distinct ' + valueSql + ')'
         } else if (separator === '') {
-            return 'group_concat(distinct ' + this.appendSql(value, context, false) + " separator '')"
+            return 'group_concat(distinct ' + valueSql + " separator '')"
         } else {
-            return 'group_concat(distinct ' + this.appendSql(value, context, false) + ' separator ' + this.appendUnsafeLiteralValue(separator, context) + ')'
+            return 'group_concat(distinct ' + valueSql + ' separator ' + this.appendUnsafeLiteralValue(separator, context) + ')'
         }
     }
     override random(_context: SqlBuildContext): string {

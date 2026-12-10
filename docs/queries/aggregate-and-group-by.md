@@ -1944,6 +1944,8 @@ The parameters are: `[ 1, 1, 1, 1 ]`
 
     The same happens with such an expression in a `having`, where MySQL and MariaDB also reject it (*unknown column in HAVING*). Plain columns and aggregates, which carry no parameter, are not affected.
 
+What gets new parameters is another expression built the same way, like the `substr` written twice above. The same value, kept in a variable and given to the `select` and to `groupBy` or `orderBy`, like `level` of `tIssue.priority.add(10)` in `.select({ level }).groupBy(level).orderBy(level)`, is not written again: the group by refers to its column of the select, with the SQL and the parameters of the select (`group by priority + $1`), or by its position on MySQL and MariaDB (`group by 1`), and the order by names that column (`order by level`). In a `having`, take it from the columns of the select, `having(columns => columns.level.lessThan(100))`; given there as it is, it is written again with new parameters, and the database rejects it as above. On MariaDB and MySQL this holds also without parameters, for a grouped expression that reads a column not grouped as it is: `s` of `tIssue.status.toUpperCase()` given to `groupBy(s)` and to `having(s.equals('OPEN'))` is written `having upper(status) = ?`, and both reject it (*Unknown column 'status' in 'having clause'*): there a column that isn't grouped as it is doesn't exist in the having. `having(columns => columns.s.equals('OPEN'))` writes the alias of the column (`having s = ?`) and works on every database.
+
 ### Filtering the groups with having
 
 !!! danger "Conditions the database can reject"

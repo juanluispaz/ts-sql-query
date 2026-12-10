@@ -94,8 +94,6 @@ export interface PlainSelectData extends WithQueryData {
     connectByNoCycle?: boolean | undefined // Oracle
     having?: ValueSourceNode | undefined
     groupBy: Array<AnyValueSource>
-    /** The group by entries the user named by their select column name (`groupBy('alias')`) */
-    groupByColumnNames?: Set<AnyValueSource> | undefined
     // The columns of the select the having refers to (having(columns => ...))
     havingColumnNames?: Set<AnyValueSource> | undefined
     orderBy?: OrderByEntry[] | undefined
@@ -227,6 +225,8 @@ export interface SqlBuilderForNodes {
     typedConstant(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string
     typedConstantForCondition(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string
     typedOperand(operand: SqlPart, operation: keyof SqlOperation | undefined, otherOperand?: unknown, otherOperand2?: unknown): SqlPart
+    /** A fragment that is an aggregate, with its values */
+    aggregateFragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly SqlPart[]): string
     rawFragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly SqlPart[]): string
     rawFragmentTableName(context: SqlBuildContext, tableOrView: AnyTableOrView): string
     rawFragmentTableAlias(context: SqlBuildContext, tableOrView: AnyTableOrView): string

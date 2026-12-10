@@ -12,12 +12,13 @@ Work on `src/` (and any change large enough to need a second pair of eyes) goes 
    when it is done ([`CLAUDE.md` § Writing and validating
    documentation](CLAUDE.md#writing-and-validating-documentation), its paragraph "Reporting"). No second agent edits at
    the same time, and no agent works in a worktree of its own: a copy of the repository inside the tree makes the
-   editor's file watchers explore it and run out of memory. The definition of the role is
-   [`.claude/agents/editor.md`](.claude/agents/editor.md).
-2. **One independent audit, read only.** When the editor is done, another agent that didn't write the code reviews the
-   range of commits against what the round meant to do: correctness, the rules of `CLAUDE.md`, the tests, the
-   documentation. It edits nothing and runs nothing heavy; it reports numbered findings, each with its file and line,
-   its severity and what was checked against what is only suspected. The definition is
+   editor's file watchers explore it and run out of memory. While editing, only checks of seconds: `validate`, `lint`
+   and the file touched in the reference cell of its database; the probes of an engine go in one file of SQL, run once.
+   The definition of the role is [`.claude/agents/editor.md`](.claude/agents/editor.md).
+2. **One independent audit, read only, before the long tests**, so its corrections enter the same batch. Another
+   agent that didn't write the code reviews the range of commits against what the round meant to do: correctness, the
+   rules of `CLAUDE.md`, the tests, the documentation. It edits nothing and runs nothing heavy; it reports numbered findings, each with its file and line,
+   its severity, what [Triage](#triage) asks and what was checked against what is only suspected. The definition is
    [`.claude/agents/auditor.md`](.claude/agents/auditor.md).
 3. **Findings become a short round**: the same cycle, with the findings as its brief, until an audit finds nothing.
 
@@ -78,8 +79,8 @@ it themselves, and a single heavy command runs under it with `scripts/heavy.sh <
 
 - **While working**, the narrow loop of [`CLAUDE.md`](CLAUDE.md#commands) (one cell, the newest cells), and the
   commits of the packages don't wait for a gate.
-- **Before the end of a round, and before a push**: `bun run gate`, the whole local gate (the generated cells of the
-  documentation, as CI, then format, lint, the compiler over `src/` and the test scope, build, the report of the public
+- **At the end of a round, in its batch of long tests, and before a push**: `bun run gate`, the whole
+  local gate (the generated cells of the documentation, as CI, then format, lint, the compiler over `src/` and the test scope, build, the report of the public
   API, the mock matrix, the checks of `runners/general`, the audit, the docs). It reads the exit code of each step and
   says which failed.
 - **Before publishing**: after `bun run gate`, `bun run gate:real` (`scripts/gate-real.sh`): the heavy checks of the

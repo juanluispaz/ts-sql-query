@@ -1862,6 +1862,9 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     fragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly SqlPart[]): string {
         return this.appendFragmentSql(context, sql, sqlParams, false)
     }
+    aggregateFragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly SqlPart[]): string {
+        return this.fragment(context, sql, sqlParams)
+    }
     rawFragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly SqlPart[]): string {
         return this.appendFragmentSql(context, sql, sqlParams, true)
     }

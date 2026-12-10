@@ -1,8 +1,8 @@
-import type { SqlBuildContext } from '../SqlBuildContext.js'
+import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { AnyTableOrView } from '../../tables/TableOrViewLike.js'
 import { AbstractMySqlMariaDBSqlBuilder } from './AbstractMySqlMariaDBSqlBuilder.js'
-import type { InsertData, SelectData, WithQueryData } from '../SqlBuilder.js'
+import type { InsertData, PlainSelectData, SelectData, WithQueryData } from '../SqlBuilder.js'
 import { withDataOf, isWithValuesData } from '../queryData.js'
 import { getQueryColumn } from '../../tables/queryColumns.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
@@ -13,7 +13,9 @@ import type { AnyValueSource } from '../../typeSystem/valueSource.js'
 import { asDBColumnValueSource } from '../../nodes/column.js'
 import { asNodeValueSource, nodeOf, ValueSourceNode } from '../../nodes/ValueSourceNode.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
-import type { SqlPart } from '../../nodes/queryPart.js'
+import { Discovery, registerRequiredColumnOf, type SqlPart } from '../../nodes/queryPart.js'
+import { isValueSource } from '../../nodes/valueSourceRoot.js'
+import { isColumn } from '../../nodes/nodeQuestions.js'
 import type { database } from '../../vocabulary/marks.js'
 import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
 
@@ -29,10 +31,13 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
      * recursive: the selects inside don't write them again (README.md, "`with`")
      */
     private withsWrittenAbove: AnyTableOrView[] | undefined
+    /** What the walk that looks for a select in a term of the group by receives, made the first time */
+    private discoveryOfSelects: Discovery | undefined
 
     constructor() {
         super()
         this.withsWrittenAbove = undefined
+        this.discoveryOfSelects = undefined
     }
     // MySQL 8.0.17 added DOUBLE (and FLOAT / REAL) as cast targets.
     protected override supportCastAsDouble(): boolean {
@@ -259,11 +264,12 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
         return super.appendTableOrViewNoAliasForFrom(table, context)
     }
     protected override needsSelectOrderByWrap(query: SelectData, context: SqlBuildContext): boolean {
-        // A column of the select the query is grouped by, whose SQL carries parameters, is in the group by as its
-        // position in the select. Written again inside an expression of the order by, it gets new parameters, and
-        // MySQL doesn't take it as the grouped column (not in GROUP BY); written as its alias, MySQL takes a column of
-        // the from with the same name before it. Over a query that wraps the select, the alias is the only column with
-        // that name
+        // A column of the select the query is grouped by, used inside an expression of the order by (the emulation of
+        // nulls, an insensitive order), when MySQL doesn't take what is written there as the grouped one (1055,
+        // ER_WRONG_FIELD_WITH_GROUP): grouped by its position (its SQL carries parameters, or it has a select), or a
+        // grouped expression that reads a column not grouped as it is. Written as its alias, MySQL takes a column of the
+        // from with the same name before it. Over a query that wraps the select, the alias is the only column with that
+        // name (see ALIASES.md)
         if (super.needsSelectOrderByWrap(query, context)) {
             return true
         }
@@ -271,7 +277,8 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
             return false
         }
         const orderBy = query.orderBy
-        if (!orderBy) {
+        const selectColumnsSql = context.selectColumnsSql
+        if (!orderBy || !selectColumnsSql || query.groupBy.length <= 0) {
             return false
         }
         const customization = query.customization
@@ -279,30 +286,67 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
             // A raw fragment can refer to the columns of the tables, which aren't visible over the wrapping query
             return false
         }
-        const groupByColumnNames = query.groupByColumnNames
-        if (!groupByColumnNames) {
-            return false
-        }
         let result = false
         for (let i = 0, length = orderBy.length; i < length; i++) {
             const entry = orderBy[i]!
             const expression = entry.expression
-            if (typeof expression !== 'string') {
+            let column: AnyValueSource | undefined
+            if (typeof expression === 'string') {
+                column = getQueryColumn(query.columns, expression)
+            } else if (isValueSource(expression) && selectColumnsSql.has(expression)) {
+                column = expression
+            } else {
                 // An expression can refer to the columns of the tables, which aren't visible over the wrapping query
                 return false
             }
-            if (!this.isOrderByColumnInExpression(entry, query)) {
+            if (!column || result || !this.isOrderByColumnInExpression(entry, query)) {
                 continue
             }
-            const selectColumn = this.getOrderBySelectColumnWithParams(entry, query, context)
-            if (selectColumn) {
-                const column = getQueryColumn(query.columns, expression)
-                if (column && groupByColumnNames.has(column)) {
-                    result = true
-                }
+            if (!query.groupBy.includes(column)) {
+                continue
             }
+            result = this.isGroupedByItsPosition(column, selectColumnsSql) || this.readsAColumnNotGroupedAsItIs(column, query)
         }
         return result
+    }
+    /** A column of the select with a select is grouped by its position, also by its name: its SQL again isn't the same for MySQL (1055) */
+    protected override appendGroupBySelectColumn(
+        entry: AnyValueSource,
+        selectColumn: SelectColumnSql,
+        context: SqlBuildContext,
+        isOutermostQuery: boolean,
+    ): string {
+        if (selectColumn.paramsStart === selectColumn.paramsEnd && !isColumn(entry) && this.hasASelect(entry)) {
+            return this.appendGroupByPosition(selectColumn)
+        }
+        return super.appendGroupBySelectColumn(entry, selectColumn, context, isOutermostQuery)
+    }
+    private isGroupedByItsPosition(column: AnyValueSource, selectColumnsSql: Map<AnyValueSource, SelectColumnSql>): boolean {
+        const selectColumn = selectColumnsSql.get(column)
+        return selectColumn !== undefined && (selectColumn.paramsStart !== selectColumn.paramsEnd || (!isColumn(column) && this.hasASelect(column)))
+    }
+    private hasASelect(value: AnyValueSource): boolean {
+        return nodeOf(value).hasAggregation((this.discoveryOfSelects ??= new Discovery(this, false, false, false, undefined, undefined, false, true)))
+    }
+    /** The value reads, outside its aggregates, a column of the tables of the select that isn't a term of the group by as it is */
+    private readsAColumnNotGroupedAsItIs(value: AnyValueSource, query: PlainSelectData): boolean {
+        if (isColumn(value)) {
+            return false
+        }
+        const tablesOrViews = new Set<AnyTableOrView>(query.tablesOrViews)
+        const joins = query.joins
+        for (let i = 0, length = joins.length; i < length; i++) {
+            tablesOrViews.add(joins[i]!.tableOrView)
+        }
+        const columns = new Set<DBColumn>()
+        registerRequiredColumnOf(value, this.discoveryOutsideAggregates, columns, tablesOrViews)
+        const groupBy = query.groupBy
+        for (const column of columns) {
+            if (!groupBy.includes(column)) {
+                return true
+            }
+        }
+        return false
     }
     protected override setSafeTableOrView(context: SqlBuildContext, tableOrView: AnyTableOrView | undefined): void {
         if (this.connectionConfiguration.compatibilityVersion < 8_000_000) {

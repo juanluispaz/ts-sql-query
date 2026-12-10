@@ -272,9 +272,15 @@ result), as `cast(@0 as decimal(p, s))`, which a real SQL Server 2025
 accepts. What
 remains is SQL the user writes: a `rawFragment` whose text is only an
 embedded value source (`` rawFragment`${const(1, 'int')}` ``) renders a
-bare `@param`. Affects the `*-order-by-raw-fragment-embedding-value-source`
-tests of `select.compound`. Ordering by a bare constant is a no-op sort,
-so the payoff of rewriting the text of a raw fragment is nil.
+bare `@param` (a typed fragment of only constants is a constant, and
+doesn't compile there). Affects the
+`*-order-by-raw-fragment-embedding-value-source` tests of `select.compound`
+and `order-by-a-raw-fragment-of-only-an-integer-then-a-column` of
+`select.order-by.variants`. It stays as the user wrote it: a raw fragment
+is SQL the library doesn't read, and SQL Server answers with an error,
+never with other rows. MariaDB and MySQL write that term `? + 0` because
+there the result would be wrong without an error: the drivers write the
+value in the SQL, where an integer alone is the position of a column.
 
 
 ## Query introspection (`isAllowed`, `hasAggregation`) has no public API yet — tests reach internals via a single helper
@@ -592,6 +598,28 @@ for any statement. Nothing they give tells the statement apart; reading
 The contract tests of the runners fix it (`selectAsAMutation: 'the count
 before'` in `test/runners/sqlite/`). A future driver that tells the type of
 the statement closes it.
+
+## A value with parameters given again to the having is written again
+
+A value of the select kept in a variable and given again to `groupBy` and `orderBy`, like `level` of
+`tIssue.priority.add(10)` in `select({ level }).groupBy(level).orderBy(level)`, refers to its column of the select: the
+group by repeats its SQL with the same parameters (its position on MariaDB and MySQL) and the order by names it. Given
+again to `having`, like `having(level.lessThan(100))`, it is written again with new parameters (`having (priority + $3)
+< $4`), and the database rejects it: for PostgreSQL, Oracle and SQL Server it isn't the expression of the group by
+(`must appear in the GROUP BY clause`, ORA-00979), and MariaDB and MySQL, grouped by the position, don't find the column
+in the having (`Unknown column 'priority' in 'having clause'`, 1054). Writing it as its column there would need a check on every value the
+having writes, paid by every query. `having(columns => columns.level.lessThan(100))` refers to the column and works on
+every database (`test/db/<db>/<version>/<connector>/select.group-by-alias.test.ts`,
+`group-by-an-expression-with-a-parameter-given-again`).
+
+On MariaDB and MySQL the same happens without parameters: a term of the group by that reads a column not grouped as it
+is, given as it is to the having, like `s` of `tIssue.status.toUpperCase()` in
+`select({ s }).groupBy(s).having(s.equals('OPEN'))`, is written there again (`having upper(status) = ?`), and both
+reject it, because a column of the tables that isn't grouped as it is doesn't exist in the having (`Unknown column
+'status' in 'having clause'`, `in 'HAVING'` on MariaDB 13.0, 1054; raw SQL on MySQL 5.7.44, 8.0.46 and 26.10.0 and
+MariaDB 10.3 and 13.0, 2026-12-09, and the table of [`src/sqlBuilders/ALIASES.md`](../src/sqlBuilders/ALIASES.md)). The other databases accept it: there the grouped
+expression written again is the grouped one. `having(columns => columns.s.equals('OPEN'))` writes the alias on MariaDB
+and MySQL and works on every database.
 
 ## What a dynamic pick's type can't know
 

@@ -38,6 +38,13 @@ export class FragmentNode extends ValueSourceNode {
         this.sqlParams = nodesOf(sqlParams)
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        if (this.isAggregate) {
+            const overTheDerivedTable = sqlBuilder.aggregateOverTheDerivedTable(this, context)
+            if (overTheDerivedTable !== undefined) {
+                return overTheDerivedTable
+            }
+            return sqlBuilder.aggregateFragment(context, this.sql, this.sqlParams)
+        }
         return sqlBuilder.fragment(context, this.sql, this.sqlParams)
     }
     // A fragment that is only one value (`${x}`, the shape of its template) writes the SQL of that value

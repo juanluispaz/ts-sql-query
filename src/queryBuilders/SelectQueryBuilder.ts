@@ -729,7 +729,6 @@ export class PlainSelectData extends AbstractSelectData {
     connectByNoCycle?: boolean | undefined // Oracle
     having?: ValueSourceNode | undefined
     groupBy: Array<AnyValueSource>
-    groupByColumnNames?: Set<AnyValueSource> | undefined
     havingColumnNames?: Set<AnyValueSource> | undefined
     requiredTablesOrViews?: Set<AnyTableOrView> | undefined
 
@@ -753,7 +752,6 @@ export class PlainSelectData extends AbstractSelectData {
         this.connectByNoCycle = undefined
         this.having = undefined
         this.groupBy = []
-        this.groupByColumnNames = undefined
         this.havingColumnNames = undefined
         this.requiredTablesOrViews = undefined
         this.hasOptionalJoin = false
@@ -802,7 +800,6 @@ export class PlainSelectData extends AbstractSelectData {
         this.connectByNoCycle = source.connectByNoCycle
         this.having = source.having
         this.groupBy = source.groupBy
-        this.groupByColumnNames = source.groupByColumnNames
         this.havingColumnNames = source.havingColumnNames
         this.requiredTablesOrViews = undefined
         this.hasOptionalJoin = source.hasOptionalJoin
@@ -1338,7 +1335,6 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> {
     groupBy(...columns: Array<string | AnyValueSource>): SelectQueryBuilder {
         const result = this[impl].derive()
         const groupBy = this[impl].groupBy.slice()
-        let groupByColumnNames = this[impl].groupByColumnNames
         for (let i = 0, length = columns.length; i < length; i++) {
             const column = columns[i]!
             if (isValueSource(column)) {
@@ -1352,14 +1348,9 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> {
                     )
                 }
                 groupBy.push(valueSource)
-                if (groupByColumnNames === undefined || groupByColumnNames === this[impl].groupByColumnNames) {
-                    groupByColumnNames = new Set(groupByColumnNames)
-                }
-                groupByColumnNames.add(valueSource)
             }
         }
         result.groupBy = groupBy
-        result.groupByColumnNames = groupByColumnNames
         return new SelectQueryBuilderOf(result)
     }
     // The library never adds columns to a group by the user wrote (not even those PostgreSQL accepts because the
@@ -1368,7 +1359,6 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> {
     groupByNonAggregatedColumns(): SelectQueryBuilder {
         const result = this[impl].derive()
         const groupBy = this[impl].groupBy.slice()
-        let groupByColumnNames = this[impl].groupByColumnNames
         // Every column of the select that is not an aggregate and refers to a table or view (a constant needs no
         // grouping), referred to as a column of the select like groupBy('<name>'). A column that mixes an aggregate
         // with columns outside it (`company_id + count(id)`) groups those columns, as the database requires
@@ -1405,13 +1395,8 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> {
             if (!groupBy.includes(valueSource)) {
                 groupBy.push(valueSource)
             }
-            if (groupByColumnNames === undefined || groupByColumnNames === this[impl].groupByColumnNames) {
-                groupByColumnNames = new Set(groupByColumnNames)
-            }
-            groupByColumnNames.add(valueSource)
         }
         result.groupBy = groupBy
-        result.groupByColumnNames = groupByColumnNames
         return new SelectQueryBuilderOf(result)
     }
     startWith(condition: LogicalOperand): SelectQueryBuilder {

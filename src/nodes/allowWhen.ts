@@ -6,7 +6,7 @@ import type { Discovery, OperationName } from './queryPart.js'
 import { impl } from './impl.js'
 
 /** A value source guarded by `allowWhen` / `disallowWhen`: its SQL throws its error when it isn't allowed */
-class AllowWhenNode extends ReceiverNode {
+export class AllowWhenNode extends ReceiverNode {
     readonly allowed: boolean
     readonly error: Error
 

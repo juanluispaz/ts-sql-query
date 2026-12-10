@@ -144,8 +144,9 @@ the data of the query keeps for its executions.
 | `namesResultColumns` | The select being written names its columns with the aliases of the result: the outermost query and the arms of its compound (`isOutermostQuery`), so the order by of a compound refers to them by those aliases (a column of a select list is referred to by the alias that list wrote, `SelectColumnSql.alias`) | `buildSelectWithColumnsInfo` sets it to its `isOutermostQuery` and restores it at its end |
 | `orderByOnWrapper` | The order by being written is the one of a select that wraps the query: its names are columns of the wrapper | Set to `true` around the order by over a wrapper (and, on SQL Server, around the order by of a compound inside the wrapper of an aggregated array); **every select starts with it `false` and restores it at its end**, so a select used as a value inside that order by orders by its own columns |
 | `resultConversionDeferred`, `resultConversionWrapperAlias`, `resultConversionWithAllColumns` | The columns are converted by a select that wraps the query (see "The conversion of the result columns" below): the inner select writes them as they are; the alias of the wrapper; whether the wrapper also passes on every other column (`wrapper.*`, when a customization adds columns) | `buildSelectWithColumnsInfo`, saved and restored around the part they apply to |
-| `forceAliasFor`, `forceAliasAs` | A table written with another alias: the target of an update with old values (`_new_`), the old values subquery (`_old_`), `inserted` / `deleted` in an output of SQL Server, the table name in the on duplicate key update of MySQL 8.0.19+ | Set and restored by the method that writes that part |
-| `fakeNamesOf` | The tables whose columns are written as columns of the `_old_` subquery of an update (`_old_.<table>__<column>`) | `buildUpdate`; cleared by every insert, delete and the `_old_` subquery itself; a select narrows it to its `outerTablesOrViews` |
+| `forceAliasFor`, `forceAliasAs` | A table written with another alias: the target of an update with old values (`_new_`), the old values subquery (`_old_`), the old values in the returning of an update that reads a table named `old` (`_old_`, PostgreSQL 18), the target of an upsert of a table named `excluded` (`_target_`, PostgreSQL and SQLite), `inserted` / `deleted` in an output of SQL Server, the table name in the on duplicate key update of MySQL 8.0.19+ | Set and restored by the method that writes that part |
+| `fakeNamesOf` | The tables whose columns are written as columns of a subquery that gives them with the columns of other tables (`<alias>.<table>__<column>`, `fakeColumnName`): the `_old_` subquery of an update, or the derived table of a having (its alias, from `havingOverADerivedTable`) | `buildUpdate`, the where over the derived table of a having; cleared by every insert, delete and the `_old_` subquery itself; a select narrows it to its `outerTablesOrViews` |
+| `havingOverADerivedTable` | The select written over a derived table whose where (its having) or order by is being written: the alias of the derived table, the tables of the select, its columns there and the values it gives (of its order by, the aggregates of its having), and the one of a select around | Set around the where and the order by over the derived table, and restored (see "The having over a derived table") |
 | `generateExternalWith`, `withGenerated`, `withGeneratedFinished` | Which `with`s are still to be written: the outermost query writes its own; an inline select writes only the ones with external dependencies | `buildWith`, `buildInlineSelect`, saved and restored by each select |
 | `aggregateArrayWrapped` | The select being written is inside the wrapper of an aggregated array | `buildSelectWithColumnsInfo` |
 | `resultingOperation` | The logical operation (`and` / `or`) a condition just written ends in, so the next one knows whether it needs parentheses | `and`, `or`; `buildInlineSelect` saves and restores it, so the and/or inside a subquery don't leak out |
@@ -379,8 +380,16 @@ The group by and the having refer to a column of the select by its SQL, not by i
 resolved against the columns of the from first. When the column's SQL has parameters, the base writes its position
 (each placeholder is a different parameter), which is what MariaDB and MySQL get; PostgreSQL, Oracle, SQL Server and
 SQLite repeat the SQL (`appendGroupBySelectColumn`: their placeholders are numbered or named, and can be repeated).
+A term given as a value of the select (`groupBy(level)` of `select({ level })`) refers to its column too: written again
+it could get new placeholders, or other generated names (`o_2_` where the column has `o_1_`), and be another expression
+for the database; an entry of the order by that is that term names the column. MySQL also
+groups by its position a column of the select with a select (by its name or given again as a value), which written
+again isn't the same for it (1055); MariaDB accepts it written again. Given as it is
+to the having it is written again (`test/LIMITATIONS.md`): replacing it there would ask each value the having writes.
 MariaDB and MySQL write a column of the select as its expression in the having when a group by column with the same
-name would shadow its alias (`buildSelectGroupBy` of `AbstractMySqlMariaDBSqlBuilder`). A column of the select taken
+name, also under an `asOptional()`, would shadow its alias (`buildSelectGroupBy` of
+`AbstractMySqlMariaDBSqlBuilder`), and inside an aggregate of the having, also one written as an aggregate fragment, where they read a bare name as the column of the table before the alias (`aggregateOfTheHaving`: written
+as its value, `max(issue.title)`). A column of the select taken
 from `having(columns => …)` is written as a condition only where it is one: a fragment writes each of its values with
 the condition form (`appendSelectColumnReferenceForCondition`), and on SQL Server and Oracle only a boolean is compared
 with 1 (or with true on Oracle's native booleans) there; any other value is written as itself (`(priority + @0) * 2`,
@@ -433,8 +442,12 @@ writing it on the query itself is right:
   source (or the `asString()` of the same uuid); otherwise it is written as before. Over the wrapper an entry that is a
   value source of the select is written as its column (`appendOrderByEntry`). This wrapper is also written inside
   the wrapper of an aggregated array.
-- **MySQL**: an order by of a column of the select that is grouped by its position, whose SQL has parameters, used
-  inside an expression (`MySqlSqlBuilder.needsSelectOrderByWrap`).
+- **MySQL**: an order by of a column of the select that is a term of the group by (by its name or given again as the
+  same value source), used inside an expression (the emulation of nulls, an insensitive order), where MySQL doesn't take
+  what the order by writes as the grouped one (1055, `MySqlSqlBuilder.needsSelectOrderByWrap`): a column grouped by its
+  position (its SQL has parameters, or a select), or a grouped expression that reads a column not grouped as it is
+  (`upper(status)` with `group by upper(status)`; [ALIASES.md](./ALIASES.md)). An order by with an entry that isn't a
+  column of the select (an aggregate, a raw fragment), which the wrapper can't see, isn't wrapped.
 
 On the wrapper, `orderByOnWrapper` is `true`: a name is a column of the wrapper, so it is written as a bare alias.
 

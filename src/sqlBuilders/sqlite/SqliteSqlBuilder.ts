@@ -1165,7 +1165,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
                     result += ', '
                 }
                 const entry = groupBy[i]!
-                const selectColumn = query.groupByColumnNames?.has(entry) ? selectColumnsSql?.get(entry) : undefined
+                const selectColumn = selectColumnsSql?.get(entry)
                 if (selectColumn) {
                     result += this.appendGroupBySelectColumn(entry, selectColumn, context, isOutermostQuery)
                 } else {

@@ -100,7 +100,7 @@
     "sqlBuilders/AbstractSqlBuilderCore.ts": { "any": 0, "instanceof": 8, "predicate": 0, "bridgeCall": 0 },
     "sqlBuilders/AbstractTemporalSqlBuilder.ts": { "any": 0, "instanceof": 36, "predicate": 1, "bridgeCall": 0 },
     "sqlBuilders/TypeAdapterContextImpl.ts": { "any": 0, "instanceof": 4, "predicate": 0, "bridgeCall": 0 },
-    "sqlBuilders/mySqlMariaDB/AbstractMySqlMariaDBSqlBuilder.ts": { "any": 0, "instanceof": 7, "predicate": 0, "bridgeCall": 0 },
+    "sqlBuilders/mySqlMariaDB/AbstractMySqlMariaDBSqlBuilder.ts": { "any": 0, "instanceof": 10, "predicate": 0, "bridgeCall": 0 },
     "sqlBuilders/mySqlMariaDB/MariaDBSqlBuilder.ts": { "any": 0, "instanceof": 1, "predicate": 0, "bridgeCall": 0 },
     "sqlBuilders/mySqlMariaDB/MySqlSqlBuilder.ts": { "any": 0, "instanceof": 1, "predicate": 0, "bridgeCall": 0 },
     "sqlBuilders/oracle/OracleDateAsTimestampTypeAdapter.ts": { "any": 0, "instanceof": 1, "predicate": 0, "bridgeCall": 0 },

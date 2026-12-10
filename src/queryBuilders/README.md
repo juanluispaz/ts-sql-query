@@ -170,8 +170,7 @@ it with a new one on the copy, never changes it in place**:
   `connect by` of Oracle and the `where` of an `on conflict`) is kept as the node of the condition, classified where it
   enters ([`CONVENTIONS.md` §1](../CONVENTIONS.md#1-library-objects-and-their-protocol));
 - a list: `concat` or `slice` before adding (`from`, `join`, `orderBy`, `groupBy`, the `from` of the update, the
-  `using` of the delete); the `Set`s of the select (`groupByColumnNames`, `havingColumnNames`) are copied before
-  adding to them;
+  `using` of the delete); the `Set` of the select (`havingColumnNames`) is copied before adding to it;
 - the values to set: copied with `copySets` before applying the method (see [The values to set](#the-values-to-set-setsts)).
 
 A few helpers write on `this`, and they are called only on a copy just made, never on the query a method is called
@@ -395,7 +394,7 @@ executions, the compound operators, the uses inside another query.
   `orderBy` of a constant adds nothing: it doesn't change the order, SQL Server rejects a parameter there, and on
   MariaDB and MySQL mysql2 and mariadb write the value in the SQL, where an integer is the position of a column.
 - **The group by and the having.** `groupBy('name')` groups by the column of the select with that name
-  (`GROUP_BY_COLUMN_NOT_IN_SELECT` when there is none) and remembers it in `groupByColumnNames`. `groupByNonAggregatedColumns()` adds every column of the projection that uses a table and
+  (`GROUP_BY_COLUMN_NOT_IN_SELECT` when there is none). `groupByNonAggregatedColumns()` adds every column of the projection that uses a table and
   isn't an aggregate, and the columns outside the aggregate of a column that mixes both. `having(columns => ...)` gives
   the function references to the columns of the select (`createSelectColumnReferences`: an object whose prototype is
   the column, written by the SQL builder as the select list writes it), and remembers them in `havingColumnNames`.

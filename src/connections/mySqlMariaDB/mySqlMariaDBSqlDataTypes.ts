@@ -103,7 +103,7 @@ function mySqlMariaDBFamilyOf(nativeName: string, database: MySqlMariaDB): SqlDa
             return { family: 'document', format: 'json' }
         case 'enum':
         case 'set':
-            return { family: 'enumeration', values: args.map(unquotedArgument), multiple: key === 'set' || undefined }
+            return { family: 'enumeration', values: unquotedArguments(args), multiple: key === 'set' || undefined }
         case 'geomcollection':
             return { family: 'spatial', model: 'geometry', subtype: 'geometrycollection' }
         case 'vector':
@@ -155,6 +155,22 @@ export function mySqlMariaDBSqlDataTypeFrom(nativeName: string, database: MySqlM
 
 function quoted(value: string): string {
     return "'" + value.split("'").join("''") + "'"
+}
+
+function quotedList(values: readonly string[]): string {
+    let result = ''
+    for (let i = 0, length = values.length; i < length; i++) {
+        result += (i > 0 ? ', ' : '') + quoted(values[i]!)
+    }
+    return result
+}
+
+function unquotedArguments(args: readonly string[]): string[] {
+    const result: string[] = []
+    for (let i = 0, length = args.length; i < length; i++) {
+        result.push(unquotedArgument(args[i]!))
+    }
+    return result
 }
 
 /** The first of the types (a text or a blob) whose length holds the one given, or the largest */
@@ -251,9 +267,7 @@ export function mySqlMariaDBNativeSqlDataTypeOf(
         case 'bit string':
             return (sqlDataType.length ?? 1) <= 64 ? 'bit(' + (sqlDataType.length ?? 1) + ')' : undefined
         case 'enumeration':
-            return sqlDataType.values === undefined
-                ? undefined
-                : (sqlDataType.multiple ? 'set' : 'enum') + '(' + sqlDataType.values.map(quoted).join(', ') + ')'
+            return sqlDataType.values === undefined ? undefined : (sqlDataType.multiple ? 'set' : 'enum') + '(' + quotedList(sqlDataType.values) + ')'
         case 'vector':
             // VECTOR came in MySQL 9.0 and MariaDB 11.7
             if (compatibilityVersion < (mariaDB ? 11_007_000 : 9_000_000)) return undefined

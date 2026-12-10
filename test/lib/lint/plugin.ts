@@ -181,20 +181,29 @@ const ARRAY_CALLBACK_METHODS = [
     'flatMap',
 ]
 
+/** Whether an argument is a callback: a function written in place, or one given by its name (`toText`, `x.toText`) */
+function isCallback(node: Node | undefined): boolean {
+    if (!node) {
+        return false
+    }
+    const argument = unwrap(node)
+    return isFunction(argument) || argument.type === 'Identifier' || argument.type === 'MemberExpression'
+}
+
 const noArrayCallback: Rule = {
-    meta: { type: 'suggestion', docs: { description: 'No callback of an array method written as a function: an indexed loop' } },
+    meta: { type: 'suggestion', docs: { description: 'No callback of an array method: an indexed loop' } },
     create(context) {
         return {
             CallExpression(node) {
                 const name = memberName(unwrap(node.callee!))
                 // Array.from(items, (item) => …) maps with a callback too
-                const isArrayFromWithCallback = isCallOf(node, 'Array', ['from']) && isFunction(node.arguments![1])
-                if (!isArrayFromWithCallback && (name === undefined || !ARRAY_CALLBACK_METHODS.includes(name) || !isFunction(node.arguments![0]))) {
+                const isArrayFromWithCallback = isCallOf(node, 'Array', ['from']) && isCallback(node.arguments![1])
+                if (!isArrayFromWithCallback && (name === undefined || !ARRAY_CALLBACK_METHODS.includes(name) || !isCallback(node.arguments![0]))) {
                     return
                 }
                 context.report({
                     node,
-                    message: `\`${isArrayFromWithCallback ? 'Array.from' : '.' + name}(…)\` with a callback creates a function on each call, garbage on the code the library runs on each query: write an indexed \`for\` loop (\`for (let i = 0, length = a.length; i < length; i++)\`) (CLAUDE.md, "The code of src/ has no async nor await").`,
+                    message: `\`${isArrayFromWithCallback ? 'Array.from' : '.' + name}(…)\` calls a function for each element, garbage on the code the library runs on each query: write an indexed \`for\` loop (\`for (let i = 0, length = a.length; i < length; i++)\`) (CLAUDE.md, "The code of src/ has no async nor await").`,
                 })
             },
         }
@@ -2954,6 +2963,30 @@ const DRIVER_SETTINGS: Readonly<Record<string, readonly string[]>> = {
     'synchronous-promise': ['SynchronousPromise.installGlobally', 'SynchronousPromise.uninstallGlobally'],
 }
 
+/** The last name of every call the rule reports: a member called with another name needs no analysis of its scopes */
+const REPORTED_METHODS: ReadonlySet<string> = new Set([
+    ...LISTENING_CALLS,
+    ...PROCESS_SETTINGS,
+    ...Object.values(DRIVER_SETTINGS).flatMap((paths) => paths.map((path) => path.slice(path.lastIndexOf('.') + 1))),
+])
+
+/**
+ * The names a module imports from the repository: what they call isn't a driver nor the process. The scopes of a file
+ * are analysed only when something asks for them, and they are most of the time of the rule over the cells
+ */
+function namesOfTheRepository(program: Node): Set<string> {
+    const names = new Set<string>()
+    for (const statement of program.body as readonly Node[]) {
+        const source = statement.type === 'ImportDeclaration' ? String((statement as { source?: Node }).source?.value) : ''
+        if (source.startsWith('.') || source.startsWith('#')) {
+            for (const specifier of (statement as { specifiers?: readonly { local: Node }[] }).specifiers ?? []) {
+                names.add(specifier.local.name!)
+            }
+        }
+    }
+    return names
+}
+
 const FOREIGN_MUTATION_MESSAGE =
     'Not ours (a global, the runtime or a driver): changed here, any other test of the same worker sees it through an `await`, and the one that fails is not the one that changed it. Test the observable behaviour, use what the API lets inject, or run the case in a process of its own (test/lib/ownProcess.ts, with its script in an `ownProcess/` folder next to the test). An installation that gives the runtime what it lacks goes in .oxlintrc.json with its reason (test/lib/lint/README.md).'
 
@@ -2979,7 +3012,11 @@ const noForeignMutation: Rule = {
             !allow.includes(pathOf(node)) &&
             (isForeign(context, unwrap(node).object!) ||
                 (memberName(unwrap(node)) === 'prototype' && memberName(unwrap(unwrap(node).object!)) === 'constructor'))
+        let namesImported: ReadonlySet<string> = new Set()
         return {
+            Program(node) {
+                namesImported = namesOfTheRepository(node)
+            },
             AssignmentExpression(node) {
                 if (isForeignMember(node.left)) {
                     report(node)
@@ -3007,6 +3044,11 @@ const noForeignMutation: Rule = {
                         }
                         return
                     }
+                    if (!REPORTED_METHODS.has(name)) {
+                        return
+                    }
+                } else if (callee.type !== 'Identifier' || namesImported.has(callee.name!)) {
+                    return
                 }
                 const origin = originOf(context, callee)
                 if (!origin || origin.path.length === 0) {

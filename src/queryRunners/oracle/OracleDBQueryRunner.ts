@@ -634,6 +634,15 @@ function isOracleDBBindType(value: DbType | OracleDBBindType | undefined): value
     return isObjectLike(value) && 'type' in value && !('num' in value)
 }
 
+function hasLob(values: readonly unknown[]): boolean {
+    for (let i = 0, length = values.length; i < length; i++) {
+        if (isLob(values[i])) {
+            return true
+        }
+    }
+    return false
+}
+
 /** Whether an OUT bind, or a value of an OUT bind of several rows, is a Lob that must be read */
 function hasLobs(outBinds: unknown): outBinds is object {
     if (!isObjectLike(outBinds) || Array.isArray(outBinds)) {
@@ -644,12 +653,8 @@ function hasLobs(outBinds: unknown): outBinds is object {
         if (isLob(value)) {
             return true
         }
-        if (Array.isArray(value)) {
-            for (let i = 0, length = value.length; i < length; i++) {
-                if (isLob(value[i])) {
-                    return true
-                }
-            }
+        if (Array.isArray(value) && hasLob(value)) {
+            return true
         }
     }
     return false
@@ -673,7 +678,7 @@ function readLobsOfOutBinds(outBinds: object): Promise<Readonly<Record<string, u
                     result[key] = data
                 }),
             )
-        } else if (Array.isArray(value) && value.some(isLob)) {
+        } else if (Array.isArray(value) && hasLob(value)) {
             const values: unknown[] = value.slice()
             result[key] = values
             for (let index = 0, length = values.length; index < length; index++) {

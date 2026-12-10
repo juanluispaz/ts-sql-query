@@ -101,11 +101,10 @@ run('no-export-all', {
 run('no-array-callback', {
     valid: [
         `for (let i = 0, length = a.length; i < length; i++) { f(a[i]) }`,
-        `a.map(toText)`,
+        `s.find()`,
         `promise.then(value => value)`,
         `a.sort((x, y) => x - y)`,
         `Array.from(m)`,
-        `Array.from(m, toEntry)`,
     ],
     invalid: [
         { code: `a.map(x => x + 1)`, errors: 1 },
@@ -117,6 +116,9 @@ run('no-array-callback', {
         { code: `a.reduce((sum, x) => sum + x, 0)`, errors: 1 },
         { code: `a.forEach(x => f(x))`, errors: 1 },
         { code: `a.flatMap(x => [x])`, errors: 1 },
+        { code: `a.map(toText)`, errors: 1 },
+        { code: `a.some(this.isEmpty)`, errors: 1 },
+        { code: `Array.from(m, toEntry)`, errors: 1 },
         { code: `a.filter(x => x).map(x => x)`, errors: 2 },
         { code: `new Map(Array.from(m, ([k, v]) => [v, k]))`, errors: 1 },
         { code: `Array.from({ length: 3 }, function (_, i) { return i })`, errors: 1 },

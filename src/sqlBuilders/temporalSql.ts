@@ -55,7 +55,11 @@ export function zonedTextInstantValue(value: unknown): unknown {
         return new ZonedTextInstantOperand(value)
     }
     if (Array.isArray(value)) {
-        return value.map(zonedTextInstantValue)
+        const result: unknown[] = []
+        for (let i = 0, length = value.length; i < length; i++) {
+            result.push(zonedTextInstantValue(value[i]))
+        }
+        return result
     }
     return value
 }

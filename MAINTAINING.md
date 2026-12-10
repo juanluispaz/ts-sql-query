@@ -6,7 +6,8 @@ them.
 
 ## A round of work
 
-Work on `src/` (and any change large enough to need a second pair of eyes) goes in rounds:
+Work on `src/` (and any change large enough to need a second pair of eyes) goes in rounds. A round is a batch of points,
+edited, audited and then tested together:
 
 1. **One editor.** A single agent (or person) edits the tree, on `master`, and commits each coherent package of work
    when it is done ([`CLAUDE.md` § Writing and validating
@@ -20,16 +21,39 @@ Work on `src/` (and any change large enough to need a second pair of eyes) goes 
    rules of `CLAUDE.md`, the tests, the documentation. It edits nothing and runs nothing heavy; it reports numbered findings, each with its file and line,
    its severity, what [Triage](#triage) asks and what was checked against what is only suspected. The definition is
    [`.claude/agents/auditor.md`](.claude/agents/auditor.md).
-3. **Findings become a short round**: the same cycle, with the findings as its brief, until an audit finds nothing.
+3. **The long tests, once**: propagate and bake everything, one gate, the files touched on real engines (the newest
+   versions, then each older group) and one bench. When something fails, fix every failure and run again only what
+   failed (`scripts/gate.sh --only`, the failed files), never the whole batch. Meanwhile the next batch is prepared.
+
+At most two rounds on one subject. A third one, or the fix of a fix, goes to the maintainer with what the subject has
+cost so far. What an audit finds below the threshold of the triage goes to a list the maintainer reviews, not to
+another round.
 
 Rounds that only touch tests have their own protocols, with prompts in the repository: see
 [`test/README.md`](test/README.md) (coverage, type audit, semantic audit, quality gate).
+
+## Triage
+
+Each finding is weighed before it is given to anyone: **how often** users write that query (common, occasional, rare),
+**its effect** (wrong rows, an error of the database, cosmetic) and **the cost of the fix** (lines, and whether the
+other queries pay for it).
+
+| Case | What is done |
+|---|---|
+| Wrong rows | Fixed with a general form, even if its SQL is longer, or rejected; never closed as a limit |
+| An error of the database in a rare query | A limit in [`test/LIMITATIONS.md`](test/LIMITATIONS.md); emulated only where it is reasonable and the other queries pay nothing |
+| A common or occasional query | The best SQL for each database |
+
+A rare case never pays with the normal path: a field, an object or a check on every query to serve it, or more than
+about 100 lines of `src/`, isn't added by the agent; it goes to the maintainer with its cost. What runs on each query
+is measured with the bench against the baseline saved when the iteration began, never the one of the previous round: up to
+2 % of time and 64 bytes per operation over the whole iteration. Beyond that, stop and bring the figures.
 
 ## Writing a brief
 
 A brief is the only context the agent has. It says:
 
-- the goal, and why;
+- the goal, and why, with its [triage](#triage);
 - the scope: the files or folders it may touch, and what it must not (for example, `src/` and `test/` never in the
   same commit, unless it is a fix with the test that fails before it);
 - what is already decided, and by whom, so the agent doesn't reopen it;
@@ -74,6 +98,9 @@ code. The database engines of `--docker` count in the same budget.
 Every heavy job runs under the lock of the heavy jobs, a directory that only one job holds at a time: the gates take
 it themselves, and a single heavy command runs under it with `scripts/heavy.sh <command…>`
 ([`test/CLI.md` § Gates](test/CLI.md#gates)). Never remove a lock that isn't yours.
+
+A wait is only on a PID (`while kill -0 $PID`) or on an exit code the job itself writes (`cmd; echo EXIT=$? >> log`),
+always with a time limit: never on a line the command may not write.
 
 ## Gates
 

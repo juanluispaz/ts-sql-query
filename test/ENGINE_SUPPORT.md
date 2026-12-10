@@ -122,7 +122,7 @@ Each folder covers a range of `compatibilityVersion`, and the range can hold ver
 
 | Engine | Version (image) | Folders | End of standard support | Extended support | Supported today | Tier | Source |
 |---|---|---|---|---|---|---|---|
-| PostgreSQL | 18 (`postgres:18-alpine`, 18.6; PGlite 0.5.17 is 18.7 in every folder) | `postgres/newest` | 2030-11-14 (last minor release) | none | yes | newest | [versioning](https://www.postgresql.org/support/versioning/) |
+| PostgreSQL | 18 (`postgres:18-alpine`, 18.6; PGlite 0.5.11 is 18.6 in every folder) | `postgres/newest` | 2030-11-14 (last minor release) | none | yes | newest | [versioning](https://www.postgresql.org/support/versioning/) |
 | PostgreSQL | 17 (`postgres:17-alpine`, 17.11) | `postgres/oldest` | 2029-11-08 | none | yes | supported | [versioning](https://www.postgresql.org/support/versioning/) |
 | MySQL | 26.10 Innovation (`mysql:26.10`, 26.10.0; the last is 26.10.0.1, 2026-11-24) | `mysql/newest` | until the next Innovation release; no date published | none | yes | newest | [releases](https://dev.mysql.com/doc/refman/8.4/en/mysql-releases.html), [26.10 notes](https://dev.mysql.com/doc/relnotes/mysql/26.10/en/) |
 | MySQL | 8.0 (`mysql:8.0`, 8.0.46) | `mysql/8_000_017`, `mysql/8_000_000` | Premier April 2025 | April 2026 (Sustaining Support since 2026-04-21) | no | out of support | [Lifetime Support Policy](https://www.oracle.com/us/assets/lifetime-support-technology-069183.pdf), [EOL notice](https://www.mysql.com/support/eol-notice.html) |
@@ -147,10 +147,10 @@ Each folder covers a range of `compatibilityVersion`, and the range can hold ver
 - **MySQL** gives a long term release 5 years of Premier and 3 of Extended support; an Innovation release is supported
   only until the next one, with no date published.
 - **SQLite has no vendor support**: every folder of SQLite runs the engine each driver ships, and only the SQL emitted
-  for its `compatibilityVersion` changes. Measured with `select sqlite_version()` on 2026-12-10 (macOS, Bun 1.4.5,
-  Node 26.13.1): `better-sqlite3` 13.2.0 ships 3.54.1; `bun_sqlite` and `bun_sql_sqlite` (Bun 1.4.5) 3.54.0;
+  for its `compatibilityVersion` changes. Measured with `select sqlite_version()` on 2026-12-09 (macOS, Bun 1.4.5,
+  Node 26.13.1): `better-sqlite3` 13.0.3 ships 3.53.4; `bun_sqlite` and `bun_sql_sqlite` (Bun 1.4.5) 3.54.0;
   `node_sqlite` (Node 26.13.1) 3.54.1, another version on another Node; `sqlite-wasm-OO1`
-  (`@sqlite.org/sqlite-wasm` 3.55.0-build1) 3.55.0. Under `bun run tests`, the `node_sqlite` cells run Bun's
+  (`@sqlite.org/sqlite-wasm` 3.54.1-build1) 3.54.1. Under `bun run tests`, the `node_sqlite` cells run Bun's
   implementation.
 
 Versions supported by their vendor today that fall in the range of a folder and that the matrix doesn't run (facts on

@@ -2,6 +2,7 @@
 // one it reserves for a transaction with an isolation level. MySQL rolls back the whole transaction of the victim of a
 // deadlock: the rollback that follows sends nothing and gives the connection back.
 
+import { mysql2Authentication } from '../../lib/mysql2Authentication.js'
 import mysql2Promise from 'mysql2/promise'
 import type { QueryRunner } from '#ts-sql-query'
 import { isRealDbEnabled } from '../../lib/backends.js'
@@ -62,6 +63,7 @@ describeReservedConnectionBack({
             max: 1,
         })
         const otherConnection = await mysql2Promise.createConnection({
+            ...mysql2Authentication,
             host: db.host,
             port: db.port,
             user: db.user,

@@ -3,6 +3,7 @@
 // of a double, and a value beyond decimal(65, 30) is rejected before anything is sent. Added without its type, it is
 // a text, which the database computes as a double.
 
+import { mysql2Authentication } from '../../lib/mysql2Authentication.js'
 import mysql2 from 'mysql2'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import { MySql2QueryRunner } from '#ts-sql-query/mysql/mysql2'
@@ -26,7 +27,14 @@ describe.skipIf(!isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'))('MySQL 
 
     beforeAll(async () => {
         db = await acquireRunnerTestDatabase()
-        connection = mysql2.createConnection({ host: db.host, port: db.port, user: db.user, password: db.password, database: db.database })
+        connection = mysql2.createConnection({
+            ...mysql2Authentication,
+            host: db.host,
+            port: db.port,
+            user: db.user,
+            password: db.password,
+            database: db.database,
+        })
         runner = new MySql2QueryRunner(connection)
     }, 300_000)
     afterAll(async () => {

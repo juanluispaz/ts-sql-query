@@ -7,6 +7,7 @@
 // is loaded via dynamic import inside `createRealRunner` so the file can
 // also be parsed when docker is off (no testcontainer call ever fires).
 
+import { mysql2Authentication } from '../../lib/mysql2Authentication.js'
 import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -365,7 +366,7 @@ async function connectWithRetry(mysql2: typeof import('mysql2/promise'), config:
     let lastError: unknown
     while (Date.now() < deadline) {
         try {
-            return await mysql2.createConnection(config)
+            return await mysql2.createConnection({ ...mysql2Authentication, ...config })
         } catch (err) {
             lastError = err
             await new Promise((r) => setTimeout(r, 500))
@@ -398,6 +399,7 @@ export function createMySql2PoolTestContext(spec: MySqlTestSpec): MySqlTestConte
         const mysql2 = await import('mysql2')
         const { MySql2PoolQueryRunner } = await import('#ts-sql-query/mysql/mysql2')
         const pool = mysql2.createPool({
+            ...mysql2Authentication,
             host: params.host,
             port: params.port,
             user: 'root',

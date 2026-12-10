@@ -1,6 +1,7 @@
 // The types of MySQL as SQL data types and back (sqlDataTypeFrom / nativeSqlDataTypeOf of a connection), against the
 // catalogue of the engine (the COLUMN_TYPE of information_schema.columns).
 
+import { mysql2Authentication } from '../../lib/mysql2Authentication.js'
 import mysql2 from 'mysql2/promise'
 import { afterAll, beforeAll, describe, test } from '../../lib/testRunner.js'
 import { MySqlConnection } from '#ts-sql-query/mysql'
@@ -57,7 +58,14 @@ describe.skipIf(!isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'))('MySQL:
     let connection: mysql2.Connection | undefined
     beforeAll(async () => {
         db = await acquireRunnerTestDatabase()
-        connection = await mysql2.createConnection({ host: db.host, port: db.port, user: db.user, password: db.password, database: db.database })
+        connection = await mysql2.createConnection({
+            ...mysql2Authentication,
+            host: db.host,
+            port: db.port,
+            user: db.user,
+            password: db.password,
+            database: db.database,
+        })
     }, 300_000)
     afterAll(async () => {
         await connection?.end()

@@ -10,7 +10,7 @@ This page explains how to use `ts-sql-query` with the [mariadb](https://www.npmj
 
 !!! info "Tested with"
 
-    [mariadb](https://www.npmjs.com/package/mariadb) `^3.5.4` on **Node.js** and **Bun**.
+    [mariadb](https://www.npmjs.com/package/mariadb) `^3.5.5` on **Node.js** and **Bun**.
 
     This information reflects the driver version pinned in this project's `devDependencies` and the runtimes the test suite runs it on against a real database. Other compatible versions may work but are not actively tested.
 

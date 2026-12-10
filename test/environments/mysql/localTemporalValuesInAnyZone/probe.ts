@@ -3,6 +3,7 @@
 // ../../lib/localTemporalValuesProbe.ts (mode `cases`), or only creates the runner and uses it once (mode `create`),
 // and prints the result as JSON.
 
+import { mysql2Authentication } from '../../../lib/mysql2Authentication.js'
 import { MySqlConnection } from '#ts-sql-query/mysql'
 import { Table, type QueryRunner } from '#ts-sql-query'
 import {
@@ -32,7 +33,7 @@ async function createRunner(): Promise<{ runner: QueryRunner; close: () => Promi
         case 'MySql2QueryRunner': {
             const { default: mysql2 } = await import('mysql2')
             const { MySql2QueryRunner } = await import('#ts-sql-query/mysql/mysql2')
-            const connection = mysql2.createConnection(db)
+            const connection = mysql2.createConnection({ ...mysql2Authentication, ...db })
             return {
                 runner: ofDatabase(new MySql2QueryRunner(connection), 'mySql'),
                 close: () => new Promise<void>((resolve) => connection.end(() => resolve())),
@@ -41,7 +42,7 @@ async function createRunner(): Promise<{ runner: QueryRunner; close: () => Promi
         case 'MySql2PoolQueryRunner': {
             const { default: mysql2 } = await import('mysql2')
             const { MySql2PoolQueryRunner } = await import('#ts-sql-query/mysql/mysql2')
-            const pool = mysql2.createPool({ ...db, connectionLimit: 2 })
+            const pool = mysql2.createPool({ ...mysql2Authentication, ...db, connectionLimit: 2 })
             return { runner: ofDatabase(new MySql2PoolQueryRunner(pool), 'mySql'), close: () => new Promise<void>((resolve) => pool.end(() => resolve())) }
         }
         case 'MariaDBQueryRunner': {

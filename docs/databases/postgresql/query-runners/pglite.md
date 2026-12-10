@@ -9,7 +9,7 @@ This page explains how to use `ts-sql-query` with the [pglite](https://www.npmjs
 
 !!! info "Tested with"
 
-    [@electric-sql/pglite](https://www.npmjs.com/package/@electric-sql/pglite) `^0.5.11` on **Node.js** and **Bun**.
+    [@electric-sql/pglite](https://www.npmjs.com/package/@electric-sql/pglite) `^0.5.17` on **Node.js** and **Bun**.
 
     This information reflects the driver version pinned in this project's `devDependencies` and the runtimes the test suite runs it on against a real database. Other compatible versions may work but are not actively tested.
 

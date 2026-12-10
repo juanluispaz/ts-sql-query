@@ -2,6 +2,7 @@
 // arrives as the number 1 or 0, and an expression like `true`, a BIGINT for MySQL, as the text '1' or '0' on mysql2
 // (its big integers as text) and as a number on Bun SQL. The library reads all of them as a boolean.
 
+import { mysql2Authentication } from '../../lib/mysql2Authentication.js'
 import mysql2 from 'mysql2'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import type { QueryRunner } from '#ts-sql-query'
@@ -65,7 +66,14 @@ function describeBoolean(
 }
 
 describeBoolean('MySql2QueryRunner', isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'), 'rt_bool_mysql2', { t: '1', f: '0', p: '1' }, async (db) => {
-    const connection = mysql2.createConnection({ host: db.host, port: db.port, user: db.user, password: db.password, database: db.database })
+    const connection = mysql2.createConnection({
+        ...mysql2Authentication,
+        host: db.host,
+        port: db.port,
+        user: db.user,
+        password: db.password,
+        database: db.database,
+    })
     return { runner: new MySql2QueryRunner(connection), close: () => new Promise<void>((resolve) => connection.end(() => resolve())) }
 })
 

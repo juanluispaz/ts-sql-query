@@ -265,7 +265,7 @@ Each entry says what it is, why it waits, and what is already known.
 - **What:** [`scripts/fmt.sh`](../scripts/fmt.sh) runs oxfmt twice; remove the
   second pass (and its note in `fmt --help` and in CLAUDE.md, "in two passes")
   when oxfmt reaches its own format in one.
-- **Why deferred:** oxfmt 0.81.0, the version pinned in `package.json`, doesn't:
+- **Why deferred:** oxfmt 0.82.0, the version pinned in `package.json`, doesn't:
   a few member chains change again in a second pass. `fmt:check` runs one pass in
   check mode, so it passes only on what two passes wrote.
 - **Known:** check it on each new version of oxfmt: from the tree before a

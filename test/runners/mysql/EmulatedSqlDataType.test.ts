@@ -1,6 +1,7 @@
 // A uuid kept as char(36) (the 'string' strategy) or as binary(16) (the 'binary' strategy), declared with the SQL data
 // type of its column as the catalogue gives it: the same SQL, params and rows as without it.
 
+import { mysql2Authentication } from '../../lib/mysql2Authentication.js'
 import mysql2 from 'mysql2'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import { MySqlConnection } from '#ts-sql-query/mysql'
@@ -59,7 +60,14 @@ describe.skipIf(!isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'))('MySQL:
     }
     beforeAll(async () => {
         db = await acquireRunnerTestDatabase()
-        connection = mysql2.createConnection({ host: db.host, port: db.port, user: db.user, password: db.password, database: db.database })
+        connection = mysql2.createConnection({
+            ...mysql2Authentication,
+            host: db.host,
+            port: db.port,
+            user: db.user,
+            password: db.password,
+            database: db.database,
+        })
         await raw('drop table if exists rt_emulated_uuid_string')
         await raw('drop table if exists rt_emulated_uuid_binary')
         await raw('create table rt_emulated_uuid_string (id int primary key, u char(36))')

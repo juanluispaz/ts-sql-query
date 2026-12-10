@@ -91,6 +91,82 @@ is pinned in `ENGINE_IMAGES`
 ([`test/lib/dockerImages.ts`](./lib/dockerImages.ts)) — that map, not the
 folder name, is what decides whether an entry below applies to a cell.
 
+## Vendor support of each version of the matrix
+
+The tier of a version decides the effort it gets ([`CLAUDE.md`](../CLAUDE.md), "The effort a version gets depends on
+its tier"): **newest** (a case is solved), **supported by the vendor** (a case is analysed) and **out of the vendor's
+support** (only the limit is marked). This table says which versions of the matrix are in which tier. Consulted on
+**2026-12-09**, from the official pages linked in each row; where a date isn't published, the row says so. The
+versions are those of `ENGINE_IMAGES` ([`test/lib/dockerImages.ts`](./lib/dockerImages.ts)) and of the folders
+`test/db/<db>/<version>/`.
+
+Each folder covers a range of `compatibilityVersion`, and the range can hold versions the matrix doesn't run:
+
+| Engine | Folder | Versions that get the SQL of that folder |
+|---|---|---|
+| PostgreSQL | `newest` | 18 and later |
+| PostgreSQL | `oldest` | before 18 |
+| MySQL | `newest` | 8.0.19 and later (8.4, 9.7 and 26.x included) |
+| MySQL | `8_000_017` | 8.0.17 – 8.0.18 |
+| MySQL | `8_000_000` | 8.0.0 – 8.0.16 |
+| MySQL | `oldest` | 5.x |
+| MariaDB | `newest` | 13.0.1 and later |
+| MariaDB | `10_005_000` | 10.5 – 13.0.0 (10.6, 10.11, 11.x and 12.x included) |
+| MariaDB | `10_004_000` | 10.4 |
+| MariaDB | `10_003_003`, `oldest` | 10.3 |
+| SQL Server | `newest` | 2025 (17.0) and later |
+| SQL Server | `16_000_000` | 2022 |
+| SQL Server | `oldest` | before 2022 (2019, 2017…) |
+| Oracle | `newest` | 23.4 and later (23ai, 26ai) |
+| Oracle | `oldest` | before 23.4 (21c, 19c…) |
+
+| Engine | Version (image) | Folders | End of standard support | Extended support | Supported today | Tier | Source |
+|---|---|---|---|---|---|---|---|
+| PostgreSQL | 18 (`postgres:18-alpine`, 18.6; PGlite 0.5.17 is 18.7 in every folder) | `postgres/newest` | 2030-11-14 (last minor release) | none | yes | newest | [versioning](https://www.postgresql.org/support/versioning/) |
+| PostgreSQL | 17 (`postgres:17-alpine`, 17.11) | `postgres/oldest` | 2029-11-08 | none | yes | supported | [versioning](https://www.postgresql.org/support/versioning/) |
+| MySQL | 26.10 Innovation (`mysql:26.10`, 26.10.0; the last is 26.10.0.1, 2026-11-24) | `mysql/newest` | until the next Innovation release; no date published | none | yes | newest | [releases](https://dev.mysql.com/doc/refman/8.4/en/mysql-releases.html), [26.10 notes](https://dev.mysql.com/doc/relnotes/mysql/26.10/en/) |
+| MySQL | 8.0 (`mysql:8.0`, 8.0.46) | `mysql/8_000_017`, `mysql/8_000_000` | Premier April 2025 | April 2026 (Sustaining Support since 2026-04-21) | no | out of support | [Lifetime Support Policy](https://www.oracle.com/us/assets/lifetime-support-technology-069183.pdf), [EOL notice](https://www.mysql.com/support/eol-notice.html) |
+| MySQL | 5.7 (`mysql:5.7`, 5.7.44) | `mysql/oldest` | Premier October 2020 | October 2023 (Sustaining Support since 2023-10-25) | no | out of support | same |
+| MariaDB | 13.0 rolling (`mariadb:13.0`, 13.0.2) | `mariadb/newest` | community end of life "Q4 2026", no day published | none published for rolling releases | doubtful: ends this quarter, and 13.1 is stable since 2026-11-23 | newest | [maintenance policy](https://mariadb.org/about/#maintenance-policy), [releases](https://mariadb.org/mariadb/all-releases/) |
+| MariaDB | 10.5 (`mariadb:10.5`, 10.5.29) | `mariadb/10_005_000` | community 2025-06-24 | Enterprise 2025-07-16 | no | out of support | [maintenance policy](https://mariadb.org/about/#maintenance-policy) |
+| MariaDB | 10.4 (`mariadb:10.4`, 10.4.34) | `mariadb/10_004_000` | 2024-06-18 | 2024-06-18 | no | out of support | same |
+| MariaDB | 10.3 (`mariadb:10.3`, 10.3.39) | `mariadb/10_003_003`, `mariadb/oldest` | 2023-05-25 | 2023-05-25 | no | out of support | same |
+| SQL Server | 2025 (`mssql/server:2025-latest`, 17.0.4075.5) | `sqlserver/newest` | mainstream 2031-01-07 | 2036-01-07 | yes | newest | [lifecycle 2025](https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2025) |
+| SQL Server | 2022 (`mssql/server:2022-latest`, 16.0.4305.5) | `sqlserver/16_000_000` | mainstream 2028-01-12 | 2033-01-12 | yes (mainstream) | supported | [lifecycle 2022](https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2022) |
+| SQL Server | 2019 (`mssql/server:2019-latest`, 15.0.4500.2) | `sqlserver/oldest` | mainstream 2025-03-01 (passed) | 2030-01-09 | yes, extended only | supported | [lifecycle 2019](https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2019) |
+| Oracle | 26ai (`gvenzl/oracle-free:23-slim-faststart`, which already ships the `26ai` home, line 23.26) | `oracle/newest` | Premier December 2031 (26ai EE, long term support) | "TBD" in the policy | yes | newest | [Lifetime Support Policy](https://www.oracle.com/us/assets/lifetime-support-technology-069183.pdf) (effective 2026-12-04) |
+| Oracle | 21c Innovation Release (`gvenzl/oracle-xe:21-slim-faststart`) | `oracle/oldest` | Premier July 2027 | "Not Available" | yes, until July 2027 | supported (out of support from July 2027) | same |
+
+- **Oracle 23ai has no row of its own** in the Lifetime Support Policy effective 2026-12-04: the row is "26ai
+  Enterprise Edition (Long Term Support Release)", GA October 2025, reached from 23ai with the Release Update of
+  October 2025 (line 23.26). The dates per platform of MOS note 742060.1 need an account and weren't checked.
+- **Oracle Database Free and XE have no support contract.** The table gives the lifecycle of each release, which is what
+  decides the effort.
+- **SQL Server 2019 is in extended support only**: security fixes, no functional fixes. It is analysed with less
+  priority than 2022.
+- **MySQL** gives a long term release 5 years of Premier and 3 of Extended support; an Innovation release is supported
+  only until the next one, with no date published.
+- **SQLite has no vendor support**: every folder of SQLite runs the engine each driver ships, and only the SQL emitted
+  for its `compatibilityVersion` changes. Measured with `select sqlite_version()` on 2026-12-10 (macOS, Bun 1.4.5,
+  Node 26.13.1): `better-sqlite3` 13.2.0 ships 3.54.1; `bun_sqlite` and `bun_sql_sqlite` (Bun 1.4.5) 3.54.0;
+  `node_sqlite` (Node 26.13.1) 3.54.1, another version on another Node; `sqlite-wasm-OO1`
+  (`@sqlite.org/sqlite-wasm` 3.55.0-build1) 3.55.0. Under `bun run tests`, the `node_sqlite` cells run Bun's
+  implementation.
+
+Versions supported by their vendor today that fall in the range of a folder and that the matrix doesn't run (facts on
+2026-12-09; changing the matrix is the maintainer's decision):
+
+- PostgreSQL 19 (released 2026-11-19, supported until 2031-11-19), newer than `newest`; PostgreSQL 15 and 16
+  (supported until 2027-11-11 and 2028-11-09), in the range of `oldest`.
+- MySQL 8.4 LTS (Premier until April 2029, Extended until April 2032) and 9.7 LTS (GA April 2026, Premier until April
+  2031, Extended until April 2034), in the range of `newest`, which runs only the Innovation release 26.10.
+- MariaDB 10.11, 11.4, 11.8 and 12.3, long term releases with community support until 2028-02-16, 2029-05-29,
+  2028-06-04 and 2029-06-12, in the range of `10_005_000`, whose image is 10.5; MariaDB 13.1 (rolling, stable since
+  2026-11-23, community end of life Q1 2027), newer than the image of `newest`.
+- Oracle 19c LTS (Premier until December 2029, Extended until December 2032), in the range of `oldest`; no XE or Free
+  image of 19c is published by gvenzl.
+- SQL Server 2017 (extended support until 2027-10-13), in the range of `oldest`.
+
 ---
 
 # 1. Engine gaps that hold at every version

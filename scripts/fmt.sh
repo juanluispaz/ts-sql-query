@@ -15,7 +15,7 @@ Formats with oxfmt (the options and the ignored folders are in .oxfmtrc.json):
 
   --check        writes nothing; exits 1 when a file is not formatted (fmt:check)
 
-oxfmt 0.81.0 doesn't always reach its own format in one pass (a few member chains
+oxfmt 0.82.0 doesn't always reach its own format in one pass (a few member chains
 change again in a second one), so fmt runs it twice; the second pass is stable.
 EOF
 }

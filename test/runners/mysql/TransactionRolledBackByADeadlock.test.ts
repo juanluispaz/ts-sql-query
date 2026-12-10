@@ -1,5 +1,6 @@
 // MySQL rolls back the whole transaction of a deadlock victim.
 
+import { mysql2Authentication } from '../../lib/mysql2Authentication.js'
 import mysql2 from 'mysql2'
 import mysql2Promise from 'mysql2/promise'
 import { MySql2QueryRunner, MySql2PoolQueryRunner } from '#ts-sql-query/mysql/mysql2'
@@ -10,7 +11,7 @@ import { describeDeadlockRollback } from '../lib/deadlockRollback.js'
 for (const pool of [false, true]) {
     describeDeadlockRollback(pool ? 'MySql2PoolQueryRunner' : 'MySql2QueryRunner', isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'), async () => {
         const db = await acquireRunnerTestDatabase()
-        const config = { host: db.host, port: db.port, user: db.user, password: db.password, database: db.database }
+        const config = { ...mysql2Authentication, host: db.host, port: db.port, user: db.user, password: db.password, database: db.database }
         const native = pool ? mysql2.createPool({ ...config, connectionLimit: 2 }) : mysql2.createConnection(config)
         const other = await mysql2Promise.createConnection(config)
         return {
@@ -43,7 +44,14 @@ describeDeadlockRollback(
             allowPublicKeyRetrieval: true,
             max: 2,
         })
-        const other = await mysql2Promise.createConnection({ host: db.host, port: db.port, user: db.user, password: db.password, database: db.database })
+        const other = await mysql2Promise.createConnection({
+            ...mysql2Authentication,
+            host: db.host,
+            port: db.port,
+            user: db.user,
+            password: db.password,
+            database: db.database,
+        })
         return {
             runner: new BunSqlMySqlQueryRunner(sql),
             other: async (statement) => (await other.query(statement))[0],

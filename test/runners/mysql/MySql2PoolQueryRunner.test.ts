@@ -1,5 +1,6 @@
 // MySql2PoolQueryRunner over a mysql2 pool.
 
+import { mysql2Authentication } from '../../lib/mysql2Authentication.js'
 import mysql2 from 'mysql2'
 import { MySql2PoolQueryRunner } from '#ts-sql-query/mysql/mysql2'
 import { isRealDbEnabled } from '../../lib/backends.js'
@@ -19,7 +20,15 @@ describeRunnerContract({
     errorFields: ['code', 'errno', 'sqlState', 'sqlMessage'],
     async create(failure) {
         const db = await acquireRunnerTestDatabase(failure)
-        const pool = mysql2.createPool({ host: db.host, port: db.port, user: db.user, password: db.password, database: db.database, connectionLimit: 2 })
+        const pool = mysql2.createPool({
+            ...mysql2Authentication,
+            host: db.host,
+            port: db.port,
+            user: db.user,
+            password: db.password,
+            database: db.database,
+            connectionLimit: 2,
+        })
         return {
             runner: new MySql2PoolQueryRunner(pool),
             close: async () => {

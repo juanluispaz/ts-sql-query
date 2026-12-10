@@ -1,5 +1,6 @@
 // MySql2QueryRunner over a single mysql2 connection.
 
+import { mysql2Authentication } from '../../lib/mysql2Authentication.js'
 import mysql2 from 'mysql2'
 import { MySql2QueryRunner } from '#ts-sql-query/mysql/mysql2'
 import { isRealDbEnabled } from '../../lib/backends.js'
@@ -19,7 +20,14 @@ describeRunnerContract({
     errorFields: ['code', 'errno', 'sqlState', 'sqlMessage'],
     async create(failure) {
         const db = await acquireRunnerTestDatabase(failure)
-        const connection = mysql2.createConnection({ host: db.host, port: db.port, user: db.user, password: db.password, database: db.database })
+        const connection = mysql2.createConnection({
+            ...mysql2Authentication,
+            host: db.host,
+            port: db.port,
+            user: db.user,
+            password: db.password,
+            database: db.database,
+        })
         return {
             runner: new MySql2QueryRunner(connection),
             close: async () => {
@@ -33,6 +41,7 @@ describeRunnerContract({
 describeSeveralStatements('MySql2QueryRunner', isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'), async () => {
     const db = await acquireRunnerTestDatabase()
     const connection = mysql2.createConnection({
+        ...mysql2Authentication,
         host: db.host,
         port: db.port,
         user: db.user,

@@ -1,5 +1,6 @@
 // The query runners of MySQL created inside a transaction the caller began with the driver.
 
+import { mysql2Authentication } from '../../lib/mysql2Authentication.js'
 import mysql2 from 'mysql2'
 import { MySql2QueryRunner } from '#ts-sql-query/mysql/mysql2'
 import { isRealDbEnabled } from '../../lib/backends.js'
@@ -13,7 +14,14 @@ describeOverADriverTransaction({
     realEnabled: isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'),
     async open() {
         const db = await acquireRunnerTestDatabase()
-        const connection = mysql2.createConnection({ host: db.host, port: db.port, user: db.user, password: db.password, database: db.database })
+        const connection = mysql2.createConnection({
+            ...mysql2Authentication,
+            host: db.host,
+            port: db.port,
+            user: db.user,
+            password: db.password,
+            database: db.database,
+        })
         const run = (sql: string) =>
             new Promise<any>((resolve, reject) => connection.query(sql, (error: unknown, result: unknown) => (error ? reject(error) : resolve(result))))
         return {

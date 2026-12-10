@@ -3,6 +3,7 @@
 // when the connection has one or reads a decimal as a number) replace the ones of the connection, which keeps them for
 // its own queries.
 
+import { mysql2Authentication } from '../../lib/mysql2Authentication.js'
 import mysql2 from 'mysql2'
 import { afterAll, beforeAll, describe, expect, test } from '../../lib/testRunner.js'
 import { MySql2QueryRunner, MySql2PoolQueryRunner } from '#ts-sql-query/mysql/mysql2'
@@ -31,7 +32,14 @@ describe.skipIf(!isRealDbEnabled('mysql', 'docker', 'newest', 'mysql2'))('mysql2
         await db?.release()
     }, 300_000)
 
-    const connectionOptions = () => ({ host: db!.host, port: db!.port, user: db!.user, password: db!.password, database: db!.database })
+    const connectionOptions = () => ({
+        ...mysql2Authentication,
+        host: db!.host,
+        port: db!.port,
+        user: db!.user,
+        password: db!.password,
+        database: db!.database,
+    })
 
     test('the-options-of-the-connection-dont-apply-to-the-queries-of-the-runner', async () => {
         const connection = mysql2.createConnection({ ...connectionOptions(), ...USER_OPTIONS })

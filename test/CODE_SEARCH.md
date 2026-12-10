@@ -239,7 +239,7 @@ to hide it (`--chain none`).
 >   make. (`test/LIMITATIONS.md`.)
 > - **`// NOT-SUPPORTED: <reason>`** — the call **compiles** and the library emits SQL, but the **runtime**
 >   can't run it: the engine has no such feature at any version, or *this cell's engine version* predates
->   it (`json_arrayagg` needs MariaDB 10.5+), or its build lacks the function (`reverse()` on SQLite), or
+>   it (`json_arrayagg` needs MariaDB 10.5+), or its build lacks the function, or
 >   the driver has no API for it. **Permanent here** — only an external upgrade changes it, so it is NOT a
 >   `TODO` and never folded into `--limitation` (it is not debt). (`test/ENGINE_SUPPORT.md`.)
 > - **`// NOT-APPLICABLE: <reason>`** — a **permanent dialect boundary**: this cell **never** runs the test,

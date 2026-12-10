@@ -570,19 +570,20 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
-    // NOT-SUPPORTED: this SQLite build has no `reverse()` function.
-    /*
     test('reverse', async () => {
         const expected = [{ id: 1, t: 'tset.emca@ada' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tAppUser)
+        const result = await ctx.conn
+            .selectFrom(tAppUser)
             .where(tAppUser.id.equals(1))
             .select({
                 id: tAppUser.id,
-                t:  tAppUser.email.reverse(),
+                t: tAppUser.email.reverse(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reverse(email) as "t" from app_user where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (with recursive r_1_(t, o) as (select email, '' union all select substr(t, 2), substr(t, 1, 1) || o from r_1_ where t <> '') select o from r_1_ where t = '') as t from app_user where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -591,7 +592,6 @@ describe(ctx.label, () => {
         assertType<Exact<typeof result, Array<{ id: number; t: string }>>>()
         expect(result).toEqual(expected)
     })
-    */
 
     test('substring', async () => {
         const expected = [{ id: 1, sub: 'Upd' }]
@@ -1022,19 +1022,16 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
-    // NOT-SUPPORTED: this SQLite build has no `reverse()` function.
-    /*
     test('string-reverse-on-optional-receiver', async () => {
         // `.reverse()` on an OPTIONAL string receiver keeps the optional marker
         // (`rev?: string`). Kept separate because some SQLite builds have no
         // `reverse()` function. issue 2 body='Use new tokens'.
         const expected = [{ rev: 'snekot wen esU' }]
         ctx.mockNext(expected)
-        const result = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(2))
-            .select({ rev: tIssue.body.reverse() })
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select reverse(body) as rev from issue where id = $1"`)
+        const result = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ rev: tIssue.body.reverse() }).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (with recursive r_1_(t, o) as (select body, '' union all select substr(t, 2), substr(t, 1, 1) || o from r_1_ where t <> '') select o from r_1_ where t = '') as rev from issue where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -1043,7 +1040,6 @@ describe(ctx.label, () => {
         assertType<Exact<typeof result, Array<{ rev?: string }>>>()
         expect(result).toEqual(expected)
     })
-    */
 
     test('substr-family-with-optional-value-source-argument', async () => {
         // When a substr/substring boundary is an OPTIONAL value source the

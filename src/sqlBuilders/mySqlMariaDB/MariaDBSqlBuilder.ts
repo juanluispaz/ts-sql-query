@@ -36,6 +36,10 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBSql
     override isReservedKeyword(word: string): boolean {
         return isMariaDBReservedWord(word)
     }
+    // MariaDB 10.3 rejects a where without a from
+    protected override fromNoTableBeforeWhere(): string {
+        return this.connectionConfiguration.compatibilityVersion < 10_004_000 ? ' from dual' : ''
+    }
     protected getUuidStrategy(): 'string' | 'uuid' {
         // 'string as sent' stores a uuid as 'string' does; only the connection reads it otherwise
         const strategy = this.connectionConfiguration.uuidStrategy

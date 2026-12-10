@@ -79,20 +79,19 @@ describe(ctx.label, () => {
         else expect(rows[0]!.r).toBe(16)
     })
 
-    // TODO[LIMITATION]: see LIMITATIONS.md — MySQL 5.7 rejects a WHERE clause without a FROM (ER_PARSE_ERROR 1064); selectFromNoTable().where(...) emits `select … where …`, which MySQL 8.0+ accepts.
-    /*
     test('build-fragment-with-args-if-value-emits-when-value-present', async () => {
         // First arg literal 1 (required → coerce). Second arg is
         // valueArg+optional → `2` is a value → coerce and
         // dispatch normally. The fragment is used in WHERE which is
         // the canonical surface for IfValue fragments.
         ctx.mockNext([{ x: 1 }])
-        await ctx.conn.selectFromNoTable()
+        await ctx.conn
+            .selectFromNoTable()
             .select({ x: ctx.conn.const(1, 'int') })
             .where(ctx.conn.intEqualsIfValue(1, 2))
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as \`x\` where ? = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as x from dual where ? = ?"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -101,7 +100,6 @@ describe(ctx.label, () => {
           ]
         `)
     })
-    */
 
     test('build-fragment-with-args-if-value-short-circuits-noop-on-undefined', async () => {
         // First arg literal 1 (required). Second arg is `undefined`
@@ -396,17 +394,16 @@ describe(ctx.label, () => {
         expect(rows).toEqual([{ r: 5n }])
     })
 
-    // TODO[LIMITATION]: see LIMITATIONS.md — MySQL 5.7 rejects a WHERE clause without a FROM (ER_PARSE_ERROR 1064); selectFromNoTable().where(...) emits `select … where …`, which MySQL 8.0+ accepts.
-    /*
     test('build-fragment-with-args-if-value-arity-1-emits-when-present', async () => {
         // A 1-ary `buildFragmentWithArgsIfValue` over a `valueArg`. Value 5 is
         // present -> a value -> the predicate is emitted.
         ctx.mockNext([{ x: 1 }])
-        await ctx.conn.selectFromNoTable()
+        await ctx.conn
+            .selectFromNoTable()
             .select({ x: ctx.conn.const(1, 'int') })
             .where(ctx.conn.intIsPositiveIfValue(5))
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as \`x\` where ? > 0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select ? as x from dual where ? > 0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -414,7 +411,6 @@ describe(ctx.label, () => {
           ]
         `)
     })
-    */
 
     test('build-fragment-with-args-if-value-arity-1-skips-on-undefined', async () => {
         // The same 1-ary IfValue with `undefined` -> no value -> the

@@ -50,10 +50,9 @@ cell**?*
   tracked by symmetry + the dialect's `types.negative/`.
 
 An in-repo close path counts **only when it covers every connector of the
-dialect**. `cot()` is here because `1 / tan(x)` closes it on all five SQLite
-runners (Oracle already emits exactly that); `reverse()` is **not**, because
-its only close path is a UDF that Bun SQL's sqlite adapter cannot
-register.
+dialect**: SQL that gives the result on all five SQLite runners counts;
+registering a user-defined function doesn't, because Bun SQL's sqlite adapter
+has no API for it.
 
 |  | Limitation | Bug | Not supported | Dialect boundary |
 |---|---|---|---|---|
@@ -222,34 +221,6 @@ The remaining limitation is narrower:
 use `.having(...)`. An aggregate in `where`/`groupBy`/`on` no longer reaches
 the engine at all — the TypeScript surface rejects it — so it is a compile
 error to fix, not a runtime "aggregate not allowed in WHERE" to characterize.
-
-
-## MariaDB 10.3 / MySQL 5.7 reject a `WHERE` clause without a `FROM`
-
-`selectFromNoTable().where(...)` emits `select <cols> where <cond>` with no
-FROM clause. MySQL **8.0+** and MariaDB **10.4+** accept a bare `SELECT … WHERE`,
-but MariaDB **10.3** and MySQL **5.7** require a FROM and reject it with
-`ER_PARSE_ERROR (1064)`. Verified against real `mariadb:10.3` and real `mysql:5.7`:
-`select 1 as x where 1 = 1` → 1064 on both, while `select 1 as x from dual where 1
-= 1` → OK; the same no-FROM SQL runs live on the `10_004_000` / `10_005_000` MariaDB
-cells (real 10.4 / 10.5) and the `8_000_000` / `newest` MySQL cells (identical
-snapshot).
-
-The library emits the no-FROM form on every `compatibilityVersion` — valid on
-every other engine/version this matrix runs. It is closeable (the builder could
-emit `from dual` on MariaDB/MySQL when a `selectFromNoTable` carries a WHERE) but
-that is deliberately not gated: `from dual` is not portable to PostgreSQL /
-SQLite, so it would be a MySQL/MariaDB-specific rewrite for a degenerate query
-(a WHERE over a single constant row). Stays `TODO[LIMITATION]` rather than
-`NOT-APPLICABLE` because the API is callable and MariaDB 10.4+ / MySQL 8.0+ accept it.
-
-**What this means for tests** — the
-`build-fragment-with-args-if-value-emits-when-value-present` and
-`build-fragment-with-args-if-value-arity-1-emits-when-present` tests in
-`fragments.with-args` are commented out with `// TODO[LIMITATION]: see
-LIMITATIONS.md` on the `10_003_003` / `oldest` MariaDB cells (real `mariadb:10.3`)
-and the `oldest` MySQL cell (real `mysql:5.7`), all under `--docker-version
-closest`, and run live everywhere else.
 
 
 ## SQL Server rejects a bare bind parameter as an ORDER BY term (error 1008)
@@ -502,68 +473,6 @@ cannot express the default's edge. Do not add one to "fix" the default — it is
 documented edge with an opt-out, not a regression. The opt-out's `len(x)` emission
 is snapshot-lockable on any string.
 
-
-## SQLite's build has no `cot()` function
-
-`NumberValueSource.cot()` is a public method, callable on `SqliteConnection` (its
-negative-type tests reject only a wrong *column* type, not SQLite itself), and the
-base `AbstractSqlBuilder` emits `cot(<x>)`. The SQLite builds here expose the rest of
-the trig family (`acos`/`asin`/`atan`/`cos`/`sin`/`tan`) but **not** `cot`:
-
-```text
-sqlite> select cot(1.0);
-Parse error: no such function: cot
-```
-
-So the boundary is one missing function, not a dialect gap — the trig siblings all run
-live on SQLite. It stays a **`TODO[LIMITATION]`** rather than a
-[`NOT-SUPPORTED`](./ENGINE_SUPPORT.md) precisely because a close path exists that
-covers **every** SQLite runner, UDF API or not:
-
-1. **Emulate `cot(x)` as `1 / tan(x)`** — exactly what `OracleSqlBuilder.cot`
-   already does (Oracle also lacks a native `COT`). SQLite exposes `tan`, so a
-   `SqliteSqlBuilder.cot` override emitting `1 / tan(<x>)` (plus `cot: true` in a
-   SQLite list of the operations that need parenthesis, built from the base list as
-   `sqlBuilders/oracle/oracleOperationsThatNeedParenthesis.ts` is) would make `cot`
-   work on SQLite and turn every `cot` test there live. This is the cheapest close
-   and the recommended one when someone picks this up.
-2. Register a `cot` UDF on the connectors that expose a UDF API. Note this is a
-   *partial* path — Bun SQL has no UDF API — which is why
-   `reverse()`, whose only close path is this one, is `NOT-SUPPORTED` instead.
-
-The emulation is **deliberately deferred**, to keep taxonomy work free of a `src/`
-behaviour change; the `cot` tests on the SQLite cells stay commented
-with `TODO[LIMITATION]` (full canonical body preserved) and run live on the other
-five dialects.
-
-
-## `replaceAllInsensitive` does not honour `insensitiveCollation` on PostgreSQL / SQLite
-
-Both `replaceAllInsensitive` and the `insensitiveCollation` connection config are
-callable/typed on `PostgreSqlConnection` and `SqliteConnection`, so this is a
-**behavioural gap**, not a typed narrowing. PostgreSQL implements case-insensitive
-replace as a fixed `regexp_replace(…, 'gi')`; the `'gi'` flag folds case but takes no
-collation, so a configured `insensitiveCollation` cannot influence it. SQLite's
-UDF/`replace` fallback likewise does not read `insensitiveCollation`. The result is a
-documented limitation (the config is silently ignored on these engines), reworded away
-from `NOT-APPLICABLE` because the API is callable — closing it would mean the library
-threading the collation into a different emitted form on those engines. The affected
-`select.collation` assertions are commented with `TODO[LIMITATION]` (full canonical
-body preserved) on the PostgreSQL and SQLite cells; the collation-honouring path runs
-live on Oracle and SQL Server, whose `REPLACE` reads the forced collation. (Distinct
-from `replaceCollation`, which is a config declared only on Oracle/SQL Server and stays
-a genuine `NOT-APPLICABLE` elsewhere.)
-
-
-## SQLite without the functions of the library: `replaceAll` with an empty text to look for gives the text
-
-`replaceAll('', 'X')` and `replaceAllInsensitive('', 'X')` put the replacement at every position on the other
-databases (and on SQLite with `libraryFunctions = 'installed'`, through `tsq_ci_replace`), as
-`String.prototype.replaceAll` does. Without the functions of the library the query is `replace(t, '', 'X')`, which
-gives the text as it is. A recursive query in a subquery would do it, but its names can't take the place of a column
-of the query written without its table, and it repeats the text four times, so it was left out. The tests of the
-empty text to look for run with `ctx.withLibraryFunctions()` on SQLite; the case without the functions is pinned by
-`test/runners/sqlite/SqliteCiReplace.test.ts` and `test/runners/general/EmptyTextOperand.test.ts`.
 
 ## Some query runners don't detect a transaction the database rolled back
 

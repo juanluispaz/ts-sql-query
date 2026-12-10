@@ -1387,16 +1387,13 @@ describe(ctx.label, () => {
     // converts the receiver before the string function (bare text elsewhere). Values
     // are pinned against seeded issue 1 (REF1); the negative-index substr forms land
     // in the all-digit tail, so they stay case-invariant across dialects.
-    // NOT-SUPPORTED: this SQLite build has no `reverse()` function.
-    /*
     test('uuid-asString-reverse', async () => {
         const expected = [...REF1].reverse().join('')
         ctx.mockNext(expected)
-        const ref = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .selectOneColumn(tIssue.externalRef.asString().reverse())
-            .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select reverse(external_ref) as result from issue where id = ?"`)
+        const ref = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).selectOneColumn(tIssue.externalRef.asString().reverse()).executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (with recursive r_1_(t, o) as (select external_ref, '' union all select substr(t, 2), substr(t, 1, 1) || o from r_1_ where t <> '') select o from r_1_ where t = '') as result from issue where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1405,7 +1402,6 @@ describe(ctx.label, () => {
         assertType<Exact<typeof ref, string | null>>()
         expect(ref).toEqual(expected)
     })
-    */
 
     test('uuid-asString-trimLeft', async () => {
         // trimLeft leaves the caseless uuid unchanged; SQL Server converts the

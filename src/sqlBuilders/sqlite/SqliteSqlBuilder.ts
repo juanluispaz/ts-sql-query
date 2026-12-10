@@ -996,6 +996,16 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
             }
             return 'tsq_decimal_mod(' + this.appendSql(valueSource, context, false) + ', ' + this.appendValue(value, context, typeClass, false) + ')'
         }
+        if (this.moduloRequiresFloatHandling(typeClass, value)) {
+            // The `%` of SQLite converts both operands to integers, losing their fraction
+            return (
+                'mod(' +
+                this.appendSql(valueSource, context, false) +
+                ', ' +
+                this.appendValue(value, context, arithmeticOperandClassOf(typeClass, value), this.operandNeedsTypeCast(typeClass, value)) +
+                ')'
+            )
+        }
         return super.modulo(context, valueSource, value, typeClass)
     }
     private unixEpochSeconds(timeValue: string): string {
@@ -1792,9 +1802,71 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
     override zonedKeptAsText(): boolean {
         return true
     }
-    /** tsq_ci_replace, registered in the connection of the driver with the functions of the library (libraryFunctions) */
-    protected override replaceAllInsensitiveFunction(): string | undefined {
-        return this.libraryFunctionsInstalled() ? 'tsq_ci_replace' : undefined
+    // SQLite has no cot nor reverse
+    override cot(context: SqlBuildContext, valueSource: SqlPart): string {
+        return '1 / tan(' + this.appendSql(valueSource, context, false) + ')'
+    }
+    override reverse(context: SqlBuildContext, valueSource: SqlPart): string {
+        // One character in each step; the text is in a select without a from (README.md, "SQLite: a replace without the functions of the library")
+        const name = 'r_' + context.generateUnique() + '_'
+        return (
+            '(with recursive ' +
+            name +
+            '(t, o) as (select ' +
+            this.appendSql(valueSource, context, false) +
+            ", '' union all select substr(t, 2), substr(t, 1, 1) || o from " +
+            name +
+            " where t <> '') select o from " +
+            name +
+            " where t = '')"
+        )
+    }
+    // See README.md, "SQLite: a replace without the functions of the library"
+    protected override replaceTextInsensitive(
+        context: SqlBuildContext,
+        valueSource: SqlPart,
+        value: unknown,
+        value2: unknown,
+        typeClass: DataTypeClass,
+    ): string {
+        const operands =
+            this.appendSql(valueSource, context, false) +
+            ', ' +
+            this.appendReplaceOperand(value, context, typeClass) +
+            ', ' +
+            this.appendReplaceOperand(value2, context, typeClass)
+        if (this.libraryFunctionsInstalled()) {
+            return 'tsq_ci_replace(' + operands + ')'
+        }
+        // A text of the query can be empty, or null
+        const canBeEmpty = this.isValueOfTheQuery(value)
+        const canBeNull = this.isValueOfTheQuery(value2) || this.isNullValue(value2)
+        const name = 'r_' + context.generateUnique() + '_'
+        const position = 'instr(lower(t), lower(f))'
+        return (
+            '(with recursive ' +
+            name +
+            '(t, f, r, o) as (select ' +
+            operands +
+            ", '' union all select substr(t, " +
+            position +
+            ' + length(f)), f, r, o || substr(t, 1, ' +
+            position +
+            ' - 1) || r from ' +
+            name +
+            ' where ' +
+            (canBeEmpty ? "f <> '' and " : '') +
+            position +
+            ' > 0) select o || t' +
+            (canBeNull ? ' || substr(r, 1, 0)' : '') +
+            ' from ' +
+            name +
+            ' where ' +
+            position +
+            ' = 0' +
+            (canBeEmpty ? " or f = ''" : '') +
+            ')'
+        )
     }
     // Without the functions of the library, SQLite has no way: its replace gives the text as it is
     protected override supportReplaceAllEmptyFind(): boolean {

@@ -1126,7 +1126,12 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         return result
     }
-    protected fromNoTable() {
+    /** The from of a select without tables */
+    protected fromNoTable(): string {
+        return ''
+    }
+    /** The from of a select without tables that has a where, besides fromNoTable */
+    protected fromNoTableBeforeWhere(): string {
         return ''
     }
     /** An entry of the order by needs the value of the column it names (`isOrderByAliasNeedingTheValue`) */

@@ -1377,7 +1377,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         if (where) {
             const whereCondition = this.appendConditionSql(where, context, false)
             if (whereCondition) {
-                selectQuery += ' where ' + whereCondition
+                selectQuery += (tablesLength <= 0 ? this.fromNoTableBeforeWhere() : '') + ' where ' + whereCondition
             }
         }
 

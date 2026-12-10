@@ -88,6 +88,10 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
         }
         return '(' + result + ')'
     }
+    // MySQL 5.7 rejects a where without a from
+    protected override fromNoTableBeforeWhere(): string {
+        return this.connectionConfiguration.compatibilityVersion < 8_000_000 ? ' from dual' : ''
+    }
     protected getUuidStrategy(): 'string' | 'binary' {
         // 'string as sent' stores a uuid as 'string' does; only the connection reads it otherwise
         const strategy = this.connectionConfiguration.uuidStrategy

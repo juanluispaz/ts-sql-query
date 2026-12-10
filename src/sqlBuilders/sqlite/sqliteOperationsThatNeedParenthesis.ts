@@ -3,6 +3,8 @@ import { operationsThatNeedParenthesis, type OperationsThatNeedParenthesis } fro
 /** The operations of SQLite whose SQL is wrapped in parenthesis when it is an operand of another operation */
 export const sqliteOperationsThatNeedParenthesis: OperationsThatNeedParenthesis = {
     ...operationsThatNeedParenthesis,
+    // `1 / tan(x)`
+    cot: true,
     // `(cast(strftime('%w', x) as integer) + 6) % 7 + 1`
     dayOfWeek: true,
     // `sign(x) * power(abs(x), 1.0e0 / 3.0e0)`

@@ -491,7 +491,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
     override currentSequenceValue(_context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass): string {
         return this.escape(sequenceName, false) + '.currval'
     }
-    protected override fromNoTable() {
+    protected override fromNoTable(): string {
         return ' from dual'
     }
     protected override supportTableAliasWithAs(): boolean {

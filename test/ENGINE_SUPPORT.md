@@ -34,11 +34,9 @@ the test in **this cell**?*
 
 An in-repo close path counts **only when it covers every connector of the
 dialect**. A workaround that would rescue four SQLite runners and leave
-one behind does not make the gap actionable debt: `cot()` is a
-`TODO[LIMITATION]` because `1 / tan(x)` works on all five SQLite runners
-(Oracle already emits exactly that), while `reverse()` is `NOT-SUPPORTED`
-because the only close path is registering a UDF, and Bun SQL's sqlite adapter
-exposes no UDF API.
+one behind (registering a user-defined function, which Bun SQL's sqlite adapter
+can't do) does not make the gap actionable debt; SQL that gives the result on
+all of them does.
 
 **`NOT-SUPPORTED` vs `NOT-APPLICABLE`** — both are permanent; they differ
 in **who draws the boundary**, and only `NOT-APPLICABLE` keeps a live test:
@@ -127,35 +125,6 @@ express a stored procedure at all, and a function invented by the test
 harness would no longer be the domain's declared surface. Nothing about
 this is pending.
 
-### SQLite's build has no `reverse()` function
-
-`StringValueSource.reverse()` is a public method, callable on `SqliteConnection`
-with **no** `types.negative` counterpart — the type surface accepts it and the
-library emits `reverse(<x>)`. The SQLite builds this matrix uses (and the stock npm
-packages) do **not** compile in a `reverse()` SQL function, so the engine rejects
-the emitted SQL at runtime:
-
-```text
-sqlite> select reverse('abc');
-Parse error: no such function: reverse
-```
-
-The same call runs live on the other five dialects (PostgreSQL / MySQL / MariaDB /
-Oracle / SQL Server all ship `reverse` / `reverse`-equivalent), so the boundary is the
-SQLite **build**, not the type surface (there is no `types.negative` counterpart — the
-call compiles fine). The `reverse()` tests on the SQLite cells are commented out with
-`// NOT-SUPPORTED:` (full canonical body preserved) and run live everywhere else.
-
-**Why this is not actionable debt.** The only close path is registering a `reverse`
-user-defined function, and it does not reach every SQLite runner
-(better-sqlite3, bun:sqlite, node:sqlite and sqlite-wasm expose a UDF API; Bun
-SQL's sqlite adapter does not — § 3). Per the decision rule at the top of this file, a close path
-that leaves connectors of the dialect behind does not make the gap a
-`TODO[LIMITATION]`. Contrast `cot()`, which stays in
-[`LIMITATIONS.md`](./LIMITATIONS.md) because `1 / tan(x)` closes it on all five.
-
-
-
 ### PostgreSQL rejects a pattern with a nondeterministic collation
 
 `ilike` with a nondeterministic collation is rejected on every version, and `like` until PostgreSQL 17:
@@ -165,35 +134,10 @@ that leaves connectors of the dialect behind does not make the gap a
 
 ### SQLite's `%` operator truncates floating-point operands to integers
 
-SQLite's modulo operator converts **both** operands to integers before the
-operation (verified against a real engine: `select 2 % 1.5` → `0`, and
-`select 2.0 % 1.5` → `0`, because `1.5` is first truncated to `1` and
-`2 % 1 = 0`). SQLite ships no built-in floating-point modulo function, so a
-`modulo` that involves a fractional value cannot produce a fractional
-remainder there. The library emits the plain `<a> % <b>` form on SQLite (the
-`AbstractSqlBuilder` default) — valid SQL that the engine accepts, it just
-silently loses the fraction.
-
-This is distinct from PostgreSQL / SQL Server, whose `%` operator *rejects*
-floating-point operands outright; for those the library emits a numeric-cast
-form (`mod((…)::numeric, (…)::numeric)` / `cast(… as numeric(38,16)) % …`).
-SQLite has no equivalent target, so the operation is left as-is.
-
-**What this means for tests** — a `modulo` test whose correctness depends on
-the fraction surviving (e.g. `int.modulo(double)` asserting `2 mod 1.5 = 0.5`)
-cannot run on SQLite. The `int-receiver-modulo-double-column-promotes-result-to-double`
-test in `sqlite/newest/*/select.numeric-overloaded-promotion.test.ts` is
-therefore gated with `NOT-SUPPORTED` (full canonical body preserved). Tests
-that modulo a floating-point value source whose value happens to be a whole
-number (e.g. `billedAmount.modulo(3)` with `billed_amount = 200`) are safe
-because the truncation changes nothing.
-
-`NOT-SUPPORTED` and not `NOT-APPLICABLE` because the API is callable on SQLite —
-the boundary is the operator's runtime semantics, not the type surface. And not a
-`TODO[LIMITATION]` either: the only close path is a custom float-modulo UDF, which
-Bun SQL's sqlite adapter cannot register (§ 3).
-
-
+SQLite's `%` converts **both** operands to integers (`select 2 % 1.5` → `0`), so the library writes a `modulo` with a
+floating-point operand with `mod(a, b)`, one of SQLite's math functions, which computes it on doubles (`0.5`). An
+integer `modulo` stays `%`. The math functions exist from SQLite 3.35, built with `SQLITE_ENABLE_MATH_FUNCTIONS`, as
+every engine of the matrix is, and the same ones `power()` or `ceil()` need.
 
 ### SQLite has no exact decimal type
 

@@ -788,7 +788,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
 
         const sets = query.sets
         for (const property in sets) {
-            registerTableOrViewOf(sets[property], this.discovery, result)
+            registerTableOrViewOf(sets[property], this, result, 'asWritten')
         }
 
         const columns = query.columns
@@ -797,7 +797,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
             const flatColumns: FlatQueryColumns = {}
             flattenQueryColumns(columns, flatColumns, '')
             for (const property in flatColumns) {
-                registerTableOrViewOf(flatColumns[property], this.discovery, result)
+                registerTableOrViewOf(flatColumns[property], this, result, 'asWritten')
             }
         }
 
@@ -821,7 +821,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
 
         const sets = query.sets
         for (const property in sets) {
-            registerRequiredColumnOf(sets[property], this.discovery, result, requiredTables)
+            registerRequiredColumnOf(sets[property], this, result, requiredTables, 'all')
         }
 
         const columns = query.columns
@@ -830,7 +830,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
             const flatColumns: FlatQueryColumns = {}
             flattenQueryColumns(columns, flatColumns, '')
             for (const property in flatColumns) {
-                registerRequiredColumnOf(flatColumns[property], this.discovery, result, requiredTables)
+                registerRequiredColumnOf(flatColumns[property], this, result, requiredTables, 'all')
             }
         }
 

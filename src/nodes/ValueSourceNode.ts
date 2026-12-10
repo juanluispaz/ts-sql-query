@@ -1,3 +1,4 @@
+import type { SqlBuilderForWalks } from '../sqlBuilders/SqlBuilder.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
@@ -6,7 +7,7 @@ import type { AnyValueSource, OptionalType, AggregatedArrayColumnsObject, Aggreg
 import type { AnyType, LogicalOperand } from '../typeSystem/base.js'
 import type { ValueSourceConstructor } from './dataTypeClassOf.js'
 import { impl } from './impl.js'
-import { type Discovery, SqlPart } from './queryPart.js'
+import { SqlPart, type Search, type TablesOfTheWalk, type ColumnsOfTheWalk, type ReferencesToTheSelect } from './queryPart.js'
 
 /** A value source at run time: see README.md, "A value source for TypeScript and at run time" */
 export interface NodeValueSource extends AnyValueSource {
@@ -19,19 +20,21 @@ export interface NodeValueSource extends AnyValueSource {
 export type ValueSourceOf<NODE extends ValueSourceNode> = NodeValueSource & { readonly [impl]: NODE }
 
 /** The shape of the elements of an aggregated array, which the result reads */
-export class AggregatedArrayShape {
+export type AggregatedArrayShape = {
     readonly columns: AggregatedArrayColumnsObject | AnyValueSource
     readonly mode: AggregatedArrayMode
     readonly projectingOptionalValuesAsNullable: boolean | undefined
     /** Whether a number of its elements is read from its text: computed the first time the result reads it */
     needsTheTextOfItsNumbers: boolean | undefined
+}
 
-    constructor(columns: AggregatedArrayColumnsObject | AnyValueSource, mode: AggregatedArrayMode, projectingOptionalValuesAsNullable: boolean | undefined) {
-        this.columns = columns
-        this.mode = mode
-        this.projectingOptionalValuesAsNullable = projectingOptionalValuesAsNullable
-        this.needsTheTextOfItsNumbers = undefined
-    }
+/** A shape of the elements of an aggregated array, with every field in the same order */
+export function aggregatedArrayShape(
+    columns: AggregatedArrayColumnsObject | AnyValueSource,
+    mode: AggregatedArrayMode,
+    projectingOptionalValuesAsNullable: boolean | undefined,
+): AggregatedArrayShape {
+    return { columns, mode, projectingOptionalValuesAsNullable, needsTheTextOfItsNumbers: undefined }
 }
 
 /**
@@ -55,7 +58,7 @@ export abstract class ValueSourceNode extends SqlPart {
         this.aggregatedArray = undefined
     }
 
-    override hasAggregation(_discovery: Discovery): boolean {
+    override contains(_sqlBuilder: SqlBuilderForWalks, _search: Search): boolean {
         return this.isAggregate
     }
     /**
@@ -110,14 +113,18 @@ export abstract class ValueSourceNode extends SqlPart {
  * tables of the select (`onlyForTablesOrViews` there), which the database would read as an aggregate of that select,
  * also in `aggregatesOfTheSelectFoundInsideASelect`. See src/sqlBuilders/README.md, "The having over a derived table"
  */
-export function registerAggregateOfTheSelect(node: ValueSourceNode, discovery: Discovery, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-    const aggregates = discovery.aggregatesOfTheSelect
-    if (aggregates === undefined) {
+export function registerAggregateOfTheSelect(
+    node: ValueSourceNode,
+    sqlBuilder: SqlBuilderForWalks,
+    onlyForTablesOrViews: Set<AnyTableOrView>,
+    columnsOfTheWalk: ColumnsOfTheWalk,
+): void {
+    if (columnsOfTheWalk === 'all' || columnsOfTheWalk === 'outsideAggregates' || columnsOfTheWalk === 'aggregatesOfTheSelectInsideASelect') {
         return
     }
-    if (discovery.columnsOfTheSelect === 'insideASelect') {
+    if (columnsOfTheWalk !== 'havingOverADerivedTable') {
         const tablesOrViews = new Set<AnyTableOrView>()
-        node.registerTableOrView(discovery, tablesOrViews)
+        node.registerTableOrView(sqlBuilder, tablesOrViews, 'asWritten')
         if (tablesOrViews.size <= 0) {
             return
         }
@@ -127,6 +134,7 @@ export function registerAggregateOfTheSelect(node: ValueSourceNode, discovery: D
             }
         }
     }
+    const aggregates = sqlBuilder.aggregatesOfTheSelectFound()
     if (!aggregates.includes(node)) {
         aggregates.push(node)
     }
@@ -150,26 +158,31 @@ export abstract class ReceiverNode extends ValueSourceNode {
         this.receiver = receiver[impl]
     }
 
-    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
-        this.receiver.addWiths(discovery, withs)
+    override addWiths(sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
+        this.receiver.addWiths(sqlBuilder, withs)
     }
-    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this.receiver.registerTableOrView(discovery, requiredTablesOrViews)
+    override registerTableOrView(sqlBuilder: SqlBuilderForWalks, requiredTablesOrViews: Set<AnyTableOrView>, tablesOfTheWalk: TablesOfTheWalk): void {
+        this.receiver.registerTableOrView(sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
     }
-    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        this.receiver.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+    override registerRequiredColumn(
+        sqlBuilder: SqlBuilderForWalks,
+        requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {
+        this.receiver.registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
     }
-    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this.receiver.getOldValues(discovery)
+    override getOldValues(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return this.receiver.getOldValues(sqlBuilder)
     }
-    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this.receiver.getValuesForInsert(discovery)
+    override getValuesForInsert(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return this.receiver.getValuesForInsert(sqlBuilder)
     }
-    override isAllowed(discovery: Discovery): boolean {
-        return this.receiver.isAllowed(discovery)
+    override isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
+        return this.receiver.isAllowed(sqlBuilder, referencesToTheSelect)
     }
-    override hasAggregation(discovery: Discovery): boolean {
-        return this.receiver.hasAggregation(discovery)
+    override contains(sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
+        return this.receiver.contains(sqlBuilder, search)
     }
 }
 

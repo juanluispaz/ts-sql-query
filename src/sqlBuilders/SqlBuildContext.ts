@@ -90,9 +90,12 @@ export class SqlBuildContext {
     assigningValueToColumn: boolean
     updateOldRowColumns: Set<DBColumn> | undefined
     uuidTextsAsText: Set<AnyValueSource> | undefined
-    orderByDecimalAsReal: boolean
-    orderByZonedAsInstant: boolean
-    orderByUuidTextAsText: boolean
+    /**
+     * The entry of the order by being written is already written as a number (an exact decimal on SQLite), as its
+     * instant (a zoned date and time kept as text) or as a text (the text of a uuid, also where it isn't ordered): the
+     * column inside is written as it is. A guard against recursion, set and restored by the method that rewrites it
+     */
+    orderByEntryWrittenAs: 'decimalAsReal' | 'zonedAsInstant' | 'uuidTextAsText' | undefined
     havingOverADerivedTable: HavingOverADerivedTable | undefined
 
     private unique: number
@@ -128,9 +131,7 @@ export class SqlBuildContext {
         this.assigningValueToColumn = false
         this.updateOldRowColumns = undefined
         this.uuidTextsAsText = undefined
-        this.orderByDecimalAsReal = false
-        this.orderByZonedAsInstant = false
-        this.orderByUuidTextAsText = false
+        this.orderByEntryWrittenAs = undefined
         this.havingOverADerivedTable = undefined
         this.unique = 0
         this.generatedNames = undefined

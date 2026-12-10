@@ -91,7 +91,7 @@ Each kind of node has two things, side by side in its file:
 | `registerTableOrView`, `registerRequiredColumn` | the tables and the columns it uses: an optional join is written only when something uses it |
 | `getOldValues`, `getValuesForInsert` | the old values of an update or the values of an insert it refers to |
 | `isAllowed` | whether the query is allowed (`allowWhen` / `disallowWhen` anywhere inside it) |
-| `hasAggregation` | whether it has an aggregate (the group by, the having, an aggregate inside an aggregate) |
+| `contains` | whether it has what a search looks for: an aggregate (the group by, the having, an aggregate inside an aggregate), or a select (see [The walks](#the-walks)) |
 | `isConstValue`, `getConstValue` | whether it is a constant, and which |
 
 `ValueSourceNode` is what a node does when it doesn't say otherwise: it reaches nothing, it is written for a condition
@@ -146,7 +146,7 @@ creates another node, which `ValueSourceNode.ts` can't import); the method asks 
 - its only field, `[impl]`, its node, written by assignment in its constructor (its data type is its class). The
   optionality, the shape of the elements of an aggregated array (on the aggregated arrays and on what keeps one,
   `keepAggregatedArrayShape`: `allowWhen`, the column of a `with`, ...) and `isAggregate` (only what the user
-  declared an aggregate, an aggregate fragment; the aggregates of the library say it in their node, `hasAggregation`)
+  declared an aggregate, an aggregate fragment; the aggregates of the library say it in their node, `contains`)
   are fields of every node;
 - its type adapter, `typeAdapterOfValueSource(valueSource)`, read from its class: a value source with a type adapter is an instance of a
   subclass of the class of its data type that carries the adapter, created once for each class and adapter
@@ -173,9 +173,9 @@ one (the rules are in [`src/CONVENTIONS.md`](../CONVENTIONS.md#1-library-objects
 - **`LibraryObject`** is the root of every object of the library the user holds: `ValueSourceRoot`, `TableOrViewRoot`,
   `AbstractQueryBuilder`, `RawFragmentImpl` and `DefaultImpl`. It has no member: a table, a view, values or a `with`
   extends it, and a name on its prototype would be a name their columns, groups and keys can't take.
-- **`QueryPart`** has the walks of the discovery (`addWiths`, `registerTableOrView`, `registerRequiredColumn`,
-  `getOldValues`, `getValuesForInsert`, `isAllowed`, `hasAggregation`) with their neutral answer: nothing added,
-  allowed, no aggregation. It is the class of the object under the `[impl]` of an object of the library
+- **`QueryPart`** has the walks of a query (`addWiths`, `registerTableOrView`, `registerRequiredColumn`,
+  `getOldValues`, `getValuesForInsert`, `isAllowed`, `contains`) with their neutral answer: nothing added, allowed,
+  nothing found ([The walks](#the-walks)). It is the class of the object under the `[impl]` of an object of the library
   ([`impl.ts`](./impl.ts)): the node of a value source, and the `TableOrViewImpl` of a table, a view, values or a
   `with` (see [tables](../tables/README.md#what-a-source-is-at-run-time)). A class overrides the walks where it
   reaches something.
@@ -198,35 +198,85 @@ one (the rules are in [`src/CONVENTIONS.md`](../CONVENTIONS.md#1-library-objects
   rejects a part at compile time: the class of the data type of a part is the one of its `valueSource`.
 - **The questions that decide** look at the class, never at a property of the value: `queryPartOf(value)` and
   `sqlPartOf(value)` give the part of an object of the library (or of a part), `isSelectQuery(value)`
-  ([`inlineSelect.ts`](./inlineSelect.ts)) recognises a select by the class of its data, `SelectQueryData` (`selectDataOf`: the data, or the `[impl]` of the query the user holds), and the walks of the
-  discovery over anything a query keeps (`addWithsOf(value, discovery, withs)`, ...) ask only its part; any other value
+  ([`inlineSelect.ts`](./inlineSelect.ts)) recognises a select by the class of its data, `SelectQueryData` (`selectDataOf`: the data, or the `[impl]` of the query the user holds), and the walks
+  over anything a query keeps (`addWithsOf(value, sqlBuilder, withs)`, ...) ask only its part; any other value
   reaches nothing. A value of the user is never taken for an object of the library, whatever methods or keys it has: a
   `toSql` of its own, a JSON with `operation`, a `Proxy` that throws on an unknown key or a spread of a value source all
   go to the database as a value.
-- **`Discovery`** is what a walk receives: whether a value counts as given (`isValue`, the `isValue` of the SQL
-  builder, which the `*IfValue` operations ask), and what the walk asks for. Each SQL builder makes four once:
-  `discovery`; `discoveryOfThisQueryOnly` (`thisQueryOnly`: `hasAggregationIn` looks only at the aggregates of the
-  query, not of a subquery inside it, which aggregates its own rows); `discoveryOutsideAggregates`
-  (`outsideAggregates`: `registerRequiredColumnOf` registers only the columns outside the aggregates, those a group by
-  must have); and `discoveryOfOrigins` (`originsOfWithColumns`: `registerTableOrView` of a column of a `with`
-  registers the tables its value comes from instead of the `with`, which rule 2 of the projections asks; see
-  [tables, "The columns of a with"](../tables/README.md#the-columns-of-a-with)). `groupByNonAggregatedColumns` of the
-  select uses the second and the third: a column that mixes an aggregate with columns outside it groups those columns.
-  A fifth, of the constants (`thisQueryOnly` and `volatileValues`: `hasAggregation` also answers true for `random()`
-  and the next value of a sequence), is made only the first time it is needed: see
-  [A constant of the query](#a-constant-of-the-query). The walks of a having written over a derived table receive two
-  more pairs, made the first time too: `columnsOfTheSelect` (a reference to a column of the select, outside and inside a
-  select of the having), `aggregatesOfTheSelect` (where an aggregate of the select registers itself) and
-  `everyOuterTableOrView` (a select takes all of its outer tables as the tables to look at); see
-  [sqlBuilders, "The having over a derived table"](../sqlBuilders/README.md#the-having-over-a-derived-table). The SQL
-  builders of Oracle and SQL Server make one more, the first time a group by needs it: `selects` (`hasAggregation`
-  also answers true where it reaches a select), to find a term of the group by with a select; see
-  [sqlBuilders, "A select in the group by"](../sqlBuilders/README.md#a-select-in-the-group-by).
 
 The module imports nothing at run time: classes of several folders extend its classes while they load, and an import
 cycle would leave one without its base (`ModuleLoadOrder.test.ts` checks the extends). A value source, a table, a view,
 values, a `with`, a query (its data), a raw fragment (`RawFragmentPart`) and `Default` (`DefaultPart`, one part shared by
 every `Default`) keep their state apart, under `[impl]`.
+
+## The walks
+
+A walk goes over the parts of a query without writing it, and answers one question; each part answers for itself and
+asks its own parts. There are four kinds:
+
+| Walk | Kind | What it answers |
+|---|---|---|
+| `addWiths` | gathers | the `with`s the query needs |
+| `registerTableOrView` | gathers | the tables and views it reads: an optional join is written only when something uses it |
+| `registerRequiredColumn` | gathers | the columns of some tables it reads (`onlyForTablesOrViews`) |
+| `getOldValues`, `getValuesForInsert` | the first that finds | the old values of an update, the values of an insert |
+| `isAllowed` | all agree | every `allowWhen` / `disallowWhen` inside it is open |
+| `contains` | one finds | it has what a search looks for |
+
+**Each walk receives the SQL builder of the query**, in its light form `SqlBuilderForWalks` (`isValue`, which the
+`*IfValue` operations ask to know whether a value counts as given, a decision of the connection; and
+`aggregatesOfTheSelectFound`, below), **and what changes it is said in the call**: a walk with variants takes a
+literal, always given (never optional: an override that forgot it would lose the variant without an error), which a
+part passes on unchanged unless it is the boundary where it changes. No object is made for a walk, neither per query
+nor per connection.
+
+- **`registerTableOrView(sqlBuilder, tables, tablesOfTheWalk)`**: `'asWritten'`, the tables the parts are written
+  with; or `'originsOfWithColumns'`, where a column of a `with` registers the tables its value comes from instead of
+  the `with`, which rule 2 of the projections asks (`allValuesFromSameLeftJoin`; see
+  [tables, "The columns of a with"](../tables/README.md#the-columns-of-a-with)).
+- **`registerRequiredColumn(sqlBuilder, columns, onlyForTablesOrViews, columnsOfTheWalk)`**:
+
+  | `ColumnsOfTheWalk` | A column outside an aggregate | An aggregate | A reference to a column of the select | Inside a select of the having |
+  |---|---|---|---|---|
+  | `'all'` | registered | its columns are walked | its value is walked | the same |
+  | `'outsideAggregates'` (the columns a group by must have) | registered | not walked | its value is walked | the same |
+  | `'havingOverADerivedTable'` | registered | registers itself as an aggregate of the select | nothing: a column of the derived table | `'havingOverADerivedTableInsideASelect'` |
+  | `'havingOverADerivedTableInsideASelect'` | registered | registers itself when it reads some table, and only tables of the select | nothing | the same |
+  | `'aggregatesOfTheSelectInsideASelect'` | registered | not walked, not registered | nothing | `'aggregatesOfTheSelectInsideThisSelect'` |
+  | `'aggregatesOfTheSelectInsideThisSelect'` | registered | as `'havingOverADerivedTableInsideASelect'` | nothing | the same; a select takes all of its outer tables |
+
+  The four last are the walks of a having written over a derived table
+  ([sqlBuilders, "The having over a derived table"](../sqlBuilders/README.md#the-having-over-a-derived-table)): an
+  aggregate of the select registers itself in `aggregatesOfTheSelectFound()` of the SQL builder
+  (`registerAggregateOfTheSelect` of `ValueSourceNode.ts`), which whoever walks reads and empties; the select changes
+  the literal when it walks its inside (`columnsInsideASelect` of `queryBuilders/SelectQueryBuilder.ts`) and gives its
+  inside, as the tables to look at, its outer tables among those it was given (all of them in
+  `'aggregatesOfTheSelectInsideThisSelect'`).
+- **`isAllowed(sqlBuilder, referencesToTheSelect)`**: `'allowed'`; or `'notAllowedInsideASelect'`, which a select
+  changes to `'notAllowed'` inside it, where a reference to a column of the select answers false: the question whether
+  the having refers to a column of the select inside a select, which `isAllowed` answers because it reaches every
+  part, also the select of a `with` and the table of a column, which `contains` doesn't walk.
+
+`addWiths`, `getOldValues` and `getValuesForInsert` have no variant. A list of parts is walked with the functions of
+the list (`addWithsOfAll`, `containsInAny`, ...), anything a query keeps with the functions of a value
+(`addWithsOf(value, sqlBuilder, withs)`, `containsIn`, ...), the columns of a query with those of
+[`tables/queryColumns.ts`](../tables/queryColumns.ts) (`queryColumnsContain`, ...).
+
+### Searches
+
+`contains(sqlBuilder, search)` answers whether the part has what a search looks for. A `Search` says what the walk does
+at each boundary, one constant of `queryPart.ts` per question, so the call reads the question
+(`node.contains(this, aggregatesOfThisQuery)`):
+
+| Search | At an aggregate | At a select inside the part | Asked by |
+|---|---|---|---|
+| `aggregatesAlsoInsideSelects` | found | looked into | the count of a select page, `groupByNonAggregatedColumns` (a subquery that aggregates its own rows), SQLite's distinct of an exact decimal, the columns of the select walked for an aggregate of the select inside a select |
+| `aggregatesOfThisQuery` | found | not looked into: it aggregates its own rows | `groupByNonAggregatedColumns`, the aggregated array of a select of aggregates without group by, a term of the group by that can't go in an outer apply |
+| `aggregatesOrSelects` | found | found | a term of the group by with a select (the outer apply of Oracle and SQL Server, MySQL's group by position) |
+
+A select used as an aggregated array is an aggregate of its own rows: found unless the search doesn't look into
+selects. A new question is a new constant; a new kind of boundary is a field of `Search`, which every constant then
+has to decide. The object is one constant of the module: a search makes nothing per query nor per connection.
 
 ## A value source for TypeScript and at run time
 
@@ -318,7 +368,7 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 | File | What it has |
 |---|---|
 | [`impl.ts`](./impl.ts) | `impl`, the key of the state of an object of the library the user holds, and `HasImpl<I>`; it imports nothing |
-| [`queryPart.ts`](./queryPart.ts) | The protocol of the parts of a query: `QueryPart`, `SqlPart`, `LibraryObject`, `Discovery`, `queryPartOf`, `sqlPartOf`, `operandOf`, `operandsOf` and the walks of the discovery over any value (`addWithsOf`, `isAllowedIn`, ...) and over a list of parts (`addWithsOfAll`, `isAllowedInAll`, ...) |
+| [`queryPart.ts`](./queryPart.ts) | The protocol of the parts of a query: `QueryPart`, `SqlPart`, `LibraryObject`, `queryPartOf`, `sqlPartOf`, `operandOf`, `operandsOf`; what the walks are given (`Search` and its constants, `TablesOfTheWalk`, `ColumnsOfTheWalk`, `ReferencesToTheSelect`) and the walks over any value (`addWithsOf`, `isAllowedIn`, `containsIn`, ...) and over a list of parts (`addWithsOfAll`, `isAllowedInAll`, `containsInAny`, ...) |
 | [`ValueSourceNode.ts`](./ValueSourceNode.ts) | `ValueSourceNode` and `ReceiverNode`, the bases of the nodes; `NodeValueSource` (a value source at run time) and `ValueSourceOf<NODE>`; `AggregatedArrayShape`; `newValueSource`, `newValueSourceLike`, `copyOfNode`, `asNodeValueSource`, `keepAggregatedArrayShape` |
 | [`valueSourceRoot.ts`](./valueSourceRoot.ts) | `ValueSourceRoot` (a `SqlPart` that asks its node for everything), `isValueSource`, and the functions of the methods two families share |
 | [`dataTypeClassOf.ts`](./dataTypeClassOf.ts) | the class of the data type of a value source, and how a class creates one |

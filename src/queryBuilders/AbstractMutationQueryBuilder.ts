@@ -1,9 +1,8 @@
-import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
+import type { QueryColumns, SqlBuilderForWalks } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractQueryBuilder } from './AbstractQueryBuilder.js'
-import type { Discovery } from '../nodes/queryPart.js'
 import { QueryData } from '../nodes/QueryData.js'
 import { impl } from '../nodes/impl.js'
 
@@ -17,12 +16,12 @@ export abstract class MutationData extends QueryData {
     abstract buildQuery(): string
     protected abstract generateWiths(): void
 
-    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
+    override addWiths(sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
         this.generateWiths()
         const withViews = this.withs
         for (let i = 0, length = withViews.length; i < length; i++) {
             const withView = withViews[i]!
-            tableOrViewImplOf(withView).addWiths(discovery, withs)
+            tableOrViewImplOf(withView).addWiths(sqlBuilder, withs)
         }
     }
 }

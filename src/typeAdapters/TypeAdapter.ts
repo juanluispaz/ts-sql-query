@@ -288,15 +288,6 @@ export interface TypeAdapter {
     transformProjection?(sql: string, context: TypeAdapterProjectionContext, next: DefaultTypeAdapter): string
 }
 
-/** A type adapter that only says the type of the value in the database; everything else is done by the library */
-class SqlDataTypeAdapter implements TypeAdapter {
-    /** The type of the value in the database */
-    readonly sqlDataType: SqlDataType
-    constructor(sqlDataType: SqlDataType) {
-        this.sqlDataType = sqlDataType
-    }
-}
-
 /**
  * Gives the type of the value in the database to a type adapter, like
  * `withSqlDataType(typesConnection.sqlDataTypeFrom('numeric(18,4)'))`, with a connection of yours that executes
@@ -315,7 +306,7 @@ export function withSqlDataType(sqlDataType: SqlDataType): TypeAdapter & { reado
 export function withSqlDataType<ADAPTER extends TypeAdapter>(sqlDataType: SqlDataType, adapter: ADAPTER): ADAPTER & { readonly sqlDataType: SqlDataType }
 export function withSqlDataType(sqlDataType: SqlDataType, adapter?: TypeAdapter): TypeAdapter & { readonly sqlDataType: SqlDataType } {
     if (!adapter) {
-        return new SqlDataTypeAdapter(sqlDataType)
+        return { sqlDataType }
     }
     const current = adapter.sqlDataType
     if (current !== undefined && current !== sqlDataType && JSON.stringify(current) !== JSON.stringify(sqlDataType)) {

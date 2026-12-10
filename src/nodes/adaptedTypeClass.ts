@@ -181,21 +181,13 @@ export function wallClockClassOf(valueSource: object, typeClass: DataTypeClass):
     }
     let adapter = wallClockAdapters[index]
     if (!adapter) {
-        adapter = wallClockAdapters[index] = new WallClockAdapter({ family: 'datetime', fields: 'timestamp', precision, timeZone: 'none' })
+        adapter = wallClockAdapters[index] = { sqlDataType: { family: 'datetime', fields: 'timestamp', precision, timeZone: 'none' } }
     }
     return adaptedTypeClassOf(typeClass, adapter)
 }
 
 /** The adapters of the dates and times declared without zone, by their digits of the fraction of a second (10: unknown) */
-const wallClockAdapters: Array<WallClockAdapter | undefined> = []
-
-/** The SQL data type of a date and time without zone, without conversions */
-class WallClockAdapter implements TypeAdapter {
-    readonly sqlDataType: SqlDataType
-    constructor(sqlDataType: SqlDataType) {
-        this.sqlDataType = sqlDataType
-    }
-}
+const wallClockAdapters: Array<TypeAdapter | undefined> = []
 
 /** The adapters of the computed texts, by large object (1) and national (2): created the first time each is needed */
 const computedTextAdapters: Array<ComputedTextAdapter | undefined> = []

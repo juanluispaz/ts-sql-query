@@ -1,6 +1,6 @@
 import { isRequiredOptionality } from '../typeSystem/valueSource.js'
 import type { AnyTableOrView } from './TableOrViewLike.js'
-import type { QueryColumns } from '../sqlBuilders/SqlBuilder.js'
+import type { QueryColumns, SqlBuilderForWalks } from '../sqlBuilders/SqlBuilder.js'
 import { projectedTypeClassOf } from '../typeSystem/dataTypeClasses.js'
 import { CustomBooleanTypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
@@ -12,7 +12,6 @@ import { isValueSource } from '../nodes/valueSourceRoot.js'
 import { type OriginsOfColumns, tableOrViewImplOf } from './TableOrViewImpl.js'
 import { TableOrViewRoot } from './TableOrViewRoot.js'
 import { isUsableValue } from './queryColumns.js'
-import type { Discovery } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
 
 /**
@@ -39,22 +38,22 @@ function flatColumnOptionalType(withColumn: DBColumnValueSource, optionalType: O
 type ColumnsCreation = 'with' | 'flatWith' | 'compound'
 
 /**
- * The discovery is the one of the origins (`discoveryOfOrigins`): it decides the rules of the objects. Gives what makes
+ * The origins of the values decide the rules of the objects (`allValuesFromSameLeftJoin`). Gives what makes
  * the origins of the columns of a with (`'with'`)
  */
 export function createColumnsFrom(
-    discovery: Discovery,
+    sqlBuilder: SqlBuilderForWalks,
     columns: QueryColumns,
     target: { [property: string]: unknown },
     table: AnyTableOrView,
     creation: ColumnsCreation,
 ): OriginsOfColumns | undefined {
-    createColumnsOfObject(discovery, columns, target, table, '', creation, 0)
+    createColumnsOfObject(sqlBuilder, columns, target, table, '', creation, 0)
     return creation === 'with' ? new OriginsOfAWith() : undefined
 }
 
 function createColumnsOfObject(
-    discovery: Discovery,
+    sqlBuilder: SqlBuilderForWalks,
     columns: QueryColumns,
     target: { [property: string]: unknown },
     table: AnyTableOrView,
@@ -107,13 +106,13 @@ function createColumnsOfObject(
         } else {
             const newTarget = {}
             createColumnsOfObject(
-                discovery,
+                sqlBuilder,
                 column,
                 newTarget,
                 table,
                 prefix + property + '.',
                 creation,
-                creation === 'compound' ? getInnerObjectRuleToApply(discovery, column) : 0,
+                creation === 'compound' ? getInnerObjectRuleToApply(sqlBuilder, column) : 0,
             )
             target[property] = newTarget
         }
@@ -125,7 +124,7 @@ const noOrigins: readonly AnyTableOrView[] = []
 
 /**
  * The origins of the columns of a with: one for each table or view the values of its select come from, shared by the
- * columns that come from the same one, made the first time the discovery of the origins asks for those of a column.
+ * columns that come from the same one, made the first time the walk of the origins asks for those of a column.
  * The tables of a select are few: each origin is found by the index of its table. See README.md, "The columns of a with"
  */
 class OriginsOfAWith implements OriginsOfColumns {
@@ -140,10 +139,10 @@ class OriginsOfAWith implements OriginsOfColumns {
     }
 
     /** The origins of a value; none for a value of no table (a constant, `countAll`), which counts as no table */
-    of(discovery: Discovery, value: NodeValueSource): readonly AnyTableOrView[] {
+    of(sqlBuilder: SqlBuilderForWalks, value: NodeValueSource): readonly AnyTableOrView[] {
         const registered = (this.registered ??= new Set<AnyTableOrView>())
         registered.clear()
-        value[impl].registerTableOrView(discovery, registered)
+        value[impl].registerTableOrView(sqlBuilder, registered, 'originsOfWithColumns')
         const tables = this.tables
         const origins = this.origins
         let result: AnyTableOrView[] | undefined
@@ -171,7 +170,7 @@ class OriginsOfAWith implements OriginsOfColumns {
 }
 
 /**
- * What a column of a with registers in the discovery of the origins for a table or view its value comes from: a left
+ * What a column of a with registers in the walk of the origins for a table or view its value comes from: a left
  * join when that one is, and another one for each with, alias of a with or copy for a left join
  */
 class WithColumnOrigin extends TableOrViewRoot {
@@ -182,7 +181,7 @@ class WithColumnOrigin extends TableOrViewRoot {
     }
 }
 
-function getInnerObjectRuleToApply(discovery: Discovery, columns: QueryColumns): 1 | 2 | 3 | 4 {
+function getInnerObjectRuleToApply(sqlBuilder: SqlBuilderForWalks, columns: QueryColumns): 1 | 2 | 3 | 4 {
     let containsRequired = false
     let containsOriginallyRequired = false
     let innerObjectsAreRequired = false
@@ -209,13 +208,13 @@ function getInnerObjectRuleToApply(discovery: Discovery, columns: QueryColumns):
                 default: //do nothing
             }
         } else {
-            if (getInnerObjectRuleToApply(discovery, column) === 3) {
+            if (getInnerObjectRuleToApply(sqlBuilder, column) === 3) {
                 innerObjectsAreRequired = true
             }
         }
     }
 
-    if (containsOriginallyRequired && allValuesFromSameLeftJoin(discovery, columns)) {
+    if (containsOriginallyRequired && allValuesFromSameLeftJoin(sqlBuilder, columns)) {
         return 2 // Rule 2: all from the same left join ignoring inner objects
     }
 
@@ -226,7 +225,7 @@ function getInnerObjectRuleToApply(discovery: Discovery, columns: QueryColumns):
     return 4 // Rule 4: the general rule
 }
 
-export function allValuesFromSameLeftJoin(discovery: Discovery, columns: QueryColumns): boolean {
+export function allValuesFromSameLeftJoin(sqlBuilder: SqlBuilderForWalks, columns: QueryColumns): boolean {
     let leftJoin: AnyTableOrView | undefined
     const requiredTables = new Set<AnyTableOrView>()
     for (const property in columns) {
@@ -239,7 +238,7 @@ export function allValuesFromSameLeftJoin(discovery: Discovery, columns: QueryCo
             return false
         }
         requiredTables.clear()
-        node.registerTableOrView(discovery, requiredTables)
+        node.registerTableOrView(sqlBuilder, requiredTables, 'originsOfWithColumns')
         if (requiredTables.size > 1) {
             return false
         }

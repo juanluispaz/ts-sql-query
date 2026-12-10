@@ -5,10 +5,10 @@ import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { asNodeValueSource } from '../nodes/ValueSourceNode.js'
 import { impl } from '../nodes/impl.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
-import type { FlatQueryColumns, QueryColumns } from '../sqlBuilders/SqlBuilder.js'
+import type { FlatQueryColumns, QueryColumns, SqlBuilderForWalks } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from './TableOrViewLike.js'
 import type { DBColumn } from './Column.js'
-import type { Discovery } from '../nodes/queryPart.js'
+import type { Search, TablesOfTheWalk, ColumnsOfTheWalk, ReferencesToTheSelect } from '../nodes/queryPart.js'
 import { isPlainObject } from '../objects/plainObjects.js'
 
 export function getQueryColumn(columns: QueryColumns, prop: string): AnyValueSource | undefined {
@@ -84,16 +84,16 @@ function queryColumnPositionFrom(columns: QueryColumns, name: string, prefix: st
     return -walked
 }
 
-export function isAllowedQueryColumns(columns: QueryColumns, discovery: Discovery) {
+export function isAllowedQueryColumns(columns: QueryColumns, sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect) {
     for (const prop in columns) {
         const column = columns[prop]!
         if (isUsableValueSource(column)) {
-            const result = asNodeValueSource(column)[impl].isAllowed(discovery)
+            const result = asNodeValueSource(column)[impl].isAllowed(sqlBuilder, referencesToTheSelect)
             if (!result) {
                 return false
             }
         } else if (isUsableValue(column, columns)) {
-            const result = isAllowedQueryColumns(column, discovery)
+            const result = isAllowedQueryColumns(column, sqlBuilder, referencesToTheSelect)
             if (!result) {
                 return false
             }
@@ -102,15 +102,15 @@ export function isAllowedQueryColumns(columns: QueryColumns, discovery: Discover
     return true
 }
 
-export function hasAggregationQueryColumns(columns: QueryColumns, discovery: Discovery): boolean {
+export function queryColumnsContain(columns: QueryColumns, sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
     for (const prop in columns) {
         const column = columns[prop]!
         if (isUsableValueSource(column)) {
-            if (asNodeValueSource(column)[impl].hasAggregation(discovery)) {
+            if (asNodeValueSource(column)[impl].contains(sqlBuilder, search)) {
                 return true
             }
         } else if (isUsableValue(column, columns)) {
-            if (hasAggregationQueryColumns(column, discovery)) {
+            if (queryColumnsContain(column, sqlBuilder, search)) {
                 return true
             }
         }
@@ -145,18 +145,18 @@ export function isUsableValue(value: unknown, columns: object): value is AnyValu
     return isColumnsGroup(value)
 }
 
-// The walks of the discovery over the columns of a query: its projection or its returning
+// The walks over the columns of a query: its projection or its returning
 
-export function getOldValueOfColumns(discovery: Discovery, columns: QueryColumns | undefined): AnyTableOrView | undefined {
+export function getOldValueOfColumns(sqlBuilder: SqlBuilderForWalks, columns: QueryColumns | undefined): AnyTableOrView | undefined {
     for (const property in columns) {
         const column = columns[property]!
         if (isUsableValueSource(column)) {
-            const oldValues = asNodeValueSource(column)[impl].getOldValues(discovery)
+            const oldValues = asNodeValueSource(column)[impl].getOldValues(sqlBuilder)
             if (oldValues) {
                 return oldValues
             }
         } else if (isUsableValue(column, columns)) {
-            const oldValues = getOldValueOfColumns(discovery, column)
+            const oldValues = getOldValueOfColumns(sqlBuilder, column)
             if (oldValues) {
                 return oldValues
             }
@@ -165,11 +165,14 @@ export function getOldValueOfColumns(discovery: Discovery, columns: QueryColumns
     return undefined
 }
 
-export function getValuesForInsertOfColumns(discovery: Discovery, columns: { readonly [property: string]: unknown } | undefined): AnyTableOrView | undefined {
+export function getValuesForInsertOfColumns(
+    sqlBuilder: SqlBuilderForWalks,
+    columns: { readonly [property: string]: unknown } | undefined,
+): AnyTableOrView | undefined {
     for (const property in columns) {
         const column = columns[property]
         if (isValueSource(column)) {
-            const oldValues = asNodeValueSource(column)[impl].getValuesForInsert(discovery)
+            const oldValues = asNodeValueSource(column)[impl].getValuesForInsert(sqlBuilder)
             if (oldValues) {
                 return oldValues
             }
@@ -178,40 +181,46 @@ export function getValuesForInsertOfColumns(discovery: Discovery, columns: { rea
     return undefined
 }
 
-export function registerTableOrViewOfColumns(discovery: Discovery, columns: QueryColumns | undefined, requiredTablesOrViews: Set<AnyTableOrView>) {
+export function registerTableOrViewOfColumns(
+    sqlBuilder: SqlBuilderForWalks,
+    columns: QueryColumns | undefined,
+    requiredTablesOrViews: Set<AnyTableOrView>,
+    tablesOfTheWalk: TablesOfTheWalk,
+) {
     for (const property in columns) {
         const column = columns[property]!
         if (isUsableValueSource(column)) {
-            asNodeValueSource(column)[impl].registerTableOrView(discovery, requiredTablesOrViews)
+            asNodeValueSource(column)[impl].registerTableOrView(sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
         } else if (isUsableValue(column, columns)) {
-            registerTableOrViewOfColumns(discovery, column, requiredTablesOrViews)
+            registerTableOrViewOfColumns(sqlBuilder, column, requiredTablesOrViews, tablesOfTheWalk)
         }
     }
 }
 
-export function registerTableOrViewWithOfColumns(discovery: Discovery, columns: QueryColumns | undefined, withs: AnyTableOrView[]) {
+export function addWithsOfColumns(sqlBuilder: SqlBuilderForWalks, columns: QueryColumns | undefined, withs: AnyTableOrView[]) {
     for (const property in columns) {
         const column = columns[property]!
         if (isUsableValueSource(column)) {
-            asNodeValueSource(column)[impl].addWiths(discovery, withs)
+            asNodeValueSource(column)[impl].addWiths(sqlBuilder, withs)
         } else if (isUsableValue(column, columns)) {
-            registerTableOrViewWithOfColumns(discovery, column, withs)
+            addWithsOfColumns(sqlBuilder, column, withs)
         }
     }
 }
 
 export function registerRequiredColumnOfColumns(
-    discovery: Discovery,
+    sqlBuilder: SqlBuilderForWalks,
     columns: QueryColumns | undefined,
     requiredColumns: Set<DBColumn>,
     newOnly: Set<AnyTableOrView>,
+    columnsOfTheWalk: ColumnsOfTheWalk,
 ) {
     for (const property in columns) {
         const column = columns[property]!
         if (isUsableValueSource(column)) {
-            asNodeValueSource(column)[impl].registerRequiredColumn(discovery, requiredColumns, newOnly)
+            asNodeValueSource(column)[impl].registerRequiredColumn(sqlBuilder, requiredColumns, newOnly, columnsOfTheWalk)
         } else if (isUsableValue(column, columns)) {
-            registerRequiredColumnOfColumns(discovery, column, requiredColumns, newOnly)
+            registerRequiredColumnOfColumns(sqlBuilder, column, requiredColumns, newOnly, columnsOfTheWalk)
         }
     }
 }

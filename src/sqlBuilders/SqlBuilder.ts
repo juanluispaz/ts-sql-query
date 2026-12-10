@@ -11,7 +11,7 @@ import type { InsertCustomization } from '../expressions/insert.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { QueryResultColumnImpl, QueryValueImpl, ResultColumnAliasWriter } from '../queryRunners/QueryContextImpl.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
-import type { Discovery, SqlPart } from '../nodes/queryPart.js'
+import type { SqlPart } from '../nodes/queryPart.js'
 import type { AggregateValueAsArrayNode } from '../nodes/aggregatedArrays.js'
 import type { ValueSourceNode } from '../nodes/ValueSourceNode.js'
 import type { NSource } from '../vocabulary/sourceName.js'
@@ -173,6 +173,7 @@ export interface SqlBuilder
         SqlOperation,
         SqlBuilderForQueryBuilders,
         SqlBuilderForNodes,
+        SqlBuilderForWalks,
         SqlBuilderForConnections,
         SqlBuilderWiring,
         SqlBuilderForItsParts,
@@ -237,7 +238,6 @@ export interface SqlBuilderForNodes {
     rawFragmentTableAlias(context: SqlBuildContext, tableOrView: AnyTableOrView): string
     inlineSelectAsValueForCondition(query: SelectData, context: SqlBuildContext): string
     aggregateValueAsArray(node: AggregateValueAsArrayNode, context: SqlBuildContext): string
-    isValue(value: unknown): boolean
     /**
      * A recursive with that refers to the outer query is written in the highest select that still has those tables as
      * outer ones, not inside the select that reads it: the selects that hold it carry it in their withs (see README.md,
@@ -255,8 +255,6 @@ export interface SqlBuilderForWalks {
      * walks reads them and empties it (README.md, "The having over a derived table")
      */
     aggregatesOfTheSelectFound(): ValueSourceNode[]
-    /** The ones of `aggregatesOfTheSelectFound` found inside a select of the having, emptied by whoever walks too */
-    aggregatesOfTheSelectFoundInsideASelect(): ValueSourceNode[]
 }
 
 /** What the connection asks of the dialect: the calls of procedures and functions, its names and its time zones */
@@ -286,14 +284,6 @@ export interface SqlBuilderWiring {
     connectionClassId: number
     /** The class of the connection escapes with the library's escape, isReservedKeyword and forceAsIdentifier: the escaped names are kept */
     keepsEscapedNames: boolean
-    /**
-     * What a walk of the discovery receives: the plain one, the two that ask for less, and the one that sees through
-     * the columns of a with to the tables they come from (see nodes/README.md, "Discovery")
-     */
-    readonly discovery: Discovery
-    readonly discoveryOfThisQueryOnly: Discovery
-    readonly discoveryOutsideAggregates: Discovery
-    readonly discoveryOfOrigins: Discovery
 }
 
 /** What only the parts the SQL builder creates itself call, which receive it as a SqlBuilder (src/sqlBuilders/) */

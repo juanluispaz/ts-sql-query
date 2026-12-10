@@ -1,11 +1,11 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, SqlBuilderForNodes } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, SqlBuilderForNodes, SqlBuilderForWalks } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, newValueSource, newValueSourceLike } from './ValueSourceNode.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import type { Discovery } from './queryPart.js'
+import type { TablesOfTheWalk, ColumnsOfTheWalk, ReferencesToTheSelect } from './queryPart.js'
 import { impl } from './impl.js'
 
 /**
@@ -26,7 +26,7 @@ export class ColumnNode extends ValueSourceNode {
     /** The name escaped (strict), per class of connection: see src/sqlBuilders/README.md, "Invariants and traps" */
     escapedNames: (string | undefined)[] | undefined
     /**
-     * A column of a with: what it registers instead of the with in the discovery of the origins, one for each table its
+     * A column of a with: what it registers instead of the with in the walk of the origins, one for each table its
      * value comes from (see src/tables/README.md, "The columns of a with")
      */
     origins: readonly AnyTableOrView[] | undefined
@@ -60,37 +60,42 @@ export class ColumnNode extends ValueSourceNode {
     override writesAComparisonAsCondition(sqlBuilder: Pick<SqlBuilderForNodes, 'columnWritesAComparisonAsCondition'>): boolean {
         return sqlBuilder.columnWritesAComparisonAsCondition(this.column())
     }
-    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        const origins = discovery.originsOfWithColumns ? this.originsOf(discovery) : undefined
+    override registerTableOrView(sqlBuilder: SqlBuilderForWalks, requiredTablesOrViews: Set<AnyTableOrView>, tablesOfTheWalk: TablesOfTheWalk): void {
+        const origins = tablesOfTheWalk === 'originsOfWithColumns' ? this.originsOf(sqlBuilder) : undefined
         if (origins !== undefined) {
             for (let i = 0, length = origins.length; i < length; i++) {
                 requiredTablesOrViews.add(origins[i]!)
             }
             return
         }
-        tableOrViewImplOf(this.tableOrView).registerTableOrView(discovery, requiredTablesOrViews)
+        tableOrViewImplOf(this.tableOrView).registerTableOrView(sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
     }
-    private originsOf(discovery: Discovery): readonly AnyTableOrView[] | undefined {
+    private originsOf(sqlBuilder: SqlBuilderForWalks): readonly AnyTableOrView[] | undefined {
         const originValue = this.originValue
         if (originValue !== undefined) {
-            this.origins = tableOrViewImplOf(this.tableOrView).originsOf(discovery, originValue)
+            this.origins = tableOrViewImplOf(this.tableOrView).originsOf(sqlBuilder, originValue)
             this.originValue = undefined
         }
         return this.origins
     }
-    override registerRequiredColumn(_discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+    override registerRequiredColumn(
+        _sqlBuilder: SqlBuilderForWalks,
+        requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        _columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {
         if (onlyForTablesOrViews.has(this.tableOrView)) {
             requiredColumns.add(this.column())
         }
     }
-    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return tableOrViewImplOf(this.tableOrView).getOldValues(discovery)
+    override getOldValues(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return tableOrViewImplOf(this.tableOrView).getOldValues(sqlBuilder)
     }
-    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return tableOrViewImplOf(this.tableOrView).getValuesForInsert(discovery)
+    override getValuesForInsert(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return tableOrViewImplOf(this.tableOrView).getValuesForInsert(sqlBuilder)
     }
-    override isAllowed(discovery: Discovery): boolean {
-        return tableOrViewImplOf(this.tableOrView).isAllowed(discovery)
+    override isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
+        return tableOrViewImplOf(this.tableOrView).isAllowed(sqlBuilder, referencesToTheSelect)
     }
     // A column in the definition of a table, view or values can be marked: it must remain a column
     override asRequiredInOptionalObject(): NodeValueSource {

@@ -91,13 +91,10 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
     declare [database]: 'oracle'
     /** The terms of the group by of the select being written that go in an outer apply (README.md, "A select in the group by") */
     private groupByTermsInApply: GroupByTermsInApply | undefined
-    /** What the walk that looks for a select in a term of the group by receives, made the first time */
-    private discoveryOfSelects: Discovery | undefined
 
     constructor() {
         super()
         this.groupByTermsInApply = undefined
-        this.discoveryOfSelects = undefined
     }
     protected override buildSelectWithColumnsInfo(
         query: SelectData,
@@ -503,13 +500,6 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
     protected override supportAggregateOfTheOuterSelectInASelect(): boolean {
         // Oracle reads it in the select list of a select inside another one as an aggregate of that select
         return false
-    }
-    protected override supportAggregateOfTheOuterSelectInASelect(): boolean {
-        // Oracle reads it in the select list of a select inside another one as an aggregate of that select
-        return false
-    }
-    protected override groupByOfConstantsOnly(): string {
-        return ' group by null'
     }
     protected override trueValue(): string {
         return '1'

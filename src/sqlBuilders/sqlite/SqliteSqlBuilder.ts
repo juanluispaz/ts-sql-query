@@ -36,7 +36,7 @@ import { FragmentNode } from '../../nodes/fragments.js'
 import { InlineSelectNode } from '../../nodes/inlineSelect.js'
 import { ConstNode } from '../../nodes/constants.js'
 import { ColumnNode } from '../../nodes/column.js'
-import { SqlPart } from '../../nodes/queryPart.js'
+import { SqlPart, aggregatesAlsoInsideSelects } from '../../nodes/queryPart.js'
 import type { database } from '../../vocabulary/marks.js'
 import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
 import { valueForMessage } from '../../errors/valueForMessage.js'
@@ -731,14 +731,15 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
     }
     /** With the decimal strategy 'decimal-functions', an exact decimal is ordered by its key, whose text orders as the number does */
     protected override appendOrderByColumnAlias(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
-        if (context.orderByDecimalAsReal || !this.usesDecimalKeyFunctions() || !this.isDecimalOrderByEntry(entry, query)) {
+        const writtenAs = context.orderByEntryWrittenAs
+        if (writtenAs === 'decimalAsReal' || !this.usesDecimalKeyFunctions() || !this.isDecimalOrderByEntry(entry, query)) {
             return super.appendOrderByColumnAlias(entry, query, context)
         }
-        context.orderByDecimalAsReal = true
+        context.orderByEntryWrittenAs = 'decimalAsReal'
         try {
             return 'tsq_decimal_key(' + this.appendOrderByColumnForExpression(entry, query, context) + ')'
         } finally {
-            context.orderByDecimalAsReal = false
+            context.orderByEntryWrittenAs = writtenAs
         }
     }
     /**
@@ -746,7 +747,8 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
      * written in SQL (see decimalOrderByTerms), the ordering of the entry applied to them
      */
     protected override appendOrderByEntryTerms(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string | undefined {
-        if (context.orderByDecimalAsReal || this.usesDecimalKeyFunctions() || !this.isDecimalOrderByEntry(entry, query)) {
+        const writtenAs = context.orderByEntryWrittenAs
+        if (writtenAs === 'decimalAsReal' || this.usesDecimalKeyFunctions() || !this.isDecimalOrderByEntry(entry, query)) {
             return undefined
         }
         const order = entry.order || ''
@@ -754,7 +756,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
             return undefined
         }
         const nulls = order.includes('nulls first') ? ' nulls first' : order.includes('nulls last') ? ' nulls last' : ''
-        context.orderByDecimalAsReal = true
+        context.orderByEntryWrittenAs = 'decimalAsReal'
         try {
             // In a canonical text variant the text ordered is canonical: a column of the select list, a column, a
             // constant or a value
@@ -762,7 +764,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
             const canonical = this.isCanonicalDecimalText() && (typeof expression === 'string' || this.isCanonicalDecimalSource(expression))
             return this.decimalOrderByTerms(this.appendOrderByColumnForExpression(entry, query, context), order.startsWith('desc'), nulls, canonical)
         } finally {
-            context.orderByDecimalAsReal = false
+            context.orderByEntryWrittenAs = writtenAs
         }
     }
     /** A compound query can only order by its columns: an expression of an exact decimal goes over a query that wraps it */
@@ -1190,7 +1192,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
         let hasDecimal = false
         let hasAggregation = false
         for (const column of selectColumnsSql.keys()) {
-            hasAggregation = hasAggregation || nodeOf(column).hasAggregation(this.discovery)
+            hasAggregation = hasAggregation || nodeOf(column).contains(this, aggregatesAlsoInsideSelects)
             hasDecimal = hasDecimal || this.isCustomDecimalValueSource(column)
         }
         if (!hasDecimal) {

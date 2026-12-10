@@ -1,6 +1,6 @@
 import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, SelectData } from '../sqlBuilders/SqlBuilder.js'
-import { hasAggregationQueryColumns, isAllowedQueryColumns, getValuesForInsertOfColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
+import type { SqlBuilder, SelectData, SqlBuilderForWalks } from '../sqlBuilders/SqlBuilder.js'
+import { queryColumnsContain, isAllowedQueryColumns, getValuesForInsertOfColumns, addWithsOfColumns } from '../tables/queryColumns.js'
 import type { AnyTableOrView, TableLike } from '../tables/TableOrViewLike.js'
 import type { InsertCustomization } from '../expressions/insert.js'
 import { type DBColumn, getColumnOfObject } from '../tables/Column.js'
@@ -51,7 +51,7 @@ import { asDBColumnValueSource } from '../nodes/column.js'
 import type { ValueSourceNode } from '../nodes/ValueSourceNode.js'
 import { valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { type Discovery, hasAggregationIn, isAllowedIn, addWithsOf } from '../nodes/queryPart.js'
+import { containsIn, isAllowedIn, addWithsOf, type Search, type ReferencesToTheSelect } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
 import { selectDataOf } from '../nodes/inlineSelect.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
@@ -240,11 +240,11 @@ export class InsertData extends MutationData {
         const onConflictUpdateSets = result.onConflictUpdateSets
         if (onConflictUpdateSets) {
             const sets = (result.onConflictUpdateSets = copySets(onConflictUpdateSets))
-            result.valuesForInsert = result.valuesForInsert || getValuesForInsertOfColumns(result.sqlBuilder.discovery, columns)
-            applySets(result.sqlBuilder.discovery, sets, result.onConflictUpdateShape, columns, mode)
+            result.valuesForInsert = result.valuesForInsert || getValuesForInsertOfColumns(result.sqlBuilder, columns)
+            applySets(result.sqlBuilder, sets, result.onConflictUpdateShape, columns, mode)
         } else {
             const sets = (result.sets = copySets(result.sets))
-            applySets(result.sqlBuilder.discovery, sets, result.shape, columns, mode)
+            applySets(result.sqlBuilder, sets, result.shape, columns, mode)
         }
         return result
     }
@@ -254,14 +254,14 @@ export class InsertData extends MutationData {
         const sqlBuilder = result.sqlBuilder
         const onConflictUpdateSets = result.onConflictUpdateSets
         if (onConflictUpdateSets) {
-            ignoreSets(sqlBuilder.discovery, (result.onConflictUpdateSets = copySets(onConflictUpdateSets)), columns, mode)
+            ignoreSets(sqlBuilder, (result.onConflictUpdateSets = copySets(onConflictUpdateSets)), columns, mode)
         } else if (result.multiple) {
             const multiple = result.getSetsForMultipleInsert()
             for (let j = 0, length = multiple.length; j < length; j++) {
-                ignoreSets(sqlBuilder.discovery, multiple[j]!, columns, mode)
+                ignoreSets(sqlBuilder, multiple[j]!, columns, mode)
             }
         } else {
-            ignoreSets(sqlBuilder.discovery, (result.sets = copySets(result.sets)), columns, mode)
+            ignoreSets(sqlBuilder, (result.sets = copySets(result.sets)), columns, mode)
         }
         return result
     }
@@ -271,14 +271,14 @@ export class InsertData extends MutationData {
         const sqlBuilder = result.sqlBuilder
         const onConflictUpdateSets = result.onConflictUpdateSets
         if (onConflictUpdateSets) {
-            keepOnlySets(sqlBuilder.discovery, (result.onConflictUpdateSets = copySets(onConflictUpdateSets)), kept, mode)
+            keepOnlySets(sqlBuilder, (result.onConflictUpdateSets = copySets(onConflictUpdateSets)), kept, mode)
         } else if (result.multiple) {
             const multiple = result.getSetsForMultipleInsert()
             for (let j = 0, length = multiple.length; j < length; j++) {
-                keepOnlySets(sqlBuilder.discovery, multiple[j]!, kept, mode)
+                keepOnlySets(sqlBuilder, multiple[j]!, kept, mode)
             }
         } else {
-            keepOnlySets(sqlBuilder.discovery, (result.sets = copySets(result.sets)), kept, mode)
+            keepOnlySets(sqlBuilder, (result.sets = copySets(result.sets)), kept, mode)
         }
         return result
     }
@@ -288,7 +288,7 @@ export class InsertData extends MutationData {
         if (!isSets(columns)) {
             return result
         }
-        applySetsForAll(result.sqlBuilder.discovery, result.getSetsForMultipleInsert(), result.shape, columns, mode)
+        applySetsForAll(result.sqlBuilder, result.getSetsForMultipleInsert(), result.shape, columns, mode)
         return result
     }
     disallowColumns(error: string | Error, names: readonly string[], mode: number): this {
@@ -296,13 +296,13 @@ export class InsertData extends MutationData {
         const sqlBuilder = this.sqlBuilder
         const multiple = this.multiple
         if (this.onConflictUpdateSets) {
-            disallowSets(sqlBuilder.discovery, error, this.onConflictUpdateSets, columns, mode, undefined)
+            disallowSets(sqlBuilder, error, this.onConflictUpdateSets, columns, mode, undefined)
         } else if (multiple) {
             for (let j = 0, length = multiple.length; j < length; j++) {
-                disallowSets(sqlBuilder.discovery, error, multiple[j]!, columns, mode, j)
+                disallowSets(sqlBuilder, error, multiple[j]!, columns, mode, j)
             }
         } else {
-            disallowSets(sqlBuilder.discovery, error, this.sets, columns, mode, undefined)
+            disallowSets(sqlBuilder, error, this.sets, columns, mode, undefined)
         }
         return this
     }
@@ -339,8 +339,8 @@ export class InsertData extends MutationData {
         if (shape) {
             this.onConflictUpdateShape = shape
         }
-        applySets(this.sqlBuilder.discovery, sets, shape, columns, mode)
-        this.valuesForInsert = this.valuesForInsert || getValuesForInsertOfColumns(this.sqlBuilder.discovery, columns)
+        applySets(this.sqlBuilder, sets, shape, columns, mode)
+        this.valuesForInsert = this.valuesForInsert || getValuesForInsertOfColumns(this.sqlBuilder, columns)
         return this
     }
 
@@ -351,55 +351,55 @@ export class InsertData extends MutationData {
         this.withsGenerated = true
         const sqlBuilder = this.sqlBuilder
         const withs = this.withs
-        addWithsOf(this.table, sqlBuilder.discovery, withs)
-        addWithsOf(this.from, sqlBuilder.discovery, withs)
+        addWithsOf(this.table, sqlBuilder, withs)
+        addWithsOf(this.from, sqlBuilder, withs)
         const sets = this.sets
         for (const prop in sets) {
-            addWithsOf(sets[prop], sqlBuilder.discovery, withs)
+            addWithsOf(sets[prop], sqlBuilder, withs)
         }
         const multiple = this.multiple
         if (multiple) {
             for (let i = 0, length = multiple.length; i < length; i++) {
                 const row = multiple[i]!
                 for (const prop in row) {
-                    addWithsOf(row[prop], sqlBuilder.discovery, withs)
+                    addWithsOf(row[prop], sqlBuilder, withs)
                 }
             }
         }
-        registerTableOrViewWithOfColumns(this.sqlBuilder.discovery, this.columns, withs)
-        addWithsOf(this.onConflictOnConstraint, sqlBuilder.discovery, withs)
+        addWithsOfColumns(this.sqlBuilder, this.columns, withs)
+        addWithsOf(this.onConflictOnConstraint, sqlBuilder, withs)
         const onConflictOnColumns = this.onConflictOnColumns
         if (onConflictOnColumns) {
             for (let i = 0, length = onConflictOnColumns.length; i < length; i++) {
-                addWithsOf(onConflictOnColumns[i], sqlBuilder.discovery, withs)
+                addWithsOf(onConflictOnColumns[i], sqlBuilder, withs)
             }
         }
-        addWithsOf(this.onConflictOnColumnsWhere, sqlBuilder.discovery, withs)
+        addWithsOf(this.onConflictOnColumnsWhere, sqlBuilder, withs)
         const onConflictUpdateSets = this.onConflictUpdateSets
         if (onConflictUpdateSets) {
             for (const prop in onConflictUpdateSets) {
-                addWithsOf(onConflictUpdateSets[prop], sqlBuilder.discovery, withs)
+                addWithsOf(onConflictUpdateSets[prop], sqlBuilder, withs)
             }
         }
-        addWithsOf(this.onConflictUpdateWhere, sqlBuilder.discovery, withs)
+        addWithsOf(this.onConflictUpdateWhere, sqlBuilder, withs)
         const customization = this.customization
         if (customization) {
-            addWithsOf(customization.beforeQuery, sqlBuilder.discovery, withs)
-            addWithsOf(customization.afterInsertKeyword, sqlBuilder.discovery, withs)
-            addWithsOf(customization.afterQuery, sqlBuilder.discovery, withs)
+            addWithsOf(customization.beforeQuery, sqlBuilder, withs)
+            addWithsOf(customization.afterInsertKeyword, sqlBuilder, withs)
+            addWithsOf(customization.afterQuery, sqlBuilder, withs)
         }
     }
-    override isAllowed(discovery: Discovery): boolean {
-        if (!tableOrViewImplOf(this.table).isAllowed(discovery)) {
+    override isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
+        if (!tableOrViewImplOf(this.table).isAllowed(sqlBuilder, referencesToTheSelect)) {
             return false
         }
-        if (!isAllowedIn(this.from, discovery)) {
+        if (!isAllowedIn(this.from, sqlBuilder, referencesToTheSelect)) {
             return false
         }
         const sets = this.sets
         for (const prop in sets) {
             const set = sets[prop]
-            if (!isAllowedIn(set, discovery)) {
+            if (!isAllowedIn(set, sqlBuilder, referencesToTheSelect)) {
                 return false
             }
         }
@@ -409,18 +409,18 @@ export class InsertData extends MutationData {
                 const sets = multiple[i]!
                 for (const prop in sets) {
                     const set = sets[prop]
-                    if (!isAllowedIn(set, discovery)) {
+                    if (!isAllowedIn(set, sqlBuilder, referencesToTheSelect)) {
                         return false
                     }
                 }
             }
         }
         if (this.columns) {
-            if (!isAllowedQueryColumns(this.columns, discovery)) {
+            if (!isAllowedQueryColumns(this.columns, sqlBuilder, referencesToTheSelect)) {
                 return false
             }
         }
-        if (!isAllowedIn(this.onConflictOnConstraint, discovery)) {
+        if (!isAllowedIn(this.onConflictOnConstraint, sqlBuilder, referencesToTheSelect)) {
             return false
         }
         const onConflictOnColumns = this.onConflictOnColumns
@@ -428,47 +428,47 @@ export class InsertData extends MutationData {
             // A list, not a single value source: `isAllowedIn` asks the part of one object, and an
             // array has none, so it would always answer `true`. Mirrors `addWithsOf`.
             for (let i = 0, length = onConflictOnColumns.length; i < length; i++) {
-                if (!isAllowedIn(onConflictOnColumns[i], discovery)) {
+                if (!isAllowedIn(onConflictOnColumns[i], sqlBuilder, referencesToTheSelect)) {
                     return false
                 }
             }
         }
-        if (!isAllowedIn(this.onConflictOnColumnsWhere, discovery)) {
+        if (!isAllowedIn(this.onConflictOnColumnsWhere, sqlBuilder, referencesToTheSelect)) {
             return false
         }
         const updateSets = this.onConflictUpdateSets
         if (updateSets) {
             for (const prop in updateSets) {
                 const set = updateSets[prop]
-                if (!isAllowedIn(set, discovery)) {
+                if (!isAllowedIn(set, sqlBuilder, referencesToTheSelect)) {
                     return false
                 }
             }
         }
-        if (!isAllowedIn(this.onConflictUpdateWhere, discovery)) {
+        if (!isAllowedIn(this.onConflictUpdateWhere, sqlBuilder, referencesToTheSelect)) {
             return false
         }
         if (this.customization) {
-            if (!isAllowedIn(this.customization.beforeQuery, discovery)) {
+            if (!isAllowedIn(this.customization.beforeQuery, sqlBuilder, referencesToTheSelect)) {
                 return false
             }
-            if (!isAllowedIn(this.customization.afterInsertKeyword, discovery)) {
+            if (!isAllowedIn(this.customization.afterInsertKeyword, sqlBuilder, referencesToTheSelect)) {
                 return false
             }
-            if (!isAllowedIn(this.customization.afterQuery, discovery)) {
+            if (!isAllowedIn(this.customization.afterQuery, sqlBuilder, referencesToTheSelect)) {
                 return false
             }
         }
 
         return true
     }
-    override hasAggregation(discovery: Discovery): boolean {
-        if (hasAggregationIn(this.from, discovery)) {
+    override contains(sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
+        if (containsIn(this.from, sqlBuilder, search)) {
             return true
         }
         const sets = this.sets
         for (const prop in sets) {
-            if (hasAggregationIn(sets[prop], discovery)) {
+            if (containsIn(sets[prop], sqlBuilder, search)) {
                 return true
             }
         }
@@ -477,49 +477,49 @@ export class InsertData extends MutationData {
             for (let i = 0, length = multiple.length; i < length; i++) {
                 const multipleSets = multiple[i]!
                 for (const prop in multipleSets) {
-                    if (hasAggregationIn(multipleSets[prop], discovery)) {
+                    if (containsIn(multipleSets[prop], sqlBuilder, search)) {
                         return true
                     }
                 }
             }
         }
-        if (this.columns && hasAggregationQueryColumns(this.columns, discovery)) {
+        if (this.columns && queryColumnsContain(this.columns, sqlBuilder, search)) {
             return true
         }
-        if (hasAggregationIn(this.onConflictOnConstraint, discovery)) {
+        if (containsIn(this.onConflictOnConstraint, sqlBuilder, search)) {
             return true
         }
         const onConflictOnColumns = this.onConflictOnColumns
         if (onConflictOnColumns) {
             // A list, not a single value source; see the same walk in `isAllowed`.
             for (let i = 0, length = onConflictOnColumns.length; i < length; i++) {
-                if (hasAggregationIn(onConflictOnColumns[i], discovery)) {
+                if (containsIn(onConflictOnColumns[i], sqlBuilder, search)) {
                     return true
                 }
             }
         }
-        if (hasAggregationIn(this.onConflictOnColumnsWhere, discovery)) {
+        if (containsIn(this.onConflictOnColumnsWhere, sqlBuilder, search)) {
             return true
         }
         const updateSets = this.onConflictUpdateSets
         if (updateSets) {
             for (const prop in updateSets) {
-                if (hasAggregationIn(updateSets[prop], discovery)) {
+                if (containsIn(updateSets[prop], sqlBuilder, search)) {
                     return true
                 }
             }
         }
-        if (hasAggregationIn(this.onConflictUpdateWhere, discovery)) {
+        if (containsIn(this.onConflictUpdateWhere, sqlBuilder, search)) {
             return true
         }
         if (this.customization) {
-            if (hasAggregationIn(this.customization.beforeQuery, discovery)) {
+            if (containsIn(this.customization.beforeQuery, sqlBuilder, search)) {
                 return true
             }
-            if (hasAggregationIn(this.customization.afterInsertKeyword, discovery)) {
+            if (containsIn(this.customization.afterInsertKeyword, sqlBuilder, search)) {
                 return true
             }
-            if (hasAggregationIn(this.customization.afterQuery, discovery)) {
+            if (containsIn(this.customization.afterQuery, sqlBuilder, search)) {
                 return true
             }
         }
@@ -1047,7 +1047,7 @@ export class InsertQueryBuilder extends AbstractSetsQueryBuilder<InsertData> {
         if (result.onConflictUpdateSets) {
             const where = andConditionNode(undefined, condition)!
             result.onConflictUpdateWhere = andConditionNode(result.onConflictUpdateWhere, condition)
-            result.valuesForInsert = result.valuesForInsert || where.getValuesForInsert(result.sqlBuilder.discovery)
+            result.valuesForInsert = result.valuesForInsert || where.getValuesForInsert(result.sqlBuilder)
         } else if (result.onConflictOnColumns) {
             result.onConflictOnColumnsWhere = andConditionNode(result.onConflictOnColumnsWhere, condition)
         } else {

@@ -27,7 +27,7 @@ export class WithViewImpl extends TableOrViewRoot implements WithViewLike<NSourc
         while (first.type === 'compound') {
             first = first.firstQuery
         }
-        this[impl].originsOfColumns = createColumnsFrom(sqlBuilder.discoveryOfOrigins, first.columns, this, this, creation)
+        this[impl].originsOfColumns = createColumnsFrom(sqlBuilder, first.columns, this, this, creation)
     }
 
     /**

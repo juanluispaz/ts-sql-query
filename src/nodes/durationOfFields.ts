@@ -1,7 +1,7 @@
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, SqlBuilderForWalks } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
@@ -11,7 +11,6 @@ import { impl } from './impl.js'
 import { isValueSource } from './valueSourceRoot.js'
 import { propertyOf } from '../objects/plainObjects.js'
 import {
-    type Discovery,
     SqlPart,
     operandOf,
     QueryPart,
@@ -19,10 +18,14 @@ import {
     addWithsOfAll,
     oldValuesOfAny,
     valuesForInsertOfAny,
-    hasAggregationInAny,
+    containsInAny,
     isAllowedInAll,
     registerRequiredColumnOfAll,
     registerTableOrViewOfAll,
+    type Search,
+    type TablesOfTheWalk,
+    type ColumnsOfTheWalk,
+    type ReferencesToTheSelect,
 } from './queryPart.js'
 
 /** The names of the fields of a duration, from the largest */
@@ -72,26 +75,31 @@ class DurationOfFieldsNode extends ValueSourceNode {
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder.durationOfFields(context, this)
     }
-    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
-        addWithsOfAll(this.fieldParts, discovery, withs)
+    override addWiths(sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
+        addWithsOfAll(this.fieldParts, sqlBuilder, withs)
     }
-    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        registerTableOrViewOfAll(this.fieldParts, discovery, requiredTablesOrViews)
+    override registerTableOrView(sqlBuilder: SqlBuilderForWalks, requiredTablesOrViews: Set<AnyTableOrView>, tablesOfTheWalk: TablesOfTheWalk): void {
+        registerTableOrViewOfAll(this.fieldParts, sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
     }
-    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        registerRequiredColumnOfAll(this.fieldParts, discovery, requiredColumns, onlyForTablesOrViews)
+    override registerRequiredColumn(
+        sqlBuilder: SqlBuilderForWalks,
+        requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {
+        registerRequiredColumnOfAll(this.fieldParts, sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
     }
-    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return oldValuesOfAny(this.fieldParts, discovery)
+    override getOldValues(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return oldValuesOfAny(this.fieldParts, sqlBuilder)
     }
-    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return valuesForInsertOfAny(this.fieldParts, discovery)
+    override getValuesForInsert(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return valuesForInsertOfAny(this.fieldParts, sqlBuilder)
     }
-    override isAllowed(discovery: Discovery): boolean {
-        return isAllowedInAll(this.fieldParts, discovery)
+    override isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
+        return isAllowedInAll(this.fieldParts, sqlBuilder, referencesToTheSelect)
     }
-    override hasAggregation(discovery: Discovery): boolean {
-        return hasAggregationInAny(this.fieldParts, discovery)
+    override contains(sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
+        return containsInAny(this.fieldParts, sqlBuilder, search)
     }
 }
 

@@ -1,12 +1,19 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, SqlOperation, AggregateFunctions0, AggregateFunctions1, AggregateFunctions1or2 } from '../sqlBuilders/SqlBuilder.js'
+import type {
+    SqlBuilder,
+    SqlOperation,
+    AggregateFunctions0,
+    AggregateFunctions1,
+    AggregateFunctions1or2,
+    SqlBuilderForWalks,
+} from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
 import type { AnyType, LogicalOperand } from '../typeSystem/base.js'
 import { type NodeValueSource, ValueSourceNode, newValueSource, nodeOf, registerAggregateOfTheSelect } from './ValueSourceNode.js'
-import type { Discovery } from './queryPart.js'
+import type { Search, TablesOfTheWalk, ColumnsOfTheWalk, ReferencesToTheSelect } from './queryPart.js'
 
 /** An aggregate function without a value: `count(*)` */
 class AggregateFunctions0Node extends ValueSourceNode {
@@ -16,7 +23,7 @@ class AggregateFunctions0Node extends ValueSourceNode {
         super(optionalType)
         this.operation = operation
     }
-    override hasAggregation(_discovery: Discovery): boolean {
+    override contains(_sqlBuilder: SqlBuilderForWalks, _search: Search): boolean {
         return true
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
@@ -32,9 +39,14 @@ class AggregateFunctions0Node extends ValueSourceNode {
     override isTheSameAggregateAs(other: ValueSourceNode): boolean {
         return other instanceof AggregateFunctions0Node && other.operation === this.operation
     }
-    override registerRequiredColumn(discovery: Discovery, _requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        if (discovery.outsideAggregates) {
-            registerAggregateOfTheSelect(this, discovery, onlyForTablesOrViews)
+    override registerRequiredColumn(
+        sqlBuilder: SqlBuilderForWalks,
+        _requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {
+        if (columnsOfTheWalk !== 'all') {
+            registerAggregateOfTheSelect(this, sqlBuilder, onlyForTablesOrViews, columnsOfTheWalk)
         }
     }
 }
@@ -53,7 +65,7 @@ class AggregateFunctions1Node extends ValueSourceNode {
         this.operation = operation
         this.value = nodeOf(value)
     }
-    override hasAggregation(_discovery: Discovery): boolean {
+    override contains(_sqlBuilder: SqlBuilderForWalks, _search: Search): boolean {
         return true
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
@@ -69,27 +81,32 @@ class AggregateFunctions1Node extends ValueSourceNode {
     override isTheSameAggregateAs(other: ValueSourceNode): boolean {
         return other instanceof AggregateFunctions1Node && other.operation === this.operation && other.value === this.value
     }
-    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
-        this.value.addWiths(discovery, withs)
+    override addWiths(sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
+        this.value.addWiths(sqlBuilder, withs)
     }
-    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this.value.registerTableOrView(discovery, requiredTablesOrViews)
+    override registerTableOrView(sqlBuilder: SqlBuilderForWalks, requiredTablesOrViews: Set<AnyTableOrView>, tablesOfTheWalk: TablesOfTheWalk): void {
+        this.value.registerTableOrView(sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
     }
-    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        if (discovery.outsideAggregates) {
-            registerAggregateOfTheSelect(this, discovery, onlyForTablesOrViews)
+    override registerRequiredColumn(
+        sqlBuilder: SqlBuilderForWalks,
+        requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {
+        if (columnsOfTheWalk !== 'all') {
+            registerAggregateOfTheSelect(this, sqlBuilder, onlyForTablesOrViews, columnsOfTheWalk)
             return // its columns are inside the aggregate
         }
-        this.value.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        this.value.registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
     }
-    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this.value.getOldValues(discovery)
+    override getOldValues(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return this.value.getOldValues(sqlBuilder)
     }
-    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this.value.getValuesForInsert(discovery)
+    override getValuesForInsert(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return this.value.getValuesForInsert(sqlBuilder)
     }
-    override isAllowed(discovery: Discovery): boolean {
-        return this.value.isAllowed(discovery)
+    override isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
+        return this.value.isAllowed(sqlBuilder, referencesToTheSelect)
     }
 }
 
@@ -119,7 +136,7 @@ class AggregateFunctions1or2Node extends ValueSourceNode {
         this.separator = separator
         this.value = nodeOf(value)
     }
-    override hasAggregation(_discovery: Discovery): boolean {
+    override contains(_sqlBuilder: SqlBuilderForWalks, _search: Search): boolean {
         return true
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
@@ -140,27 +157,32 @@ class AggregateFunctions1or2Node extends ValueSourceNode {
             other.value === this.value
         )
     }
-    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
-        this.value.addWiths(discovery, withs)
+    override addWiths(sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
+        this.value.addWiths(sqlBuilder, withs)
     }
-    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this.value.registerTableOrView(discovery, requiredTablesOrViews)
+    override registerTableOrView(sqlBuilder: SqlBuilderForWalks, requiredTablesOrViews: Set<AnyTableOrView>, tablesOfTheWalk: TablesOfTheWalk): void {
+        this.value.registerTableOrView(sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
     }
-    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        if (discovery.outsideAggregates) {
-            registerAggregateOfTheSelect(this, discovery, onlyForTablesOrViews)
+    override registerRequiredColumn(
+        sqlBuilder: SqlBuilderForWalks,
+        requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {
+        if (columnsOfTheWalk !== 'all') {
+            registerAggregateOfTheSelect(this, sqlBuilder, onlyForTablesOrViews, columnsOfTheWalk)
             return // its columns are inside the aggregate
         }
-        this.value.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        this.value.registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
     }
-    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this.value.getOldValues(discovery)
+    override getOldValues(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return this.value.getOldValues(sqlBuilder)
     }
-    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this.value.getValuesForInsert(discovery)
+    override getValuesForInsert(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return this.value.getValuesForInsert(sqlBuilder)
     }
-    override isAllowed(discovery: Discovery): boolean {
-        return this.value.isAllowed(discovery)
+    override isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
+        return this.value.isAllowed(sqlBuilder, referencesToTheSelect)
     }
 }
 

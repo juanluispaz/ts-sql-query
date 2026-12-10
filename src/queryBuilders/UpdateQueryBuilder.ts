@@ -1,7 +1,7 @@
 import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import { getColumnOfObject, type DBColumn } from '../tables/Column.js'
-import type { JoinData, QueryColumns, SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
-import { hasAggregationQueryColumns, isAllowedQueryColumns, getOldValueOfColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
+import type { JoinData, QueryColumns, SqlBuilder, SqlBuilderForWalks } from '../sqlBuilders/SqlBuilder.js'
+import { queryColumnsContain, isAllowedQueryColumns, getOldValueOfColumns, addWithsOfColumns } from '../tables/queryColumns.js'
 import type { AnyTableOrView, AnyForUseInLeftJoin, TableLike } from '../tables/TableOrViewLike.js'
 import { tableOrViewOfLeftJoin } from '../tables/tableOrViewMembers.js'
 import type { UpdateCustomization } from '../expressions/update.js'
@@ -16,7 +16,7 @@ import {
     rejectExecution,
 } from './AbstractQueryBuilder.js'
 import { type AbstractMutationQueryBuilder, AbstractSetsQueryBuilder, MutationData } from './AbstractMutationQueryBuilder.js'
-import { addJoin, addOnToLastJoin, addWithsOfJoins, joinsAreAllowed, joinsHaveAggregation } from './joins.js'
+import { addJoin, addOnToLastJoin, addWithsOfJoins, joinsAreAllowed, joinsContain } from './joins.js'
 import {
     applySets,
     copySets,
@@ -40,7 +40,7 @@ import { andConditionNode } from '../typeSystem/logical.js'
 import { isColumn } from '../nodes/nodeQuestions.js'
 import { asNodeValueSource, type ValueSourceNode } from '../nodes/ValueSourceNode.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { type Discovery, hasAggregationIn, isAllowedIn, addWithsOf } from '../nodes/queryPart.js'
+import { containsIn, isAllowedIn, addWithsOf, type Search, type ReferencesToTheSelect } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
 import { noParamsWritten } from '../nodes/QueryData.js'
 
@@ -147,20 +147,20 @@ export class UpdateData extends MutationData {
     setFlattenedColumns(columns: Sets, mode: number): this {
         const result = this.derive()
         const sets = (result.sets = copySets(this.sets))
-        applySets(this.sqlBuilder.discovery, sets, this.shape, columns, mode)
+        applySets(this.sqlBuilder, sets, this.shape, columns, mode)
         return result
     }
     ignoreColumns(names: readonly string[], mode: number): this {
         const columns = this.expandColumns(names)
         const result = this.derive()
         const sets = (result.sets = copySets(this.sets))
-        ignoreSets(this.sqlBuilder.discovery, sets, columns, mode)
+        ignoreSets(this.sqlBuilder, sets, columns, mode)
         return result
     }
     keepOnlyColumns(kept: Sets | undefined, mode: number): this {
         const result = this.derive()
         const sets = (result.sets = copySets(this.sets))
-        keepOnlySets(this.sqlBuilder.discovery, sets, kept, mode)
+        keepOnlySets(this.sqlBuilder, sets, kept, mode)
         return result
     }
 
@@ -171,97 +171,97 @@ export class UpdateData extends MutationData {
         this.withsGenerated = true
         const sqlBuilder = this.sqlBuilder
         const withs = this.withs
-        addWithsOf(this.table, sqlBuilder.discovery, withs)
+        addWithsOf(this.table, sqlBuilder, withs)
         const sets = this.sets
         for (const prop in sets) {
-            addWithsOf(sets[prop], sqlBuilder.discovery, withs)
+            addWithsOf(sets[prop], sqlBuilder, withs)
         }
         const froms = this.froms
         if (froms) {
             for (let i = 0, length = froms.length; i < length; i++) {
-                addWithsOf(froms[i], sqlBuilder.discovery, withs)
+                addWithsOf(froms[i], sqlBuilder, withs)
             }
         }
-        addWithsOfJoins(this.joins, sqlBuilder.discovery, withs)
-        addWithsOf(this.where, sqlBuilder.discovery, withs)
-        registerTableOrViewWithOfColumns(this.sqlBuilder.discovery, this.columns, withs)
+        addWithsOfJoins(this.joins, sqlBuilder, withs)
+        addWithsOf(this.where, sqlBuilder, withs)
+        addWithsOfColumns(this.sqlBuilder, this.columns, withs)
         const customization = this.customization
         if (customization) {
-            addWithsOf(customization.beforeQuery, sqlBuilder.discovery, withs)
-            addWithsOf(customization.afterUpdateKeyword, sqlBuilder.discovery, withs)
-            addWithsOf(customization.afterQuery, sqlBuilder.discovery, withs)
+            addWithsOf(customization.beforeQuery, sqlBuilder, withs)
+            addWithsOf(customization.afterUpdateKeyword, sqlBuilder, withs)
+            addWithsOf(customization.afterQuery, sqlBuilder, withs)
         }
     }
-    override isAllowed(discovery: Discovery): boolean {
-        if (!tableOrViewImplOf(this.table).isAllowed(discovery)) {
+    override isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
+        if (!tableOrViewImplOf(this.table).isAllowed(sqlBuilder, referencesToTheSelect)) {
             return false
         }
         const sets = this.sets
         for (const prop in sets) {
             const set = sets[prop]
-            if (!isAllowedIn(set, discovery)) {
+            if (!isAllowedIn(set, sqlBuilder, referencesToTheSelect)) {
                 return false
             }
         }
         const from = this.froms
         if (from) {
             for (let i = 0, length = from.length; i < length; i++) {
-                if (!tableOrViewImplOf(from[i]!).isAllowed(discovery)) {
+                if (!tableOrViewImplOf(from[i]!).isAllowed(sqlBuilder, referencesToTheSelect)) {
                     return false
                 }
             }
         }
-        if (!joinsAreAllowed(this.joins, discovery)) {
+        if (!joinsAreAllowed(this.joins, sqlBuilder, referencesToTheSelect)) {
             return false
         }
         if (this.where) {
-            if (!this.where.isAllowed(discovery)) {
+            if (!this.where.isAllowed(sqlBuilder, referencesToTheSelect)) {
                 return false
             }
         }
         if (this.columns) {
-            if (!isAllowedQueryColumns(this.columns, discovery)) {
+            if (!isAllowedQueryColumns(this.columns, sqlBuilder, referencesToTheSelect)) {
                 return false
             }
         }
         if (this.customization) {
-            if (!isAllowedIn(this.customization.beforeQuery, discovery)) {
+            if (!isAllowedIn(this.customization.beforeQuery, sqlBuilder, referencesToTheSelect)) {
                 return false
             }
-            if (!isAllowedIn(this.customization.afterUpdateKeyword, discovery)) {
+            if (!isAllowedIn(this.customization.afterUpdateKeyword, sqlBuilder, referencesToTheSelect)) {
                 return false
             }
-            if (!isAllowedIn(this.customization.afterQuery, discovery)) {
+            if (!isAllowedIn(this.customization.afterQuery, sqlBuilder, referencesToTheSelect)) {
                 return false
             }
         }
 
         return true
     }
-    override hasAggregation(discovery: Discovery): boolean {
+    override contains(sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
         const sets = this.sets
         for (const prop in sets) {
-            if (hasAggregationIn(sets[prop], discovery)) {
+            if (containsIn(sets[prop], sqlBuilder, search)) {
                 return true
             }
         }
-        if (joinsHaveAggregation(this.joins, discovery)) {
+        if (joinsContain(this.joins, sqlBuilder, search)) {
             return true
         }
-        if (this.where && this.where.hasAggregation(discovery)) {
+        if (this.where && this.where.contains(sqlBuilder, search)) {
             return true
         }
-        if (this.columns && hasAggregationQueryColumns(this.columns, discovery)) {
+        if (this.columns && queryColumnsContain(this.columns, sqlBuilder, search)) {
             return true
         }
         if (this.customization) {
-            if (hasAggregationIn(this.customization.beforeQuery, discovery)) {
+            if (containsIn(this.customization.beforeQuery, sqlBuilder, search)) {
                 return true
             }
-            if (hasAggregationIn(this.customization.afterUpdateKeyword, discovery)) {
+            if (containsIn(this.customization.afterUpdateKeyword, sqlBuilder, search)) {
                 return true
             }
-            if (hasAggregationIn(this.customization.afterQuery, discovery)) {
+            if (containsIn(this.customization.afterQuery, sqlBuilder, search)) {
                 return true
             }
         }
@@ -446,19 +446,19 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> {
     }
 
     override disallowIfSet(error: string | Error, ...columns: string[]): UpdateQueryBuilder {
-        disallowSets(this[impl].sqlBuilder.discovery, error, this[impl].sets, this[impl].expandColumns(columns), IF_SET, undefined)
+        disallowSets(this[impl].sqlBuilder, error, this[impl].sets, this[impl].expandColumns(columns), IF_SET, undefined)
         return this
     }
     override disallowIfNotSet(error: string | Error, ...columns: string[]): UpdateQueryBuilder {
-        disallowSets(this[impl].sqlBuilder.discovery, error, this[impl].sets, this[impl].expandColumns(columns), IF_NOT_SET, undefined)
+        disallowSets(this[impl].sqlBuilder, error, this[impl].sets, this[impl].expandColumns(columns), IF_NOT_SET, undefined)
         return this
     }
     override disallowIfValue(error: string | Error, ...columns: string[]): UpdateQueryBuilder {
-        disallowSets(this[impl].sqlBuilder.discovery, error, this[impl].sets, this[impl].expandColumns(columns), IF_HAS_VALUE, undefined)
+        disallowSets(this[impl].sqlBuilder, error, this[impl].sets, this[impl].expandColumns(columns), IF_HAS_VALUE, undefined)
         return this
     }
     override disallowIfNoValue(error: string | Error, ...columns: string[]): UpdateQueryBuilder {
-        disallowSets(this[impl].sqlBuilder.discovery, error, this[impl].sets, this[impl].expandColumns(columns), IF_HAS_NO_VALUE, undefined)
+        disallowSets(this[impl].sqlBuilder, error, this[impl].sets, this[impl].expandColumns(columns), IF_HAS_NO_VALUE, undefined)
         return this
     }
     override disallowAnyOtherSet(error: string | Error, ...columns: string[]): UpdateQueryBuilder {
@@ -499,13 +499,13 @@ export class UpdateQueryBuilder extends AbstractSetsQueryBuilder<UpdateData> {
 
     override returning(columns: object): AbstractMutationQueryBuilder<UpdateData> {
         const result = super.returning(columns)
-        result[impl].oldValues = getOldValueOfColumns(this[impl].sqlBuilder.discovery, columns as QueryColumns)
+        result[impl].oldValues = getOldValueOfColumns(this[impl].sqlBuilder, columns as QueryColumns)
         return result
     }
 
     override returningOneColumn(column: AnyValueSource): AbstractMutationQueryBuilder<UpdateData> {
         const result = super.returningOneColumn(column)
-        result[impl].oldValues = asNodeValueSource(column)[impl].getOldValues(this[impl].sqlBuilder.discovery)
+        result[impl].oldValues = asNodeValueSource(column)[impl].getOldValues(this[impl].sqlBuilder)
         return result
     }
 }

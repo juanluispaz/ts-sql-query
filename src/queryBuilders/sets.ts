@@ -1,5 +1,5 @@
+import type { SqlBuilderForWalks } from '../sqlBuilders/SqlBuilder.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import type { Discovery } from '../nodes/queryPart.js'
 import { isObjectLike } from '../objects/plainObjects.js'
 
 // See README.md, "The values to set (`sets.ts`)"
@@ -22,7 +22,7 @@ export function copySets(sets: Sets): Sets {
 }
 
 /** Whether the value already set for the column is the one the mode asks for */
-function currentValueMatches(discovery: Discovery, sets: Sets, property: string, mode: number): boolean {
+function currentValueMatches(sqlBuilder: SqlBuilderForWalks, sets: Sets, property: string, mode: number): boolean {
     if (mode & IF_SET) {
         return property in sets
     }
@@ -30,27 +30,27 @@ function currentValueMatches(discovery: Discovery, sets: Sets, property: string,
         return !(property in sets)
     }
     if (mode & IF_HAS_VALUE) {
-        return discovery.isValue(sets[property])
+        return sqlBuilder.isValue(sets[property])
     }
     if (mode & IF_HAS_NO_VALUE) {
-        return !discovery.isValue(sets[property])
+        return !sqlBuilder.isValue(sets[property])
     }
     return true
 }
 
 /** Sets in `sets` the values of `columns` the mode accepts, skipping a property out of the shape, when there is one */
-export function applySets(discovery: Discovery, sets: Sets, shape: object | undefined, columns: Sets, mode: number): void {
+export function applySets(sqlBuilder: SqlBuilderForWalks, sets: Sets, shape: object | undefined, columns: Sets, mode: number): void {
     const properties = Object.getOwnPropertyNames(columns)
     for (let i = 0, length = properties.length; i < length; i++) {
         const property = properties[i]!
         if (shape && !(property in shape)) {
             continue
         }
-        if (!currentValueMatches(discovery, sets, property, mode)) {
+        if (!currentValueMatches(sqlBuilder, sets, property, mode)) {
             continue
         }
         const value = columns[property]
-        if (mode & IF_VALUE && !discovery.isValue(value)) {
+        if (mode & IF_VALUE && !sqlBuilder.isValue(value)) {
             continue
         }
         sets[property] = value
@@ -58,7 +58,7 @@ export function applySets(discovery: Discovery, sets: Sets, shape: object | unde
 }
 
 /** `applySets` on every row, each one looking at its own values for the mode */
-export function applySetsForAll(discovery: Discovery, rows: Sets[], shape: object | undefined, columns: Sets, mode: number): void {
+export function applySetsForAll(sqlBuilder: SqlBuilderForWalks, rows: Sets[], shape: object | undefined, columns: Sets, mode: number): void {
     const properties = Object.getOwnPropertyNames(columns)
     for (let i = 0, length = properties.length; i < length; i++) {
         const property = properties[i]!
@@ -66,12 +66,12 @@ export function applySetsForAll(discovery: Discovery, rows: Sets[], shape: objec
             continue
         }
         const value = columns[property]
-        if (mode & IF_VALUE && !discovery.isValue(value)) {
+        if (mode & IF_VALUE && !sqlBuilder.isValue(value)) {
             continue
         }
         for (let j = 0, rowsLength = rows.length; j < rowsLength; j++) {
             const row = rows[j]!
-            if (!currentValueMatches(discovery, row, property, mode)) {
+            if (!currentValueMatches(sqlBuilder, row, property, mode)) {
                 continue
             }
             row[property] = value
@@ -80,10 +80,10 @@ export function applySetsForAll(discovery: Discovery, rows: Sets[], shape: objec
 }
 
 /** Removes from `sets` the columns listed whose value is the one the mode asks for */
-export function ignoreSets(discovery: Discovery, sets: Sets, columns: readonly string[], mode: number): void {
+export function ignoreSets(sqlBuilder: SqlBuilderForWalks, sets: Sets, columns: readonly string[], mode: number): void {
     for (let i = 0, length = columns.length; i < length; i++) {
         const column = columns[i]!
-        if (!currentValueMatches(discovery, sets, column, mode)) {
+        if (!currentValueMatches(sqlBuilder, sets, column, mode)) {
             continue
         }
         delete sets[column]
@@ -103,14 +103,14 @@ export function listedColumns(columns: readonly string[]): Sets {
  * Removes from `sets` every column not in `kept` (all of them without it) whose value is the one the mode asks for:
  * `keepOnly` and `ignoreAnySetWithNoValue`
  */
-export function keepOnlySets(discovery: Discovery, sets: Sets, kept: Sets | undefined, mode: number): void {
+export function keepOnlySets(sqlBuilder: SqlBuilderForWalks, sets: Sets, kept: Sets | undefined, mode: number): void {
     const properties = Object.getOwnPropertyNames(sets)
     for (let i = 0, length = properties.length; i < length; i++) {
         const property = properties[i]!
         if (kept && kept[property]) {
             continue
         }
-        if (!currentValueMatches(discovery, sets, property, mode)) {
+        if (!currentValueMatches(sqlBuilder, sets, property, mode)) {
             continue
         }
         delete sets[property]
@@ -122,7 +122,7 @@ export function keepOnlySets(discovery: Discovery, sets: Sets, kept: Sets | unde
  * the index of the row in a multiple insert
  */
 export function disallowSets(
-    discovery: Discovery,
+    sqlBuilder: SqlBuilderForWalks,
     error: string | Error,
     sets: Sets,
     columns: readonly string[],
@@ -131,7 +131,7 @@ export function disallowSets(
 ): void {
     for (let i = 0, length = columns.length; i < length; i++) {
         const column = columns[i]!
-        if (currentValueMatches(discovery, sets, column, mode)) {
+        if (currentValueMatches(sqlBuilder, sets, column, mode)) {
             throwDisallowed(error, column, rowIndex)
         }
     }

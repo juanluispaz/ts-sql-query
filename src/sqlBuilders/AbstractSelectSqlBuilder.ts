@@ -17,7 +17,7 @@ import type {
     OrderByEntry,
 } from './SqlBuilder.js'
 import { getWithData, withDataOf, isWithValuesData } from './queryData.js'
-import { flattenQueryColumns, getQueryColumn, hasAggregationQueryColumns, isUsableValue } from '../tables/queryColumns.js'
+import { flattenQueryColumns, getQueryColumn, queryColumnsContain, isUsableValue } from '../tables/queryColumns.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import { DefaultPart } from '../nodes/Default.js'
 import { type DBColumn, getColumnOfObject } from '../tables/Column.js'
@@ -39,7 +39,7 @@ import { isDurationClass, isUuidTextClass, isZonedDateTimeClass } from '../typeS
 import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { ValuesImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractTemporalSqlBuilder } from './AbstractTemporalSqlBuilder.js'
-import { SqlPart, operandOf, registerRequiredColumnOf } from '../nodes/queryPart.js'
+import { SqlPart, aggregatesAlsoInsideSelects, aggregatesOfThisQuery, operandOf, registerRequiredColumnOf } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
 import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
@@ -946,7 +946,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             if (i > 0) {
                 result += ', '
             }
-            const selectColumn = this.groupBySelectColumn(query, entry, selectColumnsSql)
+            const selectColumn = selectColumnsSql?.get(entry)
             if (selectColumn) {
                 result += this.appendGroupBySelectColumn(entry, selectColumn, context, isOutermostQuery)
             } else {
@@ -1712,14 +1712,14 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
     }
     private appendOrderByEmulatedNullsTerm(entry: OrderByEntry, nullCheck: string, asExpression: boolean, query: SelectData, context: SqlBuildContext): string {
         // Whether the text of a uuid is null doesn't need it as a text
-        const previousUuidTextAsText = context.orderByUuidTextAsText
-        context.orderByUuidTextAsText = true
+        const previous = context.orderByEntryWrittenAs
+        context.orderByEntryWrittenAs = 'uuidTextAsText'
         try {
             return asExpression
                 ? this.appendOrderByColumnExpression(entry, query, context) + nullCheck
                 : this.appendOrderByNullsTerm(entry, nullCheck, query, context)
         } finally {
-            context.orderByUuidTextAsText = previousUuidTextAsText
+            context.orderByEntryWrittenAs = previous
         }
     }
     /**
@@ -1749,22 +1749,23 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         return !!column && this.isConvertedResultColumn(column, context)
     }
     protected appendOrderByColumnAlias(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
-        if (!context.orderByZonedAsInstant && this.isZonedTextOrderByEntry(entry, query)) {
+        const writtenAs = context.orderByEntryWrittenAs
+        if (writtenAs !== 'zonedAsInstant' && this.isZonedTextOrderByEntry(entry, query)) {
             // Ordered by its instant, as Temporal's compare (its text orders by its wall clock)
-            context.orderByZonedAsInstant = true
+            context.orderByEntryWrittenAs = 'zonedAsInstant'
             try {
                 return this.zonedToInstant(context, new OrderByEntryOperand(entry, query))
             } finally {
-                context.orderByZonedAsInstant = false
+                context.orderByEntryWrittenAs = writtenAs
             }
         }
-        if (!context.orderByUuidTextAsText && this.isUuidTextOrderByEntry(entry, query, context.uuidTextsAsText)) {
+        if (writtenAs !== 'uuidTextAsText' && this.isUuidTextOrderByEntry(entry, query, context.uuidTextsAsText)) {
             // The database would order the uuid, not its text
-            context.orderByUuidTextAsText = true
+            context.orderByEntryWrittenAs = 'uuidTextAsText'
             try {
                 return this.appendUuidTextAsText(this.appendOrderByColumnForExpression(entry, query, context))
             } finally {
-                context.orderByUuidTextAsText = false
+                context.orderByEntryWrittenAs = writtenAs
             }
         }
         const wrapperAlias = context.resultConversionWrapperAlias
@@ -1820,8 +1821,8 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                     }
                 }
             }
-            const result = this.appendSql(nodeOf(expression), context, false)
-            return result
+            const node = nodeOf(expression)
+            return this.appendValueTerm(this.appendSql(node, context, false), node, context)
         } else {
             const part = this.rawFragmentPartOf(expression)
             return this.appendValueTerm(this.appendSql(part, context, false), part.onlyValue() ?? part, context)
@@ -1838,13 +1839,13 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         }
         // The insensitive term wraps the column in an expression (`lower(...)` or `<col> collate <name>`), which gives
         // the text of a uuid as a text
-        const previousUuidTextAsText = context.orderByUuidTextAsText
-        context.orderByUuidTextAsText = true
+        const previous = context.orderByEntryWrittenAs
+        context.orderByEntryWrittenAs = 'uuidTextAsText'
         let wrapped: string
         try {
             wrapped = this.appendOrderByColumnForExpression(entry, query, context)
         } finally {
-            context.orderByUuidTextAsText = previousUuidTextAsText
+            context.orderByEntryWrittenAs = previous
         }
         if (collation) {
             return this.appendInsensitiveOrderByCollateReceiver(wrapped, entry, query) + ' collate ' + this.appendCollationName(collation)
@@ -1977,12 +1978,13 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         return result
     }
     protected appendOrderByColumnExpression(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
-        if (!context.orderByUuidTextAsText && this.isUuidTextOrderByEntry(entry, query, context.uuidTextsAsText)) {
-            context.orderByUuidTextAsText = true
+        const writtenAs = context.orderByEntryWrittenAs
+        if (writtenAs !== 'uuidTextAsText' && this.isUuidTextOrderByEntry(entry, query, context.uuidTextsAsText)) {
+            context.orderByEntryWrittenAs = 'uuidTextAsText'
             try {
                 return this.appendUuidTextAsText(this.appendOrderByColumnExpression(entry, query, context))
             } finally {
-                context.orderByUuidTextAsText = false
+                context.orderByEntryWrittenAs = writtenAs
             }
         }
         const expression = entry.expression
@@ -2439,7 +2441,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         if (this.hasOrderBy(query) || query.limit !== undefined || query.offset !== undefined) {
             return false
         }
-        return hasAggregationQueryColumns(query.columns, this.discoveryOfThisQueryOnly)
+        return queryColumnsContain(query.columns, this, aggregatesOfThisQuery)
     }
     /** The function that builds the array of an inline select: the aggregate, or the array of the values given for a select of one row */
     private aggregateArrayFunction(query: SelectData | undefined, context: SqlBuildContext): string {
@@ -2464,7 +2466,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         // A select of aggregates without group by: written inside the aggregate of the array, its aggregates would be
         // nested, which no database accepts. When it gives its one row as it is, the array is built from that row
         // without the wrapping select (see isAggregateArrayOfOneRow)
-        if (hasAggregationQueryColumns(query.columns, this.discoveryOfThisQueryOnly)) {
+        if (queryColumnsContain(query.columns, this, aggregatesOfThisQuery)) {
             return !this.isAggregateArrayOfOneRow(query, _context)
         }
         if (!this.supportOrderByWhenAggregateArray()) {

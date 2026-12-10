@@ -247,7 +247,7 @@ export abstract class AbstractPoolQueryRunner<CONNECTION = unknown, RUNNER exten
         // One still in use (a query outside the transaction that took it, on a pool that gives the same query runner
         // again) isn't taken: a new one counts the queries of this use
         if (use === undefined || use.poolQueryRunner !== this || !use.released || use.connection !== connection) {
-            use = new ConnectionUse(this, connection, queryRunner, this.connectionUseEnded)
+            use = newConnectionUse(this, connection, queryRunner, this.connectionUseEnded)
             if (Object.isExtensible(queryRunner)) {
                 Object.defineProperty(queryRunner, connectionUseKey, { value: use, writable: true, configurable: true })
             }
@@ -331,27 +331,36 @@ const connectionUseKey: unique symbol = Symbol('ts-sql-query.connectionUseKey')
  * A connection taken from the pool by a pool runner, and the queries running on it, which keep it until the last one
  * ends. Kept on the query runner of the connection, to use it again when the pool gives the same connection
  */
-class ConnectionUse<CONNECTION, RUNNER extends QueryRunner> {
+type ConnectionUse<CONNECTION, RUNNER extends QueryRunner> = {
     readonly poolQueryRunner: object
     readonly connection: CONNECTION
     readonly queryRunner: RUNNER
     queries: number
     released: boolean
     begun: Promise<void> | undefined
+    /** Called when a query on it ends (given to the `finally` of the query, once per use) */
     readonly ended: () => void
+}
 
-    constructor(poolQueryRunner: object, connection: CONNECTION, queryRunner: RUNNER, connectionUseEnded: (use: ConnectionUse<CONNECTION, RUNNER>) => void) {
-        this.poolQueryRunner = poolQueryRunner
-        this.connection = connection
-        this.queryRunner = queryRunner
-        this.queries = 0
-        this.released = false
-        this.begun = undefined
-        this.ended = () => {
-            this.queries--
-            connectionUseEnded(this)
-        }
+function newConnectionUse<CONNECTION, RUNNER extends QueryRunner>(
+    poolQueryRunner: object,
+    connection: CONNECTION,
+    queryRunner: RUNNER,
+    connectionUseEnded: (use: ConnectionUse<CONNECTION, RUNNER>) => void,
+): ConnectionUse<CONNECTION, RUNNER> {
+    const use: ConnectionUse<CONNECTION, RUNNER> = {
+        poolQueryRunner,
+        connection,
+        queryRunner,
+        queries: 0,
+        released: false,
+        begun: undefined,
+        ended: () => {
+            use.queries--
+            connectionUseEnded(use)
+        },
     }
+    return use
 }
 
 /**

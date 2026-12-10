@@ -1,6 +1,6 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { NSource } from '../vocabulary/sourceName.js'
-import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, SqlBuilderForWalks } from '../sqlBuilders/SqlBuilder.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { RawFragment } from './RawFragment.js'
@@ -16,7 +16,6 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
 import { impl } from './impl.js'
 import {
-    type Discovery,
     LibraryObject,
     SqlPart,
     operandOf,
@@ -26,7 +25,11 @@ import {
     oldValuesOfAny,
     valuesForInsertOfAny,
     isAllowedInAll,
-    hasAggregationInAny,
+    containsInAny,
+    type Search,
+    type TablesOfTheWalk,
+    type ColumnsOfTheWalk,
+    type ReferencesToTheSelect,
 } from './queryPart.js'
 
 export type RawFragmentParam =
@@ -76,26 +79,31 @@ export class RawFragmentPart extends SqlPart {
         return template.length === 2 && template[0] === '' && template[1] === '' ? this.params[0] : undefined
     }
 
-    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
-        addWithsOfAll(this.params, discovery, withs)
+    override addWiths(sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
+        addWithsOfAll(this.params, sqlBuilder, withs)
     }
-    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        registerTableOrViewOfAll(this.params, discovery, requiredTablesOrViews)
+    override registerTableOrView(sqlBuilder: SqlBuilderForWalks, requiredTablesOrViews: Set<AnyTableOrView>, tablesOfTheWalk: TablesOfTheWalk): void {
+        registerTableOrViewOfAll(this.params, sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
     }
-    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        registerRequiredColumnOfAll(this.params, discovery, requiredColumns, onlyForTablesOrViews)
+    override registerRequiredColumn(
+        sqlBuilder: SqlBuilderForWalks,
+        requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {
+        registerRequiredColumnOfAll(this.params, sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
     }
-    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return oldValuesOfAny(this.params, discovery)
+    override getOldValues(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return oldValuesOfAny(this.params, sqlBuilder)
     }
-    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return valuesForInsertOfAny(this.params, discovery)
+    override getValuesForInsert(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return valuesForInsertOfAny(this.params, sqlBuilder)
     }
-    override isAllowed(discovery: Discovery): boolean {
-        return isAllowedInAll(this.params, discovery)
+    override isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
+        return isAllowedInAll(this.params, sqlBuilder, referencesToTheSelect)
     }
-    override hasAggregation(discovery: Discovery): boolean {
-        return hasAggregationInAny(this.params, discovery)
+    override contains(sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
+        return containsInAny(this.params, sqlBuilder, search)
     }
 }
 

@@ -30,7 +30,7 @@ of a column of the select to in the group by, the having and the order by, with 
 | [`SqlBuildContext.ts`](./SqlBuildContext.ts) | `SqlBuildContext`, the state of the construction of the SQL of one query (see [`SqlBuildContext`](#sqlbuildcontext-the-state-of-one-construction)) |
 | [`TypeAdapterContextImpl.ts`](./TypeAdapterContextImpl.ts) | `TypeAdapterContextImpl`, the context a type adapter receives, and `NextTypeAdapter`, the `next` of the chain of a conversion (see [The contexts of a query](#the-contexts-of-a-query)). It implements public types of [`typeAdapters/`](../typeAdapters/README.md) and lives here because the SQL builder points it at what it converts, and it reads the nodes |
 | [`operationsThatNeedParenthesis.ts`](./operationsThatNeedParenthesis.ts) | The operations whose SQL is wrapped in parenthesis when it is an operand of another one: the base list, which is the one of PostgreSQL (PostgreSQL has no list of its own) |
-| [`groupByTermsInApply.ts`](./groupByTermsInApply.ts) | `GroupByTermsInApply`, the record of the terms of the group by that Oracle and SQL Server write in an outer apply, `groupByTermsInApplyOf`, which finds them, and the functions that read it, `columnOfTheTermInApply` and `appendOuterApplies` (see [A select in the group by](#a-select-in-the-group-by)) |
+| [`groupByTermsInApply.ts`](./groupByTermsInApply.ts) | `GroupByTermsInApply`, the terms of the group by that Oracle and SQL Server write in an outer apply, and `groupByTermsInApplyOf`, which finds them (see [A select in the group by](#a-select-in-the-group-by)) |
 | [`reservedWords.ts`](./reservedWords.ts) | `reservedWordsOf` and `isReservedWord`: a set of reserved words indexed by length and first character, searched in any case without creating a string |
 | [`mySqlMariaDB/AbstractMySqlMariaDBSqlBuilder.ts`](./mySqlMariaDB/AbstractMySqlMariaDBSqlBuilder.ts) | What MariaDB and MySQL share |
 | [`mySqlMariaDB/MariaDBSqlBuilder.ts`](./mySqlMariaDB/MariaDBSqlBuilder.ts), [`mySqlMariaDB/MySqlSqlBuilder.ts`](./mySqlMariaDB/MySqlSqlBuilder.ts) | What only one of them does |
@@ -89,9 +89,10 @@ consumer:
 |---|---|---|
 | `SqlOperation` | the nodes, by its name (`keyof SqlOperation`), and `typeSystem/` names it when it makes a node | the operations: `equals`, `concat`, `addDuration`, ... |
 | `SqlBuilderForQueryBuilders` | `queryBuilders/` | the SQL of a whole query (`buildSelect`, `buildInsert…`, `buildUpdate`, `buildDelete`), the columns of its result and how they are read (`declareResultColumns`, `resolveResultColumn`, `transformValueFromDB`, `resultColumnKey`) |
-| `SqlBuilderForNodes` | `nodes/` | what a node writes besides an operation: names of columns, references to a column of the select, constants with their type, raw fragments, aggregated arrays, `isValue` |
+| `SqlBuilderForNodes` | `nodes/` | what a node writes besides an operation: names of columns, references to a column of the select, constants with their type, raw fragments, aggregated arrays |
+| `SqlBuilderForWalks` | the walks of `nodes/`, `tables/` and `queryBuilders/`, which receive the SQL builder | `isValue` and `aggregatesOfTheSelectFound` ([nodes, "The walks"](../nodes/README.md#the-walks)) |
 | `SqlBuilderForConnections` | `connections/` | the calls of procedures and functions, the names of the dialect (`isReservedKeyword`, `forceAsIdentifier`, ...) and its time zones |
-| `SqlBuilderWiring` | `connections/` writes it, the query builders and nodes read it | the query runner, the configuration, the type adapters and the three `Discovery` |
+| `SqlBuilderWiring` | `connections/` writes it, the query builders and nodes read it | the query runner, the configuration and the type adapters |
 | `SqlBuilderForItsParts` | only the parts the SQL builder creates (they receive it as a `SqlBuilder`) | `appendSql`, `appendOrderByColumnForExpression`, `appendUuidTextAsText`, `resolveRequestedTypeOfProjection` |
 
 It also extends `ResultColumnAliasWriter` of the query runners (`resultColumnAlias`). The consumers receive the whole
@@ -113,9 +114,9 @@ are `abstract` and nothing outside this folder imports them. The rules of the ch
   a part (`appendSql`, `appendConditionSql`, `appendRawFragment`), declared in the core and written by
   `AbstractSqlBuilder`.
 - **The fields are in the first link**, in the order of the original class, so they are initialised in the same
-  order; only the first link has a constructor, which makes the three `Discovery` of the SQL builder (`discovery`,
-  `discoveryOfThisQueryOnly`, `discoveryOutsideAggregates`, see
-  [the README of the nodes](../nodes/README.md#the-protocol-of-the-parts-of-a-query)), once per SQL builder.
+  order; only the first link has a constructor. The walks of a query receive the SQL builder itself, with no object
+  made for them ([the README of the nodes](../nodes/README.md#the-walks)): a SQL builder is created with each
+  connection, often one per request, so what its constructor makes is paid by each.
 - **The configuration of the connection** (`connectionConfiguration`, the connection itself) is the `CONFIG` of the
   chain: the public `ConnectionConfiguration` by default, and in a dialect an interface of its own that says what its
   connection gives (the literal strategies of MariaDB, MySQL, Oracle and SQLite, the formats of SQLite), so the dialect
@@ -156,10 +157,18 @@ the data of the query keeps for its executions.
 | `assigningValueToColumn` | The value being written is assigned to a column (the values of an insert, the set of an update): its parameter is marked `isValueForColumn` | `appendValueForColumn`, only for a plain value (not a value source, nor a row of `values`) |
 | `updateOldRowColumns` | MySQL, MariaDB: the columns of the target that the set must read with their value before the update | `updateSetPropertiesInOrder` (cleared by `buildUpdate` after the set), `buildInsertOnConflictUpdateSetColumns` (restored at its end) |
 | `uuidTextsAsText` | The `asString()` of a uuid in a column of a compound select whose other arm has another text | `buildCompoundCore`, when `uuidTextKeepsTheUuidType()`; restored in a `finally` |
-| `orderByDecimalAsReal` | SQLite: an exact decimal of the order by is being written by its key or its terms, so the column inside them is written as it is (guard against recursion) | `appendOrderByColumnAlias` and `appendOrderByEntryTerms` of `SqliteSqlBuilder` |
-| `orderByZonedAsInstant` | A zoned date and time kept as text is being ordered by its instant (guard against recursion) | `appendOrderByColumnAlias` |
-| `orderByUuidTextAsText` | The text of a uuid of the order by is being written as a text, or where it isn't ordered (the null check of the nulls emulation, the insensitive term): it isn't converted there | `appendOrderByColumnAlias`, `appendOrderByColumnExpression`, `appendOrderByEmulatedNullsTerm`, `appendOrderByColumnAliasInsensitive` |
+| `orderByEntryWrittenAs` | The entry of the order by being written is already written another way, so the column inside is written as it is (a guard against recursion, one literal for the three rewrites, which never meet in one entry: each is of another data type): `'decimalAsReal'`, SQLite's exact decimal by its key or its terms; `'zonedAsInstant'`, a zoned date and time kept as text by its instant; `'uuidTextAsText'`, the text of a uuid as a text, or where it isn't ordered (the null check of the nulls emulation, the insensitive term) | Set and restored to the value it had by the method that rewrites: `appendOrderByColumnAlias` and `appendOrderByEntryTerms` of `SqliteSqlBuilder`; `appendOrderByColumnAlias`, `appendOrderByColumnExpression`, `appendOrderByEmulatedNullsTerm`, `appendOrderByColumnAliasInsensitive` |
 | `generateUnique()`, `generatedNameOf()` | A number unique in this query (the aliases `o_N_`, `a_N_`, `_t_N_`, `c_N_`, `h_N_`); the name in this query of a generated name (`recursive_select_<n>`), so the SQL doesn't depend on the queries defined before | Callers |
+
+**What goes in the context.** Each field is of one of three kinds: state of the whole query (`params`, `queryContext`,
+`typeAdapterContext`, `resultColumns`, `rootQuery`, the generated numbers and names); the frame of the part being
+written, set by that part and restored at its end, so a part inside sees its own (`safeTableOrView`,
+`selectColumnsSql`, `namesResultColumns`, `orderByOnWrapper`, the conversion of the result, `havingOverADerivedTable`,
+...); or the guard against recursion of a rewrite (`orderByEntryWrittenAs`). A position or a choice one call makes for
+the next one is an argument or a method with its name, never a field a part sets for another one far away to read; and
+what only one dialect or one kind of select needs is a frame of its own, kept by the SQL builder of that dialect
+(`GroupByTermsInApply` of Oracle and SQL Server, `withsWrittenAbove` of MySQL) or made only when that select needs it,
+not a field of the context of every query: each field is written in every construction.
 
 The discipline is the same for every field: **save the old value, set it, write the part, restore it**, even when
 the restore looks unnecessary. A context is shared by a query and all of its subqueries, so a field left set leaks
@@ -445,9 +454,10 @@ The outer apply gives one row for each row of the from, with the value of the te
 groups as the term written in place. Its parameters go in the outer apply, at its place in the text.
 
 - **Only those two SQL builders decide it**, only for a plain select with a group by and a from: their
-  `buildSelectWithColumnsInfo` looks at each term before the select is written (`GroupByTermsInApply.of`). A column, the
-  usual term, isn't walked; any other term is walked with a discovery that answers true where it reaches a select
-  (`Discovery.selects`), and a term with an aggregate of the query, which the group by can't have, stays as it is. The
+  `buildSelectWithColumnsInfo` looks at each term before the select is written (`groupByTermsInApplyOf`). A column, the
+  usual term, isn't walked; any other term is walked with the search `aggregatesOrSelects`, found where it reaches a
+  select, and a term with an aggregate of the query (`aggregatesOfThisQuery`), which the group by can't have, stays as
+  it is. The
   other databases accept a select in the group by and write nothing of this.
 - **The state is a frame of that select**, the record `GroupByTermsInApply`, made only when it has such a term and
   kept by the SQL builder (not by `SqlBuildContext`) while the select is written, with the frame of a select around it
@@ -501,15 +511,15 @@ where h_1_."issues" in (select h_1_."issues" as "result" from project where id <
 ```
 
 - **The decision** (`needsHavingOverADerivedTable`, before the select list is written) is a walk of the having with
-  `isAllowed` and the discovery of `discoveryOfTheHaving` (`Discovery.columnsOfTheSelect`): a select walks its inside
-  with the twin of the inside, where a reference to a column of the select answers false. Any reference inside a select
+  `isAllowed(this, 'notAllowedInsideASelect')`: a select walks its inside with `'notAllowed'`, where a reference to a
+  column of the select answers false. Any reference inside a select
   counts, also one to a column of a select inside it, which only writes the derived table where it wasn't needed; a
   disallowed value answers false too, and its error is given when the having is written. On the databases above, also
-  `hasAnAggregateOfTheSelectInsideASelect`, a walk with `registerRequiredColumn` and the discovery of
-  `discoveryOfTheAggregatesOfTheSelectInsideASelect`, which registers in `Discovery.aggregatesOfTheSelect` only the
-  aggregates inside a select that read some table, and only tables that select refers to outside it: it starts with no
-  table and each select takes all of its `outerTablesOrViews` (`Discovery.everyOuterTableOrView`), so a having without
-  a select that refers to the outer query makes no set, and what it fills is kept by the SQL builder. On MariaDB and
+  `hasAnAggregateOfTheSelectInsideASelect`, a walk with `registerRequiredColumn` and
+  `'aggregatesOfTheSelectInsideASelect'`, which registers in `aggregatesOfTheSelectFound()` only the aggregates inside a
+  select that read some table, and only tables that select refers to outside it: it starts with no table and each
+  select takes all of its `outerTablesOrViews` (`'aggregatesOfTheSelectInsideThisSelect'`), so a having without a
+  select that refers to the outer query makes no set, and what it fills is kept by the SQL builder. On MariaDB and
   MySQL before 8.0 any such aggregate counts, also one that isn't the column of the select of an `in`, which only
   writes the derived table where it wasn't needed. A select read as an aggregated array is written so inside the
   select that wraps it (`a_N_`), and SQL Server's select of the values of an array (`for json path`) converts its
@@ -518,7 +528,7 @@ where h_1_."issues" in (select h_1_."issues" as "result" from project where id <
 - **The derived table** is the select with its columns, its from, its where and its group by (and `customWindow`), and
   the values it gives after them, each in `values` with its name over it in `valueNames`: each value source of the
   order by that isn't a column of the select (`v_N_`, ordered over it by that name); each aggregate of the select in
-  the having, registered by the walk of `registerRequiredColumn` with the discovery of `discoveryOfTheHaving` (outside
+  the having, registered by the walk of `registerRequiredColumn` with `'havingOverADerivedTable'` (outside
   the selects of the having any aggregate; inside one, an aggregate that reads some table, and only tables of the
   select, `registerAggregateOfTheSelect` of `nodes/ValueSourceNode.ts`): the column of the select or the value of its
   own of the same aggregate when there is one (`isTheSameAggregateAs` of the node: the same function of the same
@@ -539,8 +549,9 @@ where h_1_."issues" in (select h_1_."issues" as "result" from project where id <
   `fakeNamesOf` to its `outerTablesOrViews`, so its own tables keep their names).
 - **A column of the select with such an aggregate** (in the select list, not in the having): on the same databases
   (`supportAggregateOfTheOuterSelectInASelect()` false) each column of a plain select that isn't a column of a table
-  is walked (`columnsWithAnAggregateOfTheSelectInsideASelect`): first `hasAggregation` with the plain discovery, which
-  stops at the first aggregate, also one inside a select, then, only there, the walk of the having. A select
+  is walked (`columnsWithAnAggregateOfTheSelectInsideASelect`): first `contains` with
+  `aggregatesAlsoInsideSelects`, which stops at the first aggregate, also one inside a select, then, only there, the
+  walk of the having. A select
   without a group by nor a having that has a column of its tables isn't walked: an aggregate of it inside a select would
   make the query invalid, not give other rows (measured: the walk of every column made `build.oracle-select-joins` 3 %
   slower). The ones with an aggregate of the select inside a select are
@@ -946,9 +957,9 @@ text of a uuid is written as a char.
 The `order by` of the text of a uuid writes it as a text (`appendUuidTextAsText`) where the database would order the
 uuid (`isUuidTextOrderByEntry`: an `asString()` named by its column, written as an expression, or a column of a
 compound that is one in every arm; not a column already converted by `uuidTextsAsText`). `appendOrderByColumnAlias`
-and `appendOrderByColumnExpression` convert it once, guarded by `orderByUuidTextAsText`; the null check of the
-`nulls first/last` emulation and the insensitive `lower(...)` / `collate` set that flag too, because they don't need
-the text or already give it. On SQL Server a compound select is ordered over a wrapper
+and `appendOrderByColumnExpression` convert it once, guarded by `orderByEntryWrittenAs` (`'uuidTextAsText'`); the null
+check of the `nulls first/last` emulation and the insensitive `lower(...)` / `collate` set that guard too, because they
+don't need the text or already give it. On SQL Server a compound select is ordered over a wrapper
 (`needsCompoundUuidTextOrderByWrap`), and so is a distinct select (see the order by and its wrappers). In a distinct
 select that orders only by what it selects, an `asString()` expression that isn't ordered over a wrapper is left as it
 is, because only then is it the expression of the select.

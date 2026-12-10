@@ -1,6 +1,6 @@
 import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, JoinData } from '../sqlBuilders/SqlBuilder.js'
-import { hasAggregationQueryColumns, isAllowedQueryColumns, registerTableOrViewWithOfColumns } from '../tables/queryColumns.js'
+import type { SqlBuilder, JoinData, SqlBuilderForWalks } from '../sqlBuilders/SqlBuilder.js'
+import { queryColumnsContain, isAllowedQueryColumns, addWithsOfColumns } from '../tables/queryColumns.js'
 import type { AnyTableOrView, AnyForUseInLeftJoin, TableLike } from '../tables/TableOrViewLike.js'
 import { tableOrViewOfLeftJoin } from '../tables/tableOrViewMembers.js'
 import type { DeleteCustomization } from '../expressions/delete.js'
@@ -15,12 +15,12 @@ import {
     rejectExecution,
 } from './AbstractQueryBuilder.js'
 import { AbstractMutationQueryBuilder, MutationData } from './AbstractMutationQueryBuilder.js'
-import { addJoin, addOnToLastJoin, addWithsOfJoins, joinsAreAllowed, joinsHaveAggregation } from './joins.js'
+import { addJoin, addOnToLastJoin, addWithsOfJoins, joinsAreAllowed, joinsContain } from './joins.js'
 import type { LogicalOperand } from '../typeSystem/base.js'
 import { andConditionNode } from '../typeSystem/logical.js'
 import type { ValueSourceNode } from '../nodes/ValueSourceNode.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { type Discovery, addWithsOf, hasAggregationIn, isAllowedIn } from '../nodes/queryPart.js'
+import { addWithsOf, containsIn, isAllowedIn, type Search, type ReferencesToTheSelect } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
 import { noParamsWritten } from '../nodes/QueryData.js'
 
@@ -98,80 +98,80 @@ export class DeleteData extends MutationData {
         this.withsGenerated = true
         const sqlBuilder = this.sqlBuilder
         const withs = this.withs
-        addWithsOf(this.table, sqlBuilder.discovery, withs)
+        addWithsOf(this.table, sqlBuilder, withs)
         const using = this.using
         if (using) {
             for (let i = 0, length = using.length; i < length; i++) {
-                addWithsOf(using[i], sqlBuilder.discovery, withs)
+                addWithsOf(using[i], sqlBuilder, withs)
             }
         }
-        addWithsOfJoins(this.joins, sqlBuilder.discovery, withs)
-        addWithsOf(this.where, sqlBuilder.discovery, withs)
-        registerTableOrViewWithOfColumns(this.sqlBuilder.discovery, this.columns, withs)
+        addWithsOfJoins(this.joins, sqlBuilder, withs)
+        addWithsOf(this.where, sqlBuilder, withs)
+        addWithsOfColumns(this.sqlBuilder, this.columns, withs)
         const customization = this.customization
         if (customization) {
-            addWithsOf(customization.beforeQuery, sqlBuilder.discovery, withs)
-            addWithsOf(customization.afterDeleteKeyword, sqlBuilder.discovery, withs)
-            addWithsOf(customization.afterQuery, sqlBuilder.discovery, withs)
+            addWithsOf(customization.beforeQuery, sqlBuilder, withs)
+            addWithsOf(customization.afterDeleteKeyword, sqlBuilder, withs)
+            addWithsOf(customization.afterQuery, sqlBuilder, withs)
         }
     }
-    override isAllowed(discovery: Discovery): boolean {
-        if (!tableOrViewImplOf(this.table).isAllowed(discovery)) {
+    override isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
+        if (!tableOrViewImplOf(this.table).isAllowed(sqlBuilder, referencesToTheSelect)) {
             return false
         }
         const using = this.using
         if (using) {
             for (let i = 0, length = using.length; i < length; i++) {
-                if (!tableOrViewImplOf(using[i]!).isAllowed(discovery)) {
+                if (!tableOrViewImplOf(using[i]!).isAllowed(sqlBuilder, referencesToTheSelect)) {
                     return false
                 }
             }
         }
-        if (!joinsAreAllowed(this.joins, discovery)) {
+        if (!joinsAreAllowed(this.joins, sqlBuilder, referencesToTheSelect)) {
             return false
         }
         if (this.where) {
-            if (!this.where.isAllowed(discovery)) {
+            if (!this.where.isAllowed(sqlBuilder, referencesToTheSelect)) {
                 return false
             }
         }
         if (this.columns) {
-            if (!isAllowedQueryColumns(this.columns, discovery)) {
+            if (!isAllowedQueryColumns(this.columns, sqlBuilder, referencesToTheSelect)) {
                 return false
             }
         }
         if (this.customization) {
-            if (!isAllowedIn(this.customization.beforeQuery, discovery)) {
+            if (!isAllowedIn(this.customization.beforeQuery, sqlBuilder, referencesToTheSelect)) {
                 return false
             }
-            if (!isAllowedIn(this.customization.afterDeleteKeyword, discovery)) {
+            if (!isAllowedIn(this.customization.afterDeleteKeyword, sqlBuilder, referencesToTheSelect)) {
                 return false
             }
-            if (!isAllowedIn(this.customization.afterQuery, discovery)) {
+            if (!isAllowedIn(this.customization.afterQuery, sqlBuilder, referencesToTheSelect)) {
                 return false
             }
         }
 
         return true
     }
-    override hasAggregation(discovery: Discovery): boolean {
-        if (joinsHaveAggregation(this.joins, discovery)) {
+    override contains(sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
+        if (joinsContain(this.joins, sqlBuilder, search)) {
             return true
         }
-        if (this.where && this.where.hasAggregation(discovery)) {
+        if (this.where && this.where.contains(sqlBuilder, search)) {
             return true
         }
-        if (this.columns && hasAggregationQueryColumns(this.columns, discovery)) {
+        if (this.columns && queryColumnsContain(this.columns, sqlBuilder, search)) {
             return true
         }
         if (this.customization) {
-            if (hasAggregationIn(this.customization.beforeQuery, discovery)) {
+            if (containsIn(this.customization.beforeQuery, sqlBuilder, search)) {
                 return true
             }
-            if (hasAggregationIn(this.customization.afterDeleteKeyword, discovery)) {
+            if (containsIn(this.customization.afterDeleteKeyword, sqlBuilder, search)) {
                 return true
             }
-            if (hasAggregationIn(this.customization.afterQuery, discovery)) {
+            if (containsIn(this.customization.afterQuery, sqlBuilder, search)) {
                 return true
             }
         }

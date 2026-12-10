@@ -1,5 +1,5 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, SqlOperation, SqlOperationStatic0, SqlOperationStatic1, SqlSequenceOperation } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, SqlOperation, SqlOperationStatic0, SqlOperationStatic1, SqlSequenceOperation, SqlBuilderForWalks } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
@@ -9,7 +9,7 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { classOf } from './adaptedTypeClass.js'
 import { impl } from './impl.js'
 import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
-import { type Discovery, QueryPart, operandOf } from './queryPart.js'
+import { QueryPart, operandOf, type Search, type TablesOfTheWalk, type ColumnsOfTheWalk, type ReferencesToTheSelect } from './queryPart.js'
 import { addInlineQueryWiths, selectDataOf } from './inlineSelect.js'
 
 /** A function or a constant of the database without operands (`currentDate`, ...) */
@@ -73,31 +73,36 @@ class SqlOperationStatic1Node extends ValueSourceNode {
     override operationName(): keyof SqlOperation {
         return this.operation
     }
-    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
+    override addWiths(sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
         const selectData = selectDataOf(this.value)
         if (selectData) {
-            addInlineQueryWiths(discovery, withs, selectData)
+            addInlineQueryWiths(sqlBuilder, withs, selectData)
         } else {
-            this.valuePart?.addWiths(discovery, withs)
+            this.valuePart?.addWiths(sqlBuilder, withs)
         }
     }
-    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this.valuePart?.registerTableOrView(discovery, requiredTablesOrViews)
+    override registerTableOrView(sqlBuilder: SqlBuilderForWalks, requiredTablesOrViews: Set<AnyTableOrView>, tablesOfTheWalk: TablesOfTheWalk): void {
+        this.valuePart?.registerTableOrView(sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
     }
-    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        this.valuePart?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+    override registerRequiredColumn(
+        sqlBuilder: SqlBuilderForWalks,
+        requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {
+        this.valuePart?.registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
     }
-    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this.valuePart?.getOldValues(discovery)
+    override getOldValues(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return this.valuePart?.getOldValues(sqlBuilder)
     }
-    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this.valuePart?.getValuesForInsert(discovery)
+    override getValuesForInsert(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return this.valuePart?.getValuesForInsert(sqlBuilder)
     }
-    override isAllowed(discovery: Discovery): boolean {
-        return this.valuePart === undefined || this.valuePart.isAllowed(discovery)
+    override isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
+        return this.valuePart === undefined || this.valuePart.isAllowed(sqlBuilder, referencesToTheSelect)
     }
-    override hasAggregation(discovery: Discovery): boolean {
-        return this.valuePart !== undefined && this.valuePart.hasAggregation(discovery)
+    override contains(sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
+        return this.valuePart !== undefined && this.valuePart.contains(sqlBuilder, search)
     }
 }
 
@@ -151,26 +156,31 @@ abstract class ConstBaseNode extends ValueSourceNode {
     override getConstValue(): unknown {
         return this.value
     }
-    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
-        this.valuePart?.addWiths(discovery, withs)
+    override addWiths(sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
+        this.valuePart?.addWiths(sqlBuilder, withs)
     }
-    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this.valuePart?.registerTableOrView(discovery, requiredTablesOrViews)
+    override registerTableOrView(sqlBuilder: SqlBuilderForWalks, requiredTablesOrViews: Set<AnyTableOrView>, tablesOfTheWalk: TablesOfTheWalk): void {
+        this.valuePart?.registerTableOrView(sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
     }
-    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        this.valuePart?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+    override registerRequiredColumn(
+        sqlBuilder: SqlBuilderForWalks,
+        requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {
+        this.valuePart?.registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
     }
-    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this.valuePart?.getOldValues(discovery)
+    override getOldValues(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return this.valuePart?.getOldValues(sqlBuilder)
     }
-    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this.valuePart?.getValuesForInsert(discovery)
+    override getValuesForInsert(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return this.valuePart?.getValuesForInsert(sqlBuilder)
     }
-    override isAllowed(discovery: Discovery): boolean {
-        return this.valuePart === undefined || this.valuePart.isAllowed(discovery)
+    override isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
+        return this.valuePart === undefined || this.valuePart.isAllowed(sqlBuilder, referencesToTheSelect)
     }
-    override hasAggregation(discovery: Discovery): boolean {
-        return this.valuePart !== undefined && this.valuePart.hasAggregation(discovery)
+    override contains(sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
+        return this.valuePart !== undefined && this.valuePart.contains(sqlBuilder, search)
     }
     /** The same const written with its type */
     abstract typedCopy(): ConstBaseNode

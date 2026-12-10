@@ -5,9 +5,18 @@ import type { ColumnsInfo } from './columnPaths.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
 import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 import type { NSource } from '../vocabulary/sourceName.js'
-import type { SelectData, SqlBuilder, WithSelectData, WithValuesData } from '../sqlBuilders/SqlBuilder.js'
+import type { SelectData, SqlBuilder, WithSelectData, WithValuesData, SqlBuilderForWalks } from '../sqlBuilders/SqlBuilder.js'
 import { type HasImpl, impl } from '../nodes/impl.js'
-import { type Discovery, QueryPart, addWithsOf, registerRequiredColumnOf, registerTableOrViewOf } from '../nodes/queryPart.js'
+import {
+    QueryPart,
+    addWithsOf,
+    registerRequiredColumnOf,
+    registerTableOrViewOf,
+    type Search,
+    type TablesOfTheWalk,
+    type ColumnsOfTheWalk,
+    type ReferencesToTheSelect,
+} from '../nodes/queryPart.js'
 
 /**
  * The state of a table, a view, values or a `with`, under the `[impl]` of the object the user holds: see README.md,
@@ -56,24 +65,29 @@ export class TableOrViewImpl extends QueryPart {
         this.columnsInfo = undefined
     }
 
-    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
-        addWithsOf(this.template, discovery, withs)
+    override addWiths(sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
+        addWithsOf(this.template, sqlBuilder, withs)
     }
-    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+    override registerTableOrView(sqlBuilder: SqlBuilderForWalks, requiredTablesOrViews: Set<AnyTableOrView>, tablesOfTheWalk: TablesOfTheWalk): void {
         requiredTablesOrViews.add(this.tableOrView)
-        registerTableOrViewOf(this.template, discovery, requiredTablesOrViews)
+        registerTableOrViewOf(this.template, sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
     }
-    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        registerRequiredColumnOf(this.template, discovery, requiredColumns, onlyForTablesOrViews)
+    override registerRequiredColumn(
+        sqlBuilder: SqlBuilderForWalks,
+        requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {
+        registerRequiredColumnOf(this.template, sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
     }
-    override getOldValues(_discovery: Discovery): AnyTableOrView | undefined {
+    override getOldValues(_sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
         return this.oldValues ? this.tableOrView : undefined
     }
-    override getValuesForInsert(_discovery: Discovery): AnyTableOrView | undefined {
+    override getValuesForInsert(_sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
         return this.valuesForInsert ? this.tableOrView : undefined
     }
     /** The origins of a value of the select of a with, for its column (see README.md, "The columns of a with") */
-    originsOf(_discovery: Discovery, _value: NodeValueSource): readonly AnyTableOrView[] | undefined {
+    originsOf(_sqlBuilder: SqlBuilderForWalks, _value: NodeValueSource): readonly AnyTableOrView[] | undefined {
         return undefined
     }
     /** The tables of the outer query the select of a with refers to (see README.md, "A with that refers to the outer query") */
@@ -88,7 +102,7 @@ export class TableOrViewImpl extends QueryPart {
 
 /** What makes the origins of the columns of a with */
 export interface OriginsOfColumns {
-    of(discovery: Discovery, value: NodeValueSource): readonly AnyTableOrView[]
+    of(sqlBuilder: SqlBuilderForWalks, value: NodeValueSource): readonly AnyTableOrView[]
 }
 
 /** The state of a table, a view, values or a `with` the user holds */
@@ -124,33 +138,33 @@ export class WithSelectImpl extends TableOrViewImpl implements WithSelectData {
         }
     }
 
-    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
+    override addWiths(sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
         if (this.ignoreWith) {
             return
         }
 
         if (this.originalWith) {
-            this.originalWith.addWiths(discovery, withs)
+            this.originalWith.addWiths(sqlBuilder, withs)
         } else if (!withs.includes(this.tableOrView)) {
             const withViews = this.selectData.withs
             for (let i = 0, length = withViews.length; i < length; i++) {
-                tableOrViewImplOf(withViews[i]!).addWiths(discovery, withs)
+                tableOrViewImplOf(withViews[i]!).addWiths(sqlBuilder, withs)
             }
             withs.push(this.tableOrView)
         }
-        super.addWiths(discovery, withs)
+        super.addWiths(sqlBuilder, withs)
     }
-    override isAllowed(discovery: Discovery): boolean {
+    override isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
         // The with writes its select, so a gate inside it applies to the with
-        return this.selectData.isAllowed(discovery)
+        return this.selectData.isAllowed(sqlBuilder, referencesToTheSelect)
     }
-    override hasAggregation(discovery: Discovery): boolean {
+    override contains(sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
         // As isAllowed: an aggregate inside the select of the with is one of the with.
-        return this.selectData.hasAggregation(discovery)
+        return this.selectData.contains(sqlBuilder, search)
     }
-    override originsOf(discovery: Discovery, value: NodeValueSource): readonly AnyTableOrView[] | undefined {
+    override originsOf(sqlBuilder: SqlBuilderForWalks, value: NodeValueSource): readonly AnyTableOrView[] | undefined {
         const originsOfColumns = this.originsOfColumns
-        return originsOfColumns === undefined ? undefined : originsOfColumns.of(discovery, value)
+        return originsOfColumns === undefined ? undefined : originsOfColumns.of(sqlBuilder, value)
     }
     override outerTablesOrViewsOfItsSelect(): readonly AnyTableOrView[] | undefined {
         return this.hasExternalDependencies ? this.selectData.outerTablesOrViews : undefined
@@ -158,11 +172,16 @@ export class WithSelectImpl extends TableOrViewImpl implements WithSelectData {
     override isRecursiveWithOfTheOuterQuery(): boolean {
         return this.recursive && this.hasExternalDependencies
     }
-    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        super.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+    override registerRequiredColumn(
+        sqlBuilder: SqlBuilderForWalks,
+        requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {
+        super.registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
         // Its select writes the columns of the tables of the outer query it refers to, which the query around it must have
         if (this.hasExternalDependencies) {
-            this.selectData.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+            this.selectData.registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
         }
     }
 }
@@ -180,13 +199,13 @@ export class ValuesImpl extends TableOrViewImpl implements WithValuesData {
         this.source = undefined
     }
 
-    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
+    override addWiths(sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
         // The values are one `with`, the one of the values a copy was made from: written once, however many copies of them
         // the query uses (a self-join of the values with a copy of them)
         const target = (this.source || this).tableOrView
         if (!withs.includes(target)) {
             withs.push(target)
         }
-        super.addWiths(discovery, withs)
+        super.addWiths(sqlBuilder, withs)
     }
 }

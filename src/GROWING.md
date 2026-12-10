@@ -282,7 +282,7 @@ on each database; the same rows everywhere; a Temporal operation follows Tempora
 2. **The class.** The method in the query builder, starting with `derive()` of its data and replacing (never changing
    in place) the value it changes. A new field goes in the copy constructor of the data at the place the class creates
    it, read by the SQL builder by its plain name, and in the walks of the data (`generateWiths`, `isAllowed`,
-   `hasAggregation`) when it can carry a value source. See [queryBuilders, "Extending"](./queryBuilders/README.md#extending).
+   `contains`) when it can carry a value source. See [queryBuilders, "Extending"](./queryBuilders/README.md#extending).
    - Checked by `test/runners/general/QueryBuilderCopies.test.ts` (the fields of a copy, in order) and the benchmark,
      `bun run bench`, before and after ([`test/bench/README.md`](../test/bench/README.md)).
 3. **Its SQL.** The SQL builder reads the field; a dialect difference is a hook, a state of the construction a field of

@@ -64,7 +64,7 @@ const namesOfTheProtocol = new Set<string>([
     'getOldValues',
     'getValuesForInsert',
     'isAllowed',
-    'hasAggregation',
+    'contains',
 ])
 const wellKnownSymbols = new Set<symbol>()
 for (const name of Object.getOwnPropertyNames(Symbol)) {

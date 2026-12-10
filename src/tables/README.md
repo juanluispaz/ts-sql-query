@@ -13,7 +13,7 @@ and a column knows its table ([`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-whe
 |---|---|
 | [`Table.ts`](./Table.ts), [`View.ts`](./View.ts), [`Values.ts`](./Values.ts) | The public classes `Table`, `View` and `Values` (with `OpaqueValues` and `ValuesRoot`), with the methods that declare the columns and make the copies of a source |
 | [`TableOrViewRoot.ts`](./TableOrViewRoot.ts) | `TableOrViewRoot`, the class every table, view, values and `with` is an instance of at run time, with its state under `[impl]`; `isTableOrView` and `TableOrViewRuntime` |
-| [`TableOrViewImpl.ts`](./TableOrViewImpl.ts) | The state of a source under its `[impl]`: `TableOrViewImpl` (name, alias, marks, customization, the walks of the discovery and the caches), `WithSelectImpl` (a `with` of a select) and `ValuesImpl` (values), and `tableOrViewImplOf` |
+| [`TableOrViewImpl.ts`](./TableOrViewImpl.ts) | The state of a source under its `[impl]`: `TableOrViewImpl` (name, alias, marks, customization, the walks of a query and the caches), `WithSelectImpl` (a `with` of a select) and `ValuesImpl` (values), and `tableOrViewImplOf` |
 | [`tableOrViewMembers.ts`](./tableOrViewMembers.ts) | The bodies of the methods that `Table`, `View` and `Values` share: the copies (`as`, `forUseInLeftJoinAs`, the old values and the values for insert of a table), a declared column, a virtual column made with a fragment |
 | [`WithViewImpl.ts`](./WithViewImpl.ts) | `WithViewImpl`, a `with` of a select: a `TableOrViewRoot` with the select it writes. The select creates it: `forUseInQueryAs`, the views of a recursive select, the count of `executeSelectPage` of a compound select, or of a select with a distinct, a group by, a customization, a connect by or an aggregate (`result_for_count`) |
 | [`columnsFrom.ts`](./columnsFrom.ts) | The columns of a `with` and of a compound select, copied from the columns of the select: their class (`projectedColumnClassOf`), their optionality and the origins of a column of a `with`; `allValuesFromSameLeftJoin`, which the reading of a result shares |
@@ -37,11 +37,11 @@ or a group called `__name` or `__legacy` is a column like any other. That object
 ([`TableOrViewImpl.ts`](./TableOrViewImpl.ts)), has the name, the alias of a copy, the customization
 (`createTableOrViewCustomization`: its SQL in `template`, its name, and `customizationApply`, which gives it again to a
 copy), the marks of a copy for a left join, of the old values of an update and of the values of an insert, the caches
-(the escaped name and alias, the paths of the columns), and what the query reaches through it (the walks of the
-discovery: the table itself, which is the object the user holds, and what its customization reaches). It extends
+(the escaped name and alias, the paths of the columns), and what the query reaches through it (the walks of a
+query: the table itself, which is the object the user holds, and what its customization reaches). It extends
 `QueryPart` (see [the protocol of the parts of a query](../nodes/README.md#the-protocol-of-the-parts-of-a-query)).
 `TableOrViewRoot` extends `LibraryObject`, the root of every object of the library the user holds, and answers the
-walks of the discovery by asking its `[impl]`. `tableOrViewImplOf(tableOrView)` gives the `[impl]` of a table of the
+walks of a query by asking its `[impl]`. `tableOrViewImplOf(tableOrView)` gives the `[impl]` of a table of the
 public types.
 
 - `Table` and `View` extend it through `TableOrViewRuntime`, a cast TypeScript doesn't see, so their public types and
@@ -75,7 +75,7 @@ original once, however many copies it uses. The view of a recursive select insid
 `with` of its own (`ignoreWith`). A `with` whose select uses tables of the query around it has
 `hasExternalDependencies`, so the select used as a value writes it: see [A with that refers to the outer
 query](#a-with-that-refers-to-the-outer-query). A gate (`allowWhen`) or an aggregate inside its select is one of the
-`with` (`isAllowed`, `hasAggregation` of its impl ask the select).
+`with` (`isAllowed`, `contains` of its impl ask the select).
 
 **The columns of a `with` or a compound select** ([`columnsFrom.ts`](./columnsFrom.ts)) are new columns of the view
 that copy the columns of the select. Their class is the data type the select projects with the type adapter of the
@@ -128,12 +128,12 @@ carry the rule of their object. `createColumnsFrom` makes them in one of three w
   of the `with` and shared by the columns that come from the same one. The `with` keeps what makes them
   (`WithSelectImpl.originsOfColumns`, an `OriginsOfAWith`): the tables already seen and their origins in two small
   arrays, where an origin is found by the index of its table (the tables of a select are few, so a loop costs less than
-  a `Map`). They are made the first time the discovery of the origins asks for those of a column, not when the `with` is
+  a `Map`). They are made the first time the walk of the origins asks for those of a column, not when the `with` is
   created: until then the column keeps the value of the select they come from (`originValue`), and asks its `with` for
   them (`TableOrViewImpl.originsOf`). A copy of the column (`asRequiredInOptionalObject`) keeps the same value and the
   same `with`, so it gets the same origins. An origin is a `TableOrViewRoot` of its own that is a left join when the
   table or view it stands for is one. A column of no table (a constant, `countAll`, a select that refers to no row)
-  has no origins, and registers nothing in the discovery of the origins, as the value it comes from: rule 2 doesn't
+  has no origins, and registers nothing in the walk of the origins, as the value it comes from: rule 2 doesn't
   count it as a table, as in the select written without the `with`. An alias makes its columns again, with origins of
   its own.
 - `'flatWith'` (the view a recursive select gives to its recursive part, the copy of a `with` for a left join, and the
@@ -141,11 +141,11 @@ carry the rule of their object. `createColumnsFrom` makes them in one of three w
   recursive part, or the left join is the only source of its columns, as of a table's.
 - `'compound'`: the rule of each object is written into its copies (complexProjections, "The run-time twins").
 
-**The discovery of the origins.** Rule 2 at run time (`allValuesFromSameLeftJoin`) walks the columns with
-`discoveryOfOrigins` of the SQL builder, a `Discovery` with `originsOfWithColumns`: there a column with origins
-registers them instead of its `with` (`ColumnNode.registerTableOrView`), and an operation registers what its operands
-register, so the origins go through it as the tables do. Every other walk (the `from`, `isAllowed`, the optional joins)
-uses another discovery and sees the `with`. The origins are what the source of a column of a `with` is for the types
+**The walk of the origins.** Rule 2 at run time (`allValuesFromSameLeftJoin`) walks the columns with
+`registerTableOrView` and `'originsOfWithColumns'` ([nodes, "The walks"](../nodes/README.md#the-walks)): there a column
+with origins registers them instead of its `with` (`ColumnNode.registerTableOrView`), and an operation registers what
+its operands register, so the origins go through it as the tables do. Every other walk (the `from`, `isAllowed`, the
+optional joins) is `'asWritten'` and sees the `with`. The origins are what the source of a column of a `with` is for the types
 (`NWithColumnSource`: the `with` followed by the source of the value): two origins are the same object exactly when
 two sources are the same string, so the run time answers rule 2 as the types do. The first time rule 2 asks for a
 column of a `with`, when a result is read or when a compound select over the `with` is created (the rule of each of
@@ -185,9 +185,9 @@ nested object is a dotted name (`a.b`). `flattenQueryColumns` gives the flat map
 two paths give the same name (`{ 'a.b': … }` and `{ a: { b: … } }`); `getQueryColumn` finds one by dotted name;
 `queryColumnPosition` gives its position from 1 in that order; `isUsableValue` says which properties are columns
 (a value source, a table, an object literal of a projection or a group, whatever its name, as
-[the run-time twins](../complexProjections/README.md#the-run-time-twins) say). `hasAggregationQueryColumns` answers whether a column is an
-aggregate; with the `discoveryOfThisQueryOnly` of the SQL builder, an aggregate of this select, not of a subquery
-inside it.
+[the run-time twins](../complexProjections/README.md#the-run-time-twins) say). `queryColumnsContain` answers whether a
+column has what a search looks for; with `aggregatesOfThisQuery`, an aggregate of this select, not of a subquery inside
+it.
 
 ## Invariants and traps
 
@@ -231,7 +231,7 @@ The casts left in this folder are where the types and the run time differ on pur
 
 - `Values.ts` declares its class over a runtime base TypeScript doesn't see (`ValuesRuntime`, like `TableOrViewRuntime`), so it reaches the members of `ValuesRoot`, and gives its columns and rows to them, through casts.
 - `forUseInLeftJoin()` of `Table`, `View` and `Values` returns `forUseInLeftJoinAs('')`, whose public type (`AsAliasedForUseInLeftJoin<this, ''>`) TypeScript doesn't take for `AsForUseInLeftJoin<this>`.
-- `WithViewImpl` is its own columns object for `createColumnsFrom` and `setColumnsForLeftJoin` (typed `QueryColumns`), and returns the copies of `as` and `forUseInLeftJoin*` as the public types of a `with`; `isAllowed` and `hasAggregation` of `WithSelectImpl` read methods the `SelectData` doesn't declare (the comment there says why), and its walks add the `with` the user holds to the list of `with`s, typed `WithViewLike`.
+- `WithViewImpl` is its own columns object for `createColumnsFrom` and `setColumnsForLeftJoin` (typed `QueryColumns`), and returns the copies of `as` and `forUseInLeftJoin*` as the public types of a `with`; `isAllowed` and `contains` of `WithSelectImpl` read methods the `SelectData` doesn't declare (the comment there says why), and its walks add the `with` the user holds to the list of `with`s, typed `WithViewLike`.
 - `tableOrViewImplOf` reads the `[impl]` of a table of the public types, which don't declare it.
 - `TableOrViewRuntime` is the runtime base of `Table` and `View`; `leftJoinCopy` passes the copy as its columns object.
 - `getColumnOfObject` walks a path of groups of columns by name (`Column.ts`).

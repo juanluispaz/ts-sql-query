@@ -1,8 +1,8 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, SqlBuilderForNodes } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, SqlBuilderForNodes, SqlBuilderForWalks } from '../sqlBuilders/SqlBuilder.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { ReceiverNode, type NodeValueSource, keepAggregatedArrayShape, newValueSource } from './ValueSourceNode.js'
-import type { Discovery, OperationName } from './queryPart.js'
+import type { OperationName, ReferencesToTheSelect } from './queryPart.js'
 import { impl } from './impl.js'
 
 /** A value source guarded by `allowWhen` / `disallowWhen`: its SQL throws its error when it isn't allowed */
@@ -43,13 +43,13 @@ export class AllowWhenNode extends ReceiverNode {
     override writesAComparison(sqlBuilder: Pick<SqlBuilderForNodes, 'columnWritesAComparisonAsCondition'>): boolean {
         return this.receiver.writesAComparison(sqlBuilder)
     }
-    override isAllowed(discovery: Discovery): boolean {
+    override isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
         if (!this.allowed) {
             return false
         }
-        return this.receiver.isAllowed(discovery)
+        return this.receiver.isAllowed(sqlBuilder, referencesToTheSelect)
     }
-    // hasAggregation is the receiver's: a disallowed expression still contains its aggregate
+    // contains is the receiver's: a disallowed expression still contains its aggregate
 }
 
 export function newAllowWhenValueSource(allowed: boolean, error: Error, valueSource: NodeValueSource, typeClass: DataTypeClass): NodeValueSource {

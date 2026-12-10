@@ -45,7 +45,7 @@ An object of the library is anything the library made and the user holds: a valu
 
    ```ts
    export abstract class QueryPart {
-       hasAggregation(_discovery: Discovery): boolean { return false }   // neutral answer, overridden where it applies
+       contains(_sqlBuilder: SqlBuilderForWalks, _search: Search): boolean { return false }   // neutral answer, overridden where it applies
        // addWiths, registerTableOrView, registerRequiredColumn, getOldValues, getValuesForInsert, isAllowed
    }
    export abstract class SqlPart extends QueryPart {
@@ -64,11 +64,14 @@ An object of the library is anything the library made and the user holds: a valu
    if (operand instanceof SqlPart) { … } else { … }  // while writing: a part, or a value that goes as a parameter
    ```
 
-5. **What changes a walk of the query goes in the `Discovery` it receives.** Never in a marked object nor in an
-   `Object.create` of the SQL builder: a new walk adds a field, not a mark.
+5. **A walk receives the SQL builder, and what changes it is said in the call**: a literal of the walk, always given
+   (never an optional parameter with a default, which an override would drop without an error), or a `Search` constant
+   for `contains`. Never an object of flags made for the walks, a marked object or an `Object.create` of the SQL
+   builder: a new question is a constant, a new variant a member of the literal ([nodes, "The walks"](./nodes/README.md#the-walks)).
 
    ```ts
-   part.hasAggregation(this.discoveryOfThisQueryOnly)   // not: part.hasAggregation(markedSqlBuilder)
+   part.contains(this, aggregatesOfThisQuery)                   // a Search constant, not an object of flags made for the call
+   registerRequiredColumnOf(value, this, columns, tables, 'outsideAggregates')
    ```
 
 6. **The modules of the protocol import nothing at run time.** `nodes/queryPart.ts` imports at run time only

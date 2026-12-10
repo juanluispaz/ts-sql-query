@@ -1,10 +1,10 @@
-import type { JoinData } from '../sqlBuilders/SqlBuilder.js'
+import type { JoinData, SqlBuilderForWalks } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { LogicalOperand } from '../typeSystem/base.js'
 import { andConditionNode } from '../typeSystem/logical.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
-import { type Discovery, addWithsOf } from '../nodes/queryPart.js'
+import { addWithsOf, type Search, type ReferencesToTheSelect } from '../nodes/queryPart.js'
 
 // See README.md, "The joins (`joins.ts`)"
 interface QueryWithJoins {
@@ -48,42 +48,42 @@ export function addOnToLastJoin<T extends QueryWithJoins>(query: T, condition: L
     return result
 }
 
-export function joinsAreAllowed(joins: Array<JoinData> | undefined, discovery: Discovery): boolean {
+export function joinsAreAllowed(joins: Array<JoinData> | undefined, sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
     if (!joins) {
         return true
     }
     for (let i = 0, length = joins.length; i < length; i++) {
         const join = joins[i]!
-        if (!tableOrViewImplOf(join.tableOrView).isAllowed(discovery)) {
+        if (!tableOrViewImplOf(join.tableOrView).isAllowed(sqlBuilder, referencesToTheSelect)) {
             return false
         }
-        if (join.on && !join.on.isAllowed(discovery)) {
+        if (join.on && !join.on.isAllowed(sqlBuilder, referencesToTheSelect)) {
             return false
         }
     }
     return true
 }
 
-export function joinsHaveAggregation(joins: Array<JoinData> | undefined, discovery: Discovery): boolean {
+export function joinsContain(joins: Array<JoinData> | undefined, sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
     if (!joins) {
         return false
     }
     for (let i = 0, length = joins.length; i < length; i++) {
         const join = joins[i]!
-        if (join.on && join.on.hasAggregation(discovery)) {
+        if (join.on && join.on.contains(sqlBuilder, search)) {
             return true
         }
     }
     return false
 }
 
-export function addWithsOfJoins(joins: Array<JoinData> | undefined, discovery: Discovery, withs: Array<AnyTableOrView>): void {
+export function addWithsOfJoins(joins: Array<JoinData> | undefined, sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
     if (!joins) {
         return
     }
     for (let i = 0, length = joins.length; i < length; i++) {
         const join = joins[i]!
-        addWithsOf(join.tableOrView, discovery, withs)
-        addWithsOf(join.on, discovery, withs)
+        addWithsOf(join.tableOrView, sqlBuilder, withs)
+        addWithsOf(join.on, sqlBuilder, withs)
     }
 }

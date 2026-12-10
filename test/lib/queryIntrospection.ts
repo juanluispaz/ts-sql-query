@@ -12,7 +12,7 @@
  *   `toSql` of the `allowWhen` node would raise). See the comment on
  *   `AllowWhenNode.toSql` in `src/nodes/allowWhen.ts` for the
  *   design intent.
- * - `hasAggregation` — "does this query contain an aggregation?".
+ * - `contains` — "does this query contain an aggregation?".
  *
  * Both are scaffolding for a planned public introspection API — think
  * `query.isAllowed()` alongside a future `query.resultSchema()` that
@@ -59,20 +59,23 @@
 import { impl } from '#testing/infra'
 
 // Every concrete query builder keeps its data, with its `sqlBuilder`, under
-// `[impl]`; the data answers both walkers, which take its `discovery` as
-// their single argument. The public types of a query don't show `[impl]`:
+// `[impl]`; the data answers both walkers, which take that `sqlBuilder` and
+// what the walk asks. The public types of a query don't show `[impl]`:
 // `dataOf` is the one place that reads it, typed with only what is read here.
 
 /** What these functions read of the data of a query */
 interface QueryDataWalks {
-    readonly sqlBuilder: { readonly discovery: unknown }
-    isAllowed(discovery: unknown): boolean
-    hasAggregation(discovery: unknown): boolean
+    readonly sqlBuilder: unknown
+    isAllowed(sqlBuilder: unknown, referencesToTheSelect: 'allowed'): boolean
+    contains(sqlBuilder: unknown, search: { readonly selects: 'enter' }): boolean
     /** Of an update: the `oldValues()` pseudo-table its projection discovered */
     readonly oldValues?: unknown
     /** Of an insert: the `valuesForInsert()` pseudo-table its on-conflict discovered */
     readonly valuesForInsert?: unknown
 }
+
+/** The search of an aggregate also inside the selects of the query: `aggregatesAlsoInsideSelects` of the library */
+const aggregatesAlsoInsideSelects = { selects: 'enter' } as const
 
 function dataOf(query: unknown): QueryDataWalks {
     return (query as { readonly [impl]: QueryDataWalks })[impl]
@@ -85,7 +88,7 @@ function dataOf(query: unknown): QueryDataWalks {
  */
 export function isQueryAllowed(query: unknown): boolean {
     const data = dataOf(query)
-    return data.isAllowed(data.sqlBuilder.discovery)
+    return data.isAllowed(data.sqlBuilder, 'allowed')
 }
 
 /**
@@ -93,7 +96,8 @@ export function isQueryAllowed(query: unknown): boolean {
  * reaches — projected columns (including nested/compound projections),
  * `where` / `having` / `groupBy` / `orderBy`, join `on` conditions,
  * `limit` / `offset`, `customizeQuery` fragments, CTEs, and the arms of
- * a compound (`union`, `intersect`, …). Walks `hasAggregation`.
+ * a compound (`union`, `intersect`, …). Walks `contains`, looking for an
+ * aggregate also inside the selects of the query.
  *
  * ```ts
  * const query = ctx.conn.selectFrom(tIssue)
@@ -103,7 +107,7 @@ export function isQueryAllowed(query: unknown): boolean {
  */
 export function queryHasAggregation(query: unknown): boolean {
     const data = dataOf(query)
-    return data.hasAggregation(data.sqlBuilder.discovery)
+    return data.contains(data.sqlBuilder, aggregatesAlsoInsideSelects)
 }
 
 // --- old-values / values-for-insert discovery: two visibilities ---

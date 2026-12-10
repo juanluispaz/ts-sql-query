@@ -57,6 +57,15 @@ function parameterMayBeAPosition(typeClass: DataTypeClass): boolean {
     return false
 }
 
+/** The column the value is written as: the column itself, or the one under a wrapper that writes its value as it is (`asOptional()`) */
+function columnWrittenBy(value: AnyValueSource): ColumnNode | undefined {
+    let node: SqlPart = nodeOf(value)
+    while (node instanceof NoopNode || node instanceof AllowWhenNode) {
+        node = node.receiver
+    }
+    return node instanceof ColumnNode ? node : undefined
+}
+
 interface UpdateAssignment {
     readonly property: string
     readonly column: DBColumn
@@ -514,7 +523,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
             } else {
                 read.clear()
             }
-            registerRequiredColumnOf(value, this.discovery, read, onlyTable)
+            registerRequiredColumnOf(value, this, read, onlyTable, 'all')
             for (let writer = 0; writer < reader; writer++) {
                 if (read.has(assignments[writer]!.column)) {
                     conflict = true
@@ -530,7 +539,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
             const value = assignments[i]!.value
             if (readsColumns(value)) {
                 const columns = new Set<DBColumn>()
-                registerRequiredColumnOf(value, this.discovery, columns, onlyTable)
+                registerRequiredColumnOf(value, this, columns, onlyTable, 'all')
                 reads[i] = columns
             }
         }

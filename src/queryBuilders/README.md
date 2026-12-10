@@ -116,8 +116,8 @@ to return `any`. So:
 
 The execution and the reading of the rows are functions of [`AbstractQueryBuilder.ts`](./AbstractQueryBuilder.ts) over
 the data (`executeOneRow(data, ...)`): `QueryData` lives in the layer of the nodes, which asks whether a value is a
-select, and can't import the data types the reading needs. The walks of the discovery over the columns of a query
-(`registerTableOrViewWithOfColumns`, ...) are functions of [`../tables/queryColumns.ts`](../tables/queryColumns.ts).
+select, and can't import the data types the reading needs. The walks over the columns of a query
+(`addWithsOfColumns`, ...) are functions of [`../tables/queryColumns.ts`](../tables/queryColumns.ts).
 
 ### `derive` and the copy constructors
 
@@ -240,14 +240,15 @@ that query (its params, its position). That path doesn't use `query`. An insert,
 another query only as an argument of a `rawFragment` (`` connection.rawFragment`...${deleteQuery}...` ``,
 [docs/queries/sql-fragments.md](../../docs/queries/sql-fragments.md)): its `with`s go up to the query that contains it
 (`addWiths` of `MutationData`), and nothing else does, because its tables, its old values and its
-values for insert are its own, not the containing query's (the other walks of the discovery give the neutral answer
+values for insert are its own, not the containing query's (the other walks give the neutral answer
 of `QueryPart` there).
 
 The checks that don't build the SQL walk the same fields: `isAllowed` (whether every `allowWhen` is open) and
-`hasAggregation`. Each class walks its fields in `isAllowed` and mirrors that walk in `hasAggregation`, skipping
-the tables (a table never carries an aggregate). The joins of the update and the delete have the three walks in
-[`joins.ts`](./joins.ts) (`addWithsOfJoins`, `joinsAreAllowed`, `joinsHaveAggregation`). A field added to a class goes in `generateWiths`, `isAllowed` and
-`hasAggregation` when it can carry a value source.
+`contains` (whether it has what a search looks for, [nodes, "Searches"](../nodes/README.md#searches)). Each class walks
+its fields in `isAllowed` and mirrors that walk in `contains`, skipping the tables (a table never carries an
+aggregate). The joins of the update and the delete have the three walks in [`joins.ts`](./joins.ts) (`addWithsOfJoins`,
+`joinsAreAllowed`, `joinsContain`). A field added to a class goes in `generateWiths`, `isAllowed` and `contains` when
+it can carry a value source.
 
 ## Executing a query and reading its rows
 
@@ -484,7 +485,7 @@ one, only a property that is a column of the table (the object given to `set` ca
 `addJoin` returns a copy with the join at the end of a new list `joins`, without its `on`. `addOnToLastJoin`
 returns a copy whose list has a new last join with the condition (joined with `and` to an `on` already there). So the
 join is in `joins` as soon as it is written, and the checks that don't build the query (`isAllowed`,
-`hasAggregation`) see it and its `on`; and an `on` added to a query already built adds to its last join and leaves
+`contains`) see it and its `on`; and an `on` added to a query already built adds to its last join and leaves
 the query it comes from as it was
 ([`UpdateDeleteJoins.test.ts`](../../test/runners/general/UpdateDeleteJoins.test.ts)).
 
@@ -540,7 +541,7 @@ None of them is a statement: they have no `derive` and nothing to execute.
   `createSelectColumnReferences`, the functions of `sets.ts`) are called only on what the copy just got as its own.
 - **A copy starts its cache again**: `query`, `params`, `withs`, `withsGenerated`, and on the select
   `requiredTablesOrViews` and `recursiveSelect`. A new cached field joins that list.
-- **Keep the `isAllowed` / `hasAggregation` / `generateWiths` walks complete.** A field that can carry a value
+- **Keep the `isAllowed` / `contains` / `generateWiths` walks complete.** A field that can carry a value
   source and isn't walked is a `with` not written, an `allowWhen` not seen, an aggregate not detected.
 - **The fields are the SQL builder's data.** Renaming or changing the meaning of a `__` field of a statement changes
   the data interfaces of [`SqlBuilder.ts`](../sqlBuilders/SqlBuilder.ts) and the SQL builders that read them.
@@ -579,7 +580,7 @@ None of them is a statement: they have no `derive` and nothing to execute.
 - **A new field of a statement.** Declare it in the class (with `| undefined` when it can be assigned `undefined`),
   write it in the copy constructor of the class at the position the class creates it (a field of `AbstractSelect` goes
   in both copy constructors of the selects), add it to the data interface of `SqlBuilder.ts` when the SQL builder reads
-  it, and walk it in `generateWiths`, `isAllowed` and `hasAggregation` when it can carry a value source. A field
+  it, and walk it in `generateWiths`, `isAllowed` and `contains` when it can carry a value source. A field
   that only exists for TypeScript is a `declare`.
 - **A new method.** Declare it in the interfaces of [`src/expressions/`](../expressions/) for the states that offer it;
   implement it here with `derive()`, replacing the value it changes. If it is a variant of an existing one, share

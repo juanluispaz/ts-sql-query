@@ -8,6 +8,7 @@ import type {
     SqlFunction0,
     SqlComparator0,
     SqlBoolean0,
+    SqlBuilderForWalks,
 } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
@@ -21,10 +22,9 @@ import { getOptionalType2 } from './operands.js'
 import { classOf, isComputedTextClass, keptClassOf, unadaptedClassOf } from './adaptedTypeClass.js'
 import type { AnyType } from '../typeSystem/base.js'
 import {
-    type Discovery,
     oldValuesOfAny,
     valuesForInsertOfAny,
-    hasAggregationInAny,
+    containsInAny,
     isAllowedInAll,
     registerRequiredColumnOfAll,
     registerTableOrViewOfAll,
@@ -35,6 +35,10 @@ import {
     type OperationName,
     operandOf,
     operandsOf,
+    type Search,
+    type TablesOfTheWalk,
+    type ColumnsOfTheWalk,
+    type ReferencesToTheSelect,
 } from './queryPart.js'
 
 /**
@@ -177,66 +181,74 @@ export abstract class SqlOperation1BaseNode extends ReceiverNode {
         return this.operation === 'valueWhenNull' && this.value === ''
     }
     /** What its walks reach, asked once per walk; an operation that disappears without a value overrides it */
-    protected reach(_discovery: Discovery): Reach {
+    protected reach(_sqlBuilder: SqlBuilderForWalks): Reach {
         return 'all'
     }
-    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
-        const reach = this.reach(discovery)
+    override addWiths(sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return
         }
-        this.receiver.addWiths(discovery, withs)
+        this.receiver.addWiths(sqlBuilder, withs)
         if (reach === 'all') {
-            this.valuePart?.addWiths(discovery, withs)
+            this.valuePart?.addWiths(sqlBuilder, withs)
         }
     }
-    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        const reach = this.reach(discovery)
+    override registerTableOrView(sqlBuilder: SqlBuilderForWalks, requiredTablesOrViews: Set<AnyTableOrView>, tablesOfTheWalk: TablesOfTheWalk): void {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return
         }
-        this.receiver.registerTableOrView(discovery, requiredTablesOrViews)
+        this.receiver.registerTableOrView(sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
         if (reach === 'all') {
-            this.valuePart?.registerTableOrView(discovery, requiredTablesOrViews)
+            this.valuePart?.registerTableOrView(sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
         }
     }
-    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        const reach = this.reach(discovery)
+    override registerRequiredColumn(
+        sqlBuilder: SqlBuilderForWalks,
+        requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return
         }
-        this.receiver.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        this.receiver.registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
         if (reach === 'all') {
-            this.valuePart?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+            this.valuePart?.registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
         }
     }
-    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        const reach = this.reach(discovery)
+    override getOldValues(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return undefined
         }
-        return this.receiver.getOldValues(discovery) || (reach === 'all' ? this.valuePart?.getOldValues(discovery) : undefined)
+        return this.receiver.getOldValues(sqlBuilder) || (reach === 'all' ? this.valuePart?.getOldValues(sqlBuilder) : undefined)
     }
-    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        const reach = this.reach(discovery)
+    override getValuesForInsert(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return undefined
         }
-        return this.receiver.getValuesForInsert(discovery) || (reach === 'all' ? this.valuePart?.getValuesForInsert(discovery) : undefined)
+        return this.receiver.getValuesForInsert(sqlBuilder) || (reach === 'all' ? this.valuePart?.getValuesForInsert(sqlBuilder) : undefined)
     }
-    override isAllowed(discovery: Discovery): boolean {
-        const reach = this.reach(discovery)
+    override isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return true
         }
-        return this.receiver.isAllowed(discovery) && (reach !== 'all' || this.valuePart === undefined || this.valuePart.isAllowed(discovery))
+        return (
+            this.receiver.isAllowed(sqlBuilder, referencesToTheSelect) &&
+            (reach !== 'all' || this.valuePart === undefined || this.valuePart.isAllowed(sqlBuilder, referencesToTheSelect))
+        )
     }
-    override hasAggregation(discovery: Discovery): boolean {
-        const reach = this.reach(discovery)
+    override contains(sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return false
         }
-        return this.receiver.hasAggregation(discovery) || (reach === 'all' && this.valuePart !== undefined && this.valuePart.hasAggregation(discovery))
+        return this.receiver.contains(sqlBuilder, search) || (reach === 'all' && this.valuePart !== undefined && this.valuePart.contains(sqlBuilder, search))
     }
 }
 
@@ -287,71 +299,79 @@ export abstract class SqlOperationInBaseNode extends ReceiverNode {
         return this.operation
     }
     /** What its walks reach, asked once per walk; an operation that disappears without a value overrides it */
-    protected reach(_discovery: Discovery): Reach {
+    protected reach(_sqlBuilder: SqlBuilderForWalks): Reach {
         return 'all'
     }
-    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
-        const reach = this.reach(discovery)
+    override addWiths(sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return
         }
-        this.receiver.addWiths(discovery, withs)
+        this.receiver.addWiths(sqlBuilder, withs)
         if (reach === 'all') {
             const selectData = selectDataOf(this.value)
             if (selectData) {
-                addInlineQueryWiths(discovery, withs, selectData)
+                addInlineQueryWiths(sqlBuilder, withs, selectData)
             } else {
-                addWithsOfAll(this.valueParts, discovery, withs)
+                addWithsOfAll(this.valueParts, sqlBuilder, withs)
             }
         }
     }
-    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        const reach = this.reach(discovery)
+    override registerTableOrView(sqlBuilder: SqlBuilderForWalks, requiredTablesOrViews: Set<AnyTableOrView>, tablesOfTheWalk: TablesOfTheWalk): void {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return
         }
-        this.receiver.registerTableOrView(discovery, requiredTablesOrViews)
+        this.receiver.registerTableOrView(sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
         if (reach === 'all') {
-            registerTableOrViewOfAll(this.valueParts, discovery, requiredTablesOrViews)
+            registerTableOrViewOfAll(this.valueParts, sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
         }
     }
-    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        const reach = this.reach(discovery)
+    override registerRequiredColumn(
+        sqlBuilder: SqlBuilderForWalks,
+        requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return
         }
-        this.receiver.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        this.receiver.registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
         if (reach === 'all') {
-            registerRequiredColumnOfAll(this.valueParts, discovery, requiredColumns, onlyForTablesOrViews)
+            registerRequiredColumnOfAll(this.valueParts, sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
         }
     }
-    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        const reach = this.reach(discovery)
+    override getOldValues(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return undefined
         }
-        return this.receiver.getOldValues(discovery) || (reach === 'all' ? oldValuesOfAny(this.valueParts, discovery) : undefined)
+        return this.receiver.getOldValues(sqlBuilder) || (reach === 'all' ? oldValuesOfAny(this.valueParts, sqlBuilder) : undefined)
     }
-    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        const reach = this.reach(discovery)
+    override getValuesForInsert(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return undefined
         }
-        return this.receiver.getValuesForInsert(discovery) || (reach === 'all' ? valuesForInsertOfAny(this.valueParts, discovery) : undefined)
+        return this.receiver.getValuesForInsert(sqlBuilder) || (reach === 'all' ? valuesForInsertOfAny(this.valueParts, sqlBuilder) : undefined)
     }
-    override isAllowed(discovery: Discovery): boolean {
-        const reach = this.reach(discovery)
+    override isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return true
         }
-        return this.receiver.isAllowed(discovery) && (reach !== 'all' || isAllowedInAll(this.valueParts, discovery))
+        return (
+            this.receiver.isAllowed(sqlBuilder, referencesToTheSelect) &&
+            (reach !== 'all' || isAllowedInAll(this.valueParts, sqlBuilder, referencesToTheSelect))
+        )
     }
-    override hasAggregation(discovery: Discovery): boolean {
-        const reach = this.reach(discovery)
+    override contains(sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return false
         }
-        return this.receiver.hasAggregation(discovery) || (reach === 'all' && hasAggregationInAny(this.valueParts, discovery))
+        return this.receiver.contains(sqlBuilder, search) || (reach === 'all' && containsInAny(this.valueParts, sqlBuilder, search))
     }
 }
 
@@ -379,84 +399,89 @@ abstract class TwoOperandsNode extends ReceiverNode {
         this.value2Part = value2Part
     }
     /** What its walks reach, asked once per walk; an operation that disappears without a value overrides it */
-    protected reach(_discovery: Discovery): Reach {
+    protected reach(_sqlBuilder: SqlBuilderForWalks): Reach {
         return 'all'
     }
-    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
-        const reach = this.reach(discovery)
+    override addWiths(sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return
         }
-        this.receiver.addWiths(discovery, withs)
+        this.receiver.addWiths(sqlBuilder, withs)
         if (reach === 'all') {
-            this.valuePart?.addWiths(discovery, withs)
-            this.value2Part?.addWiths(discovery, withs)
+            this.valuePart?.addWiths(sqlBuilder, withs)
+            this.value2Part?.addWiths(sqlBuilder, withs)
         }
     }
-    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        const reach = this.reach(discovery)
+    override registerTableOrView(sqlBuilder: SqlBuilderForWalks, requiredTablesOrViews: Set<AnyTableOrView>, tablesOfTheWalk: TablesOfTheWalk): void {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return
         }
-        this.receiver.registerTableOrView(discovery, requiredTablesOrViews)
+        this.receiver.registerTableOrView(sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
         if (reach === 'all') {
-            this.valuePart?.registerTableOrView(discovery, requiredTablesOrViews)
-            this.value2Part?.registerTableOrView(discovery, requiredTablesOrViews)
+            this.valuePart?.registerTableOrView(sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
+            this.value2Part?.registerTableOrView(sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
         }
     }
-    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        const reach = this.reach(discovery)
+    override registerRequiredColumn(
+        sqlBuilder: SqlBuilderForWalks,
+        requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return
         }
-        this.receiver.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        this.receiver.registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
         if (reach === 'all') {
-            this.valuePart?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-            this.value2Part?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+            this.valuePart?.registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
+            this.value2Part?.registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
         }
     }
-    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        const reach = this.reach(discovery)
+    override getOldValues(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return undefined
         }
         return (
-            this.receiver.getOldValues(discovery) ||
-            (reach === 'all' ? this.valuePart?.getOldValues(discovery) || this.value2Part?.getOldValues(discovery) : undefined)
+            this.receiver.getOldValues(sqlBuilder) ||
+            (reach === 'all' ? this.valuePart?.getOldValues(sqlBuilder) || this.value2Part?.getOldValues(sqlBuilder) : undefined)
         )
     }
-    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        const reach = this.reach(discovery)
+    override getValuesForInsert(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return undefined
         }
         return (
-            this.receiver.getValuesForInsert(discovery) ||
-            (reach === 'all' ? this.valuePart?.getValuesForInsert(discovery) || this.value2Part?.getValuesForInsert(discovery) : undefined)
+            this.receiver.getValuesForInsert(sqlBuilder) ||
+            (reach === 'all' ? this.valuePart?.getValuesForInsert(sqlBuilder) || this.value2Part?.getValuesForInsert(sqlBuilder) : undefined)
         )
     }
-    override isAllowed(discovery: Discovery): boolean {
-        const reach = this.reach(discovery)
+    override isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return true
         }
         return (
-            this.receiver.isAllowed(discovery) &&
+            this.receiver.isAllowed(sqlBuilder, referencesToTheSelect) &&
             (reach !== 'all' ||
-                ((this.valuePart === undefined || this.valuePart.isAllowed(discovery)) &&
-                    (this.value2Part === undefined || this.value2Part.isAllowed(discovery))))
+                ((this.valuePart === undefined || this.valuePart.isAllowed(sqlBuilder, referencesToTheSelect)) &&
+                    (this.value2Part === undefined || this.value2Part.isAllowed(sqlBuilder, referencesToTheSelect))))
         )
     }
-    override hasAggregation(discovery: Discovery): boolean {
-        const reach = this.reach(discovery)
+    override contains(sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
+        const reach = this.reach(sqlBuilder)
         if (reach === 'nothing') {
             return false
         }
         return (
-            this.receiver.hasAggregation(discovery) ||
+            this.receiver.contains(sqlBuilder, search) ||
             (reach === 'all' &&
-                ((this.valuePart !== undefined && this.valuePart.hasAggregation(discovery)) ||
-                    (this.value2Part !== undefined && this.value2Part.hasAggregation(discovery))))
+                ((this.valuePart !== undefined && this.valuePart.contains(sqlBuilder, search)) ||
+                    (this.value2Part !== undefined && this.value2Part.contains(sqlBuilder, search))))
         )
     }
 }

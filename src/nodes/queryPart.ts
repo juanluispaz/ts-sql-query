@@ -1,89 +1,78 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, SqlBuilderForNodes, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, SqlBuilderForNodes, SqlBuilderForWalks, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
-import type { ValueSourceNode } from './ValueSourceNode.js'
+import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { impl, type HasImpl } from './impl.js'
 
-/** What a walk of the discovery receives: see README.md, "The protocol of the parts of a query" */
-export class Discovery {
-    readonly thisQueryOnly: boolean
-    readonly outsideAggregates: boolean
-    /** A column of a with registers the tables its value comes from instead of the with: see README.md, "Discovery" */
-    readonly originsOfWithColumns: boolean
-    /** hasAggregation also answers true for a value that changes in each row (`random()`, the next value of a sequence): see README.md, "A constant of the query" */
-    readonly volatileValues: boolean
+/**
+ * What a search of `contains` looks for: what it answers at each boundary of the walk, one constant per question. Every
+ * search finds an aggregate; they differ at a select inside the part. See README.md, "Searches"
+ */
+export interface Search {
     /**
-     * The walks of a having that refers to the columns of its select (`having(columns => …)`): a reference to a column
-     * of the select registers no required column; outside a select it is the discovery a select walks its inside with,
-     * and there (`'insideASelect'`) a reference answers isAllowed false. See src/sqlBuilders/README.md, "The having over
-     * a derived table"
+     * At a select inside the part (a subquery, a select used as a value, as an aggregated array or as a with): not
+     * looked into, as it aggregates its own rows ('skip'); found ('found'); or looked into with the same search ('enter')
      */
-    readonly columnsOfTheSelect: Discovery | 'insideASelect' | undefined
-    /**
-     * The walk of a having written over a derived table that finds the aggregates of the select in it, which the derived
-     * table gives as columns of its own: each aggregate registers itself here (`registerAggregateOfTheSelect` of
-     * ValueSourceNode.ts). See src/sqlBuilders/README.md, "The having over a derived table"
-     */
-    readonly aggregatesOfTheSelect: ValueSourceNode[] | undefined
-    /**
-     * The walk that looks for an aggregate of the select inside a select of its having: a select takes as the tables of
-     * the select every table it refers to outside it (its `outerTablesOrViews`), not only those among the ones it is
-     * given, so the walk starts with none and makes no set but inside a select that refers to the outer query
-     */
-    readonly everyOuterTableOrView: boolean
-    /**
-     * hasAggregation also answers true where it reaches a select: a term of the group by with a select is written in an
-     * outer apply on Oracle and SQL Server (src/sqlBuilders/README.md, "A select in the group by")
-     */
-    readonly selects: boolean
-    private readonly sqlBuilder: Pick<SqlBuilder, 'isValue'>
-
-    constructor(
-        sqlBuilder: Pick<SqlBuilder, 'isValue'>,
-        thisQueryOnly: boolean,
-        outsideAggregates: boolean,
-        originsOfWithColumns: boolean,
-        volatileValues: boolean,
-        columnsOfTheSelect: Discovery | 'insideASelect' | undefined,
-        aggregatesOfTheSelect: ValueSourceNode[] | undefined,
-        everyOuterTableOrView: boolean,
-        selects: boolean,
-    ) {
-        this.thisQueryOnly = thisQueryOnly
-        this.outsideAggregates = outsideAggregates
-        this.originsOfWithColumns = originsOfWithColumns
-        this.volatileValues = volatileValues
-        this.columnsOfTheSelect = columnsOfTheSelect
-        this.aggregatesOfTheSelect = aggregatesOfTheSelect
-        this.everyOuterTableOrView = everyOuterTableOrView
-        this.selects = selects
-        this.sqlBuilder = sqlBuilder
-    }
-
-    isValue(value: unknown): boolean {
-        return this.sqlBuilder.isValue(value)
-    }
+    readonly selects: 'skip' | 'found' | 'enter'
 }
 
+/** An aggregate, also inside the selects of the part */
+export const aggregatesAlsoInsideSelects: Search = { selects: 'enter' }
+/** An aggregate of this query: a select inside aggregates its own rows */
+export const aggregatesOfThisQuery: Search = { selects: 'skip' }
+/** An aggregate or a select: a term of the group by with a select (see src/sqlBuilders/README.md, "A select in the group by") */
+export const aggregatesOrSelects: Search = { selects: 'found' }
+
 /**
- * What the `[impl]` of an object of the library answers to the walks of the discovery, with the neutral answers: see
+ * Which tables registerTableOrView registers: the ones each part is written with ('asWritten'), or, for a column of a
+ * with, the tables its value comes from ('originsOfWithColumns'). See README.md, "The walks"
+ */
+export type TablesOfTheWalk = 'asWritten' | 'originsOfWithColumns'
+
+/**
+ * Which columns registerRequiredColumn registers, and what an aggregate and a reference to a column of the select do
+ * there: every column ('all'), the ones outside the aggregates ('outsideAggregates'), and the walks of a having written
+ * over a derived table, outside and inside a select of the having. See README.md, "The walks"
+ */
+export type ColumnsOfTheWalk =
+    | 'all'
+    | 'outsideAggregates'
+    | 'havingOverADerivedTable'
+    | 'havingOverADerivedTableInsideASelect'
+    | 'aggregatesOfTheSelectInsideASelect'
+    | 'aggregatesOfTheSelectInsideThisSelect'
+
+/**
+ * What isAllowed takes a reference to a column of the select (`having(columns => …)`) for: allowed as its column is
+ * ('allowed'), or not allowed inside a select of the having, which asks whether the having must be written over a
+ * derived table ('notAllowedInsideASelect', and 'notAllowed' once inside one). See README.md, "The walks"
+ */
+export type ReferencesToTheSelect = 'allowed' | 'notAllowedInsideASelect' | 'notAllowed'
+
+/**
+ * What the `[impl]` of an object of the library answers to the walks of a query, with the neutral answers: see
  * README.md, "The protocol of the parts of a query"
  */
 export abstract class QueryPart {
-    addWiths(_discovery: Discovery, _withs: Array<AnyTableOrView>): void {}
-    registerTableOrView(_discovery: Discovery, _requiredTablesOrViews: Set<AnyTableOrView>): void {}
-    registerRequiredColumn(_discovery: Discovery, _requiredColumns: Set<DBColumn>, _onlyForTablesOrViews: Set<AnyTableOrView>): void {}
-    getOldValues(_discovery: Discovery): AnyTableOrView | undefined {
+    addWiths(_sqlBuilder: SqlBuilderForWalks, _withs: Array<AnyTableOrView>): void {}
+    registerTableOrView(_sqlBuilder: SqlBuilderForWalks, _requiredTablesOrViews: Set<AnyTableOrView>, _tablesOfTheWalk: TablesOfTheWalk): void {}
+    registerRequiredColumn(
+        _sqlBuilder: SqlBuilderForWalks,
+        _requiredColumns: Set<DBColumn>,
+        _onlyForTablesOrViews: Set<AnyTableOrView>,
+        _columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {}
+    getOldValues(_sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
         return undefined
     }
-    getValuesForInsert(_discovery: Discovery): AnyTableOrView | undefined {
+    getValuesForInsert(_sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
         return undefined
     }
-    isAllowed(_discovery: Discovery): boolean {
+    isAllowed(_sqlBuilder: SqlBuilderForWalks, _referencesToTheSelect: ReferencesToTheSelect): boolean {
         return true
     }
-    hasAggregation(_discovery: Discovery): boolean {
+    contains(_sqlBuilder: SqlBuilderForWalks, _search: Search): boolean {
         return false
     }
 }
@@ -180,43 +169,49 @@ export function operandsOf(values: readonly unknown[]): readonly unknown[] {
     return result ?? values
 }
 
-// The walks of the discovery over anything a query keeps: an object of the library answers through its part (never
+// The walks over anything a query keeps: an object of the library answers through its part (never
 // through a name on the object: a table can have a column with that name), a part answers itself (the data of a
 // query a compound select or a `with` keeps), a value reaches nothing
 
-export function addWithsOf(value: unknown, discovery: Discovery, withs: Array<AnyTableOrView>): void {
-    queryPartOf(value)?.addWiths(discovery, withs)
+export function addWithsOf(value: unknown, sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
+    queryPartOf(value)?.addWiths(sqlBuilder, withs)
 }
 
-export function registerTableOrViewOf(value: unknown, discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-    queryPartOf(value)?.registerTableOrView(discovery, requiredTablesOrViews)
+export function registerTableOrViewOf(
+    value: unknown,
+    sqlBuilder: SqlBuilderForWalks,
+    requiredTablesOrViews: Set<AnyTableOrView>,
+    tablesOfTheWalk: TablesOfTheWalk,
+): void {
+    queryPartOf(value)?.registerTableOrView(sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
 }
 
 export function registerRequiredColumnOf(
     value: unknown,
-    discovery: Discovery,
+    sqlBuilder: SqlBuilderForWalks,
     requiredColumns: Set<DBColumn>,
     onlyForTablesOrViews: Set<AnyTableOrView>,
+    columnsOfTheWalk: ColumnsOfTheWalk,
 ): void {
-    queryPartOf(value)?.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+    queryPartOf(value)?.registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
 }
 
-export function oldValuesOf(value: unknown, discovery: Discovery): AnyTableOrView | undefined {
-    return queryPartOf(value)?.getOldValues(discovery)
+export function oldValuesOf(value: unknown, sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+    return queryPartOf(value)?.getOldValues(sqlBuilder)
 }
 
-export function valuesForInsertOf(value: unknown, discovery: Discovery): AnyTableOrView | undefined {
-    return queryPartOf(value)?.getValuesForInsert(discovery)
+export function valuesForInsertOf(value: unknown, sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+    return queryPartOf(value)?.getValuesForInsert(sqlBuilder)
 }
 
-export function isAllowedIn(value: unknown, discovery: Discovery): boolean {
+export function isAllowedIn(value: unknown, sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
     const part = queryPartOf(value)
-    return part === undefined || part.isAllowed(discovery)
+    return part === undefined || part.isAllowed(sqlBuilder, referencesToTheSelect)
 }
 
-export function hasAggregationIn(value: unknown, discovery: Discovery): boolean {
+export function containsIn(value: unknown, sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
     const part = queryPartOf(value)
-    return part !== undefined && part.hasAggregation(discovery)
+    return part !== undefined && part.contains(sqlBuilder, search)
 }
 
 // The walks over a list of parts, each of them in order (the parameters of a fragment, the parts of the list of an
@@ -240,33 +235,39 @@ export function partsAmong(operands: readonly unknown[]): readonly QueryPart[] {
 /** No part: what a list without parts reaches */
 export const noParts: readonly QueryPart[] = []
 
-export function addWithsOfAll(parts: readonly QueryPart[], discovery: Discovery, withs: Array<AnyTableOrView>): void {
+export function addWithsOfAll(parts: readonly QueryPart[], sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
     for (let i = 0, length = parts.length; i < length; i++) {
-        parts[i]!.addWiths(discovery, withs)
+        parts[i]!.addWiths(sqlBuilder, withs)
     }
 }
 
-export function registerTableOrViewOfAll(parts: readonly QueryPart[], discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+export function registerTableOrViewOfAll(
+    parts: readonly QueryPart[],
+    sqlBuilder: SqlBuilderForWalks,
+    requiredTablesOrViews: Set<AnyTableOrView>,
+    tablesOfTheWalk: TablesOfTheWalk,
+): void {
     for (let i = 0, length = parts.length; i < length; i++) {
-        parts[i]!.registerTableOrView(discovery, requiredTablesOrViews)
+        parts[i]!.registerTableOrView(sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
     }
 }
 
 export function registerRequiredColumnOfAll(
     parts: readonly QueryPart[],
-    discovery: Discovery,
+    sqlBuilder: SqlBuilderForWalks,
     requiredColumns: Set<DBColumn>,
     onlyForTablesOrViews: Set<AnyTableOrView>,
+    columnsOfTheWalk: ColumnsOfTheWalk,
 ): void {
     for (let i = 0, length = parts.length; i < length; i++) {
-        parts[i]!.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+        parts[i]!.registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
     }
 }
 
 /** The old values the first part that reaches them reaches */
-export function oldValuesOfAny(parts: readonly QueryPart[], discovery: Discovery): AnyTableOrView | undefined {
+export function oldValuesOfAny(parts: readonly QueryPart[], sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
     for (let i = 0, length = parts.length; i < length; i++) {
-        const result = parts[i]!.getOldValues(discovery)
+        const result = parts[i]!.getOldValues(sqlBuilder)
         if (result) {
             return result
         }
@@ -275,9 +276,9 @@ export function oldValuesOfAny(parts: readonly QueryPart[], discovery: Discovery
 }
 
 /** The values for insert the first part that reaches them reaches */
-export function valuesForInsertOfAny(parts: readonly QueryPart[], discovery: Discovery): AnyTableOrView | undefined {
+export function valuesForInsertOfAny(parts: readonly QueryPart[], sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
     for (let i = 0, length = parts.length; i < length; i++) {
-        const result = parts[i]!.getValuesForInsert(discovery)
+        const result = parts[i]!.getValuesForInsert(sqlBuilder)
         if (result) {
             return result
         }
@@ -285,18 +286,18 @@ export function valuesForInsertOfAny(parts: readonly QueryPart[], discovery: Dis
     return undefined
 }
 
-export function isAllowedInAll(parts: readonly QueryPart[], discovery: Discovery): boolean {
+export function isAllowedInAll(parts: readonly QueryPart[], sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
     for (let i = 0, length = parts.length; i < length; i++) {
-        if (!parts[i]!.isAllowed(discovery)) {
+        if (!parts[i]!.isAllowed(sqlBuilder, referencesToTheSelect)) {
             return false
         }
     }
     return true
 }
 
-export function hasAggregationInAny(parts: readonly QueryPart[], discovery: Discovery): boolean {
+export function containsInAny(parts: readonly QueryPart[], sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
     for (let i = 0, length = parts.length; i < length; i++) {
-        if (parts[i]!.hasAggregation(discovery)) {
+        if (parts[i]!.contains(sqlBuilder, search)) {
             return true
         }
     }

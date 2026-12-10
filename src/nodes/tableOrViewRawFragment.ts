@@ -1,9 +1,9 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, SqlBuilderForNodes } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, SqlBuilderForNodes, SqlBuilderForWalks } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { ValueSourceNode, type NodeValueSource, newValueSource, newValueSourceLike } from './ValueSourceNode.js'
-import type { Discovery, OperationName } from './queryPart.js'
+import type { OperationName, ReferencesToTheSelect } from './queryPart.js'
 
 /** The operation of the SQL builder that writes the name or the alias of a table or view in a raw fragment */
 export type TableOrViewRawFragmentOperation = keyof Pick<SqlBuilderForNodes, 'rawFragmentTableName' | 'rawFragmentTableAlias'>
@@ -34,7 +34,7 @@ export class TableOrViewRawFragmentNode extends ValueSourceNode {
     override operationName(): OperationName {
         return this.operation
     }
-    override isAllowed(_discovery: Discovery): boolean {
+    override isAllowed(_sqlBuilder: SqlBuilderForWalks, _referencesToTheSelect: ReferencesToTheSelect): boolean {
         return this.notAllowedError === undefined
     }
     override allowWhen(allowed: boolean, error: Error): NodeValueSource {

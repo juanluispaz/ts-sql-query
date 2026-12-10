@@ -1,5 +1,5 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, SqlOperation, SelectData } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, SqlOperation, SelectData, SqlBuilderForWalks } from '../sqlBuilders/SqlBuilder.js'
 import type { OptionalType } from '../typeSystem/valueSource.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
@@ -8,7 +8,7 @@ import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, asNodeValueSource, keepAggregatedArrayShape, newValueSource } from './ValueSourceNode.js'
 import { isValueSource } from './valueSourceRoot.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { type Discovery, operandOf } from './queryPart.js'
+import { operandOf, type Search, type TablesOfTheWalk, type ColumnsOfTheWalk, type ReferencesToTheSelect } from './queryPart.js'
 import { SelectQueryData } from './QueryData.js'
 
 /** What a select used as a value, or as the operand of an `in`, gives the node: the data of the select, which says its SQL and what it reaches */
@@ -31,29 +31,34 @@ export class InlineSelectNode extends ValueSourceNode {
     override operationName(): keyof SqlOperation {
         return 'inlineSelectAsValue'
     }
-    override addWiths(discovery: Discovery, withs: AnyTableOrView[]): void {
-        addInlineQueryWiths(discovery, withs, this.selectData)
+    override addWiths(sqlBuilder: SqlBuilderForWalks, withs: AnyTableOrView[]): void {
+        addInlineQueryWiths(sqlBuilder, withs, this.selectData)
     }
-    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this.selectData.registerTableOrView(discovery, requiredTablesOrViews)
+    override registerTableOrView(sqlBuilder: SqlBuilderForWalks, requiredTablesOrViews: Set<AnyTableOrView>, tablesOfTheWalk: TablesOfTheWalk): void {
+        this.selectData.registerTableOrView(sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
     }
-    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        this.selectData.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+    override registerRequiredColumn(
+        sqlBuilder: SqlBuilderForWalks,
+        requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {
+        this.selectData.registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
     }
-    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this.selectData.getOldValues(discovery)
+    override getOldValues(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return this.selectData.getOldValues(sqlBuilder)
     }
-    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this.selectData.getValuesForInsert(discovery)
+    override getValuesForInsert(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return this.selectData.getValuesForInsert(sqlBuilder)
     }
-    override isAllowed(discovery: Discovery): boolean {
-        return this.selectData.isAllowed(discovery)
+    override isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
+        return this.selectData.isAllowed(sqlBuilder, referencesToTheSelect)
     }
-    override hasAggregation(discovery: Discovery): boolean {
-        if (discovery.thisQueryOnly) {
+    override contains(sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
+        if (search.selects === 'skip') {
             return false // it aggregates its own rows
         }
-        return this.selectData.hasAggregation(discovery)
+        return this.selectData.contains(sqlBuilder, search)
     }
 }
 
@@ -72,10 +77,10 @@ export function newInlineSelectValueSource(selectData: InlineSelectData, require
  * (hasExternalDependencies of its `[impl]`), which stay inside the select; but a recursive one, with the withs it reads,
  * where the SQL builder writes it near the query it refers to (sqlBuilders/README.md, "`with`")
  */
-export function addInlineQueryWiths(discovery: Discovery, withs: AnyTableOrView[], selectData: InlineSelectData): void {
+export function addInlineQueryWiths(sqlBuilder: SqlBuilderForWalks, withs: AnyTableOrView[], selectData: InlineSelectData): void {
     const withViews: AnyTableOrView[] = []
     const outerTablesOrViews = selectData.outerTablesOrViews || []
-    selectData.addWiths(discovery, withViews)
+    selectData.addWiths(sqlBuilder, withViews)
     for (let i = 0, length = withViews.length; i < length; i++) {
         const withView = withViews[i]!
         if (outerTablesOrViews.includes(withView)) {
@@ -91,7 +96,7 @@ export function addInlineQueryWiths(discovery: Discovery, withs: AnyTableOrView[
         ) {
             continue
         }
-        withViewImpl.addWiths(discovery, withs)
+        withViewImpl.addWiths(sqlBuilder, withs)
     }
 }
 

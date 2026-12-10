@@ -21,7 +21,7 @@ import type { AnyValueSource, AggregatedArrayColumnsObject } from '../typeSystem
 import type { NSource } from '../vocabulary/sourceName.js'
 import { classOf, unadaptedClassOf, sqlDataTypeOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { type TableOrViewImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { Discovery, SqlPart, registerRequiredColumnOf } from '../nodes/queryPart.js'
+import { SqlPart, registerRequiredColumnOf } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
 
 // The text of an identifier that needs no quotes, when the escape is strict
@@ -67,15 +67,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     connectionConfiguration!: CONFIG
     connectionClassId!: number
     keepsEscapedNames!: boolean
-    readonly discovery: Discovery
-    readonly discoveryOfThisQueryOnly: Discovery
-    readonly discoveryOutsideAggregates: Discovery
-    readonly discoveryOfOrigins: Discovery
-    /** What the walks of a having that refers to the columns of its select receive, made the first time one is needed */
-    private discoveryOfTheColumnsOfTheSelect: Discovery | undefined
-    /** What the walk that looks for an aggregate of the select inside a select of the having receives, made the first time */
-    private discoveryOfTheAggregatesInsideASelect: Discovery | undefined
-    /** Where the walks of a having register the aggregates of the select, emptied after each one (Discovery.aggregatesOfTheSelect) */
+    /** Where the walks of a having register the aggregates of the select, emptied after each one (aggregatesOfTheSelectFound) */
     private aggregatesOfTheSelect: ValueSourceNode[] | undefined
     /** The ones of aggregatesOfTheSelect found inside a select of the having (aggregatesOfTheSelectFoundInsideASelect) */
     private aggregatesOfTheSelectInsideASelect: ValueSourceNode[] | undefined
@@ -93,12 +85,6 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     private readingValue: boolean
 
     constructor() {
-        this.discovery = new Discovery(this, false, false, false, undefined, undefined, false, false)
-        this.discoveryOfThisQueryOnly = new Discovery(this, true, false, false, undefined, undefined, false, false)
-        this.discoveryOutsideAggregates = new Discovery(this, false, true, false, undefined, undefined, false, false)
-        this.discoveryOfOrigins = new Discovery(this, false, false, true, undefined, undefined, false, false)
-        this.discoveryOfTheColumnsOfTheSelect = undefined
-        this.discoveryOfTheAggregatesInsideASelect = undefined
         this.aggregatesOfTheSelect = undefined
         this.aggregatesOfTheSelectInsideASelect = undefined
         this.noTablesOrViews = undefined
@@ -108,34 +94,9 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         this.readingValue = false
     }
     /**
-     * The discovery of the walks of a having written over a derived table: outside the aggregates, with the one of the
-     * inside of a select (see nodes/queryPart.ts, Discovery.columnsOfTheSelect), and registering the aggregates of the
-     * select (aggregatesOfTheSelectFound)
-     */
-    protected discoveryOfTheHaving(): Discovery {
-        let result = this.discoveryOfTheColumnsOfTheSelect
-        if (result === undefined) {
-            const aggregates = this.aggregatesOfTheSelectFound()
-            const inside = new Discovery(this, false, true, false, 'insideASelect', aggregates, false, false)
-            result = new Discovery(this, false, true, false, inside, aggregates, false, false)
-            this.discoveryOfTheColumnsOfTheSelect = result
-        }
-        return result
-    }
-    /** The discovery of the walk that looks for an aggregate of the select inside a select of the having: only there it registers them */
-    private discoveryOfTheAggregatesOfTheSelectInsideASelect(): Discovery {
-        let result = this.discoveryOfTheAggregatesInsideASelect
-        if (result === undefined) {
-            const inside = new Discovery(this, false, true, false, 'insideASelect', this.aggregatesOfTheSelectFound(), true, false)
-            result = new Discovery(this, false, true, false, inside, undefined, true, false)
-            this.discoveryOfTheAggregatesInsideASelect = result
-        }
-        return result
-    }
-    /**
      * Whether the having has, inside a select, an aggregate of the select: one that reads some table, and only tables the
      * select inside refers to outside it (see README.md, "The having over a derived table"). It runs on each select with a
-     * having on the databases that need it: the walk starts with no table (`Discovery.everyOuterTableOrView`), and what
+     * having on the databases that need it: the walk starts with no table (each select takes all of its outer tables), and what
      * it fills is kept by the SQL builder and emptied after each walk (without a try, which made it slower)
      */
     protected hasAnAggregateOfTheSelectInsideASelect(having: SqlPart): boolean {
@@ -146,7 +107,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
             aggregates.length = 0
             columns.clear()
         }
-        registerRequiredColumnOf(having, this.discoveryOfTheAggregatesOfTheSelectInsideASelect(), columns, (this.noTablesOrViews ??= new Set()))
+        registerRequiredColumnOf(having, this, columns, (this.noTablesOrViews ??= new Set()), 'aggregatesOfTheSelectInsideASelect')
         const result = aggregates.length > 0
         if (result) {
             aggregates.length = 0
@@ -156,8 +117,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
         return result
     }
-    /** Where the walks of a having register the aggregates of the select; whoever walks reads them and empties it */
-    protected aggregatesOfTheSelectFound(): ValueSourceNode[] {
+    aggregatesOfTheSelectFound(): ValueSourceNode[] {
         return (this.aggregatesOfTheSelect ??= [])
     }
     aggregatesOfTheSelectFoundInsideASelect(): ValueSourceNode[] {

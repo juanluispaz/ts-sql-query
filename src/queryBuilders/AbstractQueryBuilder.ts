@@ -999,7 +999,7 @@ function objectReadingOf(columns: QueryColumns, pathPrefix: string, sqlBuilder: 
         nested,
         arrays,
         columnCount,
-        allFromSameLeftJoin: allValuesFromSameLeftJoin(sqlBuilder.discoveryOfOrigins, columns),
+        allFromSameLeftJoin: allValuesFromSameLeftJoin(sqlBuilder, columns),
         missingRequired: undefined,
         missingRequiredPath: undefined,
         missingRequiredValue: undefined,

@@ -1,14 +1,23 @@
 import { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, JoinData, SelectData, CompoundOperator, QueryColumns, OrderByEntry, FlatQueryColumns } from '../sqlBuilders/SqlBuilder.js'
+import type {
+    SqlBuilder,
+    JoinData,
+    SelectData,
+    CompoundOperator,
+    QueryColumns,
+    OrderByEntry,
+    FlatQueryColumns,
+    SqlBuilderForWalks,
+} from '../sqlBuilders/SqlBuilder.js'
 import {
     flattenQueryColumns,
     getQueryColumn,
-    hasAggregationQueryColumns,
+    queryColumnsContain,
     isAllowedQueryColumns,
     isUsableValue,
     registerRequiredColumnOfColumns,
     registerTableOrViewOfColumns,
-    registerTableOrViewWithOfColumns,
+    addWithsOfColumns,
 } from '../tables/queryColumns.js'
 import type { SelectColumns, OrderByMode, CompoundableSelectLike, SelectCustomization } from '../expressions/select.js'
 import type { AnyTableOrView, AnyForUseInLeftJoin } from '../tables/TableOrViewLike.js'
@@ -45,18 +54,23 @@ import { IntType } from '../typeSystem/number.js'
 import { adaptedTypeClassOf } from '../nodes/adaptedTypeClass.js'
 import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { impl } from '../nodes/impl.js'
-import { addJoin, addOnToLastJoin, joinsAreAllowed, joinsHaveAggregation } from './joins.js'
+import { addJoin, addOnToLastJoin, joinsAreAllowed, joinsContain } from './joins.js'
 import {
-    type Discovery,
     type SqlPart,
+    aggregatesAlsoInsideSelects,
+    aggregatesOfThisQuery,
     operandOf,
     oldValuesOf,
     valuesForInsertOf,
-    hasAggregationIn,
+    containsIn,
     isAllowedIn,
     registerRequiredColumnOf,
     registerTableOrViewOf,
     addWithsOf,
+    type Search,
+    type TablesOfTheWalk,
+    type ColumnsOfTheWalk,
+    type ReferencesToTheSelect,
 } from '../nodes/queryPart.js'
 import { newSelectColumnReference } from '../nodes/selectColumnReference.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
@@ -291,12 +305,12 @@ export abstract class AbstractSelectData extends SelectQueryData {
         return result
     }
 
-    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
+    override addWiths(sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
         const data = this.asSelectData()
         const withViews = data.withs
         for (let i = 0, length = withViews.length; i < length; i++) {
             const withView = withViews[i]!
-            tableOrViewImplOf(withView).addWiths(discovery, withs)
+            tableOrViewImplOf(withView).addWiths(sqlBuilder, withs)
         }
     }
     /**
@@ -325,26 +339,31 @@ export abstract class AbstractSelectData extends SelectQueryData {
             this.outerTablesOrViews = result
         }
     }
-    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
+    override registerTableOrView(sqlBuilder: SqlBuilderForWalks, requiredTablesOrViews: Set<AnyTableOrView>, tablesOfTheWalk: TablesOfTheWalk): void {
         const outerTablesOrViews = this.outerTablesOrViews
         if (!outerTablesOrViews) {
             return
         }
         for (let i = 0, length = outerTablesOrViews.length; i < length; i++) {
             const tableOrView = outerTablesOrViews[i]!
-            tableOrViewImplOf(tableOrView).registerTableOrView(discovery, requiredTablesOrViews)
+            tableOrViewImplOf(tableOrView).registerTableOrView(sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
         }
     }
-    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+    override registerRequiredColumn(
+        sqlBuilder: SqlBuilderForWalks,
+        requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {
         const outerTablesOrViews = this.outerTablesOrViews
         if (!outerTablesOrViews) {
             return
         }
-        discovery = discoveryInsideASelect(discovery)
+        columnsOfTheWalk = columnsInsideASelect(columnsOfTheWalk)
         const newOnly = new Set<AnyTableOrView>()
         for (let i = 0, length = outerTablesOrViews.length; i < length; i++) {
             const tableOrView = outerTablesOrViews[i]!
-            if (discovery.everyOuterTableOrView || onlyForTablesOrViews.has(tableOrView)) {
+            if (columnsOfTheWalk === 'aggregatesOfTheSelectInsideThisSelect' || onlyForTablesOrViews.has(tableOrView)) {
                 newOnly.add(tableOrView)
             }
         }
@@ -352,146 +371,151 @@ export abstract class AbstractSelectData extends SelectQueryData {
             return
         }
 
-        registerRequiredColumnOfColumns(discovery, this.columns, requiredColumns, newOnly)
+        registerRequiredColumnOfColumns(sqlBuilder, this.columns, requiredColumns, newOnly, columnsOfTheWalk)
         const orderBy = this.orderBy
         if (orderBy) {
             for (let i = 0, length = orderBy.length; i < length; i++) {
-                registerRequiredColumnOf(orderBy[i]!.expression, discovery, requiredColumns, newOnly)
+                registerRequiredColumnOf(orderBy[i]!.expression, sqlBuilder, requiredColumns, newOnly, columnsOfTheWalk)
             }
         }
-        registerRequiredColumnOf(this.limit, discovery, requiredColumns, newOnly)
-        registerRequiredColumnOf(this.offset, discovery, requiredColumns, newOnly)
+        registerRequiredColumnOf(this.limit, sqlBuilder, requiredColumns, newOnly, columnsOfTheWalk)
+        registerRequiredColumnOf(this.offset, sqlBuilder, requiredColumns, newOnly, columnsOfTheWalk)
         const customization = this.customization
         if (customization) {
-            registerRequiredColumnOf(customization.beforeWithQuery, discovery, requiredColumns, newOnly)
-            registerRequiredColumnOf(customization.beforeQuery, discovery, requiredColumns, newOnly)
-            registerRequiredColumnOf(customization.afterSelectKeyword, discovery, requiredColumns, newOnly)
-            registerRequiredColumnOf(customization.beforeColumns, discovery, requiredColumns, newOnly)
-            registerRequiredColumnOf(customization.customWindow, discovery, requiredColumns, newOnly)
-            registerRequiredColumnOf(customization.beforeOrderByItems, discovery, requiredColumns, newOnly)
-            registerRequiredColumnOf(customization.afterOrderByItems, discovery, requiredColumns, newOnly)
-            registerRequiredColumnOf(customization.afterQuery, discovery, requiredColumns, newOnly)
-            registerRequiredColumnOf(customization.afterWithQuery, discovery, requiredColumns, newOnly)
+            registerRequiredColumnOf(customization.beforeWithQuery, sqlBuilder, requiredColumns, newOnly, columnsOfTheWalk)
+            registerRequiredColumnOf(customization.beforeQuery, sqlBuilder, requiredColumns, newOnly, columnsOfTheWalk)
+            registerRequiredColumnOf(customization.afterSelectKeyword, sqlBuilder, requiredColumns, newOnly, columnsOfTheWalk)
+            registerRequiredColumnOf(customization.beforeColumns, sqlBuilder, requiredColumns, newOnly, columnsOfTheWalk)
+            registerRequiredColumnOf(customization.customWindow, sqlBuilder, requiredColumns, newOnly, columnsOfTheWalk)
+            registerRequiredColumnOf(customization.beforeOrderByItems, sqlBuilder, requiredColumns, newOnly, columnsOfTheWalk)
+            registerRequiredColumnOf(customization.afterOrderByItems, sqlBuilder, requiredColumns, newOnly, columnsOfTheWalk)
+            registerRequiredColumnOf(customization.afterQuery, sqlBuilder, requiredColumns, newOnly, columnsOfTheWalk)
+            registerRequiredColumnOf(customization.afterWithQuery, sqlBuilder, requiredColumns, newOnly, columnsOfTheWalk)
         }
 
-        this.registerRequiredColumnInSelect(discovery, requiredColumns, newOnly)
+        this.registerRequiredColumnInSelect(sqlBuilder, requiredColumns, newOnly, columnsOfTheWalk)
     }
-    abstract registerRequiredColumnInSelect(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void
-    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
+    abstract registerRequiredColumnInSelect(
+        sqlBuilder: SqlBuilderForWalks,
+        requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void
+    override getOldValues(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
         const outerTablesOrViews = this.outerTablesOrViews
         if (!outerTablesOrViews) {
             return undefined
         }
         for (let i = 0, length = outerTablesOrViews.length; i < length; i++) {
             const tableOrView = outerTablesOrViews[i]!
-            const result = tableOrViewImplOf(tableOrView).getOldValues(discovery)
+            const result = tableOrViewImplOf(tableOrView).getOldValues(sqlBuilder)
             if (result) {
                 return result
             }
         }
         return undefined
     }
-    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
+    override getValuesForInsert(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
         const outerTablesOrViews = this.outerTablesOrViews
         if (!outerTablesOrViews) {
             return undefined
         }
         for (let i = 0, length = outerTablesOrViews.length; i < length; i++) {
             const tableOrView = outerTablesOrViews[i]!
-            const result = tableOrViewImplOf(tableOrView).getValuesForInsert(discovery)
+            const result = tableOrViewImplOf(tableOrView).getValuesForInsert(sqlBuilder)
             if (result) {
                 return result
             }
         }
         return undefined
     }
-    abstract override isAllowed(discovery: Discovery): boolean
-    abstract override hasAggregation(discovery: Discovery): boolean
+    abstract override isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean
+    abstract override contains(sqlBuilder: SqlBuilderForWalks, search: Search): boolean
 
     // The walks of what both selects keep after their own clauses: the order by, the limit, the offset and the
     // fragments of the customization (customizeQuery). A field added to the customization is added here
 
-    protected addWithsOfTheEnd(discovery: Discovery, withs: Array<AnyTableOrView>): void {
+    protected addWithsOfTheEnd(sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
         const orderBy = this.orderBy
         if (orderBy) {
             for (let i = 0, length = orderBy.length; i < length; i++) {
-                addWithsOf(orderBy[i]!.expression, discovery, withs)
+                addWithsOf(orderBy[i]!.expression, sqlBuilder, withs)
             }
         }
-        addWithsOf(this.limit, discovery, withs)
-        addWithsOf(this.offset, discovery, withs)
+        addWithsOf(this.limit, sqlBuilder, withs)
+        addWithsOf(this.offset, sqlBuilder, withs)
         const customization = this.customization
         if (customization) {
-            addWithsOf(customization.beforeWithQuery, discovery, withs)
-            addWithsOf(customization.beforeQuery, discovery, withs)
-            addWithsOf(customization.afterSelectKeyword, discovery, withs)
-            addWithsOf(customization.beforeColumns, discovery, withs)
-            addWithsOf(customization.customWindow, discovery, withs)
-            addWithsOf(customization.beforeOrderByItems, discovery, withs)
-            addWithsOf(customization.afterOrderByItems, discovery, withs)
-            addWithsOf(customization.afterQuery, discovery, withs)
-            addWithsOf(customization.afterWithQuery, discovery, withs)
+            addWithsOf(customization.beforeWithQuery, sqlBuilder, withs)
+            addWithsOf(customization.beforeQuery, sqlBuilder, withs)
+            addWithsOf(customization.afterSelectKeyword, sqlBuilder, withs)
+            addWithsOf(customization.beforeColumns, sqlBuilder, withs)
+            addWithsOf(customization.customWindow, sqlBuilder, withs)
+            addWithsOf(customization.beforeOrderByItems, sqlBuilder, withs)
+            addWithsOf(customization.afterOrderByItems, sqlBuilder, withs)
+            addWithsOf(customization.afterQuery, sqlBuilder, withs)
+            addWithsOf(customization.afterWithQuery, sqlBuilder, withs)
         }
     }
-    protected theEndIsAllowed(discovery: Discovery): boolean {
+    protected theEndIsAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
         const orderBy = this.orderBy
         if (orderBy) {
             for (let i = 0, length = orderBy.length; i < length; i++) {
                 const expression = orderBy[i]!.expression
-                if (typeof expression !== 'string' && !isAllowedIn(expression, discovery)) {
+                if (typeof expression !== 'string' && !isAllowedIn(expression, sqlBuilder, referencesToTheSelect)) {
                     return false
                 }
             }
         }
-        if (!isAllowedIn(this.limit, discovery) || !isAllowedIn(this.offset, discovery)) {
+        if (!isAllowedIn(this.limit, sqlBuilder, referencesToTheSelect) || !isAllowedIn(this.offset, sqlBuilder, referencesToTheSelect)) {
             return false
         }
         const customization = this.customization
         return (
             customization === undefined ||
-            (isAllowedIn(customization.beforeWithQuery, discovery) &&
-                isAllowedIn(customization.beforeQuery, discovery) &&
-                isAllowedIn(customization.afterSelectKeyword, discovery) &&
-                isAllowedIn(customization.beforeColumns, discovery) &&
-                isAllowedIn(customization.customWindow, discovery) &&
-                isAllowedIn(customization.beforeOrderByItems, discovery) &&
-                isAllowedIn(customization.afterOrderByItems, discovery) &&
-                isAllowedIn(customization.afterQuery, discovery) &&
-                isAllowedIn(customization.afterWithQuery, discovery))
+            (isAllowedIn(customization.beforeWithQuery, sqlBuilder, referencesToTheSelect) &&
+                isAllowedIn(customization.beforeQuery, sqlBuilder, referencesToTheSelect) &&
+                isAllowedIn(customization.afterSelectKeyword, sqlBuilder, referencesToTheSelect) &&
+                isAllowedIn(customization.beforeColumns, sqlBuilder, referencesToTheSelect) &&
+                isAllowedIn(customization.customWindow, sqlBuilder, referencesToTheSelect) &&
+                isAllowedIn(customization.beforeOrderByItems, sqlBuilder, referencesToTheSelect) &&
+                isAllowedIn(customization.afterOrderByItems, sqlBuilder, referencesToTheSelect) &&
+                isAllowedIn(customization.afterQuery, sqlBuilder, referencesToTheSelect) &&
+                isAllowedIn(customization.afterWithQuery, sqlBuilder, referencesToTheSelect))
         )
     }
-    protected theEndHasAggregation(discovery: Discovery): boolean {
+    protected theEndContains(sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
         const orderBy = this.orderBy
         if (orderBy) {
             for (let i = 0, length = orderBy.length; i < length; i++) {
                 const expression = orderBy[i]!.expression
-                if (typeof expression !== 'string' && hasAggregationIn(expression, discovery)) {
+                if (typeof expression !== 'string' && containsIn(expression, sqlBuilder, search)) {
                     return true
                 }
             }
         }
-        if (hasAggregationIn(this.limit, discovery) || hasAggregationIn(this.offset, discovery)) {
+        if (containsIn(this.limit, sqlBuilder, search) || containsIn(this.offset, sqlBuilder, search)) {
             return true
         }
         const customization = this.customization
         return (
             customization !== undefined &&
-            (hasAggregationIn(customization.beforeWithQuery, discovery) ||
-                hasAggregationIn(customization.beforeQuery, discovery) ||
-                hasAggregationIn(customization.afterSelectKeyword, discovery) ||
-                hasAggregationIn(customization.beforeColumns, discovery) ||
-                hasAggregationIn(customization.customWindow, discovery) ||
-                hasAggregationIn(customization.beforeOrderByItems, discovery) ||
-                hasAggregationIn(customization.afterOrderByItems, discovery) ||
-                hasAggregationIn(customization.afterQuery, discovery) ||
-                hasAggregationIn(customization.afterWithQuery, discovery))
+            (containsIn(customization.beforeWithQuery, sqlBuilder, search) ||
+                containsIn(customization.beforeQuery, sqlBuilder, search) ||
+                containsIn(customization.afterSelectKeyword, sqlBuilder, search) ||
+                containsIn(customization.beforeColumns, sqlBuilder, search) ||
+                containsIn(customization.customWindow, sqlBuilder, search) ||
+                containsIn(customization.beforeOrderByItems, sqlBuilder, search) ||
+                containsIn(customization.afterOrderByItems, sqlBuilder, search) ||
+                containsIn(customization.afterQuery, sqlBuilder, search) ||
+                containsIn(customization.afterWithQuery, sqlBuilder, search))
         )
     }
-    protected outerTablesOrViewsAreAllowed(discovery: Discovery): boolean {
+    protected outerTablesOrViewsAreAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
         const outerTablesOrViews = this.outerTablesOrViews
         if (outerTablesOrViews) {
             for (let i = 0, length = outerTablesOrViews.length; i < length; i++) {
-                if (!tableOrViewImplOf(outerTablesOrViews[i]!).isAllowed(discovery)) {
+                if (!tableOrViewImplOf(outerTablesOrViews[i]!).isAllowed(sqlBuilder, referencesToTheSelect)) {
                     return false
                 }
             }
@@ -809,25 +833,30 @@ export class PlainSelectData extends AbstractSelectData {
         PlainSelectData.Copy.prototype = PlainSelectData.prototype
     }
 
-    override registerRequiredColumnInSelect(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+    override registerRequiredColumnInSelect(
+        sqlBuilder: SqlBuilderForWalks,
+        requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {
         const tablesOrViews = this.tablesOrViews
         for (let i = 0, length = tablesOrViews.length; i < length; i++) {
-            registerRequiredColumnOf(tablesOrViews[i], discovery, requiredColumns, onlyForTablesOrViews)
+            registerRequiredColumnOf(tablesOrViews[i], sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
         }
         const joins = this.joins
         for (let i = 0, length = joins.length; i < length; i++) {
             const join = joins[i]!
-            registerRequiredColumnOf(join.tableOrView, discovery, requiredColumns, onlyForTablesOrViews)
-            registerRequiredColumnOf(join.on, discovery, requiredColumns, onlyForTablesOrViews)
+            registerRequiredColumnOf(join.tableOrView, sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
+            registerRequiredColumnOf(join.on, sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
         }
-        registerRequiredColumnOf(this.where, discovery, requiredColumns, onlyForTablesOrViews)
-        registerRequiredColumnOf(this.startWith, discovery, requiredColumns, onlyForTablesOrViews)
-        registerRequiredColumnOf(this.connectBy, discovery, requiredColumns, onlyForTablesOrViews)
-        registerRequiredColumnOf(this.having, discovery, requiredColumns, onlyForTablesOrViews)
+        registerRequiredColumnOf(this.where, sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
+        registerRequiredColumnOf(this.startWith, sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
+        registerRequiredColumnOf(this.connectBy, sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
+        registerRequiredColumnOf(this.having, sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
 
         const groupBy = this.groupBy
         for (let i = 0, length = groupBy.length; i < length; i++) {
-            registerRequiredColumnOf(groupBy[i], discovery, requiredColumns, onlyForTablesOrViews)
+            registerRequiredColumnOf(groupBy[i], sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
         }
     }
 
@@ -841,7 +870,7 @@ export class PlainSelectData extends AbstractSelectData {
             this.groupBy.length > 0 ||
             this.customization ||
             this.connectBy ||
-            hasAggregationQueryColumns(this.columns, this.sqlBuilder.discovery)
+            queryColumnsContain(this.columns, this.sqlBuilder, aggregatesAlsoInsideSelects)
         ) {
             // An aggregate without group by gives one row whatever the rows of the table are, and a connect by decides
             // which rows there are: the count must be of the rows of the select, not of the table.
@@ -854,7 +883,7 @@ export class PlainSelectData extends AbstractSelectData {
 
             const withView = new WithViewImpl(this.sqlBuilder, 'result_for_count', data, 'flatWith')
             const withs: Array<AnyTableOrView> = []
-            withView[impl].addWiths(this.sqlBuilder.discovery, withs)
+            withView[impl].addWiths(this.sqlBuilder, withs)
 
             const selectCountData = new PlainSelectData(this.sqlBuilder, [withView], false)
             selectCountData.columns = { '': countAll }
@@ -1034,34 +1063,34 @@ export class PlainSelectData extends AbstractSelectData {
         }
         if (!this.withsGenerated) {
             this.withsGenerated = true
-            this.generateWiths(this.sqlBuilder.discovery, this.withs)
+            this.generateWiths(this.sqlBuilder, this.withs)
         }
         return this
     }
     generateRequiredTableOrView(): Set<AnyTableOrView> {
         const requiredTableOrView = new Set<AnyTableOrView>()
 
-        registerTableOrViewOfColumns(this.sqlBuilder.discovery, this.columns, requiredTableOrView)
+        registerTableOrViewOfColumns(this.sqlBuilder, this.columns, requiredTableOrView, 'asWritten')
         const where = this.where
         if (where) {
-            where.registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+            where.registerTableOrView(this.sqlBuilder, requiredTableOrView, 'asWritten')
         }
         const startWith = this.startWith
         if (startWith) {
-            startWith.registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+            startWith.registerTableOrView(this.sqlBuilder, requiredTableOrView, 'asWritten')
         }
         const connectBy = this.connectBy
         if (connectBy) {
-            connectBy.registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+            connectBy.registerTableOrView(this.sqlBuilder, requiredTableOrView, 'asWritten')
         }
         const groupBy = this.groupBy
         for (let i = 0, length = groupBy.length; i < length; i++) {
             const value = groupBy[i]!
-            asNodeValueSource(value)[impl].registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+            asNodeValueSource(value)[impl].registerTableOrView(this.sqlBuilder, requiredTableOrView, 'asWritten')
         }
         const having = this.having
         if (having) {
-            having.registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+            having.registerTableOrView(this.sqlBuilder, requiredTableOrView, 'asWritten')
         }
         const orderBy = this.orderBy
         if (orderBy) {
@@ -1069,7 +1098,7 @@ export class PlainSelectData extends AbstractSelectData {
                 const expression = orderBy[i]!.expression
                 if (typeof expression !== 'string') {
                     // A name is a column of the select, already registered
-                    registerTableOrViewOf(expression, this.sqlBuilder.discovery, requiredTableOrView)
+                    registerTableOrViewOf(expression, this.sqlBuilder, requiredTableOrView, 'asWritten')
                 }
             }
         }
@@ -1079,22 +1108,22 @@ export class PlainSelectData extends AbstractSelectData {
             const join = joins[i]!
             const on = join.on
             if (!join.optional && on) {
-                on.registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+                on.registerTableOrView(this.sqlBuilder, requiredTableOrView, 'asWritten')
             }
         }
 
         const customization = this.customization
         if (customization) {
-            const discovery = this.sqlBuilder.discovery
-            registerTableOrViewOf(customization.beforeWithQuery, discovery, requiredTableOrView)
-            registerTableOrViewOf(customization.beforeQuery, discovery, requiredTableOrView)
-            registerTableOrViewOf(customization.afterSelectKeyword, discovery, requiredTableOrView)
-            registerTableOrViewOf(customization.beforeColumns, discovery, requiredTableOrView)
-            registerTableOrViewOf(customization.customWindow, discovery, requiredTableOrView)
-            registerTableOrViewOf(customization.beforeOrderByItems, discovery, requiredTableOrView)
-            registerTableOrViewOf(customization.afterOrderByItems, discovery, requiredTableOrView)
-            registerTableOrViewOf(customization.afterQuery, discovery, requiredTableOrView)
-            registerTableOrViewOf(customization.afterWithQuery, discovery, requiredTableOrView)
+            const sqlBuilder = this.sqlBuilder
+            registerTableOrViewOf(customization.beforeWithQuery, sqlBuilder, requiredTableOrView, 'asWritten')
+            registerTableOrViewOf(customization.beforeQuery, sqlBuilder, requiredTableOrView, 'asWritten')
+            registerTableOrViewOf(customization.afterSelectKeyword, sqlBuilder, requiredTableOrView, 'asWritten')
+            registerTableOrViewOf(customization.beforeColumns, sqlBuilder, requiredTableOrView, 'asWritten')
+            registerTableOrViewOf(customization.customWindow, sqlBuilder, requiredTableOrView, 'asWritten')
+            registerTableOrViewOf(customization.beforeOrderByItems, sqlBuilder, requiredTableOrView, 'asWritten')
+            registerTableOrViewOf(customization.afterOrderByItems, sqlBuilder, requiredTableOrView, 'asWritten')
+            registerTableOrViewOf(customization.afterQuery, sqlBuilder, requiredTableOrView, 'asWritten')
+            registerTableOrViewOf(customization.afterWithQuery, sqlBuilder, requiredTableOrView, 'asWritten')
         }
 
         let registeredCount: number
@@ -1113,7 +1142,7 @@ export class PlainSelectData extends AbstractSelectData {
                 const join = joins[i]!
                 const on = join.on
                 if (join.optional && on && requiredTableOrView.has(join.tableOrView)) {
-                    on.registerTableOrView(this.sqlBuilder.discovery, requiredTableOrView)
+                    on.registerTableOrView(this.sqlBuilder, requiredTableOrView, 'asWritten')
                 }
             }
             updatedCount = requiredTableOrView.size
@@ -1122,12 +1151,12 @@ export class PlainSelectData extends AbstractSelectData {
 
         return requiredTableOrView
     }
-    generateWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
+    generateWiths(sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
         const tablesOrViews = this.tablesOrViews
         for (let i = 0, length = tablesOrViews.length; i < length; i++) {
-            addWithsOf(tablesOrViews[i], discovery, withs)
+            addWithsOf(tablesOrViews[i], sqlBuilder, withs)
         }
-        registerTableOrViewWithOfColumns(this.sqlBuilder.discovery, this.columns, withs)
+        addWithsOfColumns(this.sqlBuilder, this.columns, withs)
         const joins = this.joins
         const requiredTablesOrViews = this.requiredTablesOrViews
         for (let i = 0, length = joins.length; i < length; i++) {
@@ -1135,124 +1164,124 @@ export class PlainSelectData extends AbstractSelectData {
             if (join.optional && !requiredTablesOrViews!.has(join.tableOrView)) {
                 continue
             }
-            addWithsOf(join.tableOrView, discovery, withs)
-            addWithsOf(join.on, discovery, withs)
+            addWithsOf(join.tableOrView, sqlBuilder, withs)
+            addWithsOf(join.on, sqlBuilder, withs)
         }
-        addWithsOf(this.where, discovery, withs)
-        addWithsOf(this.startWith, discovery, withs)
-        addWithsOf(this.connectBy, discovery, withs)
+        addWithsOf(this.where, sqlBuilder, withs)
+        addWithsOf(this.startWith, sqlBuilder, withs)
+        addWithsOf(this.connectBy, sqlBuilder, withs)
         const groupBy = this.groupBy
         for (let i = 0, length = groupBy.length; i < length; i++) {
-            addWithsOf(groupBy[i], discovery, withs)
+            addWithsOf(groupBy[i], sqlBuilder, withs)
         }
-        addWithsOf(this.having, discovery, withs)
-        this.addWithsOfTheEnd(discovery, withs)
+        addWithsOf(this.having, sqlBuilder, withs)
+        this.addWithsOfTheEnd(sqlBuilder, withs)
     }
-    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        let result = super.getOldValues(discovery)
+    override getOldValues(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        let result = super.getOldValues(sqlBuilder)
         if (result) {
             return result
         }
         const tablesOrViews = this.tablesOrViews
         for (let i = 0, length = tablesOrViews.length; i < length; i++) {
             const tableOrView = tablesOrViews[i]!
-            result = tableOrViewImplOf(tableOrView).getOldValues(discovery)
+            result = tableOrViewImplOf(tableOrView).getOldValues(sqlBuilder)
             if (result) {
                 return result
             }
         }
         return undefined
     }
-    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        let result = super.getValuesForInsert(discovery)
+    override getValuesForInsert(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        let result = super.getValuesForInsert(sqlBuilder)
         if (result) {
             return result
         }
         const tablesOrViews = this.tablesOrViews
         for (let i = 0, length = tablesOrViews.length; i < length; i++) {
             const tableOrView = tablesOrViews[i]!
-            result = tableOrViewImplOf(tableOrView).getValuesForInsert(discovery)
+            result = tableOrViewImplOf(tableOrView).getValuesForInsert(sqlBuilder)
             if (result) {
                 return result
             }
         }
         return undefined
     }
-    isAllowed(discovery: Discovery): boolean {
-        discovery = discoveryInsideASelect(discovery)
-        if (!this.outerTablesOrViewsAreAllowed(discovery)) {
+    isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
+        referencesToTheSelect = referencesInsideASelect(referencesToTheSelect)
+        if (!this.outerTablesOrViewsAreAllowed(sqlBuilder, referencesToTheSelect)) {
             return false
         }
         const tablesOrViews = this.tablesOrViews
         if (tablesOrViews) {
             for (let i = 0, length = tablesOrViews.length; i < length; i++) {
-                if (!tableOrViewImplOf(tablesOrViews[i]!).isAllowed(discovery)) {
+                if (!tableOrViewImplOf(tablesOrViews[i]!).isAllowed(sqlBuilder, referencesToTheSelect)) {
                     return false
                 }
             }
         }
-        if (!joinsAreAllowed(this.joins, discovery)) {
+        if (!joinsAreAllowed(this.joins, sqlBuilder, referencesToTheSelect)) {
             return false
         }
-        if (this.where && !this.where.isAllowed(discovery)) {
+        if (this.where && !this.where.isAllowed(sqlBuilder, referencesToTheSelect)) {
             return false
         }
-        if (this.startWith && !this.startWith.isAllowed(discovery)) {
+        if (this.startWith && !this.startWith.isAllowed(sqlBuilder, referencesToTheSelect)) {
             return false
         }
-        if (this.connectBy && !this.connectBy.isAllowed(discovery)) {
+        if (this.connectBy && !this.connectBy.isAllowed(sqlBuilder, referencesToTheSelect)) {
             return false
         }
-        if (this.having && !this.having.isAllowed(discovery)) {
+        if (this.having && !this.having.isAllowed(sqlBuilder, referencesToTheSelect)) {
             return false
         }
         const groupBy = this.groupBy
         if (groupBy) {
             for (let i = 0, length = groupBy.length; i < length; i++) {
-                if (!asNodeValueSource(groupBy[i]!)[impl].isAllowed(discovery)) {
+                if (!asNodeValueSource(groupBy[i]!)[impl].isAllowed(sqlBuilder, referencesToTheSelect)) {
                     return false
                 }
             }
         }
-        if (this.columns && !isAllowedQueryColumns(this.columns, discovery)) {
+        if (this.columns && !isAllowedQueryColumns(this.columns, sqlBuilder, referencesToTheSelect)) {
             return false
         }
-        return this.theEndIsAllowed(discovery)
+        return this.theEndIsAllowed(sqlBuilder, referencesToTheSelect)
     }
-    hasAggregation(discovery: Discovery): boolean {
-        if (discovery.thisQueryOnly) {
+    contains(sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
+        if (search.selects === 'skip') {
             return false // a select used inside another one aggregates its own rows
         }
-        if (discovery.selects) {
+        if (search.selects === 'found') {
             return true
         }
-        if (joinsHaveAggregation(this.joins, discovery)) {
+        if (joinsContain(this.joins, sqlBuilder, search)) {
             return true
         }
-        if (this.where && this.where.hasAggregation(discovery)) {
+        if (this.where && this.where.contains(sqlBuilder, search)) {
             return true
         }
-        if (this.startWith && this.startWith.hasAggregation(discovery)) {
+        if (this.startWith && this.startWith.contains(sqlBuilder, search)) {
             return true
         }
-        if (this.connectBy && this.connectBy.hasAggregation(discovery)) {
+        if (this.connectBy && this.connectBy.contains(sqlBuilder, search)) {
             return true
         }
-        if (this.having && this.having.hasAggregation(discovery)) {
+        if (this.having && this.having.contains(sqlBuilder, search)) {
             return true
         }
         const groupBy = this.groupBy
         if (groupBy) {
             for (let i = 0, length = groupBy.length; i < length; i++) {
-                if (asNodeValueSource(groupBy[i]!)[impl].hasAggregation(discovery)) {
+                if (asNodeValueSource(groupBy[i]!)[impl].contains(sqlBuilder, search)) {
                     return true
                 }
             }
         }
-        if (this.columns && hasAggregationQueryColumns(this.columns, discovery)) {
+        if (this.columns && queryColumnsContain(this.columns, sqlBuilder, search)) {
             return true
         }
-        return this.theEndHasAggregation(discovery)
+        return this.theEndContains(sqlBuilder, search)
     }
 }
 
@@ -1367,7 +1396,7 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> {
         let tablesOfTheQuery: Set<AnyTableOrView> | undefined
         for (const property in columns) {
             const valueSource = columns[property]!
-            if (hasAggregationIn(valueSource, this[impl].sqlBuilder.discoveryOfThisQueryOnly)) {
+            if (containsIn(valueSource, this[impl].sqlBuilder, aggregatesOfThisQuery)) {
                 if (!tablesOfTheQuery) {
                     tablesOfTheQuery = new Set(this[impl].tablesOrViews)
                     const joins = this[impl].joins
@@ -1376,7 +1405,7 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> {
                     }
                 }
                 const columnsOutsideAggregates = new Set<DBColumn>()
-                registerRequiredColumnOf(valueSource, this[impl].sqlBuilder.discoveryOutsideAggregates, columnsOutsideAggregates, tablesOfTheQuery)
+                registerRequiredColumnOf(valueSource, this[impl].sqlBuilder, columnsOutsideAggregates, tablesOfTheQuery, 'outsideAggregates')
                 for (const column of columnsOutsideAggregates) {
                     if (!groupBy.includes(column)) {
                         groupBy.push(column)
@@ -1384,11 +1413,11 @@ export class SelectQueryBuilder extends AbstractSelect<PlainSelectData> {
                 }
                 continue
             }
-            if (hasAggregationIn(valueSource, this[impl].sqlBuilder.discovery)) {
+            if (containsIn(valueSource, this[impl].sqlBuilder, aggregatesAlsoInsideSelects)) {
                 continue // a subquery that aggregates its own rows
             }
             const tablesOrViews = new Set<AnyTableOrView>()
-            registerTableOrViewOf(valueSource, this[impl].sqlBuilder.discovery, tablesOrViews)
+            registerTableOrViewOf(valueSource, this[impl].sqlBuilder, tablesOrViews, 'asWritten')
             if (tablesOrViews.size <= 0) {
                 continue
             }
@@ -1540,7 +1569,7 @@ export class CompoundSelectData extends AbstractSelectData {
             }
         }
 
-        createColumnsFrom(this.sqlBuilder.discoveryOfOrigins, firstQuery.columns, this.columns, (compoundColumnsSource ??= new View('')), 'compound')
+        createColumnsFrom(this.sqlBuilder, firstQuery.columns, this.columns, (compoundColumnsSource ??= new View('')), 'compound')
     }
 
     override derive(): this {
@@ -1574,9 +1603,14 @@ export class CompoundSelectData extends AbstractSelectData {
         CompoundSelectData.Copy.prototype = CompoundSelectData.prototype
     }
 
-    override registerRequiredColumnInSelect(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        registerRequiredColumnOf(this.firstQuery, discovery, requiredColumns, onlyForTablesOrViews)
-        registerRequiredColumnOf(this.secondQuery, discovery, requiredColumns, onlyForTablesOrViews)
+    override registerRequiredColumnInSelect(
+        sqlBuilder: SqlBuilderForWalks,
+        requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {
+        registerRequiredColumnOf(this.firstQuery, sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
+        registerRequiredColumnOf(this.secondQuery, sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
     }
 
     override buildSelectCount(countAll: AnyValueSource, context: SqlBuildContext): string {
@@ -1588,7 +1622,7 @@ export class CompoundSelectData extends AbstractSelectData {
 
         const withView = new WithViewImpl(this.sqlBuilder, 'result_for_count', data, 'flatWith')
         const withs: Array<AnyTableOrView> = []
-        withView[impl].addWiths(this.sqlBuilder.discovery, withs)
+        withView[impl].addWiths(this.sqlBuilder, withs)
 
         const selectCountData = new PlainSelectData(this.sqlBuilder, [withView], false)
         selectCountData.columns = { '': countAll }
@@ -1601,44 +1635,44 @@ export class CompoundSelectData extends AbstractSelectData {
     override asSelectData(): SelectData & AbstractSelectData {
         if (!this.withsGenerated) {
             this.withsGenerated = true
-            this.generateWiths(this.sqlBuilder.discovery, this.withs)
+            this.generateWiths(this.sqlBuilder, this.withs)
         }
         return this
     }
-    generateWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
+    generateWiths(sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
         const firstQueryWiths = this.firstQuery.withs
         for (let i = 0, length = firstQueryWiths.length; i < length; i++) {
-            addWithsOf(firstQueryWiths[i], discovery, withs)
+            addWithsOf(firstQueryWiths[i], sqlBuilder, withs)
         }
         const secondQueryWiths = this.secondQuery.withs
         for (let i = 0, length = secondQueryWiths.length; i < length; i++) {
-            addWithsOf(secondQueryWiths[i], discovery, withs)
+            addWithsOf(secondQueryWiths[i], sqlBuilder, withs)
         }
-        this.addWithsOfTheEnd(discovery, withs)
+        this.addWithsOfTheEnd(sqlBuilder, withs)
     }
-    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return super.getOldValues(discovery) || oldValuesOf(this.firstQuery, discovery) || oldValuesOf(this.secondQuery, discovery)
+    override getOldValues(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return super.getOldValues(sqlBuilder) || oldValuesOf(this.firstQuery, sqlBuilder) || oldValuesOf(this.secondQuery, sqlBuilder)
     }
-    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return super.getValuesForInsert(discovery) || valuesForInsertOf(this.firstQuery, discovery) || valuesForInsertOf(this.secondQuery, discovery)
+    override getValuesForInsert(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return super.getValuesForInsert(sqlBuilder) || valuesForInsertOf(this.firstQuery, sqlBuilder) || valuesForInsertOf(this.secondQuery, sqlBuilder)
     }
-    isAllowed(discovery: Discovery): boolean {
-        discovery = discoveryInsideASelect(discovery)
+    isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
+        referencesToTheSelect = referencesInsideASelect(referencesToTheSelect)
         return (
-            this.outerTablesOrViewsAreAllowed(discovery) &&
-            isAllowedIn(this.firstQuery, discovery) &&
-            isAllowedIn(this.secondQuery, discovery) &&
-            this.theEndIsAllowed(discovery)
+            this.outerTablesOrViewsAreAllowed(sqlBuilder, referencesToTheSelect) &&
+            isAllowedIn(this.firstQuery, sqlBuilder, referencesToTheSelect) &&
+            isAllowedIn(this.secondQuery, sqlBuilder, referencesToTheSelect) &&
+            this.theEndIsAllowed(sqlBuilder, referencesToTheSelect)
         )
     }
-    hasAggregation(discovery: Discovery): boolean {
-        if (discovery.thisQueryOnly) {
+    contains(sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
+        if (search.selects === 'skip') {
             return false // a select used inside another one aggregates its own rows
         }
-        if (discovery.selects) {
+        if (search.selects === 'found') {
             return true
         }
-        return hasAggregationIn(this.firstQuery, discovery) || hasAggregationIn(this.secondQuery, discovery) || this.theEndHasAggregation(discovery)
+        return containsIn(this.firstQuery, sqlBuilder, search) || containsIn(this.secondQuery, sqlBuilder, search) || this.theEndContains(sqlBuilder, search)
     }
 }
 
@@ -1663,11 +1697,21 @@ function usablePropertyInLowerCase(object: object, nameInLowerCase: string): str
 }
 
 /**
- * The discovery a select walks its inside with: the one of the inside of a select, for the walks of a having that look
- * for a reference to a column of its select, or for an aggregate of the select, inside a select
- * (Discovery.columnsOfTheSelect)
+ * What the walk of the columns of a having written over a derived table is inside a select of that having (see
+ * nodes/queryPart.ts, ColumnsOfTheWalk); the other walks are the same inside a select
  */
-function discoveryInsideASelect(discovery: Discovery): Discovery {
-    const inside = discovery.columnsOfTheSelect
-    return typeof inside === 'object' ? inside : discovery
+function columnsInsideASelect(columnsOfTheWalk: ColumnsOfTheWalk): ColumnsOfTheWalk {
+    switch (columnsOfTheWalk) {
+        case 'havingOverADerivedTable':
+            return 'havingOverADerivedTableInsideASelect'
+        case 'aggregatesOfTheSelectInsideASelect':
+            return 'aggregatesOfTheSelectInsideThisSelect'
+        default:
+            return columnsOfTheWalk
+    }
+}
+
+/** What isAllowed takes a reference to a column of the select for inside a select (see nodes/queryPart.ts, ReferencesToTheSelect) */
+function referencesInsideASelect(referencesToTheSelect: ReferencesToTheSelect): ReferencesToTheSelect {
+    return referencesToTheSelect === 'notAllowedInsideASelect' ? 'notAllowed' : referencesToTheSelect
 }

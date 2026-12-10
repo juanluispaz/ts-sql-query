@@ -292,7 +292,7 @@ value of a parameter, which mysql2 and mariadb write in the SQL) is the
 position of a column, and `true` too on MariaDB and MySQL 5.7.
 
 
-## Query introspection (`isAllowed`, `hasAggregation`) has no public API yet — tests reach internals via a single helper
+## Query introspection (`isAllowed`, `contains`) has no public API yet — tests reach internals via a single helper
 
 ts-sql-query carries two parallel introspection webs threaded through
 every query builder, value source, table/view, CTE, fragment and
@@ -301,18 +301,20 @@ answer a question about the built query without rendering SQL:
 
 - `isAllowed` — "is every `allowWhen` / `disallowWhen` gate in this
   query open?"
-- `hasAggregation` — "does this query contain an aggregation?"
+- `contains` — "does this query contain an aggregation?" (with the search
+  `aggregatesAlsoInsideSelects`; the library asks it other questions too)
 
 They are the scaffolding for an unfinished **query introspection
 API** — the planned public surface (something like
 `query.isAllowed()` alongside a future `query.resultSchema()` for
 OpenAPI emission) is not yet exposed. No `execute*` / `query()` /
-`build*` call invokes `isAllowed`. `hasAggregation` has one caller
-outside its own web: `groupByNonAggregatedColumns()` in
-[`SelectQueryBuilder.ts`](../src/queryBuilders/SelectQueryBuilder.ts) asks it
-which selected columns to leave out of the `GROUP BY`. It has no other entry
-point: `hasAggregationQueryColumns()` in `src/tables/queryColumns.ts` is
-called only from `hasAggregation` bodies.
+`build*` call invokes `isAllowed` for this question (the SQL builders
+ask it, with another literal, whether a having must be written over a
+derived table). `contains` decides SQL in several places
+(`groupByNonAggregatedColumns()`, the count of a select page, the SQL
+builders: the derived table of the having, the outer apply of a group by,
+MySQL's group by position), each with the search of its question; the
+seam asks the plain one.
 
 Because the public surface does not yet exist, the only way to
 exercise the walkers from tests — and verify that the scaffolding
@@ -324,7 +326,7 @@ internal methods of the data of the query (`[impl]`) directly. That **breaks
 **What this means for tests** — the exception is centralised in a
 single seam, [`test/lib/queryIntrospection.ts`](./lib/queryIntrospection.ts), which is
 the one and only place in the suite allowed to call `isAllowed` /
-`hasAggregation` of the data of a query (and its `sqlBuilder`). All
+`contains` of the data of a query (and its `sqlBuilder`). All
 `allowWhen` / `disallowWhen` tests must invoke `isQueryAllowed(query)`
 and all aggregation-introspection tests `queryHasAggregation(query)`
 from that helper; **no test body may reach into those methods

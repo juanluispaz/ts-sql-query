@@ -1,5 +1,5 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
-import type { SqlBuilder, SqlOperation1, SqlOperation2 } from '../sqlBuilders/SqlBuilder.js'
+import type { SqlBuilder, SqlOperation1, SqlOperation2, SqlBuilderForWalks } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
@@ -16,12 +16,12 @@ import {
 import { SqlOperation1BaseNode, SqlOperation2BaseNode, SqlOperationInBaseNode, type Reach } from './operations.js'
 import type { AnyType } from '../typeSystem/base.js'
 import { conditionDataType } from '../typeSystem/dataTypeRegistry.js'
-import type { Discovery, OperationName } from './queryPart.js'
+import type { OperationName, Search, TablesOfTheWalk, ColumnsOfTheWalk, ReferencesToTheSelect } from './queryPart.js'
 import type { BooleanConditionType } from '../typeSystem/logical.js'
 import { impl } from './impl.js'
 
 // The operations that disappear when an operand is not a value (`*IfValue`): the operation when its operands are values
-// (`discovery.isValue`, decided when the SQL is written, as `allowEmptyString` only the connection knows); without one,
+// (`sqlBuilder.isValue`, decided when the SQL is written, as `allowEmptyString` only the connection knows); without one,
 // the neutral (it writes nothing and reaches nothing) or its receiver (it is written and reaches as the receiver).
 // Without a value an operation reaches only what it writes. See "The operations that disappear without a value" in
 // src/typeSystem/README.md
@@ -38,17 +38,17 @@ export class SqlOperation1IfValueNode extends SqlOperation1BaseNode {
         super(optionalType, receiver, operation, value)
         this.receiverWhenNoValue = receiverWhenNoValue
     }
-    private hasValue(discovery: Discovery): boolean {
-        return discovery.isValue(this.value)
+    private hasValue(sqlBuilder: SqlBuilderForWalks): boolean {
+        return sqlBuilder.isValue(this.value)
     }
     override toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        if (this.hasValue(sqlBuilder.discovery)) {
+        if (this.hasValue(sqlBuilder)) {
             return super.toSql(sqlBuilder, context, forceTypeCast)
         }
         return this.receiverWhenNoValue ? this.receiver.toSql(sqlBuilder, context, forceTypeCast) : ''
     }
-    protected override reach(discovery: Discovery): Reach {
-        if (this.hasValue(discovery)) {
+    protected override reach(sqlBuilder: SqlBuilderForWalks): Reach {
+        if (this.hasValue(sqlBuilder)) {
             return 'all'
         }
         return this.receiverWhenNoValue ? 'receiver' : 'nothing'
@@ -79,17 +79,17 @@ export function newSqlOperation1ValueSourceIfValueOrIgnore(
 
 /** `inIfValue` / `notInIfValue`: the neutral without a value */
 class SqlOperationInIfValueNode extends SqlOperationInBaseNode {
-    private hasValue(discovery: Discovery): boolean {
-        return discovery.isValue(this.value)
+    private hasValue(sqlBuilder: SqlBuilderForWalks): boolean {
+        return sqlBuilder.isValue(this.value)
     }
     override toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        if (this.hasValue(sqlBuilder.discovery)) {
+        if (this.hasValue(sqlBuilder)) {
             return super.toSql(sqlBuilder, context, forceTypeCast)
         }
         return ''
     }
-    protected override reach(discovery: Discovery): Reach {
-        return this.hasValue(discovery) ? 'all' : 'nothing'
+    protected override reach(sqlBuilder: SqlBuilderForWalks): Reach {
+        return this.hasValue(sqlBuilder) ? 'all' : 'nothing'
     }
 }
 
@@ -105,17 +105,17 @@ export function newSqlOperationInValueSourceIfValueOrNoop(
 
 /** An operation of two operands that gives its receiver unchanged without a value (`replaceAllIfValue`, ...) */
 class SqlOperation2IfValueNode extends SqlOperation2BaseNode {
-    private hasValue(discovery: Discovery): boolean {
-        return discovery.isValue(this.value) && discovery.isValue(this.value2)
+    private hasValue(sqlBuilder: SqlBuilderForWalks): boolean {
+        return sqlBuilder.isValue(this.value) && sqlBuilder.isValue(this.value2)
     }
     override toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
-        if (this.hasValue(sqlBuilder.discovery)) {
+        if (this.hasValue(sqlBuilder)) {
             return super.toSql(sqlBuilder, context, forceTypeCast)
         }
         return this.receiver.toSql(sqlBuilder, context, forceTypeCast)
     }
-    protected override reach(discovery: Discovery): Reach {
-        return this.hasValue(discovery) ? 'all' : 'receiver'
+    protected override reach(sqlBuilder: SqlBuilderForWalks): Reach {
+        return this.hasValue(sqlBuilder) ? 'all' : 'receiver'
     }
 }
 
@@ -203,29 +203,34 @@ class ValueWhenNoValueNode extends ReceiverNode {
     override operationName(): OperationName | undefined {
         return this.receiver.operationName()
     }
-    override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
-        this.receiver.addWiths(discovery, withs)
-        this.valueWhenNoValueNode.addWiths(discovery, withs)
+    override addWiths(sqlBuilder: SqlBuilderForWalks, withs: Array<AnyTableOrView>): void {
+        this.receiver.addWiths(sqlBuilder, withs)
+        this.valueWhenNoValueNode.addWiths(sqlBuilder, withs)
     }
-    override registerTableOrView(discovery: Discovery, requiredTablesOrViews: Set<AnyTableOrView>): void {
-        this.receiver.registerTableOrView(discovery, requiredTablesOrViews)
-        this.valueWhenNoValueNode.registerTableOrView(discovery, requiredTablesOrViews)
+    override registerTableOrView(sqlBuilder: SqlBuilderForWalks, requiredTablesOrViews: Set<AnyTableOrView>, tablesOfTheWalk: TablesOfTheWalk): void {
+        this.receiver.registerTableOrView(sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
+        this.valueWhenNoValueNode.registerTableOrView(sqlBuilder, requiredTablesOrViews, tablesOfTheWalk)
     }
-    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
-        this.receiver.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
-        this.valueWhenNoValueNode.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+    override registerRequiredColumn(
+        sqlBuilder: SqlBuilderForWalks,
+        requiredColumns: Set<DBColumn>,
+        onlyForTablesOrViews: Set<AnyTableOrView>,
+        columnsOfTheWalk: ColumnsOfTheWalk,
+    ): void {
+        this.receiver.registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
+        this.valueWhenNoValueNode.registerRequiredColumn(sqlBuilder, requiredColumns, onlyForTablesOrViews, columnsOfTheWalk)
     }
-    override getOldValues(discovery: Discovery): AnyTableOrView | undefined {
-        return this.receiver.getOldValues(discovery) || this.valueWhenNoValueNode.getOldValues(discovery)
+    override getOldValues(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return this.receiver.getOldValues(sqlBuilder) || this.valueWhenNoValueNode.getOldValues(sqlBuilder)
     }
-    override getValuesForInsert(discovery: Discovery): AnyTableOrView | undefined {
-        return this.receiver.getValuesForInsert(discovery) || this.valueWhenNoValueNode.getValuesForInsert(discovery)
+    override getValuesForInsert(sqlBuilder: SqlBuilderForWalks): AnyTableOrView | undefined {
+        return this.receiver.getValuesForInsert(sqlBuilder) || this.valueWhenNoValueNode.getValuesForInsert(sqlBuilder)
     }
-    override isAllowed(discovery: Discovery): boolean {
-        return this.receiver.isAllowed(discovery) && this.valueWhenNoValueNode.isAllowed(discovery)
+    override isAllowed(sqlBuilder: SqlBuilderForWalks, referencesToTheSelect: ReferencesToTheSelect): boolean {
+        return this.receiver.isAllowed(sqlBuilder, referencesToTheSelect) && this.valueWhenNoValueNode.isAllowed(sqlBuilder, referencesToTheSelect)
     }
-    override hasAggregation(discovery: Discovery): boolean {
-        return this.receiver.hasAggregation(discovery) || this.valueWhenNoValueNode.hasAggregation(discovery)
+    override contains(sqlBuilder: SqlBuilderForWalks, search: Search): boolean {
+        return this.receiver.contains(sqlBuilder, search) || this.valueWhenNoValueNode.contains(sqlBuilder, search)
     }
 }
 

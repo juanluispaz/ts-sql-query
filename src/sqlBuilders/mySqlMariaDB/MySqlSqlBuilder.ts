@@ -13,7 +13,7 @@ import type { AnyValueSource } from '../../typeSystem/valueSource.js'
 import { asDBColumnValueSource } from '../../nodes/column.js'
 import { asNodeValueSource, nodeOf, ValueSourceNode } from '../../nodes/ValueSourceNode.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
-import { Discovery, registerRequiredColumnOf, type SqlPart } from '../../nodes/queryPart.js'
+import { aggregatesOrSelects, registerRequiredColumnOf, type SqlPart } from '../../nodes/queryPart.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import { isColumn } from '../../nodes/nodeQuestions.js'
 import type { database } from '../../vocabulary/marks.js'
@@ -31,13 +31,10 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
      * recursive: the selects inside don't write them again (README.md, "`with`")
      */
     private withsWrittenAbove: AnyTableOrView[] | undefined
-    /** What the walk that looks for a select in a term of the group by receives, made the first time */
-    private discoveryOfSelects: Discovery | undefined
 
     constructor() {
         super()
         this.withsWrittenAbove = undefined
-        this.discoveryOfSelects = undefined
     }
     // MySQL 8.0.17 added DOUBLE (and FLOAT / REAL) as cast targets.
     protected override supportCastAsDouble(): boolean {
@@ -334,7 +331,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
         return selectColumn !== undefined && (selectColumn.paramsStart !== selectColumn.paramsEnd || (!isColumn(column) && this.hasASelect(column)))
     }
     private hasASelect(value: AnyValueSource): boolean {
-        return nodeOf(value).hasAggregation((this.discoveryOfSelects ??= new Discovery(this, false, false, false, undefined, undefined, false, true)))
+        return nodeOf(value).contains(this, aggregatesOrSelects)
     }
     /** The value reads, outside its aggregates, a column of the tables of the select that isn't a term of the group by as it is */
     private readsAColumnNotGroupedAsItIs(value: AnyValueSource, query: PlainSelectData): boolean {
@@ -347,7 +344,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
             tablesOrViews.add(joins[i]!.tableOrView)
         }
         const columns = new Set<DBColumn>()
-        registerRequiredColumnOf(value, this.discoveryOutsideAggregates, columns, tablesOrViews)
+        registerRequiredColumnOf(value, this, columns, tablesOrViews, 'outsideAggregates')
         const groupBy = query.groupBy
         for (const column of columns) {
             if (!groupBy.includes(column)) {

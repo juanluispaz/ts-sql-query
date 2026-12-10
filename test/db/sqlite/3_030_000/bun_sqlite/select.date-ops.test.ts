@@ -162,7 +162,7 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, round((julianday(created_at) - 2440587.5) * 86400000.0) as t from organization where id = ?1"`,
+            `"select id as id, round((julianday(created_at, 'utc') - 2440587.5) * 86400000.0) as t from organization where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -301,7 +301,7 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select cast(strftime('%Y', released_on) as integer) as y, cast(strftime('%H', cutoff_time) as integer) as h, round((julianday(signed_off_at) - 2440587.5) * 86400000.0) as t, released_on < ?1 as before from project_release where id = ?2"`,
+            `"select cast(strftime('%Y', released_on) as integer) as y, cast(strftime('%H', cutoff_time) as integer) as h, round((julianday(signed_off_at, 'utc') - 2440587.5) * 86400000.0) as t, released_on < ?1 as before from project_release where id = ?2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -753,7 +753,7 @@ describe(ctx.label, () => {
                 })
                 .executeSelectMany()
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select cast(strftime('%Y', archived_at) as integer) as y, cast(strftime('%m', archived_at) as integer) - 1 as mo, cast(strftime('%d', archived_at) as integer) as d, cast(strftime('%w',archived_at) as integer) as dow, cast(strftime('%H', archived_at) as integer) as h, cast(strftime('%M', archived_at) as integer) as m, cast(strftime('%S', archived_at) as integer) as s, cast(round(strftime('%f', archived_at) * 1000) as integer) % 1000 as ms, round((julianday(archived_at) - 2440587.5) * 86400000.0) as t from project where id = ?1"`,
+                `"select cast(strftime('%Y', archived_at) as integer) as y, cast(strftime('%m', archived_at) as integer) - 1 as mo, cast(strftime('%d', archived_at) as integer) as d, cast(strftime('%w',archived_at) as integer) as dow, cast(strftime('%H', archived_at) as integer) as h, cast(strftime('%M', archived_at) as integer) as m, cast(strftime('%S', archived_at) as integer) as s, cast(round(strftime('%f', archived_at) * 1000) as integer) % 1000 as ms, round((julianday(archived_at, 'utc') - 2440587.5) * 86400000.0) as t from project where id = ?1"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -850,7 +850,7 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select cast(strftime('%Y', signed_off_at) as integer) as y, cast(strftime('%m', signed_off_at) as integer) - 1 as mo, cast(strftime('%d', signed_off_at) as integer) as d, cast(strftime('%w',signed_off_at) as integer) as dow, cast(strftime('%H', signed_off_at) as integer) as h, cast(strftime('%M', signed_off_at) as integer) as m, cast(strftime('%S', signed_off_at) as integer) as s, cast(round(strftime('%f', signed_off_at) * 1000) as integer) % 1000 as ms, round((julianday(signed_off_at) - 2440587.5) * 86400000.0) as t from release_overview where id = ?1"`,
+            `"select cast(strftime('%Y', signed_off_at) as integer) as y, cast(strftime('%m', signed_off_at) as integer) - 1 as mo, cast(strftime('%d', signed_off_at) as integer) as d, cast(strftime('%w',signed_off_at) as integer) as dow, cast(strftime('%H', signed_off_at) as integer) as h, cast(strftime('%M', signed_off_at) as integer) as m, cast(strftime('%S', signed_off_at) as integer) as s, cast(round(strftime('%f', signed_off_at) * 1000) as integer) % 1000 as ms, round((julianday(signed_off_at, 'utc') - 2440587.5) * 86400000.0) as t from release_overview where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -986,7 +986,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select round((julianday('2024-01-14 10:30:15') - 2440587.5) * 86400000.0) as text, round((julianday('2024-01-14T10:30:15.123Z') - 2440587.5) * 86400000.0) as textWithZ, round((julianday('2024-01-14T19:30:15.123+09:00') - 2440587.5) * 86400000.0) as withOffset, round((julianday(julianday('2024-01-14 10:30:15.123')) - 2440587.5) * 86400000.0) as julian, round((julianday('1960-06-01T00:00:00.250-05:00') - 2440587.5) * 86400000.0) as beforeEpoch, round((julianday('1969-12-31T23:30:00.000-05:00') - 2440587.5) * 86400000.0) as lastDayBeforeEpoch, round((julianday(?1) - 2440587.5) * 86400000.0) as parameter"`,
+            `"select round((julianday('2024-01-14 10:30:15', 'utc') - 2440587.5) * 86400000.0) as text, round((julianday('2024-01-14T10:30:15.123Z', 'utc') - 2440587.5) * 86400000.0) as textWithZ, round((julianday('2024-01-14T19:30:15.123+09:00', 'utc') - 2440587.5) * 86400000.0) as withOffset, round((julianday(julianday('2024-01-14 10:30:15.123'), 'utc') - 2440587.5) * 86400000.0) as julian, round((julianday('1960-06-01T00:00:00.250-05:00', 'utc') - 2440587.5) * 86400000.0) as beforeEpoch, round((julianday('1969-12-31T23:30:00.000-05:00', 'utc') - 2440587.5) * 86400000.0) as lastDayBeforeEpoch, round((julianday(?1, 'utc') - 2440587.5) * 86400000.0) as parameter"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

@@ -200,7 +200,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select version as version, date(deployed_at) as deployedOn, round(unixepoch(deployed_at, 'subsec') * 1000) as deployedMs, published_at as published from project_release where deployed_at is not null order by version"`,
+            `"select version as version, date(deployed_at) as deployedOn, round(unixepoch(deployed_at, 'utc', 'subsec') * 1000) as deployedMs, published_at as published from project_release where deployed_at is not null order by version"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof deployments, Array<{ version: string; deployedOn?: Temporal.PlainDate; deployedMs?: number; published: Temporal.Instant }>>>()
@@ -230,7 +230,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select version as version, deployed_at as deployedAt, strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast((round(unixepoch(deployed_at, 'subsec') * 1000) - ((round(unixepoch(deployed_at, 'subsec') * 1000) % 86400000 + 86400000) % 86400000)) / 86400000 as integer)) || ' days'), ((((round(unixepoch(deployed_at, 'subsec') * 1000) % 86400000 + 86400000) % 86400000) * 1000000) / 1000000000.0) || ' seconds') as sameInstant from project_release where deployed_at < ?1 order by version"`,
+            `"select version as version, deployed_at as deployedAt, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast((round(unixepoch(deployed_at, 'utc', 'subsec') * 1000) - ((round(unixepoch(deployed_at, 'utc', 'subsec') * 1000) % 86400000 + 86400000) % 86400000)) / 86400000 as integer)) || ' days'), ((((round(unixepoch(deployed_at, 'utc', 'subsec') * 1000) % 86400000 + 86400000) % 86400000) * 1000000) / 1000000000.0) || ' seconds'), 'localtime') as sameInstant from project_release where deployed_at < ?1 order by version"`,
         )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [

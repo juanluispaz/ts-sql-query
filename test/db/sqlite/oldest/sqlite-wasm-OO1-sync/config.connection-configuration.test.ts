@@ -26,7 +26,6 @@ function plain(configuration: ConnectionConfiguration | undefined) {
         compatibilityVersion: configuration.compatibilityVersion,
         uuidStrategy: configuration.uuidStrategy,
         dateTimeFormat: configuration.getDateTimeFormat?.('dateTime'),
-        sqliteRunsInApplicationTimeZone: configuration.sqliteRunsInApplicationTimeZone,
         treatUnexpectedIntegerDateTimeAsJulian: configuration.treatUnexpectedIntegerDateTimeAsJulian,
         treatUnexpectedStringDateTimeAsUTC: configuration.treatUnexpectedStringDateTimeAsUTC,
         unexpectedUnixDateTimeAreMilliseconds: configuration.unexpectedUnixDateTimeAreMilliseconds,
@@ -47,7 +46,6 @@ describe(ctx.label, () => {
           {
             "compatibilityVersion": 3029000,
             "dateTimeFormat": "localdate milliseconds as text",
-            "sqliteRunsInApplicationTimeZone": false,
             "treatUnexpectedIntegerDateTimeAsJulian": false,
             "treatUnexpectedStringDateTimeAsUTC": false,
             "unexpectedUnixDateTimeAreMilliseconds": false,

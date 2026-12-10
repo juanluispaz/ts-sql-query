@@ -259,8 +259,6 @@ export interface ConnectionConfiguration {
     readonly useLikeInsteadOfIlike?: boolean
     /** SQLite: how an exact decimal is computed and compared (`decimalStrategy`) */
     readonly decimalStrategy?: string
-    /** SQLite: the date and time functions of the database work in the time zone of the application */
-    readonly sqliteRunsInApplicationTimeZone?: boolean
     /** The zone of the database, an IANA name (`databaseTimeZone`); `'UTC'` by default */
     readonly databaseTimeZone?: string
     /** The day of the date a month of a year is stored in (`dayOfStoredYearMonths`, 1 by default) */

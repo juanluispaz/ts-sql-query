@@ -188,7 +188,7 @@ describe(ctx.label, () => {
                 .executeSelectMany(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select col_matrix.m_datetime as moment, cast(strftime('%H', col_matrix.m_datetime) as integer) as hour, cast(strftime('%w',col_matrix.m_datetime) as integer) as day, round(unixepoch(col_matrix.m_datetime, 'subsec') * 1000) as epoch from col_matrix join col_matrix as plain on plain.id = col_matrix.id where col_matrix.m_datetime = plain.m_datetime"`,
+            `"select col_matrix.m_datetime as moment, cast(strftime('%H', col_matrix.m_datetime) as integer) as hour, cast(strftime('%w',col_matrix.m_datetime) as integer) as day, round(unixepoch(col_matrix.m_datetime, 'utc', 'subsec') * 1000) as epoch from col_matrix join col_matrix as plain on plain.id = col_matrix.id where col_matrix.m_datetime = plain.m_datetime"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ moment: Temporal.PlainDateTime; hour: number; day: number; epoch: number }>>>()
@@ -209,7 +209,7 @@ describe(ctx.label, () => {
                 .executeSelectMany(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select wall_at as wall, strftime('%Y-%m-%d %H:%M:%f', wall_at, ?1) as later, round(unixepoch(wall_at, 'subsec') * 1000) as milliseconds from instant_value where id = ?2"`,
+            `"select wall_at as wall, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', wall_at, 'utc', ?1), 'localtime') as later, round(unixepoch(wall_at, 'utc', 'subsec') * 1000) as milliseconds from instant_value where id = ?2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -302,7 +302,7 @@ describe(ctx.label, () => {
                 .executeSelectMany(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, strftime('%Y-%m-%d %H:%M:%f', substr(zoned_at, 1, instr(zoned_at, '[') - 1)) as at from zoned_value where id = ?1"`,
+            `"select id as id, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', substr(zoned_at, 1, instr(zoned_at, '[') - 1)), 'localtime') as at from zoned_value where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

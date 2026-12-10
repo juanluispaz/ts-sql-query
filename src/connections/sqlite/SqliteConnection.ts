@@ -143,20 +143,6 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
     protected libraryFunctions: 'installed' | 'not installed' = 'not installed'
 
     /**
-     * Says that SQLite runs in the same zone as the application, so the date functions computed
-     * by the database give what JavaScript gives for the same value. SQLite reads the zone from
-     * the C library, so set it when the process starts: changing `process.env.TZ` afterwards
-     * doesn't reach SQLite under Bun with a native driver.
-     *
-     * With it, `getTime()` reads a local text in the local zone, the other getters of a time or a
-     * date time in a UTC or numeric format read it in the local zone, and `currentDate()` in those
-     * formats returns the local day. Those expressions run slower, and SQLite doesn't accept them
-     * in a `check` or in an index. By default (`false`), those functions work in UTC.
-     *
-     * See the SQLite page of the documentation.
-     */
-    protected sqliteRunsInApplicationTimeZone: boolean = false
-    /**
      * The scale of `roundn` is a whole number of decimals, and SQLite truncates a fractional one (`roundn(1.6)` rounds to
      * 1 decimal), while the other databases round it. ts-sql-query rounds it on every database: a number is sent
      * rounded, ties away from zero, and an expression that isn't an integer is written rounded (`round(<scale>)`), so

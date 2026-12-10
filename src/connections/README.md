@@ -374,7 +374,7 @@ of each field. What each one touches in the code:
 | `ignoreNullInConcat`, `replaceInsensitiveCollation` | Oracle | the SQL builder |
 | `replaceCollation` | Oracle, SQL Server | the SQL builder |
 | `excludeTrailingBlanksInLength` | SQL Server | the SQL builder |
-| `decimalStrategy`, `sqliteRunsInApplicationTimeZone` | SQLite | the SQL builder |
+| `decimalStrategy` | SQLite | the SQL builder |
 | `getDateTimeFormat()` | SQLite | the conversions of SQLite and the SQL builder |
 | `treatUnexpectedIntegerDateTimeAsJulian`, `treatUnexpectedStringDateTimeAsUTC`, `unexpectedUnixDateTimeAreMilliseconds` | SQLite | only the conversions of SQLite, when they read a value |
 
@@ -436,8 +436,8 @@ at the top level beyond constants of their own (patterns, tables of names).
   `DataTypeConversions` (the chain of a conversion), `DataTypeRegistry`, `ModuleLoadOrder`, `PackageExports`.
 - **[`test/environments/sqlite/`](../../test/environments/sqlite/)** (see
   [`test/ENVIRONMENT_TESTS.md`](../../test/ENVIRONMENT_TESTS.md)): `LocalDateInAnyZone` (a localDate keeps its day with
-  the process in other zones, with every format, native and WASM) and `ApplicationTimeZone`
-  (`sqliteRunsInApplicationTimeZone`), each zone in a process of its own, because the suite pins UTC.
+  the process in other zones, with every format, native and WASM) and `ApplicationTimeZone` (the date functions and the
+  instants of a query against JavaScript, with every format), each zone in a process of its own, because the suite pins UTC.
 - `test/runners/<db>/SqlDataTypeCatalog.test.ts`: the native names of the types against the catalogue of each engine.
 
 ## Extending

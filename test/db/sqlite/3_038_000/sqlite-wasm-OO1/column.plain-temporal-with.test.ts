@@ -249,7 +249,7 @@ describe(ctx.label, () => {
         ctx.mockNext([])
         const epochsWithFunctions = await epochs(ctx.withLibraryFunctions())
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select version as version, deployed_at as deployedAt, strftime('%Y-%m-%d %H:%M:%f', tsq_utc_of_epoch(cast(round((julianday(deployed_at) - 2440587.5) * 86400000.0) as text), 1000000)) as ofMilliseconds, strftime('%Y-%m-%d %H:%M:%f', tsq_utc_of_epoch(cast((cast(round((julianday(deployed_at) - 2440587.5) * 86400000.0) as integer) * 1000000) as text), 1)) as ofNanoseconds from project_release where deployed_at is not null order by version"`,
+            `"select version as version, deployed_at as deployedAt, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', tsq_utc_of_epoch(cast(round((julianday(deployed_at, 'utc') - 2440587.5) * 86400000.0) as text), 1000000)), 'localtime') as ofMilliseconds, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', tsq_utc_of_epoch(cast((cast(round((julianday(deployed_at, 'utc') - 2440587.5) * 86400000.0) as integer) * 1000000) as text), 1)), 'localtime') as ofNanoseconds from project_release where deployed_at is not null order by version"`,
         )
         ctx.mockNext([])
         const epochsWithoutFunctions = await epochs(ctx.conn)

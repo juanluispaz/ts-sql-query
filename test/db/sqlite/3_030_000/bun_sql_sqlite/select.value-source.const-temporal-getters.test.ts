@@ -106,7 +106,7 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select cast(strftime('%Y', ?1) as integer) as y, cast(strftime('%m', ?2) as integer) - 1 as mo, cast(strftime('%H', ?3) as integer) as h, round((julianday(?4) - 2440587.5) * 86400000.0) as t"`,
+            `"select cast(strftime('%Y', ?1) as integer) as y, cast(strftime('%m', ?2) as integer) - 1 as mo, cast(strftime('%H', ?3) as integer) as h, round((julianday(?4, 'utc') - 2440587.5) * 86400000.0) as t"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -142,7 +142,7 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select round((julianday(?1) - 2440587.5) * 86400000.0) as pre, round((julianday(?2) - 2440587.5) * 86400000.0) as eve, round((julianday(?3) - 2440587.5) * 86400000.0) as sub, round((julianday(?4) - 2440587.5) * 86400000.0) as far"`,
+            `"select round((julianday(?1, 'utc') - 2440587.5) * 86400000.0) as pre, round((julianday(?2, 'utc') - 2440587.5) * 86400000.0) as eve, round((julianday(?3, 'utc') - 2440587.5) * 86400000.0) as sub, round((julianday(?4, 'utc') - 2440587.5) * 86400000.0) as far"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -495,7 +495,7 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select cast(strftime('%Y', ?1) as integer) as y, cast(strftime('%m', ?2) as integer) - 1 as mo, cast(strftime('%d', ?3) as integer) as d, cast(strftime('%w',?4) as integer) as dow, cast(strftime('%H', ?5) as integer) as h, cast(strftime('%M', ?6) as integer) as m, cast(strftime('%S', ?7) as integer) as s, cast(round(strftime('%f', ?8) * 1000) as integer) % 1000 as ms, round((julianday(?9) - 2440587.5) * 86400000.0) as t"`,
+            `"select cast(strftime('%Y', ?1) as integer) as y, cast(strftime('%m', ?2) as integer) - 1 as mo, cast(strftime('%d', ?3) as integer) as d, cast(strftime('%w',?4) as integer) as dow, cast(strftime('%H', ?5) as integer) as h, cast(strftime('%M', ?6) as integer) as m, cast(strftime('%S', ?7) as integer) as s, cast(round(strftime('%f', ?8) * 1000) as integer) % 1000 as ms, round((julianday(?9, 'utc') - 2440587.5) * 86400000.0) as t"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

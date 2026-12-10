@@ -1664,7 +1664,6 @@ interface SqliteConnectionConfiguration {
         | 'Julian day as real number'
         | 'Unix time seconds as integer'
         | 'Unix time milliseconds as integer'
-    sqliteRunsInApplicationTimeZone: boolean // Default: false
     usePlatformDependentRound: boolean // Default: false
     treatUnexpectedIntegerDateTimeAsJulian: boolean // Default: false
     treatUnexpectedStringDateTimeAsUTC: boolean // Default: false

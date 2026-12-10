@@ -65,7 +65,7 @@ describe(ctx.label, () => {
                 .executeSelectMany(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select round((julianday(micro_stamp) - 2440587.5) * 86400000.0) as t from temporal_precision where id = ?1"`,
+            `"select round((julianday(micro_stamp, 'utc') - 2440587.5) * 86400000.0) as t from temporal_precision where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -116,7 +116,7 @@ describe(ctx.label, () => {
                 .executeSelectMany(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select cast(strftime('%Y', shifted_stamp) as integer) as y, cast(strftime('%m', shifted_stamp) as integer) - 1 as mo, cast(strftime('%d', shifted_stamp) as integer) as d, cast(strftime('%w',shifted_stamp) as integer) as dow, cast(strftime('%H', shifted_stamp) as integer) as h, cast(strftime('%M', shifted_stamp) as integer) as m, cast(strftime('%S', shifted_stamp) as integer) as s, cast(round(strftime('%f', shifted_stamp) * 1000) as integer) % 1000 as ms, round((julianday(shifted_stamp) - 2440587.5) * 86400000.0) as t from release_draft where id = ?1"`,
+            `"select cast(strftime('%Y', shifted_stamp) as integer) as y, cast(strftime('%m', shifted_stamp) as integer) - 1 as mo, cast(strftime('%d', shifted_stamp) as integer) as d, cast(strftime('%w',shifted_stamp) as integer) as dow, cast(strftime('%H', shifted_stamp) as integer) as h, cast(strftime('%M', shifted_stamp) as integer) as m, cast(strftime('%S', shifted_stamp) as integer) as s, cast(round(strftime('%f', shifted_stamp) * 1000) as integer) % 1000 as ms, round((julianday(shifted_stamp, 'utc') - 2440587.5) * 86400000.0) as t from release_draft where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

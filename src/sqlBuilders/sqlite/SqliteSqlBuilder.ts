@@ -14,6 +14,7 @@ import type { DBColumn } from '../../tables/Column.js'
 import type { SqliteDateTimeFormat, SqliteDateTimeFormatType, SqliteDecimalStrategy } from '../../connections/sqlite/SqliteConfiguration.js'
 import type { AnyTableOrView } from '../../tables/TableOrViewLike.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
+import { SqlOperation0Node } from '../../nodes/operations.js'
 import { asNodeValueSource, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import {
@@ -28,7 +29,6 @@ import {
 import { isSqliteReservedWord } from './sqliteReservedWords.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
 import { classOf } from '../../nodes/adaptedTypeClass.js'
-import { isPlainTemporalClass } from '../../queryRunners/plainTemporalValues.js'
 import { sqliteOperationsThatNeedParenthesis } from './sqliteOperationsThatNeedParenthesis.js'
 import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { isZeroDuration } from '../../values/temporal/durationValues.js'
@@ -1129,46 +1129,40 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
         throw new TsSqlProcessingError({ reason: 'UNKNOWN_DATA_TYPE' }, 'Unable to determine the value source type')
     }
     /**
-     * The value and modifiers that a date function takes to read a value in the getters.
+     * The value and modifiers that a date function takes to read a value in the getters: its digits as they are kept,
+     * the wall clock of the application for a local text and UTC for the rest (a calendar day for a date).
      *
-     * A date is a calendar day, and it stays as it is. A local text is already the wall clock of the application. The
-     * rest are read in UTC, unless `sqliteRunsInApplicationTimeZone` says that SQLite runs in the zone of the
-     * application: then they are read as JavaScript reads them.
-     *
-     * A time needs a date to be moved to another zone, and on its own SQLite gives it another one than JavaScript,
-     * which uses 1970-01-01. In a Julian day, a time is the part of the day since midnight, while a Julian day starts
-     * at noon, so it needs that date anyway.
+     * A time in a Julian day is the part of the day since midnight, while a Julian day starts at noon: it needs the
+     * Julian day of 1970-01-01.
      *
      * A Unix time in milliseconds of an older SQLite gives its milliseconds only where they count (keepFraction): not
      * to take a part of the date or of the time.
      */
     private dateFunctionArgument(context: SqlBuildContext, valueSource: SqlPart, keepFraction: boolean = true): string {
-        const format = this.getValueSourceDateTimeFormat(valueSource)
-        const isTime = valueSource instanceof ValueSourceNode && isLocalTimeValueSource(valueSource.valueSource)
-        const isDate = valueSource instanceof ValueSourceNode && isLocalDateValueSource(valueSource.valueSource)
-        // A Temporal value without zone has no zone to take it to: its digits are the ones it has
-        const inApplicationZone =
-            !!this.connectionConfiguration.sqliteRunsInApplicationTimeZone &&
-            !isDate &&
-            !isLocalTextFormat(format) &&
-            !(valueSource instanceof ValueSourceNode && isPlainTemporalClass(classOf(valueSource.valueSource)))
-        const modifier = inApplicationZone ? ", 'localtime'" : ''
-        switch (format) {
-            case 'Unix time seconds as integer':
-                return this.appendSql(valueSource, context, false) + ", 'unixepoch'" + modifier
-            case 'Unix time milliseconds as integer':
-                return this.unixMillisecondsAsDateTimeArgument(this.appendSql(valueSource, context, false), keepFraction) + modifier
-            case 'Julian day as real number':
-                if (isTime) {
-                    return this.appendSqlParenthesis(valueSource, context, false) + ' + 2440587.5' + modifier
-                }
-                return this.appendSql(valueSource, context, false) + modifier
-            default:
-                if (isTime && inApplicationZone) {
-                    return "'1970-01-01 ' || " + this.appendSqlParenthesis(valueSource, context, false) + modifier
-                }
-                return this.appendSql(valueSource, context, false) + modifier
+        if (valueSource instanceof SqlOperation0Node && valueSource.operation === 'instantInUtc' && isLocalTextFormat(this.getDateTimeFormat('dateTime'))) {
+            return this.localInstantArgument(context, valueSource.receiver)
         }
+        switch (this.getValueSourceDateTimeFormat(valueSource)) {
+            case 'Unix time seconds as integer':
+                return this.appendSql(valueSource, context, false) + ", 'unixepoch'"
+            case 'Unix time milliseconds as integer':
+                return this.unixMillisecondsAsDateTimeArgument(this.appendSql(valueSource, context, false), keepFraction)
+            case 'Julian day as real number':
+                if (valueSource instanceof ValueSourceNode && isLocalTimeValueSource(valueSource.valueSource)) {
+                    return this.appendSqlParenthesis(valueSource, context, false) + ' + 2440587.5'
+                }
+                return this.appendSql(valueSource, context, false)
+            default:
+                return this.appendSql(valueSource, context, false)
+        }
+    }
+    /** What a date function takes to read in UTC an instant kept in a local text, the wall clock in the zone of SQLite */
+    private localInstantArgument(context: SqlBuildContext, valueSource: SqlPart): string {
+        if (valueSource instanceof SqlOperation0Node && valueSource.operation === 'zonedToInstant') {
+            // Its text says its offset: it isn't taken to a local text, where the hour that repeats is two instants
+            return this.zonedTextUtc(context, valueSource.receiver)
+        }
+        return this.appendSql(valueSource, context, false) + ", 'utc'"
     }
     protected override appendGroupBySelectColumn(
         entry: AnyValueSource,
@@ -1428,8 +1422,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
     }
     override currentDate(_context: SqlBuildContext): string {
         const dateTimeFormat = this.getDateTimeFormat('date')
-        // A date is written with the calendar of the application, whatever the format is
-        const today = this.connectionConfiguration.sqliteRunsInApplicationTimeZone ? "date('now', 'localtime')" : "date('now')"
+        const today = "date('now')"
         switch (dateTimeFormat) {
             case 'localdate seconds as text':
             case 'localdate milliseconds as text':
@@ -1581,14 +1574,12 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
             return this.appendSql(valueSource, context, false)
         }
         const format = this.getValueSourceDateTimeFormat(valueSource)
-        // A local text has no zone, and SQLite reads it as UTC unless it's told it's in the local one
-        const modifier = this.connectionConfiguration.sqliteRunsInApplicationTimeZone && isLocalTextFormat(format) ? ", 'utc'" : ''
-        const v = this.appendSql(valueSource, context, false)
+        const v = isLocalTextFormat(format) ? this.localInstantArgument(context, valueSource) : this.appendSql(valueSource, context, false)
         // The 'subsec' modifier of unixepoch() exists from SQLite 3.42; before it, julianday() keeps the fraction
         if (this.connectionConfiguration.compatibilityVersion >= 3_042_000) {
-            return 'round(unixepoch(' + v + modifier + ", 'subsec') * 1000)"
+            return 'round(unixepoch(' + v + ", 'subsec') * 1000)"
         }
-        return 'round((julianday(' + v + modifier + ') - 2440587.5) * 86400000.0)'
+        return 'round((julianday(' + v + ') - 2440587.5) * 86400000.0)'
     }
     override epochNanoseconds(context: SqlBuildContext, valueSource: SqlPart): string {
         // Its milliseconds, an integer (round gives a real, which a product would keep inexact): SQLite keeps no digit
@@ -1600,19 +1591,18 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
         return '(' + integer + ' * 1000000)'
     }
     /**
-     * The wall clock in UTC of an instant: kept in a local text when SQLite runs in the zone of the application
-     * (sqliteRunsInApplicationTimeZone), it is the wall clock of that zone, which the modifier 'utc' takes to UTC;
-     * otherwise the zone of the database is UTC, and it is the value
+     * The wall clock in UTC of an instant: a local text is the wall clock in the zone of the application, which is the
+     * one of SQLite, and the modifier 'utc' takes it to UTC; in the other formats, it is the value
      */
     override instantInUtc(context: SqlBuildContext, valueSource: SqlPart): string {
-        if (this.connectionConfiguration.sqliteRunsInApplicationTimeZone && isLocalTextFormat(this.getValueSourceDateTimeFormat(valueSource))) {
-            return this.sqliteTemporalIn('dateTime', this.appendSql(valueSource, context, false) + ", 'utc'")
+        if (isLocalTextFormat(this.getValueSourceDateTimeFormat(valueSource))) {
+            return this.sqliteTemporalIn('dateTime', this.localInstantArgument(context, valueSource))
         }
         return this.appendSql(valueSource, context, false)
     }
-    /** The instant of a wall clock in UTC: in a local text when SQLite runs in the zone of the application, of that zone */
+    /** The instant of a wall clock in UTC: a local text is kept in the zone of the application (see instantInUtc) */
     protected override instantOfUtc(_context: SqlBuildContext, sql: string): string {
-        if (this.connectionConfiguration.sqliteRunsInApplicationTimeZone && isLocalTextFormat(this.getDateTimeFormat('dateTime'))) {
+        if (isLocalTextFormat(this.getDateTimeFormat('dateTime'))) {
             return this.sqliteTemporalIn('dateTime', sql + ", 'localtime'")
         }
         return sql

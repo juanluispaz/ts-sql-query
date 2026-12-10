@@ -35,7 +35,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select signed_off_at as value, round((julianday(signed_off_at) - 2440587.5) * 86400000.0) as epoch from project_release where id = ?1"`,
+            `"select signed_off_at as value, round((julianday(signed_off_at, 'utc') - 2440587.5) * 86400000.0) as epoch from project_release where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

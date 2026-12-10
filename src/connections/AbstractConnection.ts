@@ -654,8 +654,8 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
         return newSqlOperationStatic0ValueSource('random', DoubleType, 'required')
     }
     /**
-     * The date of today in the database, a localDate. On SQLite, with a strategy of dates that isn't `localdate`, the
-     * day in UTC unless `sqliteRunsInApplicationTimeZone`
+     * The date of today in the database, a localDate. On SQLite, the day in the zone of the application with a
+     * `localdate` strategy of dates, and in UTC with the others
      */
     currentDate(): ValueSource<NConstant<DB>, LocalDateType, 'required'>
     currentDate(): unknown {

@@ -65,7 +65,7 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select strftime('%Y-%m-%d %H:%M:%f', instant_at, ?1) as plus, strftime('%Y-%m-%d %H:%M:%f', instant_at, ?2) as minus from instant_value where id = ?3"`,
+            `"select strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', instant_at, 'utc', ?1), 'localtime') as plus, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', instant_at, 'utc', ?2), 'localtime') as minus from instant_value where id = ?3"`,
         )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
@@ -203,7 +203,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select instant_value.id as id, case when col_matrix.m_int < 0 then abs(-9223372036854775807 - 1) else strftime('%Y-%m-%d %H:%M:%f', instant_value.instant_at, ((col_matrix.m_int * 3600 + 1800)) || ' seconds') end as plus, strftime('%Y-%m-%d %H:%M:%f', instant_value.instant_at, (-cast(col_matrix.m_int / 1000 as integer) + -(col_matrix.m_int % 1000) * 1000000 / 1000000000.0) || ' seconds') as minus from instant_value join col_matrix on col_matrix.id = ?1 order by id"`,
+            `"select instant_value.id as id, strftime('%Y-%m-%d %H:%M:%f', case when col_matrix.m_int < 0 then abs(-9223372036854775807 - 1) else strftime('%Y-%m-%d %H:%M:%f', instant_value.instant_at, 'utc', ((col_matrix.m_int * 3600 + 1800)) || ' seconds') end, 'localtime') as plus, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', instant_value.instant_at, 'utc', (-cast(col_matrix.m_int / 1000 as integer) + -(col_matrix.m_int % 1000) * 1000000 / 1000000000.0) || ' seconds'), 'localtime') as minus from instant_value join col_matrix on col_matrix.id = ?1 order by id"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -318,7 +318,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, strftime('%Y-%m-%d %H:%M:%f', date(instant_at), ((cast((2 * cast(round((julianday(instant_at) - julianday(date(instant_at))) * 86400000) as integer) + 3600000) / 7200000 as integer) * 3600000) / 1000.0) || ' seconds') as hour, strftime('%Y-%m-%d %H:%M:%f', date(instant_at), ((cast((2 * cast(round((julianday(instant_at) - julianday(date(instant_at))) * 86400000) as integer) + 5400000) / 10800000 as integer) * 5400000) / 1000.0) || ' seconds') as ninety, strftime('%Y-%m-%d %H:%M:%f', date(instant_at), ((cast(cast(round((julianday(instant_at) - julianday(date(instant_at))) * 86400000) as integer) / 1000 as integer) * 1000) / 1000.0) || ' seconds') as floor from instant_value order by id"`,
+            `"select id as id, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', date(instant_at, 'utc'), ((cast((2 * cast(round((julianday(instant_at, 'utc') - julianday(date(instant_at, 'utc'))) * 86400000) as integer) + 3600000) / 7200000 as integer) * 3600000) / 1000.0) || ' seconds'), 'localtime') as hour, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', date(instant_at, 'utc'), ((cast((2 * cast(round((julianday(instant_at, 'utc') - julianday(date(instant_at, 'utc'))) * 86400000) as integer) + 5400000) / 10800000 as integer) * 5400000) / 1000.0) || ' seconds'), 'localtime') as ninety, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', date(instant_at, 'utc'), ((cast(cast(round((julianday(instant_at, 'utc') - julianday(date(instant_at, 'utc'))) * 86400000) as integer) / 1000 as integer) * 1000) / 1000.0) || ' seconds'), 'localtime') as floor from instant_value order by id"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; hour: Temporal.Instant; ninety: Temporal.Instant; floor: Temporal.Instant }>>>()
@@ -349,7 +349,7 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select strftime('%Y-%m-%d %H:%M:%f', date(instant_at), ((cast((2 * cast(round((julianday(instant_at) - julianday(date(instant_at))) * 86400000) as integer) + 3600000) / 7200000 as integer) * 3600000) / 1000.0) || ' seconds') as hour, strftime('%Y-%m-%d %H:%M:%f', instant_at, ?1) as later, date(strftime('%Y-%m-%d %H:%M:%f', instant_at, ?2)) as earlier, date(strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast((round((julianday(instant_at) - 2440587.5) * 86400000.0) - ((round((julianday(instant_at) - 2440587.5) * 86400000.0) % 86400000 + 86400000) % 86400000)) / 86400000 as integer)) || ' days'), ((((round((julianday(instant_at) - 2440587.5) * 86400000.0) % 86400000 + 86400000) % 86400000) * 1000000) / 1000000000.0) || ' seconds')) as day, date(strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast(((cast(round((julianday(instant_at) - 2440587.5) * 86400000.0) as integer) * 1000000) - (((cast(round((julianday(instant_at) - 2440587.5) * 86400000.0) as integer) * 1000000) % 86400000000000 + 86400000000000) % 86400000000000)) / 86400000000000 as integer)) || ' days'), (((((cast(round((julianday(instant_at) - 2440587.5) * 86400000.0) as integer) * 1000000) % 86400000000000 + 86400000000000) % 86400000000000)) / 1000000000.0) || ' seconds')) as dayOfNanoseconds from instant_value where id = ?3"`,
+            `"select strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', date(instant_at, 'utc'), ((cast((2 * cast(round((julianday(instant_at, 'utc') - julianday(date(instant_at, 'utc'))) * 86400000) as integer) + 3600000) / 7200000 as integer) * 3600000) / 1000.0) || ' seconds'), 'localtime') as hour, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', instant_at, 'utc', ?1), 'localtime') as later, date(strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', instant_at, 'utc', ?2), 'localtime')) as earlier, date(strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast((round((julianday(instant_at, 'utc') - 2440587.5) * 86400000.0) - ((round((julianday(instant_at, 'utc') - 2440587.5) * 86400000.0) % 86400000 + 86400000) % 86400000)) / 86400000 as integer)) || ' days'), ((((round((julianday(instant_at, 'utc') - 2440587.5) * 86400000.0) % 86400000 + 86400000) % 86400000) * 1000000) / 1000000000.0) || ' seconds'), 'localtime')) as day, date(strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast(((cast(round((julianday(instant_at, 'utc') - 2440587.5) * 86400000.0) as integer) * 1000000) - (((cast(round((julianday(instant_at, 'utc') - 2440587.5) * 86400000.0) as integer) * 1000000) % 86400000000000 + 86400000000000) % 86400000000000)) / 86400000000000 as integer)) || ' days'), (((((cast(round((julianday(instant_at, 'utc') - 2440587.5) * 86400000.0) as integer) * 1000000) % 86400000000000 + 86400000000000) % 86400000000000)) / 1000000000.0) || ' seconds'), 'localtime')) as dayOfNanoseconds from instant_value where id = ?3"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -396,7 +396,7 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select strftime('%Y-%m-%d %H:%M:%f', date(?1), ((cast(cast(round((julianday(?2) - julianday(date(?2))) * 86400000) as integer) / 60000 as integer) * 60000) / 1000.0) || ' seconds') as trunc, strftime('%Y-%m-%d %H:%M:%f', date(?3), ((cast((cast(round((julianday(?4) - julianday(date(?4))) * 86400000) as integer) + 59999) / 60000 as integer) * 60000) / 1000.0) || ' seconds') as ceil, strftime('%Y-%m-%d %H:%M:%f', date(?5), ((cast((2 * cast(round((julianday(?6) - julianday(date(?6))) * 86400000) as integer) + 86400000) / 172800000 as integer) * 86400000) / 1000.0) || ' seconds') as day"`,
+            `"select strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', date(?1, 'utc'), ((cast(cast(round((julianday(?2, 'utc') - julianday(date(?2, 'utc'))) * 86400000) as integer) / 60000 as integer) * 60000) / 1000.0) || ' seconds'), 'localtime') as trunc, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', date(?3, 'utc'), ((cast((cast(round((julianday(?4, 'utc') - julianday(date(?4, 'utc'))) * 86400000) as integer) + 59999) / 60000 as integer) * 60000) / 1000.0) || ' seconds'), 'localtime') as ceil, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', date(?5, 'utc'), ((cast((2 * cast(round((julianday(?6, 'utc') - julianday(date(?6, 'utc'))) * 86400000) as integer) + 86400000) / 172800000 as integer) * 86400000) / 1000.0) || ' seconds'), 'localtime') as day"`,
         )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [

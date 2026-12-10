@@ -213,7 +213,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select version as version, date(deployed_at) as deployedOn, round(unixepoch(deployed_at, 'subsec') * 1000) as deployedMs, published_at as published from project_release where deployed_at is not null order by version"`,
+            `"select version as version, date(deployed_at) as deployedOn, round(unixepoch(deployed_at, 'utc', 'subsec') * 1000) as deployedMs, published_at as published from project_release where deployed_at is not null order by version"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof deployments, Array<{ version: string; deployedOn?: Temporal.PlainDate; deployedMs?: number; published: Temporal.Instant }>>>()
@@ -245,7 +245,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select version as version, deployed_at as deployedAt, strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast((round(unixepoch(deployed_at, 'subsec') * 1000) - ((round(unixepoch(deployed_at, 'subsec') * 1000) % 86400000 + 86400000) % 86400000)) / 86400000 as integer)) || ' days'), ((((round(unixepoch(deployed_at, 'subsec') * 1000) % 86400000 + 86400000) % 86400000) * 1000000) / 1000000000.0) || ' seconds') as sameInstant from project_release where deployed_at < ?1 order by version"`,
+            `"select version as version, deployed_at as deployedAt, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast((round(unixepoch(deployed_at, 'utc', 'subsec') * 1000) - ((round(unixepoch(deployed_at, 'utc', 'subsec') * 1000) % 86400000 + 86400000) % 86400000)) / 86400000 as integer)) || ' days'), ((((round(unixepoch(deployed_at, 'utc', 'subsec') * 1000) % 86400000 + 86400000) % 86400000) * 1000000) / 1000000000.0) || ' seconds'), 'localtime') as sameInstant from project_release where deployed_at < ?1 order by version"`,
         )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
@@ -352,7 +352,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select version as version, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(-cast(round((julianday(published_at) - julianday(deployed_at)) * 86400000) as integer) * 1000000 as text), 'hour') as afterPublishing, strftime('%Y-%m-%d %H:%M:%f', date(deployed_at), ((cast(cast(round((julianday(deployed_at) - julianday(date(deployed_at))) * 86400000) as integer) / 3600000 as integer) * 3600000) / 1000.0) || ' seconds') as hour, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', date(deployed_at), ((cast((cast(round((julianday(deployed_at) - julianday(date(deployed_at))) * 86400000) as integer) + 3599999) / 3600000 as integer) * 3600000) / 1000.0) || ' seconds'), ?1) as reviewBy from project_release where deployed_at is not null order by version"`,
+            `"select version as version, tsq_duration_text(0, 0, 0, 0, 0, 0, cast(-cast(round((julianday(published_at, 'utc') - julianday(deployed_at, 'utc')) * 86400000) as integer) * 1000000 as text), 'hour') as afterPublishing, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', date(deployed_at, 'utc'), ((cast(cast(round((julianday(deployed_at, 'utc') - julianday(date(deployed_at, 'utc'))) * 86400000) as integer) / 3600000 as integer) * 3600000) / 1000.0) || ' seconds'), 'localtime') as hour, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', date(deployed_at, 'utc'), ((cast((cast(round((julianday(deployed_at, 'utc') - julianday(date(deployed_at, 'utc'))) * 86400000) as integer) + 3599999) / 3600000 as integer) * 3600000) / 1000.0) || ' seconds'), 'localtime'), 'utc', ?1), 'localtime') as reviewBy from project_release where deployed_at is not null order by version"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

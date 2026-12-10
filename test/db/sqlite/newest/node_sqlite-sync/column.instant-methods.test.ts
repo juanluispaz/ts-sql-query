@@ -38,7 +38,7 @@ describe(ctx.label, () => {
                 .executeSelectMany(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, round(unixepoch(instant_at, 'subsec') * 1000) as milliseconds from instant_value where (cast(round(unixepoch(instant_at, 'subsec') * 1000) as integer) * 1000000) in (?1, ?2) and (cast(round(unixepoch(wall_at, 'subsec') * 1000) as integer) * 1000000) in (?3, ?4) order by id"`,
+            `"select id as id, round(unixepoch(instant_at, 'utc', 'subsec') * 1000) as milliseconds from instant_value where (cast(round(unixepoch(instant_at, 'utc', 'subsec') * 1000) as integer) * 1000000) in (?1, ?2) and (cast(round(unixepoch(wall_at, 'utc', 'subsec') * 1000) as integer) * 1000000) in (?3, ?4) order by id"`,
         )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
@@ -71,7 +71,7 @@ describe(ctx.label, () => {
                 .executeSelectOne(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select round(unixepoch(?1, 'subsec') * 1000) as milliseconds, (cast(round(unixepoch(?2, 'subsec') * 1000) as integer) * 1000000) as nanoseconds"`,
+            `"select round(unixepoch(?1, 'utc', 'subsec') * 1000) as milliseconds, (cast(round(unixepoch(?2, 'utc', 'subsec') * 1000) as integer) * 1000000) as nanoseconds"`,
         )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
@@ -118,7 +118,7 @@ describe(ctx.label, () => {
                 .executeSelectMany(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast((round(unixepoch(instant_at, 'subsec') * 1000) - ((round(unixepoch(instant_at, 'subsec') * 1000) % 86400000 + 86400000) % 86400000)) / 86400000 as integer)) || ' days'), ((((round(unixepoch(instant_at, 'subsec') * 1000) % 86400000 + 86400000) % 86400000) * 1000000) / 1000000000.0) || ' seconds') as fromMilliseconds, strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast(((cast(round(unixepoch(instant_at, 'subsec') * 1000) as integer) * 1000000) - (((cast(round(unixepoch(instant_at, 'subsec') * 1000) as integer) * 1000000) % 86400000000000 + 86400000000000) % 86400000000000)) / 86400000000000 as integer)) || ' days'), (((((cast(round(unixepoch(instant_at, 'subsec') * 1000) as integer) * 1000000) % 86400000000000 + 86400000000000) % 86400000000000)) / 1000000000.0) || ' seconds') as fromNanoseconds, ?1 as given from instant_value order by id"`,
+            `"select id as id, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast((round(unixepoch(instant_at, 'utc', 'subsec') * 1000) - ((round(unixepoch(instant_at, 'utc', 'subsec') * 1000) % 86400000 + 86400000) % 86400000)) / 86400000 as integer)) || ' days'), ((((round(unixepoch(instant_at, 'utc', 'subsec') * 1000) % 86400000 + 86400000) % 86400000) * 1000000) / 1000000000.0) || ' seconds'), 'localtime') as fromMilliseconds, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast(((cast(round(unixepoch(instant_at, 'utc', 'subsec') * 1000) as integer) * 1000000) - (((cast(round(unixepoch(instant_at, 'utc', 'subsec') * 1000) as integer) * 1000000) % 86400000000000 + 86400000000000) % 86400000000000)) / 86400000000000 as integer)) || ' days'), (((((cast(round(unixepoch(instant_at, 'utc', 'subsec') * 1000) as integer) * 1000000) % 86400000000000 + 86400000000000) % 86400000000000)) / 1000000000.0) || ' seconds'), 'localtime') as fromNanoseconds, ?1 as given from instant_value order by id"`,
         )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
@@ -151,7 +151,7 @@ describe(ctx.label, () => {
                 .executeSelectOne(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast((?1 - ((?1 % 86400000 + 86400000) % 86400000)) / 86400000 as integer)) || ' days'), ((((?1 % 86400000 + 86400000) % 86400000) * 1000000) / 1000000000.0) || ' seconds') as millisecondBefore, strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast((?2 - ((?2 % 86400000 + 86400000) % 86400000)) / 86400000 as integer)) || ' days'), ((((?2 % 86400000 + 86400000) % 86400000) * 1000000) / 1000000000.0) || ' seconds') as dayBefore, strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast((?3 - ((?3 % 86400000000000 + 86400000000000) % 86400000000000)) / 86400000000000 as integer)) || ' days'), ((((?3 % 86400000000000 + 86400000000000) % 86400000000000)) / 1000000000.0) || ' seconds') as nanosecondAfter"`,
+            `"select strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast((?1 - ((?1 % 86400000 + 86400000) % 86400000)) / 86400000 as integer)) || ' days'), ((((?1 % 86400000 + 86400000) % 86400000) * 1000000) / 1000000000.0) || ' seconds'), 'localtime') as millisecondBefore, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast((?2 - ((?2 % 86400000 + 86400000) % 86400000)) / 86400000 as integer)) || ' days'), ((((?2 % 86400000 + 86400000) % 86400000) * 1000000) / 1000000000.0) || ' seconds'), 'localtime') as dayBefore, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', date('1970-01-01', (cast((?3 - ((?3 % 86400000000000 + 86400000000000) % 86400000000000)) / 86400000000000 as integer)) || ' days'), ((((?3 % 86400000000000 + 86400000000000) % 86400000000000)) / 1000000000.0) || ' seconds'), 'localtime') as nanosecondAfter"`,
         )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [

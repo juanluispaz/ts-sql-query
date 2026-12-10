@@ -284,7 +284,7 @@ describe(ctx.label, () => {
         ctx.mockNext([])
         const instantWithFunctions = await instantQuery(ctx.withLibraryFunctions(), 3)
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select span_text as spanText, strftime('%Y-%m-%d %H:%M:%f', tsq_instant_plus_duration(strftime('%Y-%m-%d %H:%M:%f', ?1), span_text, 1)) as later, strftime('%Y-%m-%d %H:%M:%f', tsq_instant_plus_duration(strftime('%Y-%m-%d %H:%M:%f', ?2), span_text, -1)) as earlier, tsq_duration_negated(span_text) as back from duration_value where id = ?3"`,
+            `"select span_text as spanText, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', tsq_instant_plus_duration(strftime('%Y-%m-%d %H:%M:%f', ?1, 'utc'), span_text, 1)), 'localtime') as later, strftime('%Y-%m-%d %H:%M:%f', strftime('%Y-%m-%d %H:%M:%f', tsq_instant_plus_duration(strftime('%Y-%m-%d %H:%M:%f', ?2, 'utc'), span_text, -1)), 'localtime') as earlier, tsq_duration_negated(span_text) as back from duration_value where id = ?3"`,
         )
         ctx.mockNext([])
         const instantWithoutFunctions = await instantQuery(ctx.conn, 3)

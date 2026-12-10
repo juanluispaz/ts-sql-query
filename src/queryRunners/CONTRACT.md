@@ -67,7 +67,11 @@ Three places own the work. What decides where a thing goes is **whether it condi
 
 **SQLite keeps its own date strategies**: the SQLite connection formats and parses dates itself, with its
 `SqliteDateTimeFormat`. The default format is `'localdate milliseconds as text'`, in the zone of the process, so
-outside UTC it doesn't follow the UTC rule of the other databases. Inside the strategies: a `localDate` is sent with the
+outside UTC it doesn't follow the UTC rule of the other databases. The strategy decides the zone, also of the date
+functions of a query: with a `localdate` format the parts of a value, the date and time of an instant and the current
+date and time are in the zone of the process, which is the one of SQLite (it runs inside it); with the `UTC …` and
+numeric formats, in UTC. An instant (`getTime`, the epoch and the arithmetic of an `instant`) is right in all of them:
+with a `localdate` format the SQL takes the text to UTC and back (`'utc'`, `'localtime'`). Inside the strategies: a `localDate` is sent with the
 local getters of the `Date` for every format, the `UTC …` ones included, and a `localDate` received as a `Date` is read
 with its local getters, where a `localDateTime` received as a `Date` keeps it, and a `localTime` gets its day set to
 1970-01-01 in the zone of the process, keeping its time of the day in that zone. The same `Date` can give
@@ -874,7 +878,7 @@ the `Date` read, and `getTime` its `getTime()`, the instant, also for a value st
 database in UTC, `getHours` of a PostgreSQL `timetz` stored with an offset other than `+00:00` gives the hour of its own
 offset, because no expression without a zone gives it in UTC; with a database outside UTC it gives the hour in UTC
 (`docs/advanced/dates-and-times/column-kinds-and-session.md#what-a-column-with-a-zone-gives`; `test/environments/postgres/DatabaseOutsideUtc.test.ts`). SQLite has
-its own strategies (§0) and `sqliteRunsInApplicationTimeZone`.
+its own strategies (§0).
 
 ### 7.2 Kind 4 through the drivers
 

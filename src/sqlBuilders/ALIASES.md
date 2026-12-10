@@ -31,8 +31,8 @@ do that the library doesn't use: read it before changing any of them.
 | `745a0810b` | That error goes ("never throw to pre-empt an error of the database"): the shadowed column is written as its expression (`shadowedByGroupByColumn` in `buildSelectGroupBy` of `AbstractMySqlMariaDBSqlBuilder`). |
 | `5702d9d6c` | Order by of a column of the select inside an expression (insensitive, the emulation of nulls): MySQL, MariaDB and SQLite took a column of the from with that name before the alias, silently. The SQL of the select is written; on MySQL, grouped by position, the order by goes over a select that wraps the query. |
 | the having over a derived table | A column of the select inside a select of the having: written as its SQL it can name a column of that select, and an aggregate of the group can be read as one of that select (`count(*)` counts its rows); as its alias, most databases don't see it there. The select is written over a derived table, on every database. |
-| `39887d571` | MySQL: a column of the select grouped by its position (parameters, or a select, which MySQL now groups by its position too) or a grouped expression that reads a column not grouped as it is, ordered inside an expression (insensitive, the emulation of nulls), is ordered over a select that wraps the query. |
-| `1f9ad8d03`, `9917a3b98` | Oracle, MariaDB, MySQL 5.7: a column of the select list with an aggregate of the select inside a select is written over the derived table; the select of an aggregated array uses the derived table inside its wrapper. |
+| `4279c49b5` | MySQL: a column of the select grouped by its position (parameters, or a select, which MySQL now groups by its position too) or a grouped expression that reads a column not grouped as it is, ordered inside an expression (insensitive, the emulation of nulls), is ordered over a select that wraps the query. |
+| `258235f35` | Oracle, MariaDB, MySQL 5.7: a column of the select list with an aggregate of the select inside a select is written over the derived table; the select of an aggregated array uses the derived table inside its wrapper. |
 
 ## The matrix, on real engines
 

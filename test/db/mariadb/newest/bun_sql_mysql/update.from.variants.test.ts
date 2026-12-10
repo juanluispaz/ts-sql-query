@@ -282,7 +282,7 @@ describe(ctx.label, () => {
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"with orgNames(id, name) as (values (?, ?)) update project, orgNames set project.name = orgNames.name where project.organization_id = orgNames.id and project.id = ?"`,
+                `"with orgNames(id, name) as (select ?, ?) update project, orgNames set project.name = orgNames.name where project.organization_id = orgNames.id and project.id = ?"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

@@ -123,6 +123,11 @@ export interface QueryRunner {
     readonly executeInTransactionCallsBeginAndCommit: boolean
     /** Whether a transaction can begin inside another one */
     readonly nestedTransactionsSupported: boolean
+    /**
+     * Whether the database loses the values of the parameters inside a `values (...)` table (`Values`), so the library
+     * writes it with selects: MariaDB, in a statement prepared in the server (Bun SQL)
+     */
+    readonly losesTheParamsOfValues?: boolean | undefined
     /** The reason of an error the driver gave, as the library names it (`UNIQUE_VIOLATION`, `DEADLOCK`, …) */
     getErrorReason(error: unknown): TsSqlErrorReason
     /** Whether an error comes from the database or the driver, and not from the code of the application */

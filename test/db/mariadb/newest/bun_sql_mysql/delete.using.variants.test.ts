@@ -404,7 +404,7 @@ describe(ctx.label, () => {
             const affected = await ctx.conn.deleteFrom(tIssue).using(ids).where(tIssue.projectId.equals(ids.id)).where(tIssue.id.equals(99999)).executeDelete()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"with projectIds(id) as (values (?)) delete from issue using issue, projectIds where issue.project_id = projectIds.id and issue.id = ?"`,
+                `"with projectIds(id) as (select ?) delete from issue using issue, projectIds where issue.project_id = projectIds.id and issue.id = ?"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

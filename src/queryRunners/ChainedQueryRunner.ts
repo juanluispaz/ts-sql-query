@@ -84,6 +84,9 @@ export class ChainedQueryRunner<T extends QueryRunner> implements QueryRunner {
     get nestedTransactionsSupported(): boolean {
         return this.queryRunner.nestedTransactionsSupported
     }
+    get losesTheParamsOfValues(): boolean {
+        return !!this.queryRunner.losesTheParamsOfValues
+    }
     getErrorReason(error: unknown): TsSqlErrorReason {
         return this.queryRunner.getErrorReason(error)
     }

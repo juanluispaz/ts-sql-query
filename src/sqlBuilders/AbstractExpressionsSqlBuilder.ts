@@ -399,8 +399,8 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         }
         return value
     }
-    /** Whether an element of a list is sent as null; a type adapter (one that trims a text) can make it so of any value */
-    private isElementWithoutValue(element: unknown, typeClass: DataTypeClass, adapted: boolean): boolean {
+    /** Whether an element of a list (of an `in`, of a `Values`) is sent as null; a type adapter (one that trims a text) can make it so of any value */
+    protected isElementWithoutValue(element: unknown, typeClass: DataTypeClass, adapted: boolean): boolean {
         if (this.isNullWhenSent(element, typeClass)) {
             return true
         }

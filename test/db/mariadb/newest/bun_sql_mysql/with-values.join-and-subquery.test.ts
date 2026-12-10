@@ -76,73 +76,68 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    //     test('inner-join-values-keeps-columns-required', async () => {
-    //         // INNER join a base table to an inline VALUES view. Inner join keeps
-    //         // the values columns required. Only project 1 has a code row, so the
-    //         // inner join yields exactly that one project.
-    //         const expected = [{ name: 'Marketing site', code: 'MKTG' }]
-    //         ctx.mockNext(expected)
-    //         const codes = Values.create(VProjectCode, 'projectCode', [
-    //             { projectId: 1, code: 'MKTG' },
-    //         ])
-    //
-    //         const rows = await ctx.conn.selectFrom(tProject)
-    //             .innerJoin(codes).on(codes.projectId.equals(tProject.id))
-    //             .select({
-    //                 name: tProject.name,
-    //                 code: codes.code,
-    //             })
-    //             .orderBy('name')
-    //             .executeSelectMany()
-    //
-    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectCode(projectId, code) as (values (?, ?)) select project.name as name, projectCode.code as code from project inner join projectCode on projectCode.projectId = project.id order by name"`)
-    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
-    //           [
-    //             1,
-    //             "MKTG",
-    //           ]
-    //         `)
-    //         // Inner join → code is REQUIRED (`string`), not widened to optional.
-    //         assertType<Exact<typeof rows, Array<{ name: string; code: string }>>>()
-    //         expect(rows).toEqual(expected)
-    //     })
+    test('inner-join-values-keeps-columns-required', async () => {
+        // INNER join a base table to an inline VALUES view. Inner join keeps
+        // the values columns required. Only project 1 has a code row, so the
+        // inner join yields exactly that one project.
+        const expected = [{ name: 'Marketing site', code: 'MKTG' }]
+        ctx.mockNext(expected)
+        const codes = Values.create(VProjectCode, 'projectCode', [{ projectId: 1, code: 'MKTG' }])
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    //     test('values-as-inline-query-value-hoists-with-to-outer', async () => {
-    //         // A `Values` feeding an inline scalar subquery nested inside an
-    //         // outer SELECT. The `WITH projectCode(...) AS (values ...)` clause
-    //         // produced by the inner subquery must bubble up to the OUTER query
-    //         // (the walks of the `with`s and of the tables of the query). The subquery picks the
-    //         // single code row, so the inline value is 'MKTG'.
-    //         const expected = [{ pickedCode: 'MKTG' }]
-    //         ctx.mockNext(expected)
-    //         const codes = Values.create(VProjectCode, 'projectCode', [
-    //             { projectId: 1, code: 'MKTG' },
-    //         ])
-    //
-    //         const pickedCode = ctx.conn.selectFrom(codes)
-    //             .where(codes.projectId.equals(1))
-    //             .selectOneColumn(codes.code)
-    //             .forUseAsInlineQueryValue()
-    //
-    //         const rows = await ctx.conn.selectFromNoTable()
-    //             .select({ pickedCode })
-    //             .executeSelectMany()
-    //
-    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectCode(projectId, code) as (values (?, ?)) select (select code as result from projectCode where projectId = ?) as pickedCode"`)
-    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
-    //           [
-    //             1,
-    //             "MKTG",
-    //             1,
-    //           ]
-    //         `)
-    //         // Inline subquery operand is optional-typed (the type system can't
-    //         // prove the values view yields exactly one row).
-    //         assertType<Exact<typeof rows, Array<{ pickedCode?: string }>>>()
-    //         expect(rows).toEqual(expected)
-    //     })
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .innerJoin(codes)
+            .on(codes.projectId.equals(tProject.id))
+            .select({
+                name: tProject.name,
+                code: codes.code,
+            })
+            .orderBy('name')
+            .executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectCode(projectId, code) as (select ?, ?) select project.name as name, projectCode.code as code from project inner join projectCode on projectCode.projectId = project.id order by name"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+            "MKTG",
+          ]
+        `)
+        // Inner join → code is REQUIRED (`string`), not widened to optional.
+        assertType<Exact<typeof rows, Array<{ name: string; code: string }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('values-as-inline-query-value-hoists-with-to-outer', async () => {
+        // A `Values` feeding an inline scalar subquery nested inside an
+        // outer SELECT. The `WITH projectCode(...) AS (values ...)` clause
+        // produced by the inner subquery must bubble up to the OUTER query
+        // (the walks of the `with`s and of the tables of the query). The subquery picks the
+        // single code row, so the inline value is 'MKTG'.
+        const expected = [{ pickedCode: 'MKTG' }]
+        ctx.mockNext(expected)
+        const codes = Values.create(VProjectCode, 'projectCode', [{ projectId: 1, code: 'MKTG' }])
+
+        const pickedCode = ctx.conn.selectFrom(codes).where(codes.projectId.equals(1)).selectOneColumn(codes.code).forUseAsInlineQueryValue()
+
+        const rows = await ctx.conn.selectFromNoTable().select({ pickedCode }).executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectCode(projectId, code) as (select ?, ?) select (select code as result from projectCode where projectId = ?) as pickedCode"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+            "MKTG",
+            1,
+          ]
+        `)
+        // Inline subquery operand is optional-typed (the type system can't
+        // prove the values view yields exactly one row).
+        assertType<Exact<typeof rows, Array<{ pickedCode?: string }>>>()
+        expect(rows).toEqual(expected)
+    })
 
     test('view-as-inline-query-value-hoists-source-to-outer', async () => {
         // A `View` feeding an inline scalar subquery nested inside an outer
@@ -169,44 +164,45 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    //     test('values-for-use-in-query-as-hoists-with-above-derived-table', async () => {
-    //         // A `Values` fed to `forUseInQueryAs('sub')` — the DERIVED-TABLE / CTE
-    //         // position (distinct from the scalar `forUseAsInlineQueryValue` above).
-    //         // The `WITH projectCode(...) AS (values ...)` clause the inline Values
-    //         // produces must hoist ABOVE the `sub` derived table that reads from it.
-    //         // The single code row survives, so the projected row is that code.
-    //         const expected = [{ code: 'MKTG', projectId: 1 }]
-    //         ctx.mockNext(expected)
-    //         const codes = Values.create(VProjectCode, 'projectCode', [
-    //             { projectId: 1, code: 'MKTG' },
-    //         ])
-    //
-    //         const sub = ctx.conn.selectFrom(codes)
-    //             .select({
-    //                 code:      codes.code,
-    //                 projectId: codes.projectId,
-    //             })
-    //             .forUseInQueryAs('sub')
-    //
-    //         const rows = await ctx.conn.selectFrom(sub)
-    //             .select({
-    //                 code:      sub.code,
-    //                 projectId: sub.projectId,
-    //             })
-    //             .executeSelectMany()
-    //
-    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectCode(projectId, code) as (values (?, ?)), sub as (select code as code, projectId as projectId from projectCode) select code as code, projectId as projectId from sub"`)
-    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
-    //           [
-    //             1,
-    //             "MKTG",
-    //           ]
-    //         `)
-    //         // Derived-table projection keeps the columns REQUIRED (no widening).
-    //         assertType<Exact<typeof rows, Array<{ code: string; projectId: number }>>>()
-    //         expect(rows).toEqual(expected)
-    //     })
+    test('values-for-use-in-query-as-hoists-with-above-derived-table', async () => {
+        // A `Values` fed to `forUseInQueryAs('sub')` — the DERIVED-TABLE / CTE
+        // position (distinct from the scalar `forUseAsInlineQueryValue` above).
+        // The `WITH projectCode(...) AS (values ...)` clause the inline Values
+        // produces must hoist ABOVE the `sub` derived table that reads from it.
+        // The single code row survives, so the projected row is that code.
+        const expected = [{ code: 'MKTG', projectId: 1 }]
+        ctx.mockNext(expected)
+        const codes = Values.create(VProjectCode, 'projectCode', [{ projectId: 1, code: 'MKTG' }])
+
+        const sub = ctx.conn
+            .selectFrom(codes)
+            .select({
+                code: codes.code,
+                projectId: codes.projectId,
+            })
+            .forUseInQueryAs('sub')
+
+        const rows = await ctx.conn
+            .selectFrom(sub)
+            .select({
+                code: sub.code,
+                projectId: sub.projectId,
+            })
+            .executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectCode(projectId, code) as (select ?, ?), sub as (select code as code, projectId as projectId from projectCode) select code as code, projectId as projectId from sub"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+            "MKTG",
+          ]
+        `)
+        // Derived-table projection keeps the columns REQUIRED (no widening).
+        assertType<Exact<typeof rows, Array<{ code: string; projectId: number }>>>()
+        expect(rows).toEqual(expected)
+    })
 
     test('view-for-use-in-query-as-hoists-source-above-derived-table', async () => {
         // A `View` fed to `forUseInQueryAs('sub')` — the same derived-table /
@@ -298,81 +294,79 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    //     test('values-in-where-in-subquery-hoists-with-to-outer', async () => {
-    //         // A `Values` feeding a WHERE `in (select …)` predicate. The code list hoists as
-    //         // `with projectCode(...) as (values ...)` above the outer query and the outer
-    //         // filter reads `id in (select projectId from projectCode)`. Codes cover projects
-    //         // 1 & 2, so both survive.
-    //         const expected = [
-    //             { id: 1, name: 'Marketing site' },
-    //             { id: 2, name: 'Internal tools' },
-    //         ]
-    //         ctx.mockNext(expected)
-    //         const codes = Values.create(VProjectCode, 'projectCode', [
-    //             { projectId: 1, code: 'MKTG' },
-    //             { projectId: 2, code: 'TOOLS' },
-    //         ])
-    //
-    //         const rows = await ctx.conn.selectFrom(tProject)
-    //             .where(tProject.id.in(
-    //                 ctx.conn.selectFrom(codes).selectOneColumn(codes.projectId)
-    //             ))
-    //             .select({ id: tProject.id, name: tProject.name })
-    //             .orderBy('id')
-    //             .executeSelectMany()
-    //
-    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectCode(projectId, code) as (values (?, ?), (?, ?)) select id as id, name as name from project where id in (select projectId as result from projectCode) order by id"`)
-    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
-    //           [
-    //             1,
-    //             "MKTG",
-    //             2,
-    //             "TOOLS",
-    //           ]
-    //         `)
-    //         assertType<Exact<typeof rows, Array<{ id: number; name: string }>>>()
-    //         expect(rows).toEqual(expected)
-    //     })
+    test('values-in-where-in-subquery-hoists-with-to-outer', async () => {
+        // A `Values` feeding a WHERE `in (select …)` predicate. The code list hoists as
+        // `with projectCode(...) as (values ...)` above the outer query and the outer
+        // filter reads `id in (select projectId from projectCode)`. Codes cover projects
+        // 1 & 2, so both survive.
+        const expected = [
+            { id: 1, name: 'Marketing site' },
+            { id: 2, name: 'Internal tools' },
+        ]
+        ctx.mockNext(expected)
+        const codes = Values.create(VProjectCode, 'projectCode', [
+            { projectId: 1, code: 'MKTG' },
+            { projectId: 2, code: 'TOOLS' },
+        ])
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    //     test('values-in-where-exists-hoists-with-to-outer', async () => {
-    //         // A `Values` inside a correlated WHERE `exists(...)` predicate. The code list
-    //         // hoists as `with projectCode(...) as (values ...)` above the outer query; the
-    //         // correlated subquery (`subSelectUsing(tProject)`) matches a project that has a
-    //         // code. Codes cover projects 1 & 2, so those two survive.
-    //         const expected = [
-    //             { id: 1, name: 'Marketing site' },
-    //             { id: 2, name: 'Internal tools' },
-    //         ]
-    //         ctx.mockNext(expected)
-    //         const codes = Values.create(VProjectCode, 'projectCode', [
-    //             { projectId: 1, code: 'MKTG' },
-    //             { projectId: 2, code: 'TOOLS' },
-    //         ])
-    //
-    //         const rows = await ctx.conn.selectFrom(tProject)
-    //             .where(ctx.conn.exists(
-    //                 ctx.conn.subSelectUsing(tProject).from(codes)
-    //                     .where(codes.projectId.equals(tProject.id))
-    //                     .selectOneColumn(codes.projectId)
-    //             ))
-    //             .select({ id: tProject.id, name: tProject.name })
-    //             .orderBy('id')
-    //             .executeSelectMany()
-    //
-    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectCode(projectId, code) as (values (?, ?), (?, ?)) select id as id, name as name from project where exists(select projectId as result from projectCode where projectId = project.id) order by id"`)
-    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
-    //           [
-    //             1,
-    //             "MKTG",
-    //             2,
-    //             "TOOLS",
-    //           ]
-    //         `)
-    //         assertType<Exact<typeof rows, Array<{ id: number; name: string }>>>()
-    //         expect(rows).toEqual(expected)
-    //     })
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .where(tProject.id.in(ctx.conn.selectFrom(codes).selectOneColumn(codes.projectId)))
+            .select({ id: tProject.id, name: tProject.name })
+            .orderBy('id')
+            .executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectCode(projectId, code) as (select ?, ? union all select ?, ?) select id as id, name as name from project where id in (select projectId as result from projectCode) order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+            "MKTG",
+            2,
+            "TOOLS",
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number; name: string }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('values-in-where-exists-hoists-with-to-outer', async () => {
+        // A `Values` inside a correlated WHERE `exists(...)` predicate. The code list
+        // hoists as `with projectCode(...) as (values ...)` above the outer query; the
+        // correlated subquery (`subSelectUsing(tProject)`) matches a project that has a
+        // code. Codes cover projects 1 & 2, so those two survive.
+        const expected = [
+            { id: 1, name: 'Marketing site' },
+            { id: 2, name: 'Internal tools' },
+        ]
+        ctx.mockNext(expected)
+        const codes = Values.create(VProjectCode, 'projectCode', [
+            { projectId: 1, code: 'MKTG' },
+            { projectId: 2, code: 'TOOLS' },
+        ])
+
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .where(ctx.conn.exists(ctx.conn.subSelectUsing(tProject).from(codes).where(codes.projectId.equals(tProject.id)).selectOneColumn(codes.projectId)))
+            .select({ id: tProject.id, name: tProject.name })
+            .orderBy('id')
+            .executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectCode(projectId, code) as (select ?, ? union all select ?, ?) select id as id, name as name from project where exists(select projectId as result from projectCode where projectId = project.id) order by id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+            "MKTG",
+            2,
+            "TOOLS",
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number; name: string }>>>()
+        expect(rows).toEqual(expected)
+    })
     // Tests referencing these are commented out above with NOT-SUPPORTED
     // markers; keep the bindings referenced so noUnusedLocals stays green.
     void VProjectCode

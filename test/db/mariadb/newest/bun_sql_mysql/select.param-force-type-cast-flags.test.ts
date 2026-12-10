@@ -69,26 +69,25 @@ describe(ctx.label, () => {
         expect(row).toEqual(expected)
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    /*
     test('typed-params/a-values-row-with-a-null', async () => {
         // The first row's amount is null. A database that types a column of the
         // Values list from its rows needs that null typed as int; otherwise the
         // column could be text, and 5 would come back as '5'.
-        ctx.mockNext([{ id: 1, amount: null }, { id: 2, amount: 5 }])
+        ctx.mockNext([
+            { id: 1, amount: null },
+            { id: 2, amount: 5 },
+        ])
         const amounts = Values.create(VAmount, 'vAmount', [
             { id: 1, amount: null },
             { id: 2, amount: 5 },
         ])
-        const rows = await ctx.conn.selectFrom(amounts)
-            .select({ id: amounts.id, amount: amounts.amount })
-            .orderBy('id')
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with vAmount(id, amount) as (values (?, ?), (?, ?)) select id as id, amount as amount from vAmount order by id"`)
+        const rows = await ctx.conn.selectFrom(amounts).select({ id: amounts.id, amount: amounts.amount }).orderBy('id').executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with vAmount(id, amount) as (select ?, null union all select ?, ?) select id as id, amount as amount from vAmount order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
-            null,
             2,
             5,
           ]
@@ -98,13 +97,11 @@ describe(ctx.label, () => {
             false,
             false,
             false,
-            false,
           ]
         `)
         assertType<Exact<typeof rows, Array<{ id: number; amount?: number }>>>()
         expect(rows).toEqual([{ id: 1 }, { id: 2, amount: 5 }])
     })
-    */
 
     test('typed-params/a-function-argument', async () => {
         // count_open_issues(1) counts the open issues of project 1: issue 1.

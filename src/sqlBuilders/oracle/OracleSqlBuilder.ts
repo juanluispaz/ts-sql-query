@@ -4,17 +4,7 @@ import { dateOfStoredTimesOf } from '../../values/temporal/temporalReference.js'
 import type { PlainTemporalConstantFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
 import { oracleOperationsThatNeedParenthesis } from './oracleOperationsThatNeedParenthesis.js'
-import type {
-    InsertData,
-    SelectData,
-    JoinData,
-    QueryColumns,
-    FlatQueryColumns,
-    WithSelectData,
-    WithValuesData,
-    OrderByEntry,
-    SqlOperation,
-} from '../SqlBuilder.js'
+import type { InsertData, SelectData, JoinData, QueryColumns, FlatQueryColumns, WithSelectData, OrderByEntry, SqlOperation } from '../SqlBuilder.js'
 import { flattenQueryColumns, queryColumnPosition } from '../../tables/queryColumns.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { CustomBooleanTypeAdapter } from '../../typeAdapters/TypeAdapter.js'
@@ -69,7 +59,6 @@ import { ConstNode } from '../../nodes/constants.js'
 import type { database } from '../../vocabulary/marks.js'
 import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
 import { valueForMessage } from '../../errors/valueForMessage.js'
-import { propertyOf } from '../../objects/plainObjects.js'
 
 // A run of the characters of a name without quotes, with the dots between the parts of a name: `$` and `#`
 // (`V$SESSION`, `T#1`) and the `@` of a database link (`emp@remote`)
@@ -752,52 +741,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         }
         return super.inlineSelectAsValueForCondition(query, context)
     }
-    protected override buildWithValues(withValues: WithValuesData, context: SqlBuildContext): string {
-        if (this.connectionConfiguration.compatibilityVersion >= 23_004_000) {
-            return super.buildWithValues(withValues, context)
-        }
-        // Oracle < 23ai has no SQL-standard VALUES table constructor;
-        // emulate as `select … from dual union all select … from dual`.
-        const tableOrView = withValues.tableOrView
-        let columns = ''
-        const columnNames = columnPathsOf(withValues.tableOrView)
-        for (let i = 0, length = columnNames.length; i < length; i++) {
-            const columnName = columnNames[i]!
-            const column = getColumnOfObject(tableOrView, columnName)
-            if (!column) {
-                continue
-            }
-            if (columns) {
-                columns += ', '
-            }
-            const nodeColumn = asDBColumnValueSource(column)
-            columns += this.appendColumnAlias(nodeColumn[impl].name, context)
-        }
-
-        const values = withValues.values
-        let valuesSql = ''
-        for (let i = 0, length = values.length; i < length; i++) {
-            if (valuesSql) {
-                valuesSql += ' union all '
-            }
-            const value = values[i]!
-            let valueSql = ''
-            const columnNames = columnPathsOf(withValues.tableOrView)
-            for (let j = 0, length = columnNames.length; j < length; j++) {
-                const columnName = columnNames[j]!
-                const column = getColumnOfObject(tableOrView, columnName)
-                if (!column) {
-                    continue
-                }
-                if (valueSql) {
-                    valueSql += ', '
-                }
-                valueSql += this.appendSetValue(columnName, i, column, propertyOf(value, columnName), context)
-            }
-            valuesSql += 'select ' + valueSql + ' from dual'
-        }
-
-        return this.escape(withValues.name, false) + '(' + columns + ') as (' + valuesSql + ')'
+    // The values table came with Oracle 23.4
+    protected override writesValuesAsSelects(): boolean {
+        return this.connectionConfiguration.compatibilityVersion < 23_004_000
     }
     protected override appendWithColumns(withData: WithSelectData, context: SqlBuildContext): string {
         if (withData.selectData.type === 'plain') {

@@ -237,13 +237,14 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             columns += this.appendColumnAlias(nodeColumn[impl].name, context)
         }
         result += '(' + columns + ')'
-        result += ' as (values '
+        const asSelects = this.writesValuesAsSelects()
+        result += asSelects ? ' as (' : ' as (values '
 
         const values = withValues.values
         let valuesSql = ''
         for (let i = 0, length = values.length; i < length; i++) {
             if (valuesSql) {
-                valuesSql += ', '
+                valuesSql += asSelects ? ' union all ' : ', '
             }
             const value = values[i]!
             let valueSql = ''
@@ -259,13 +260,17 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 }
                 valueSql += this.appendSetValue(columnName, i, column, propertyOf(value, columnName), context)
             }
-            valuesSql += this.withValuesRowConstructorKeyword() + '(' + valueSql + ')'
+            valuesSql += asSelects ? 'select ' + valueSql + this.fromNoTable() : this.withValuesRowConstructorKeyword() + '(' + valueSql + ')'
         }
         result += valuesSql
         result += ')'
         return result
     }
     writesRecursiveWithsNearTheQueryTheyReferTo(): boolean {
+        return false
+    }
+    /** Whether a `Values` is written with a select for each row, where `values (...)` isn't or loses its parameters */
+    protected writesValuesAsSelects(): boolean {
         return false
     }
     protected withValuesRowConstructorKeyword(): string {

@@ -38,6 +38,10 @@ export class BunSqlMySqlQueryRunner extends AbstractBunSqlQueryRunner {
             )
         }
     }
+    // MDEV-33477: Bun SQL prepares its statements
+    get losesTheParamsOfValues(): boolean {
+        return this.currentDatabase === 'mariaDB'
+    }
     override useDatabase(database: DatabaseType): void {
         if (database !== 'mySql' && database !== 'mariaDB') {
             throw unsupportedDatabaseError(database, 'BunSqlMySqlQueryRunner', 'mySql or mariaDB')

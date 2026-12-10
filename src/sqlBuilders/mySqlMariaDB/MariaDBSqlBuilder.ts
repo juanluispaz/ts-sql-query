@@ -1,7 +1,7 @@
 import type { SqlBuildContext } from '../SqlBuildContext.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { AbstractMySqlMariaDBSqlBuilder, columnWrittenBy } from './AbstractMySqlMariaDBSqlBuilder.js'
-import type { FlatQueryColumns, InsertData, SelectData, UpdateData } from '../SqlBuilder.js'
+import type { DeleteData, FlatQueryColumns, InsertData, SelectData, UpdateData, WithValuesData } from '../SqlBuilder.js'
 import type { DBColumn } from '../../tables/Column.js'
 import { isMariaDBReservedWord } from './mariaDBReservedWords.js'
 import { isUuidText } from '../uuidTextSql.js'
@@ -15,6 +15,7 @@ import type { database } from '../../vocabulary/marks.js'
 import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
 import { flattenQueryColumns } from '../../tables/queryColumns.js'
 import { nodeOf } from '../../nodes/ValueSourceNode.js'
+import { classOf, typeAdapterOf } from '../../nodes/adaptedTypeClass.js'
 import { FragmentNode } from '../../nodes/fragments.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import { valueForMessage } from '../../errors/valueForMessage.js'
@@ -25,6 +26,71 @@ interface MariaDBSqlBuilderConfiguration extends ConnectionConfiguration {
 }
 
 export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBSqlBuilderConfiguration> {
+    /** An update or a delete is being written, on a version that has no with there (writesWithsInline) */
+    private writingAnUpdateOrDelete: boolean
+    /** The rows of a Values are being written as selects (writesValuesAsSelects) */
+    private writingValuesAsSelects: boolean
+
+    constructor() {
+        super()
+        this.writingAnUpdateOrDelete = false
+        this.writingValuesAsSelects = false
+    }
+    protected override writesValuesAsSelects(): boolean {
+        return !!this.queryRunner.losesTheParamsOfValues
+    }
+    protected override buildWithValues(withValues: WithValuesData, context: SqlBuildContext): string {
+        this.writingValuesAsSelects = this.writesValuesAsSelects()
+        try {
+            return super.buildWithValues(withValues, context)
+        } finally {
+            this.writingValuesAsSelects = false
+        }
+    }
+    protected override appendValuesAsSelects(withValues: WithValuesData, context: SqlBuildContext): string {
+        this.writingValuesAsSelects = this.writesValuesAsSelects()
+        try {
+            return super.appendValuesAsSelects(withValues, context)
+        } finally {
+            this.writingValuesAsSelects = false
+        }
+    }
+    // A null parameter of a prepared statement is binary before MariaDB 10.6, and it makes binary the texts of its column
+    // in the other rows, padded with zeros (measured through Bun SQL on 10.3, 10.4 and 10.5); a literal null doesn't
+    protected override appendValueForColumn(column: DBColumn, value: unknown, context: SqlBuildContext, forceTypeCast: boolean): string {
+        if (this.writingValuesAsSelects && this.isSentAsNull(column, value)) {
+            return 'null'
+        }
+        return super.appendValueForColumn(column, value, context, forceTypeCast)
+    }
+    private isSentAsNull(column: DBColumn, value: unknown): boolean {
+        const typeClass = classOf(asDBColumnValueSource(column))
+        const adapted = typeAdapterOf(typeClass) !== undefined
+        if (adapted && (value === null || value === undefined)) {
+            return this.isNullSent(this.transformParamToDB(value, typeClass))
+        }
+        return this.isElementWithoutValue(value, typeClass, adapted)
+    }
+    // MariaDB before 12.3 rejects a with before an update or a delete: each one is written inline
+    protected override writesWithsInline(): boolean {
+        return this.writingAnUpdateOrDelete
+    }
+    override buildUpdate(query: UpdateData, context: SqlBuildContext): string {
+        this.writingAnUpdateOrDelete = this.connectionConfiguration.compatibilityVersion < 12_003_000
+        try {
+            return super.buildUpdate(query, context)
+        } finally {
+            this.writingAnUpdateOrDelete = false
+        }
+    }
+    override buildDelete(query: DeleteData, context: SqlBuildContext): string {
+        this.writingAnUpdateOrDelete = this.connectionConfiguration.compatibilityVersion < 12_003_000
+        try {
+            return super.buildDelete(query, context)
+        } finally {
+            this.writingAnUpdateOrDelete = false
+        }
+    }
     // MariaDB 10.5+ reads a column of the row in its on duplicate key update with a subquery over a derived table of
     // the table (measured on 10.5.29 and 13.0.2; 10.4 and 10.3 reject the outer reference, 1054)
     protected override supportOldRowReadInOnDuplicateKeyUpdate(): boolean {

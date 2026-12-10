@@ -272,6 +272,9 @@ export class MockQueryRunner extends AbstractQueryRunner {
     override get isMocked(): boolean {
         return true
     }
+    get losesTheParamsOfValues(): boolean {
+        return this.queryRunnerName === 'BunSqlMySqlQueryRunner' && this.currentDatabase === 'mariaDB'
+    }
     override get nestedTransactionsSupported(): boolean {
         return this.allowNestedTransactions
     }

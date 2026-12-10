@@ -127,6 +127,9 @@ export class SwitchableQueryRunner implements QueryRunner {
     get executeInTransactionCallsBeginAndCommit(): boolean {
         return this.target.executeInTransactionCallsBeginAndCommit
     }
+    get losesTheParamsOfValues(): boolean {
+        return !!this.target.losesTheParamsOfValues
+    }
     get nestedTransactionsSupported(): boolean {
         return this.target.nestedTransactionsSupported
     }

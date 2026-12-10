@@ -1105,96 +1105,82 @@ describe(ctx.label, () => {
 
     // -- the `Values` column factories ------------------------------------
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    //     test('values-column/own-int-add-keeps-the-column-data-type', async () => {
-    //         // The tuple carries cents 5, bound scaled as 500; plus 9 `Cents` bound as
-    //         // 900. The sum 1400 reads back as 14.
-    //         ctx.mockNext(1400)
-    //         const billing = Values.create(VDerivedBilling, 'derivedBilling', [
-    //             { cents: 5, money: 1 },
-    //         ])
-    //         const v = await ctx.conn.selectFrom(billing)
-    //             .selectOneColumn(billing.cents.add(9))
-    //             .executeSelectOne()
-    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with derivedBilling(cents, money) as (values (?, ?)) select cents + ? as result from derivedBilling"`)
-    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
-    //           [
-    //             500,
-    //             100,
-    //             900,
-    //           ]
-    //         `)
-    //         assertType<Exact<typeof v, number>>()
-    //         expect(v).toBe(14)
-    //     })
+    test('values-column/own-int-add-keeps-the-column-data-type', async () => {
+        // The tuple carries cents 5, bound scaled as 500; plus 9 `Cents` bound as
+        // 900. The sum 1400 reads back as 14.
+        ctx.mockNext(1400)
+        const billing = Values.create(VDerivedBilling, 'derivedBilling', [{ cents: 5, money: 1 }])
+        const v = await ctx.conn.selectFrom(billing).selectOneColumn(billing.cents.add(9)).executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"with derivedBilling(cents, money) as (select ?, ?) select cents + ? as result from derivedBilling"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            500,
+            100,
+            900,
+          ]
+        `)
+        assertType<Exact<typeof v, number>>()
+        expect(v).toBe(14)
+    })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    //     test('values-column/own-double-add-keeps-the-column-data-type', async () => {
-    //         // The tuple carries money 1, bound scaled as 100; plus 1 `Money` bound as
-    //         // 100. The sum 200 reads back as 2.
-    //         ctx.mockNext(200)
-    //         const billing = Values.create(VDerivedBilling, 'derivedBilling', [
-    //             { cents: 5, money: 1 },
-    //         ])
-    //         const v = await ctx.conn.selectFrom(billing)
-    //             .selectOneColumn(billing.money.add(1))
-    //             .executeSelectOne()
-    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with derivedBilling(cents, money) as (values (?, ?)) select money + ? as result from derivedBilling"`)
-    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
-    //           [
-    //             500,
-    //             100,
-    //             100,
-    //           ]
-    //         `)
-    //         assertType<Exact<typeof v, number>>()
-    //         expect(v).toBe(2)
-    //     })
+    test('values-column/own-double-add-keeps-the-column-data-type', async () => {
+        // The tuple carries money 1, bound scaled as 100; plus 1 `Money` bound as
+        // 100. The sum 200 reads back as 2.
+        ctx.mockNext(200)
+        const billing = Values.create(VDerivedBilling, 'derivedBilling', [{ cents: 5, money: 1 }])
+        const v = await ctx.conn.selectFrom(billing).selectOneColumn(billing.money.add(1)).executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"with derivedBilling(cents, money) as (select ?, ?) select money + ? as result from derivedBilling"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            500,
+            100,
+            100,
+          ]
+        `)
+        assertType<Exact<typeof v, number>>()
+        expect(v).toBe(2)
+    })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    //     test('values-optional-column/own-int-add-keeps-the-column-data-type', async () => {
-    //         // The optional sibling: the same tuple through `optionalColumn`, so the
-    //         // projected leaf is optional while the derivation is unchanged.
-    //         ctx.mockNext({ derived: 1400 })
-    //         const billing = Values.create(VDerivedBillingOptional, 'derivedBillingOpt', [
-    //             { cents: 5, money: 1 },
-    //         ])
-    //         const row = await ctx.conn.selectFrom(billing)
-    //             .select({ derived: billing.cents.add(9) })
-    //             .executeSelectOne()
-    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with derivedBillingOpt(cents, money) as (values (?, ?)) select cents + ? as derived from derivedBillingOpt"`)
-    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
-    //           [
-    //             500,
-    //             100,
-    //             900,
-    //           ]
-    //         `)
-    //         assertType<Exact<typeof row, { derived?: number }>>()
-    //         expect(row).toEqual({ derived: 14 })
-    //     })
+    test('values-optional-column/own-int-add-keeps-the-column-data-type', async () => {
+        // The optional sibling: the same tuple through `optionalColumn`, so the
+        // projected leaf is optional while the derivation is unchanged.
+        ctx.mockNext({ derived: 1400 })
+        const billing = Values.create(VDerivedBillingOptional, 'derivedBillingOpt', [{ cents: 5, money: 1 }])
+        const row = await ctx.conn
+            .selectFrom(billing)
+            .select({ derived: billing.cents.add(9) })
+            .executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"with derivedBillingOpt(cents, money) as (select ?, ?) select cents + ? as derived from derivedBillingOpt"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            500,
+            100,
+            900,
+          ]
+        `)
+        assertType<Exact<typeof row, { derived?: number }>>()
+        expect(row).toEqual({ derived: 14 })
+    })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    //     test('values-optional-column/own-double-add-keeps-the-column-data-type', async () => {
-    //         // The optional sibling of the RealsType case above.
-    //         ctx.mockNext({ derived: 200 })
-    //         const billing = Values.create(VDerivedBillingOptional, 'derivedBillingOpt', [
-    //             { cents: 5, money: 1 },
-    //         ])
-    //         const row = await ctx.conn.selectFrom(billing)
-    //             .select({ derived: billing.money.add(1) })
-    //             .executeSelectOne()
-    //         expect(ctx.lastSql).toMatchInlineSnapshot(`"with derivedBillingOpt(cents, money) as (values (?, ?)) select money + ? as derived from derivedBillingOpt"`)
-    //         expect(ctx.lastParams).toMatchInlineSnapshot(`
-    //           [
-    //             500,
-    //             100,
-    //             100,
-    //           ]
-    //         `)
-    //         assertType<Exact<typeof row, { derived?: number }>>()
-    //         expect(row).toEqual({ derived: 2 })
-    //     })
+    test('values-optional-column/own-double-add-keeps-the-column-data-type', async () => {
+        // The optional sibling of the RealsType case above.
+        ctx.mockNext({ derived: 200 })
+        const billing = Values.create(VDerivedBillingOptional, 'derivedBillingOpt', [{ cents: 5, money: 1 }])
+        const row = await ctx.conn
+            .selectFrom(billing)
+            .select({ derived: billing.money.add(1) })
+            .executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"with derivedBillingOpt(cents, money) as (select ?, ?) select money + ? as derived from derivedBillingOpt"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            500,
+            100,
+            100,
+          ]
+        `)
+        assertType<Exact<typeof row, { derived?: number }>>()
+        expect(row).toEqual({ derived: 2 })
+    })
     // Tests referencing these are commented out above with NOT-SUPPORTED
     // markers; keep the bindings referenced so noUnusedLocals stays green.
     void VDerivedBilling

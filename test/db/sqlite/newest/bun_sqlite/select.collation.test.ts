@@ -2,9 +2,7 @@
 // so these tests use explicit cased constants like 'ABCabc' to pin the new
 // behaviour): `.collate()` (built-in BINARY/NOCASE), `replaceAll` (inert on
 // SQLite, whose REPLACE ignores collation), and `replaceAllInsensitive` (a
-// configurable UDF name, falling back to a plain case-sensitive `replace` when
-// unset; the UDF-configured emission is documented, not matrix-tested, since
-// the function is user-registered). The test-name set is shared across every
+// recursive query, without the functions of the library). The test-name set is shared across every
 // dialect cell; the ones a dialect cannot run are kept commented for symmetry.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
@@ -159,7 +157,9 @@ describe(ctx.label, () => {
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, v: s.replaceAllInsensitive(s, 'X') })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, replace(external_ref, external_ref, ?1) as v from issue where id = ?2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (with recursive r_1_(t, f, r, o) as (select external_ref, external_ref, ?1, '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_1_ where f <> '' and instr(lower(t), lower(f)) > 0) select o || t from r_1_ where instr(lower(t), lower(f)) = 0 or f = '') as v from issue where id = ?2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "X",
@@ -193,17 +193,19 @@ describe(ctx.label, () => {
     })
 
     // ── replaceAllInsensitive ──────────────────────────────────────────
-    // With no `libraryFunctions` configured, SQLite falls back to a
-    // plain case-sensitive `replace(...)` (documented, never an error). 'ABCabc'
-    // → only 'abc' matches → 'ABCX'.
+    // Without the functions of the library (`libraryFunctions`), SQLite has no
+    // insensitive replace: a recursive query replaces one match in each step.
+    // 'ABCabc' → 'XX'.
     test('replaceAllInsensitive on cased data', async () => {
-        const expected = [{ v: 'ABCX' }]
+        const expected = [{ v: 'XX' }]
         ctx.mockNext(expected)
         const result = await ctx.conn
             .selectFromNoTable()
             .select({ v: ctx.conn.const('ABCabc', 'string').replaceAllInsensitive('abc', 'X') })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select replace(?1, ?2, ?3) as v"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (with recursive r_1_(t, f, r, o) as (select ?1, ?2, ?3, '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_1_ where instr(lower(t), lower(f)) > 0) select o || t from r_1_ where instr(lower(t), lower(f)) = 0) as v"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "ABCabc",
@@ -225,7 +227,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // The fallback `replace` matches literally, so a dot in the search term only
+    // The text to look for matches literally, so a dot in the search term only
     // matches 'a.c' → 'ZaXc' (no regex over-matching).
     test('replaceAllInsensitive with a regex-metacharacter term', async () => {
         const expected = [{ v: 'ZaXc' }]
@@ -234,7 +236,9 @@ describe(ctx.label, () => {
             .selectFromNoTable()
             .select({ v: ctx.conn.const('a.caXc', 'string').replaceAllInsensitive('a.c', 'Z') })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select replace(?1, ?2, ?3) as v"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (with recursive r_1_(t, f, r, o) as (select ?1, ?2, ?3, '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_1_ where instr(lower(t), lower(f)) > 0) select o || t from r_1_ where instr(lower(t), lower(f)) = 0) as v"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "a.caXc",
@@ -257,7 +261,9 @@ describe(ctx.label, () => {
             .selectFromNoTable()
             .select({ v: ctx.conn.const('XmasXmas', 'string').replaceAllInsensitive('mas', 'a\\1$0b') })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select replace(?1, ?2, ?3) as v"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (with recursive r_1_(t, f, r, o) as (select ?1, ?2, ?3, '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_1_ where instr(lower(t), lower(f)) > 0) select o || t from r_1_ where instr(lower(t), lower(f)) = 0) as v"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "XmasXmas",
@@ -339,7 +345,9 @@ describe(ctx.label, () => {
             .selectFromNoTable()
             .select({ v: ctx.conn.const('ABCabc', 'string').replaceAll('abc', 'X').replaceAllInsensitive('qz', 'Y') })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select replace(replace(?1, ?2, ?3), ?4, ?5) as v"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (with recursive r_1_(t, f, r, o) as (select replace(?1, ?2, ?3), ?4, ?5, '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_1_ where instr(lower(t), lower(f)) > 0) select o || t from r_1_ where instr(lower(t), lower(f)) = 0) as v"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "ABCabc",
@@ -360,7 +368,9 @@ describe(ctx.label, () => {
             .selectFromNoTable()
             .select({ v: ctx.conn.const('ABCabc', 'string').replaceAllInsensitive('qz', 'X').collate('BINARY') })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select replace(?1, ?2, ?3) collate BINARY as v"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (with recursive r_1_(t, f, r, o) as (select ?1, ?2, ?3, '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_1_ where instr(lower(t), lower(f)) > 0) select o || t from r_1_ where instr(lower(t), lower(f)) = 0) collate BINARY as v"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "ABCabc",
@@ -546,7 +556,9 @@ describe(ctx.label, () => {
             .selectFromNoTable()
             .select({ v: ctx.conn.const('ZabcZabc', 'string').replaceAllInsensitive(ctx.conn.const('abc', 'string'), 'X') })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select replace(?1, ?2, ?3) as v"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (with recursive r_1_(t, f, r, o) as (select ?1, ?2, ?3, '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_1_ where instr(lower(t), lower(f)) > 0) select o || t from r_1_ where instr(lower(t), lower(f)) = 0) as v"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "ZabcZabc",
@@ -564,7 +576,9 @@ describe(ctx.label, () => {
             .selectFromNoTable()
             .select({ v: ctx.conn.const('ZabcZabc', 'string').replaceAllInsensitive('abc', ctx.conn.const('Y', 'string')) })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select replace(?1, ?2, ?3) as v"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (with recursive r_1_(t, f, r, o) as (select ?1, ?2, ?3, '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_1_ where instr(lower(t), lower(f)) > 0) select o || t from r_1_ where instr(lower(t), lower(f)) = 0) as v"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "ZabcZabc",
@@ -582,7 +596,9 @@ describe(ctx.label, () => {
             .selectFromNoTable()
             .select({ v: ctx.conn.const('ZabcZabc', 'string').replaceAllInsensitive(ctx.conn.const('abc', 'string'), ctx.conn.const('W', 'string')) })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select replace(?1, ?2, ?3) as v"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (with recursive r_1_(t, f, r, o) as (select ?1, ?2, ?3, '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_1_ where instr(lower(t), lower(f)) > 0) select o || t from r_1_ where instr(lower(t), lower(f)) = 0) as v"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "ZabcZabc",
@@ -603,7 +619,9 @@ describe(ctx.label, () => {
                 vrepl: ctx.conn.const('ZabcZabc', 'string').replaceAllInsensitiveIfValue('abc', ctx.conn.const('Y', 'string')),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select replace(?1, ?2, ?3) as vfind, replace(?4, ?5, ?6) as vrepl"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (with recursive r_1_(t, f, r, o) as (select ?1, ?2, ?3, '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_1_ where instr(lower(t), lower(f)) > 0) select o || t from r_1_ where instr(lower(t), lower(f)) = 0) as vfind, (with recursive r_2_(t, f, r, o) as (select ?4, ?5, ?6, '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_2_ where instr(lower(t), lower(f)) > 0) select o || t from r_2_ where instr(lower(t), lower(f)) = 0) as vrepl"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "ZabcZabc",

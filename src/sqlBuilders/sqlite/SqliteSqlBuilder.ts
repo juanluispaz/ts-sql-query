@@ -1802,25 +1802,6 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
     override zonedKeptAsText(): boolean {
         return true
     }
-    // SQLite has no cot nor reverse
-    override cot(context: SqlBuildContext, valueSource: SqlPart): string {
-        return '1 / tan(' + this.appendSql(valueSource, context, false) + ')'
-    }
-    override reverse(context: SqlBuildContext, valueSource: SqlPart): string {
-        // One character in each step; the text is in a select without a from (README.md, "SQLite: a replace without the functions of the library")
-        const name = 'r_' + context.generateUnique() + '_'
-        return (
-            '(with recursive ' +
-            name +
-            '(t, o) as (select ' +
-            this.appendSql(valueSource, context, false) +
-            ", '' union all select substr(t, 2), substr(t, 1, 1) || o from " +
-            name +
-            " where t <> '') select o from " +
-            name +
-            " where t = '')"
-        )
-    }
     // See README.md, "SQLite: a replace without the functions of the library"
     protected override replaceTextInsensitive(
         context: SqlBuildContext,
@@ -1839,8 +1820,8 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
             return 'tsq_ci_replace(' + operands + ')'
         }
         // A text of the query can be empty, or null
-        const canBeEmpty = this.isValueOfTheQuery(value)
-        const canBeNull = this.isValueOfTheQuery(value2) || this.isNullValue(value2)
+        const canBeEmpty = value instanceof ValueSourceNode && !this.isValueKnownWhenTheQueryIsBuilt(value)
+        const canBeNull = value2 instanceof ValueSourceNode && (!this.isValueKnownWhenTheQueryIsBuilt(value2) || this.isNullValue(value2))
         const name = 'r_' + context.generateUnique() + '_'
         const position = 'instr(lower(t), lower(f))'
         return (
@@ -1868,16 +1849,33 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
             ')'
         )
     }
-    // Without the functions of the library, SQLite has no way: its replace gives the text as it is
     protected override supportReplaceAllEmptyFind(): boolean {
-        return this.libraryFunctionsInstalled()
+        return true
     }
     // tsq_ci_replace puts the replacement at every position for an empty text to look for
     protected override replaceTextInsensitivePutsEmptyFind(): boolean {
         return this.libraryFunctionsInstalled()
     }
     protected override replaceAllEmptyFind(context: SqlBuildContext, valueSource: SqlPart, value2: unknown, typeClass: DataTypeClass): string {
-        return 'tsq_ci_replace(' + this.appendSql(valueSource, context, false) + ", '', " + this.appendReplaceOperand(value2, context, typeClass) + ')'
+        const text = this.appendSql(valueSource, context, false)
+        const replacement = this.appendReplaceOperand(value2, context, typeClass)
+        if (this.libraryFunctionsInstalled()) {
+            return 'tsq_ci_replace(' + text + ", '', " + replacement + ')'
+        }
+        const name = 'r_' + context.generateUnique() + '_'
+        return (
+            '(with recursive ' +
+            name +
+            '(t, r, o) as (select ' +
+            text +
+            ', ' +
+            replacement +
+            ", '' union all select substr(t, 2), r, o || r || substr(t, 1, 1) from " +
+            name +
+            " where t <> '') select o || r from " +
+            name +
+            " where t = '')"
+        )
     }
     /** The date and time with its offset of the text of a zoned date and time, as the date functions take it */
     private sqliteZonedTextDateTime(context: SqlBuildContext, valueSource: SqlPart): string {

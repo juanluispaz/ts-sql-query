@@ -1004,18 +1004,18 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableTypeWithoutOf<VA
      * As `replaceAll`, ignoring case when it looks for `findString`.
      *
      * On PostgreSQL it writes `regexp_replace(..., 'gi')`, which ignores only case; on MySQL and MariaDB
-     * `regexp_replace` with the connection's `insensitiveCollation` when it has one; on SQL Server and Oracle
+     * `regexp_replace`, with the connection's `insensitiveCollation` when it has one; on SQL Server and Oracle
      * `replace` under a case-insensitive collation. On SQLite it calls the function of the library
-     * `tsq_ci_replace` with `libraryFunctions` installed, and without it it is the case-sensitive `replace`.
+     * `tsq_ci_replace` with `libraryFunctions` installed, and without them it writes a recursive query.
      */
     replaceAllInsensitive(findString: string, replaceWith: string): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /**
      * As `replaceAll`, ignoring case when it looks for `findString`.
      *
      * On PostgreSQL it writes `regexp_replace(..., 'gi')`, which ignores only case; on MySQL and MariaDB
-     * `regexp_replace` with the connection's `insensitiveCollation` when it has one; on SQL Server and Oracle
+     * `regexp_replace`, with the connection's `insensitiveCollation` when it has one; on SQL Server and Oracle
      * `replace` under a case-insensitive collation. On SQLite it calls the function of the library
-     * `tsq_ci_replace` with `libraryFunctions` installed, and without it it is the case-sensitive `replace`.
+     * `tsq_ci_replace` with `libraryFunctions` installed, and without them it writes a recursive query.
      */
     replaceAllInsensitive<VALUE2 extends StringOperand>(
         findString: string,
@@ -1025,9 +1025,9 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableTypeWithoutOf<VA
      * As `replaceAll`, ignoring case when it looks for `findString`.
      *
      * On PostgreSQL it writes `regexp_replace(..., 'gi')`, which ignores only case; on MySQL and MariaDB
-     * `regexp_replace` with the connection's `insensitiveCollation` when it has one; on SQL Server and Oracle
+     * `regexp_replace`, with the connection's `insensitiveCollation` when it has one; on SQL Server and Oracle
      * `replace` under a case-insensitive collation. On SQLite it calls the function of the library
-     * `tsq_ci_replace` with `libraryFunctions` installed, and without it it is the case-sensitive `replace`.
+     * `tsq_ci_replace` with `libraryFunctions` installed, and without them it writes a recursive query.
      */
     replaceAllInsensitive<VALUE extends StringOperand>(
         findString: VALUE,
@@ -1037,9 +1037,9 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableTypeWithoutOf<VA
      * As `replaceAll`, ignoring case when it looks for `findString`.
      *
      * On PostgreSQL it writes `regexp_replace(..., 'gi')`, which ignores only case; on MySQL and MariaDB
-     * `regexp_replace` with the connection's `insensitiveCollation` when it has one; on SQL Server and Oracle
+     * `regexp_replace`, with the connection's `insensitiveCollation` when it has one; on SQL Server and Oracle
      * `replace` under a case-insensitive collation. On SQLite it calls the function of the library
-     * `tsq_ci_replace` with `libraryFunctions` installed, and without it it is the case-sensitive `replace`.
+     * `tsq_ci_replace` with `libraryFunctions` installed, and without them it writes a recursive query.
      */
     replaceAllInsensitive<VALUE extends StringOperand, VALUE2 extends StringOperand>(
         findString: VALUE,

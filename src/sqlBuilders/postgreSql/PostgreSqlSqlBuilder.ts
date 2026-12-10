@@ -368,9 +368,22 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         value2: unknown,
         typeClass: DataTypeClass,
     ): string {
-        // PostgreSQL's `REPLACE` ignores collation; fold case with `regexp_replace(..., 'gi')`.
-        // The `'gi'` flag is **case-only** — it cannot honour `insensitiveCollation`, a language
-        // collation, or accents (a documented per-engine limitation). `g` replaces every match.
+        const collation = this.connectionConfiguration.insensitiveCollation
+        if (collation && this.replacesWithTheInsensitiveCollation()) {
+            // In a select, so the collation doesn't reach what is done with the result
+            return (
+                '(select replace(' +
+                this.appendSqlParenthesis(valueSource, context, false) +
+                ' collate ' +
+                this.appendCollationName(collation) +
+                ', ' +
+                this.appendReplaceOperand(value, context, typeClass) +
+                ', ' +
+                this.appendReplaceOperand(value2, context, typeClass) +
+                ') collate "default")'
+            )
+        }
+        // The flag `g` replaces every match; `i` ignores the case, not the accents
         return (
             'regexp_replace(' +
             this.appendSql(valueSource, context, false) +
@@ -383,7 +396,16 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     }
     // An empty pattern of regexp_replace matches at every position, also at the start and at the end
     protected override replaceTextInsensitivePutsEmptyFind(): boolean {
-        return true
+        return !this.replacesWithTheInsensitiveCollation()
+    }
+    /**
+     * replaceAllInsensitive follows insensitiveCollation only where a nondeterministic one is accepted, the `replace` of
+     * PostgreSQL 18 (a regular expression rejects it, and so does the `replace` of 17); useLikeInsteadOfIlike says that the
+     * collation is the one that ignores the case
+     */
+    private replacesWithTheInsensitiveCollation(): boolean {
+        const { insensitiveCollation, useLikeInsteadOfIlike, compatibilityVersion } = this.connectionConfiguration
+        return !!insensitiveCollation && !!useLikeInsteadOfIlike && compatibilityVersion >= 18_000_000
     }
     protected override supportReplaceAllEmptyFind(): boolean {
         return true

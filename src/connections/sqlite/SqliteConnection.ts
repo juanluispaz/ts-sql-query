@@ -133,8 +133,7 @@ export abstract class SqliteConnection<NAME extends string> extends AbstractConn
      * Whether the functions of the library are registered in the connection of the driver (`registerSqliteFunctions`):
      * `'installed'` or `'not installed'` (the default). The ones a setting of the connection needs (of its decimal
      * strategy, of its uuid strategy) and the ones of durations are called anyway. With them registered the library also
-     * calls `tsq_ci_replace` for `replaceAllInsensitive`, which ignores the case of the text; without it, SQLite's
-     * `replace` distinguishes the case (SQLite has no `replace` that ignores it), `tsq_round_to` for a rounding, the functions of
+     * calls `tsq_ci_replace` for `replaceAllInsensitive` (a recursive query without it), `tsq_round_to` for a rounding, the functions of
      * durations that take them whole (`tsq_duration_sum`, `tsq_duration_total_of`, `tsq_duration_round_of`,
      * `tsq_duration_negated`, the ones that add a duration of the query to a value, `tsq_day_in_month_or_error`, `tsq_utc_of_epoch`, `tsq_date_with`), and
      * `tsq_zoned_wall` for the date and time and the parts of a zoned date and time kept as its text, which write the

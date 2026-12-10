@@ -89,7 +89,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * Whether the value is known when the query is built (a constant), not one the database resolves; null and undefined
      * are known too (`isNullValue` tells them apart): a null check of such a value is settled while the query is built
      */
-    private isValueKnownWhenTheQueryIsBuilt(value: unknown): boolean {
+    protected isValueKnownWhenTheQueryIsBuilt(value: unknown): boolean {
         if (value === null || value === undefined) {
             return true
         }
@@ -1056,10 +1056,6 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
             'A zoned date and time (zonedDateTime) needs a database that computes with the rules of the time zones, Oracle or PostgreSQL: this database has none',
         )
     }
-    /** The function of the library that replaces ignoring the case of the text, when the database has one (SQLite) */
-    protected replaceAllInsensitiveFunction(): string | undefined {
-        return undefined
-    }
     /** Whether a zonedDateTime is kept as its RFC 9557 text: its SQL is that text */
     zonedKeptAsText(): boolean {
         return false
@@ -1734,7 +1730,10 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
             if (this.supportReplaceAllEmptyFind()) {
                 return this.replaceAllEmptyFind(context, valueSource, value2, typeClass)
             }
-            return this.replaceText(context, valueSource, value, value2, typeClass)
+            throw new TsSqlProcessingError(
+                { reason: 'UNSUPPORTED_QUERY' },
+                'replaceAll and replaceAllInsensitive with an empty text to look for, which put the replacement at every position, need a database with regexp_replace (MySQL 8.0, SQL Server 2025): its replace gives the text as it is',
+            )
         }
         if (
             this.connectionConfiguration.allowEmptyString &&
@@ -1791,26 +1790,11 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         return this.appendValue(value, context, typeClass, false)
     }
     /**
-     * Case-insensitive `replaceAll`. The base form is the SQLite behaviour: emit the
-     * function of the library (`replaceAllInsensitiveFunction`) when the connection has it, and
-     * otherwise fall back to plain case-sensitive `replace(...)` — documented, never an
-     * error. The engines whose `REPLACE`/`REGEXP_REPLACE` can fold case override this:
-     * SQL Server / Oracle (collation-driven), MySQL / MariaDB / PostgreSQL (regex-driven).
+     * Case-insensitive `replaceAll`, the text without a way to ignore the case: every database overrides it, SQL Server
+     * and Oracle (with a collation), MySQL, MariaDB and PostgreSQL (with a regular expression) and SQLite (with a
+     * function of the library, or a recursive query)
      */
     protected replaceTextInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
-        const fn = this.replaceAllInsensitiveFunction()
-        if (fn) {
-            return (
-                fn +
-                '(' +
-                this.appendSql(valueSource, context, false) +
-                ', ' +
-                this.appendReplaceOperand(value, context, typeClass) +
-                ', ' +
-                this.appendReplaceOperand(value2, context, typeClass) +
-                ')'
-            )
-        }
         return this.replaceText(context, valueSource, value, value2, typeClass)
     }
     /**

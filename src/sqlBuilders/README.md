@@ -895,8 +895,8 @@ The `replace` of every database gives the text as it is, so the base (`replaceAl
 The dialect writes the replace itself in `replaceText` and `replaceTextInsensitive`.
 
 - An empty text known when the query is built writes only `replaceAllEmptyFind`, whatever `allowEmptyString` says;
-  where the database has no way (`supportReplaceAllEmptyFind` false) it writes `replaceText` with the literal `''`,
-  which gives the text as it is.
+  where the database has no way (`supportReplaceAllEmptyFind` false) it is rejected (`UNSUPPORTED_QUERY`): its
+  `replace` gives the text as it is.
 - A text to look for computed by the query (a column, an expression; not a constant, whose value is known), on a
   connection with `allowEmptyString`, writes `case when <emptyTextCondition> then <replaceAllEmptyFind> else
   <replace> end`. A text that isn't empty, a constant too, writes the replace alone.
@@ -904,7 +904,7 @@ The dialect writes the replace itself in `replaceText` and `replaceTextInsensiti
   `concat(r, regexp_replace(t, '(?s)(.)', concat('<group 1>', r)))`, because MySQL rejects an empty pattern and MariaDB
   skips empty matches (and `(?:)` on MySQL gives `''` for an empty text, where JavaScript gives `r`); Oracle
   `regexp_replace(t, '()', r)`; SQL Server 2025 `regexp_replace(t, '(?:)', r)` (an empty pattern gives the text);
-  SQLite `tsq_ci_replace(t, '', r)` with the functions of the library. The replacement goes through
+  SQLite `tsq_ci_replace(t, '', r)` with the functions of the library, a recursive query without them (below). The replacement goes through
   `escapeRegexpReplacement`, so it stays literal.
 - `emptyTextCondition` doesn't compare with `''`: on MariaDB, MySQL (a `PAD SPACE` collation) and SQL Server `' ' = ''`
   is true. It is `char_length(x) = 0` on MariaDB and MySQL, `datalength(x) = 0` on SQL Server, `x = ''` on PostgreSQL
@@ -914,14 +914,33 @@ The dialect writes the replace itself in `replaceText` and `replaceTextInsensiti
   (`replaceTextInsensitivePutsEmptyFind`: PostgreSQL's `regexp_replace(..., 'gi')`, SQLite's `tsq_ci_replace`), it is
   written as it is.
 - `supportReplaceAllEmptyFind` is false where there is no way: MySQL before 8.0 and SQL Server before 2025, without
-  `regexp_replace`, and SQLite without the functions of the library (a recursive query in a subquery would work, but
-  its names can't take the place of a column of the query written without its table, and it repeats the text four
-  times).
+  `regexp_replace`. A text to look for of the query that is empty writes the `replace` there (its value isn't known).
 - MySQL gives a parameter without a value the character set binary, and the `replace` that escapes a text of the query
   for `regexp_replace` then gives a binary text, which `regexp_replace` rejects (`Character set … cannot be used in
   conjunction with 'binary'`). `appendRegexpTextToEscape` writes such a parameter in `concat('', ?)`, which takes the
   character set of the text and keeps the collation of the other operands; a `cast(? as char)` takes the collation of
   the connection, and a column with another one fails (`Illegal mix of collations`).
+
+### SQLite: a replace without the functions of the library
+
+SQLite's `replace` distinguishes the case and leaves a text as it is for an empty text to look for. Without
+`tsq_ci_replace`, `replaceAllInsensitive` and the empty text to look for are a recursive query in parenthesis, which
+replaces one match (or puts the replacement before one character) in each step:
+
+```sql
+(with recursive r_1_(t, f, r, o) as (select <text>, <find>, <replacement>, '' union all
+  select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r
+  from r_1_ where instr(lower(t), lower(f)) > 0)
+ select o || t from r_1_ where instr(lower(t), lower(f)) = 0)
+```
+
+- **The operands are all in the first select, which has no from**, each one once: a column written without its table
+  can't be taken by a column of the recursive query, and it is valid wherever a value is (an aggregate of the outer
+  select, a group by, a set, a returning, the select of another recursive query), one inside another too.
+- A text to look for of the query that can be empty stops at once (`f <> ''`), so it gives the text as it is; with
+  `allowEmptyString` the `case when` above never writes it for an empty one. A replacement of the query that can be
+  null adds `|| substr(r, 1, 0)` to the result, null without any match too, as `replace`.
+- It folds what `lower` folds (ASCII), as the other insensitive operations do there.
 
 ### The text of a uuid in a comparison
 

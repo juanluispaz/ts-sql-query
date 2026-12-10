@@ -3,9 +3,8 @@
 // concatIgnoringNull write the literal '' (Oracle, where '' is null, writes the other operand alone); contains,
 // startsWith, endsWith, their not and Insensitive forms write `like '%'` (`not like '%'`), true for every text and null
 // for a null one; replaceAll and replaceAllInsensitive write the literal '' as the replacement, and with an empty text to
-// look for put the replacement at every position where the database has a way (none on MySQL before 8.0, SQL Server
-// before 2025 and SQLite without the functions of the library: replace with the literal '', which gives the text as it
-// is). On Oracle, a text to look for or a replacement that can be null when the query runs writes a case that gives null,
+// look for put the replacement at every position, or are rejected where the database has no way (MySQL before 8.0 and SQL
+// Server before 2025, whose replace gives the text as it is). On Oracle, a text to look for or a replacement that can be null when the query runs writes a case that gives null,
 // as on the other databases, unless ignoreNullInConcat keeps the native replace.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
@@ -97,7 +96,8 @@ function expectedOf(
         notLike: string
         deleteMatches: string
         deleteMatchesInsensitive: string
-        emptyFind: string
+        /** undefined where it is rejected */
+        emptyFind: string | undefined
         emptyFindParams: unknown[]
     },
 ): Record<string, [string, unknown[]]> {
@@ -108,8 +108,10 @@ function expectedOf(
         receiverConcatIgnoringNull: select(sql.receiverConcatIgnoringNull, ['abc']),
         replaceAllDeletes: select(sql.deleteMatches.replace('$1', p1).replace('$2', p2), ['abc', 'b']),
         replaceAllInsensitiveDeletes: select(sql.deleteMatchesInsensitive.replace('$1', p1).replace('$2', p2), ['abc', 'b']),
-        replaceAllEmptyFind: select(sql.emptyFind, sql.emptyFindParams),
-        replaceAllInsensitiveEmptyFind: select(sql.emptyFind, sql.emptyFindParams),
+    }
+    if (sql.emptyFind !== undefined) {
+        result['replaceAllEmptyFind'] = select(sql.emptyFind, sql.emptyFindParams)
+        result['replaceAllInsensitiveEmptyFind'] = select(sql.emptyFind, sql.emptyFindParams)
     }
     for (const name of affixes) {
         result[name] = select(sql.like, ['abc'])
@@ -229,8 +231,8 @@ describe('EmptyTextOperand', () => {
                 notLike: "? not like '%'",
                 deleteMatches: "replace(?, ?, '')",
                 deleteMatchesInsensitive: "regexp_replace(?, ?, '')",
-                emptyFind: "replace(?, '', ?)",
-                emptyFindParams: ['abc', 'X'],
+                emptyFind: undefined,
+                emptyFindParams: [],
             })
             expect(
                 sqlOfAll({
@@ -252,10 +254,11 @@ describe('EmptyTextOperand', () => {
                     notEndsWithInsensitive: [q().select({ v: t.notEndsWithInsensitive('') }), q().select({ v: t.notEndsWithInsensitive(e) })],
                     replaceAllDeletes: [q().select({ v: t.replaceAll('b', '') }), q().select({ v: t.replaceAll('b', e) })],
                     replaceAllInsensitiveDeletes: [q().select({ v: t.replaceAllInsensitive('b', '') }), q().select({ v: t.replaceAllInsensitive('b', e) })],
-                    replaceAllEmptyFind: [q().select({ v: t.replaceAll('', 'X') }), q().select({ v: t.replaceAll(e, 'X') })],
-                    replaceAllInsensitiveEmptyFind: [q().select({ v: t.replaceAllInsensitive('', 'X') }), q().select({ v: t.replaceAllInsensitive(e, 'X') })],
                 }),
             ).toEqual(expected)
+            for (const v of [t.replaceAll('', 'X'), t.replaceAll(e, 'X'), t.replaceAllInsensitive('', 'X'), t.replaceAllInsensitive(e, 'X')]) {
+                expect(() => q().select({ v }).query()).toThrow('need a database with regexp_replace')
+            }
         }
     })
     test('mariadb', () => {
@@ -427,8 +430,8 @@ describe('EmptyTextOperand', () => {
                     notLike: caseOf("@0 not like '%'"),
                     deleteMatches: "replace(@0 collate Latin1_General_BIN2, @1 collate Latin1_General_BIN2, '') collate DATABASE_DEFAULT",
                     deleteMatchesInsensitive: "replace(@0, @1, '')",
-                    emptyFind: "replace(@0 collate Latin1_General_BIN2, '' collate Latin1_General_BIN2, @1) collate DATABASE_DEFAULT",
-                    emptyFindParams: ['abc', 'X'],
+                    emptyFind: undefined,
+                    emptyFindParams: [],
                 },
             )
             expect(
@@ -451,10 +454,11 @@ describe('EmptyTextOperand', () => {
                     notEndsWithInsensitive: [q().select({ v: t.notEndsWithInsensitive('') }), q().select({ v: t.notEndsWithInsensitive(e) })],
                     replaceAllDeletes: [q().select({ v: t.replaceAll('b', '') }), q().select({ v: t.replaceAll('b', e) })],
                     replaceAllInsensitiveDeletes: [q().select({ v: t.replaceAllInsensitive('b', '') }), q().select({ v: t.replaceAllInsensitive('b', e) })],
-                    replaceAllEmptyFind: [q().select({ v: t.replaceAll('', 'X') }), q().select({ v: t.replaceAll(e, 'X') })],
-                    replaceAllInsensitiveEmptyFind: [q().select({ v: t.replaceAllInsensitive('', 'X') }), q().select({ v: t.replaceAllInsensitive(e, 'X') })],
                 }),
             ).toEqual(expected)
+            for (const v of [t.replaceAll('', 'X'), t.replaceAll(e, 'X'), t.replaceAllInsensitive('', 'X'), t.replaceAllInsensitive(e, 'X')]) {
+                expect(() => q().select({ v }).query()).toThrow('need a database with regexp_replace')
+            }
         }
     })
     test('sqlite', () => {
@@ -476,9 +480,12 @@ describe('EmptyTextOperand', () => {
                         like: "?1 like '%'",
                         notLike: "?1 not like '%'",
                         deleteMatches: "replace(?1, ?2, '')",
-                        deleteMatchesInsensitive: libraryFunctions ? "tsq_ci_replace(?1, ?2, '')" : "replace(?1, ?2, '')",
-                        // Without the functions of the library SQLite has no way: replace gives the text as it is
-                        emptyFind: libraryFunctions ? "tsq_ci_replace(?1, '', ?2)" : "replace(?1, '', ?2)",
+                        deleteMatchesInsensitive: libraryFunctions
+                            ? "tsq_ci_replace(?1, ?2, '')"
+                            : "(with recursive r_1_(t, f, r, o) as (select ?1, ?2, '', '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_1_ where instr(lower(t), lower(f)) > 0) select o || t from r_1_ where instr(lower(t), lower(f)) = 0)",
+                        emptyFind: libraryFunctions
+                            ? "tsq_ci_replace(?1, '', ?2)"
+                            : "(with recursive r_1_(t, r, o) as (select ?1, ?2, '' union all select substr(t, 2), r, o || r || substr(t, 1, 1) from r_1_ where t <> '') select o || r from r_1_ where t = '')",
                         emptyFindParams: ['abc', 'X'],
                     },
                 )

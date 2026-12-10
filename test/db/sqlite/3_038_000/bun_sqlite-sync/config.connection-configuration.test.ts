@@ -78,9 +78,11 @@ describe(ctx.label, () => {
 
         // A transaction, whose params are its options
         ctx.mockNext(['Acme Corp'])
-        await conn.transaction(async () => {
-            sync(conn.selectFrom(tOrganization).where(tOrganization.id.equals(1)).selectOneColumn(tOrganization.name).executeSelectMany())
-        })
+        sync(
+            conn.transaction(() => {
+                sync(conn.selectFrom(tOrganization).where(tOrganization.id.equals(1)).selectOneColumn(tOrganization.name).executeSelectMany())
+            }),
+        )
         expect(configurationOf(ctx.lastTransactionContext)?.compatibilityVersion).toBe(fieldVersion)
 
         // The same connection for every query, and another one for another connection

@@ -32,32 +32,34 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             // doc-start
-            const transactionResult = await connection.transaction(async () => {
-                const organizationId = sync(
-                    connection
-                        .insertInto(tOrganization)
-                        .set({
-                            name: 'Top Organization',
-                            plan: 'free',
-                        })
-                        .returningLastInsertedId()
-                        .executeInsert(),
-                )
+            const transactionResult = sync(
+                connection.transaction(() => {
+                    const organizationId = sync(
+                        connection
+                            .insertInto(tOrganization)
+                            .set({
+                                name: 'Top Organization',
+                                plan: 'free',
+                            })
+                            .returningLastInsertedId()
+                            .executeInsert(),
+                    )
 
-                const projectId = sync(
-                    connection
-                        .insertInto(tProject)
-                        .set({
-                            name: 'Top project',
-                            slug: 'top-project',
-                            organizationId: organizationId,
-                        })
-                        .returningLastInsertedId()
-                        .executeInsert(),
-                )
+                    const projectId = sync(
+                        connection
+                            .insertInto(tProject)
+                            .set({
+                                name: 'Top project',
+                                slug: 'top-project',
+                                organizationId: organizationId,
+                            })
+                            .returningLastInsertedId()
+                            .executeInsert(),
+                    )
 
-                return { organizationId, projectId }
-            })
+                    return { organizationId, projectId }
+                }),
+            )
             // doc-end
 
             expect(statementsSql()).toMatchInlineSnapshot(`
@@ -88,10 +90,12 @@ describe(ctx.label, () => {
             // doc-start
             let caught: unknown = null
             try {
-                await connection.transaction(async () => {
-                    // Throw before any work; transaction must roll back.
-                    throw new SentinelError('aborted')
-                })
+                sync(
+                    connection.transaction(() => {
+                        // Throw before any work; transaction must roll back.
+                        throw new SentinelError('aborted')
+                    }),
+                )
             } catch (e) {
                 caught = e
             }
@@ -144,7 +148,7 @@ describe(ctx.label, () => {
         await ctx.withReseed(async () => {
             try {
                 // doc-start
-                await connection.transaction(async () => {
+                sync(connection.transaction(() => {
                     sync(connection.insertInto(tOrganization).set({ name: 'Top Organization', plan: 'free' }).executeInsert())
                     try {
                         sync(connection.update(tAppUser).set({ email: 'grace@acme.test' }).where(tAppUser.id.equals(1))
@@ -156,7 +160,7 @@ describe(ctx.label, () => {
                             .customizeQuery({ afterUpdateKeyword: connection.rawFragment`or rollback` })
                             .executeUpdate())
                     }
-                })
+                }))
                 // doc-end
             } catch (e) {
                 raised = e
@@ -270,14 +274,18 @@ describe(ctx.label, () => {
         let innerError: unknown
 
         await ctx.withReseed(async () => {
-            await connection.transaction(async () => {
-                sync(connection.insertInto(tOrganization).set({ name: 'Top Organization', plan: 'free' }).executeInsert())
-                await connection
-                    .transaction(async () => 1)
-                    .catch((e: unknown) => {
-                        innerError = e
-                    })
-            })
+            sync(
+                connection.transaction(() => {
+                    sync(connection.insertInto(tOrganization).set({ name: 'Top Organization', plan: 'free' }).executeInsert())
+                    sync(
+                        connection
+                            .transaction(() => 1)
+                            .catch((e: unknown) => {
+                                innerError = e
+                            }),
+                    )
+                }),
+            )
 
             const savedOrganizations = sync(
                 connection.selectFrom(tOrganization).where(tOrganization.name.equals('Top Organization')).selectCountAll().executeSelectOne(),
@@ -365,11 +373,11 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             // doc-start
-            const result = await connection.transaction(async () => {
+            const result = sync(connection.transaction(() => {
                 return sync(connection.selectFromNoTable()
                     .selectOneColumn(connection.const(1, 'int'))
                     .executeSelectOne())
-            }, connection.isolationLevel('snapshot', 'read only'))
+            }, connection.isolationLevel('snapshot', 'read only')))
             // doc-end
 
             // Both parts are carried through: the combined opts pair, and a
@@ -404,12 +412,12 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             // doc-start
-            const organizations = await connection.transaction(async () => {
+            const organizations = sync(connection.transaction(() => {
                 return sync(connection.selectFrom(tOrganization)
                     .select({ id: tOrganization.id, name: tOrganization.name })
                     .orderBy('id')
                     .executeSelectMany())
-            }, connection.isolationLevel('read only'))
+            }, connection.isolationLevel('read only')))
             // doc-end
 
             expect(ctx.lastTransactionOpts).toEqual([undefined, 'read only'])
@@ -428,9 +436,9 @@ describe(ctx.label, () => {
         let caught: unknown
 
         await ctx.withReseed(async () => {
-            await connection.transaction(async () => {
+            sync(connection.transaction(() => {
                 sync(connection.insertInto(tOrganization).set({ name: 'Top Organization', plan: 'free' }).executeInsert())
-            }, connection.isolationLevel('read only')).catch((e: unknown) => { caught = e })
+            }, connection.isolationLevel('read only')).catch((e: unknown) => { caught = e }))
         })
 
         if (ctx.realDbEnabled) {
@@ -673,10 +681,12 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             // doc-start
-            const stored = await connection.transaction(async () => {
-                connection.getTransactionMetadata().set('my key', 'my value')
-                return connection.getTransactionMetadata().get('my key')
-            })
+            const stored = sync(
+                connection.transaction(() => {
+                    connection.getTransactionMetadata().set('my key', 'my value')
+                    return connection.getTransactionMetadata().get('my key')
+                }),
+            )
             // doc-end
             expect(stored).toBe('my value')
         })
@@ -715,17 +725,21 @@ describe(ctx.label, () => {
             }
             // doc-end
 
-            await connection.transaction(async () => {
-                refreshUserInCacheAfterCommit(1)
-                refreshUserInCacheAfterCommit(2)
-                refreshUserInCacheAfterCommit(1)
-            })
+            sync(
+                connection.transaction(() => {
+                    refreshUserInCacheAfterCommit(1)
+                    refreshUserInCacheAfterCommit(2)
+                    refreshUserInCacheAfterCommit(1)
+                }),
+            )
             expect(invalidated).toEqual([[1, 2]])
 
             // The next transaction starts with empty metadata, so it registers its own function.
-            await connection.transaction(async () => {
-                refreshUserInCacheAfterCommit(3)
-            })
+            sync(
+                connection.transaction(() => {
+                    refreshUserInCacheAfterCommit(3)
+                }),
+            )
             expect(invalidated).toEqual([[1, 2], [3]])
         })
     })
@@ -812,14 +826,18 @@ describe(ctx.label, () => {
         let count = 0
 
         await ctx.withReseed(async () => {
-            await connection.transaction(async () => {
-                connection.executeAfterNextCommit(() => {
-                    count += 1
-                })
-            })
-            await connection.transaction(async () => {
-                // no hook registered here — count must stay at 1.
-            })
+            sync(
+                connection.transaction(() => {
+                    connection.executeAfterNextCommit(() => {
+                        count += 1
+                    })
+                }),
+            )
+            sync(
+                connection.transaction(() => {
+                    // no hook registered here — count must stay at 1.
+                }),
+            )
         })
 
         expect(count).toBe(1)
@@ -838,15 +856,17 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(async () => {
-                    connection.executeBeforeNextCommit(() => {
-                        beforeCommitFired = true
-                    })
-                    connection.executeAfterNextRollback(() => {
-                        rollbackFired = true
-                    })
-                    throw new Error('roll me back')
-                })
+                sync(
+                    connection.transaction(() => {
+                        connection.executeBeforeNextCommit(() => {
+                            beforeCommitFired = true
+                        })
+                        connection.executeAfterNextRollback(() => {
+                            rollbackFired = true
+                        })
+                        throw new Error('roll me back')
+                    }),
+                )
             } catch {
                 /* swallow */
             }
@@ -866,15 +886,17 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(async () => {
-                    connection.executeAfterNextCommit(() => {
-                        afterCommitFired = true
-                    })
-                    connection.executeAfterNextRollback(() => {
-                        rollbackFired = true
-                    })
-                    throw new Error('roll me back')
-                })
+                sync(
+                    connection.transaction(() => {
+                        connection.executeAfterNextCommit(() => {
+                            afterCommitFired = true
+                        })
+                        connection.executeAfterNextRollback(() => {
+                            rollbackFired = true
+                        })
+                        throw new Error('roll me back')
+                    }),
+                )
             } catch {
                 /* swallow */
             }
@@ -893,14 +915,16 @@ describe(ctx.label, () => {
         let commitFired = false
 
         await ctx.withReseed(async () => {
-            await connection.transaction(async () => {
-                connection.executeAfterNextCommit(() => {
-                    commitFired = true
-                })
-                connection.executeAfterNextRollback(() => {
-                    afterRollbackFired = true
-                })
-            })
+            sync(
+                connection.transaction(() => {
+                    connection.executeAfterNextCommit(() => {
+                        commitFired = true
+                    })
+                    connection.executeAfterNextRollback(() => {
+                        afterRollbackFired = true
+                    })
+                }),
+            )
         })
 
         expect(commitFired).toBe(true)
@@ -919,18 +943,20 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(async () => {
-                    connection.executeBeforeNextCommit(() => {
-                        events.push('before-commit')
-                        throw new Error('veto the commit')
-                    })
-                    connection.executeAfterNextCommit(() => {
-                        events.push('after-commit')
-                    })
-                    connection.executeAfterNextRollback(() => {
-                        events.push('after-rollback')
-                    })
-                })
+                sync(
+                    connection.transaction(() => {
+                        connection.executeBeforeNextCommit(() => {
+                            events.push('before-commit')
+                            throw new Error('veto the commit')
+                        })
+                        connection.executeAfterNextCommit(() => {
+                            events.push('after-commit')
+                        })
+                        connection.executeAfterNextRollback(() => {
+                            events.push('after-rollback')
+                        })
+                    }),
+                )
             } catch (e) {
                 caught = e
             }
@@ -1000,12 +1026,16 @@ describe(ctx.label, () => {
         let secondHasKey = true
 
         await ctx.withReseed(async () => {
-            await connection.transaction(async () => {
-                connection.getTransactionMetadata().set('my key', 'my value')
-            })
-            await connection.transaction(async () => {
-                secondHasKey = connection.getTransactionMetadata().has('my key')
-            })
+            sync(
+                connection.transaction(() => {
+                    connection.getTransactionMetadata().set('my key', 'my value')
+                }),
+            )
+            sync(
+                connection.transaction(() => {
+                    secondHasKey = connection.getTransactionMetadata().has('my key')
+                }),
+            )
         })
 
         expect(secondHasKey).toBe(false)
@@ -1098,12 +1128,14 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(async () => {
-                    sync(connection.insertInto(tOrganization).set({ name: 'Top Organization', plan: 'free' }).executeInsert())
-                    connection.executeAfterNextCommit(() => {
-                        throw hookError
-                    })
-                })
+                sync(
+                    connection.transaction(() => {
+                        sync(connection.insertInto(tOrganization).set({ name: 'Top Organization', plan: 'free' }).executeInsert())
+                        connection.executeAfterNextCommit(() => {
+                            throw hookError
+                        })
+                    }),
+                )
             } catch (e) {
                 caught = e
             }

@@ -24,21 +24,23 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(async () => {
-                    connection.executeAfterNextCommit(() => {
-                        events.push('after commit')
-                    })
-                    connection.executeAfterNextRollback(() => {
-                        events.push('after rollback')
-                    })
-                    sync(connection.insertInto(tProject).set({ name: 'Rolled back', slug: 'rolled-back', organizationId: 1 }).executeInsert())
-                    try {
-                        // The country US already exists
-                        sync(connection.insertInto(tCountry).set({ code: 'US', name: 'Again', region: 'Americas' }).executeInsert())
-                    } catch {
-                        events.push('caught')
-                    }
-                })
+                sync(
+                    connection.transaction(() => {
+                        connection.executeAfterNextCommit(() => {
+                            events.push('after commit')
+                        })
+                        connection.executeAfterNextRollback(() => {
+                            events.push('after rollback')
+                        })
+                        sync(connection.insertInto(tProject).set({ name: 'Rolled back', slug: 'rolled-back', organizationId: 1 }).executeInsert())
+                        try {
+                            // The country US already exists
+                            sync(connection.insertInto(tCountry).set({ code: 'US', name: 'Again', region: 'Americas' }).executeInsert())
+                        } catch {
+                            events.push('caught')
+                        }
+                    }),
+                )
             } catch (e) {
                 caught = e
             }

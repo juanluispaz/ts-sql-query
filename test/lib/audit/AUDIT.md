@@ -1231,7 +1231,9 @@ to rewrite by hand). On a synchronous runner the copied `await` passes (a `Synch
 thenable), so the test no longer checks that the query runs synchronously. What a promise of the
 connection is, the checker decides from where the value comes (the rules are in the header of
 `syncTransform.ts`): never an `async` function of the file nor a helper of test/lib, whose promise
-`sync()` can't unwrap. `main.ts` asks
+`sync()` can't unwrap. A `transaction(async () => …)` whose every `await` is of the connection is
+pending too (its function loses the `async`); one that awaits something of the runtime, or gives an
+`async` function to a hook of the commit or the rollback, stays asynchronous on purpose. `main.ts` asks
 `pendingSyncRewrites` of [`../authoring/syncTransform.ts`](../authoring/syncTransform.ts) (the same
 code as `tests:sync-transform --check`) for the scoped cell files, so the gate and the tool can't
 disagree. A file-level finding, like `symmetry`: no `tests-audit-disable` applies; the fix is

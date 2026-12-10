@@ -79,9 +79,11 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(async () => {
-                    throw bodyError('boom-from-body')
-                })
+                sync(
+                    connection.transaction(() => {
+                        throw bodyError('boom-from-body')
+                    }),
+                )
             } catch (e) {
                 caught = e
             }
@@ -105,12 +107,14 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(async () => {
-                    connection.executeAfterNextRollback(() => {
-                        throw new Error('boom-from-after-rollback-hook')
-                    })
-                    throw bodyError('boom-from-body')
-                })
+                sync(
+                    connection.transaction(() => {
+                        connection.executeAfterNextRollback(() => {
+                            throw new Error('boom-from-after-rollback-hook')
+                        })
+                        throw bodyError('boom-from-body')
+                    }),
+                )
             } catch (e) {
                 caught = e
             }
@@ -147,14 +151,16 @@ describe(ctx.label, () => {
 
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(async () => {
-                    connection.executeAfterNextCommit(() => {
-                        throw new Error('boom-from-after-commit-hook-1')
-                    })
-                    connection.executeAfterNextCommit(() => {
-                        throw new Error('boom-from-after-commit-hook-2')
-                    })
-                })
+                sync(
+                    connection.transaction(() => {
+                        connection.executeAfterNextCommit(() => {
+                            throw new Error('boom-from-after-commit-hook-1')
+                        })
+                        connection.executeAfterNextCommit(() => {
+                            throw new Error('boom-from-after-commit-hook-2')
+                        })
+                    }),
+                )
             } catch (e) {
                 caught = e
             }
@@ -245,9 +251,11 @@ describe(ctx.label, () => {
         const thrown = new CustomAppError('boom-custom')
         let caught: unknown
         try {
-            await ctx.conn.transaction(async () => {
-                throw thrown
-            })
+            sync(
+                ctx.conn.transaction(() => {
+                    throw thrown
+                }),
+            )
         } catch (e) {
             caught = e
         }
@@ -260,9 +268,11 @@ describe(ctx.label, () => {
         const thrown = new ApplicationError('boom-plain')
         let caught: unknown
         try {
-            await ctx.conn.transaction(async () => {
-                throw thrown
-            })
+            sync(
+                ctx.conn.transaction(() => {
+                    throw thrown
+                }),
+            )
         } catch (e) {
             caught = e
         }

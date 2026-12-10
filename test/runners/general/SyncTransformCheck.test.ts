@@ -114,8 +114,7 @@ describe('tests:sync-transform --check', () => {
     })
 
     test('what-gives-a-promise-of-the-runtime-is-never-rewritten', async () => {
-        // An async function, IIFE or method of the file, a helper of test/lib, a transaction of an async
-        // function, a function given the promise: sync() can't unwrap them, and the promise is handed over.
+        // An async function, IIFE or method of the file, a helper of test/lib, a function given the promise: sync() can't unwrap them, and the promise is handed over.
         const body = `        async function rows() {
             return sync(${select}.executeSelectMany())
         }
@@ -126,9 +125,56 @@ describe('tests:sync-transform --check', () => {
         await (async () => sync(${select}.executeSelectMany()))()
         await helpers.first()
         await ctx.withRollback(async () => { sync(${select}.executeSelectMany()) })
-        await ctx.conn.transaction(async () => sync(${select}.executeSelectMany()))
         const run = async (p: Promise<unknown>) => { await p }
         await run(${select}.executeSelectMany())`
+        expect(await pending(body)).toBe(0)
+    })
+
+    test('the-async-function-of-a-transaction-that-awaits-only-the-connection-loses-its-async', async () => {
+        const body = `        const rows = await ctx.conn.transaction(async () => sync(${select}.executeSelectMany()))
+        await ctx.conn.transaction(async () => {
+            await ctx.conn.transaction(async () => {
+                await ${select}.executeSelectMany()
+            }).catch(() => undefined)
+            return 1
+        })
+        await ctx.conn.transaction(async () => {
+            throw new Error('aborted')
+        })`
+        expect(await rewritten(body)).toBe(
+            cellFile(
+                `        const rows = sync(ctx.conn.transaction(() => sync(${select}.executeSelectMany())))
+        sync(ctx.conn.transaction(() => {
+            sync(ctx.conn.transaction(() => {
+                sync(${select}.executeSelectMany())
+            }).catch(() => undefined))
+            return 1
+        }))
+        sync(ctx.conn.transaction(() => {
+            throw new Error('aborted')
+        }))`,
+                true,
+            ),
+        )
+    })
+
+    test('the-async-function-of-a-transaction-that-awaits-the-runtime-is-not-rewritten', async () => {
+        const body = `        async function insert() {
+            return sync(${select}.executeSelectMany())
+        }
+        await ctx.conn.transaction(async () => {
+            await insert()
+        })
+        await ctx.conn.transaction(async () => {
+            return insert()
+        })
+        await ctx.conn.transaction(async () => {
+            for await (const x of [insert()]) { void x }
+        })
+        await ctx.conn.transaction(async (): Promise<number> => 1)
+        await ctx.conn.transaction(async () => {
+            ctx.conn.executeAfterNextCommit(async () => {})
+        })`
         expect(await pending(body)).toBe(0)
     })
 

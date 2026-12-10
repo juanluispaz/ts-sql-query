@@ -273,21 +273,6 @@ Each entry says what it is, why it waits, and what is already known.
   one pass and then `--check`; if every file passes on the whole of `src`, `test`
   and `scripts`, drop the second pass.
 
-## `transaction(async () => …)` in the `-sync` cells
-
-- **What:** the `-sync` cells keep `await conn.transaction(async () => …)` (about
-  1 540 lines in 120 files of the 20 `-sync` cells, commented-out tests included):
-  a transaction whose function is `async`. Making them synchronous means writing
-  the function without `async`, with `sync()` on each statement inside it, and
-  the transaction itself in `sync()`.
-- **Why deferred:** it isn't the rewrite `await` → `sync()` that
-  `tests:sync-transform` does: with an `async` function the transaction resolves
-  when the native promise of that function does, which `sync()` can't unwrap, so
-  the tool and the rule `sync-pending` of `tests:audit` leave these `await` on
-  purpose. It is a rewrite of each body, a task of its own.
-- **Known:** until then those tests check the transaction on a synchronous
-  runner through the asynchronous form, not that it runs synchronously.
-
 ## Geometry types
 
 - **What:** data types for geometries (points, lines, polygons) and their

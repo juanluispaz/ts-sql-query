@@ -703,9 +703,11 @@ describe(ctx.label, () => {
 
     test('result-types/a-transaction-statement-has-no-columns', async () => {
         ctx.mockNext(['Acme Corp'])
-        const names = await ctx.conn.transaction(async () => {
-            return sync(ctx.conn.selectFrom(tOrganization).where(tOrganization.id.equals(1)).selectOneColumn(tOrganization.name).executeSelectMany())
-        })
+        const names = sync(
+            ctx.conn.transaction(() => {
+                return sync(ctx.conn.selectFrom(tOrganization).where(tOrganization.id.equals(1)).selectOneColumn(tOrganization.name).executeSelectMany())
+            }),
+        )
         // The context of the transaction
         expect(ctx.lastTransactionContext?.resultColumns).toEqual([])
         expect(names).toEqual(['Acme Corp'])

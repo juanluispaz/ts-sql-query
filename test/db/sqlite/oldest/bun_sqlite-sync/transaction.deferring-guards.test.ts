@@ -38,6 +38,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { QueryExecutionSource, TsSqlError, TsSqlQueryExecutionError } from '#ts-sql-query'
 import { ctx } from './setup.js'
+import { sync } from '#ts-sql-query'
 
 function bodyError(message: string): TsSqlQueryExecutionError {
     return new TsSqlQueryExecutionError(new QueryExecutionSource('test-body'), { reason: 'UNKNOWN' }, message)
@@ -71,16 +72,18 @@ describe(ctx.label, () => {
         let caught: unknown
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(async () => {
-                    connection.executeBeforeNextCommit(() => {
-                        // The before-commit list is nulled while draining,
-                        // and the transaction is still active → the
-                        // `beforeCommit === null` guard fires.
+                sync(
+                    connection.transaction(() => {
                         connection.executeBeforeNextCommit(() => {
-                            /* unreachable */
+                            // The before-commit list is nulled while draining,
+                            // and the transaction is still active → the
+                            // `beforeCommit === null` guard fires.
+                            connection.executeBeforeNextCommit(() => {
+                                /* unreachable */
+                            })
                         })
-                    })
-                })
+                    }),
+                )
             } catch (e) {
                 caught = e
             }
@@ -97,15 +100,17 @@ describe(ctx.label, () => {
         let caught: unknown
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(async () => {
-                    connection.executeAfterNextCommit(() => {
-                        // After-commit hooks run once the transaction has
-                        // closed → no active transaction here.
+                sync(
+                    connection.transaction(() => {
                         connection.executeAfterNextCommit(() => {
-                            /* unreachable */
+                            // After-commit hooks run once the transaction has
+                            // closed → no active transaction here.
+                            connection.executeAfterNextCommit(() => {
+                                /* unreachable */
+                            })
                         })
-                    })
-                })
+                    }),
+                )
             } catch (e) {
                 caught = e
             }
@@ -118,14 +123,16 @@ describe(ctx.label, () => {
         let caught: unknown
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(async () => {
-                    connection.executeAfterNextRollback(() => {
+                sync(
+                    connection.transaction(() => {
                         connection.executeAfterNextRollback(() => {
-                            /* unreachable */
+                            connection.executeAfterNextRollback(() => {
+                                /* unreachable */
+                            })
                         })
-                    })
-                    throw bodyError('trigger-rollback')
-                })
+                        throw bodyError('trigger-rollback')
+                    }),
+                )
             } catch (e) {
                 caught = e
             }
@@ -143,16 +150,20 @@ describe(ctx.label, () => {
         let caught: unknown
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(async () => {
-                    connection.executeAfterNextCommit(() => {
-                        events.push('outer-after-commit')
-                    })
-                    await connection.transaction(async () => {
+                sync(
+                    connection.transaction(() => {
                         connection.executeAfterNextCommit(() => {
-                            events.push('inner-after-commit')
+                            events.push('outer-after-commit')
                         })
-                    })
-                })
+                        sync(
+                            connection.transaction(() => {
+                                connection.executeAfterNextCommit(() => {
+                                    events.push('inner-after-commit')
+                                })
+                            }),
+                        )
+                    }),
+                )
             } catch (e) {
                 caught = e
             }
@@ -183,18 +194,22 @@ describe(ctx.label, () => {
         let caught: unknown
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(async () => {
-                    connection.executeAfterNextCommit(() => {
-                        events.push('outer-after-commit')
-                    })
-                    await connection.transaction(async () => {
+                sync(
+                    connection.transaction(() => {
                         connection.executeAfterNextCommit(() => {
-                            connection.executeAfterNextCommit(() => {
-                                events.push('unreachable')
-                            })
+                            events.push('outer-after-commit')
                         })
-                    })
-                })
+                        sync(
+                            connection.transaction(() => {
+                                connection.executeAfterNextCommit(() => {
+                                    connection.executeAfterNextCommit(() => {
+                                        events.push('unreachable')
+                                    })
+                                })
+                            }),
+                        )
+                    }),
+                )
             } catch (e) {
                 caught = e
             }
@@ -272,14 +287,16 @@ describe(ctx.label, () => {
         const connection = ctx.conn
         const events: string[] = []
         await ctx.withReseed(async () => {
-            await connection.transaction(async () => {
-                connection.executeBeforeNextCommit(() => {
-                    events.push('first')
-                })
-                connection.executeBeforeNextCommit(() => {
-                    events.push('second')
-                })
-            })
+            sync(
+                connection.transaction(() => {
+                    connection.executeBeforeNextCommit(() => {
+                        events.push('first')
+                    })
+                    connection.executeBeforeNextCommit(() => {
+                        events.push('second')
+                    })
+                }),
+            )
         })
         expect(events).toEqual(['first', 'second'])
     })
@@ -292,15 +309,17 @@ describe(ctx.label, () => {
         let caught: unknown
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(async () => {
-                    connection.executeAfterNextRollback(() => {
-                        events.push('first')
-                    })
-                    connection.executeAfterNextRollback(() => {
-                        events.push('second')
-                    })
-                    throw bodyError('roll it back')
-                })
+                sync(
+                    connection.transaction(() => {
+                        connection.executeAfterNextRollback(() => {
+                            events.push('first')
+                        })
+                        connection.executeAfterNextRollback(() => {
+                            events.push('second')
+                        })
+                        throw bodyError('roll it back')
+                    }),
+                )
             } catch (e) {
                 caught = e
             }
@@ -410,20 +429,24 @@ describe(ctx.label, () => {
         let caught: unknown
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(async () => {
-                    connection.executeAfterNextCommit(() => {
-                        events.push('outer-after-commit')
-                    })
-                    await connection.transaction(async () => {
+                sync(
+                    connection.transaction(() => {
                         connection.executeAfterNextCommit(() => {
-                            // Never reached, and deliberately not a block comment
-                            // so the whole test stays safe to comment out.
-                            connection.executeBeforeNextCommit(() => {
-                                events.push('unreachable')
-                            })
+                            events.push('outer-after-commit')
                         })
-                    })
-                })
+                        sync(
+                            connection.transaction(() => {
+                                connection.executeAfterNextCommit(() => {
+                                    // Never reached, and deliberately not a block comment
+                                    // so the whole test stays safe to comment out.
+                                    connection.executeBeforeNextCommit(() => {
+                                        events.push('unreachable')
+                                    })
+                                })
+                            }),
+                        )
+                    }),
+                )
             } catch (e) {
                 caught = e
             }
@@ -469,19 +492,23 @@ describe(ctx.label, () => {
             await connection.transaction(async () => {
                 connection.executeAfterNextCommit(async () => {
                     events.push('after-commit')
-                    await connection.transaction(async () => {
-                        connection.executeAfterNextCommit(() => {
-                            events.push('after-commit of the transaction begun there')
-                        })
-                    })
+                    sync(
+                        connection.transaction(() => {
+                            connection.executeAfterNextCommit(() => {
+                                events.push('after-commit of the transaction begun there')
+                            })
+                        }),
+                    )
                     events.push('transaction begun there finished')
                 })
             })
-            await connection.transaction(async () => {
-                connection.executeAfterNextCommit(() => {
-                    events.push('after-commit of the next transaction')
-                })
-            })
+            sync(
+                connection.transaction(() => {
+                    connection.executeAfterNextCommit(() => {
+                        events.push('after-commit of the next transaction')
+                    })
+                }),
+            )
         })
         expect(events).toEqual([
             'after-commit',
@@ -503,14 +530,16 @@ describe(ctx.label, () => {
                 await connection.transaction(async () => {
                     connection.executeAfterNextRollback(async () => {
                         events.push('after-rollback')
-                        await connection.transaction(async () => {
-                            connection.executeBeforeNextCommit(() => {
-                                events.push('before-commit of the transaction begun there')
-                            })
-                            connection.executeAfterNextCommit(() => {
-                                events.push('after-commit of the transaction begun there')
-                            })
-                        })
+                        sync(
+                            connection.transaction(() => {
+                                connection.executeBeforeNextCommit(() => {
+                                    events.push('before-commit of the transaction begun there')
+                                })
+                                connection.executeAfterNextCommit(() => {
+                                    events.push('after-commit of the transaction begun there')
+                                })
+                            }),
+                        )
                     })
                     throw bodyError('roll it back')
                 })
@@ -531,20 +560,22 @@ describe(ctx.label, () => {
         let caught: unknown
         await ctx.withReseed(async () => {
             try {
-                await connection.transaction(async () => {
-                    connection.executeBeforeNextCommit(() => {
-                        throw bodyError('invalid state')
-                    })
-                    connection.executeBeforeNextCommit(() => {
-                        events.push('second before-commit')
-                    })
-                    connection.executeAfterNextCommit(() => {
-                        events.push('after-commit')
-                    })
-                    connection.executeAfterNextRollback(() => {
-                        events.push('after-rollback')
-                    })
-                })
+                sync(
+                    connection.transaction(() => {
+                        connection.executeBeforeNextCommit(() => {
+                            throw bodyError('invalid state')
+                        })
+                        connection.executeBeforeNextCommit(() => {
+                            events.push('second before-commit')
+                        })
+                        connection.executeAfterNextCommit(() => {
+                            events.push('after-commit')
+                        })
+                        connection.executeAfterNextRollback(() => {
+                            events.push('after-rollback')
+                        })
+                    }),
+                )
             } catch (e) {
                 caught = e
             }

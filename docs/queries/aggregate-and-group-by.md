@@ -1519,6 +1519,31 @@ const companiesWithSeveralCustomers: Promise<{
 }[]>
 ```
 
+A column of the select can also be used inside a select of the `having`, like the companies with more customers than their parent company:
+
+`having(columns => columns.customers.greaterThan(connection.selectFrom(tCustomer).where(tCustomer.companyId.equals(columns.parentId)).selectOneColumn(connection.countAll()).forUseAsInlineQueryValue()))`, of a select of `id`, `parentId` and `customers: connection.countAll()` from `tCompany` joined with `tCustomer`, grouped by `'id', 'parentId'`.
+
+Written inside that select, the SQL of a column of the select could name a column of the tables of that select, and an aggregate that reads no column, like `count(*)`, would count the rows of that select; most databases don't see the alias of the select there. So, on every database, the select is written over a derived table with its groups, `h_1_`, where each column of the select is a column, and the condition of the `having` is the `where` over it (PostgreSQL):
+
+```sql
+select h_1_.id as id, h_1_."parentId" as "parentId", h_1_.customers as customers
+from (select company.id as id, company.parent_id as "parentId", count(*) as customers from company join customer on customer.company_id = company.id group by company.id, company.parent_id) as h_1_
+where h_1_.customers > (select count(*) as result from customer where company_id = h_1_."parentId")
+order by id
+```
+
+The `count(*)` written in that select is the one of that select, as you wrote it. A value of the `orderBy` that isn't a column of the select is a column of the derived table too, and so is an aggregate written in that `having` outside the columns of the select, like `connection.max(tCustomer.id).greaterThan(1)`: the derived table computes it once for each group (`max(customer.id) as v_1_`), and the condition reads that column (`h_1_.v_1_ > $1`). One thing doesn't work there: on MariaDB and MySQL before 8.0.14, such a select used inside another one that refers to it (a select correlated with the outer query), because they don't see the outer query from a derived table.
+
+An aggregate of the tables of the select written inside a select of the `having`, without `columns`, like `connection.count(tCustomer.id)` as the column of a `subSelectUsing(tCustomer)` in an `in`, is an aggregate of the select, the count of each group, as SQL says. Oracle, MariaDB and MySQL before 8.0 read it as an aggregate of the select inside, which gives other rows; on them the select is written over a derived table too, where that aggregate is a column, and the select inside reads that column.
+
+The same holds for such a select in a column of the select (in the select list): on Oracle, MariaDB and MySQL before 8.0 that column is written over the derived table, which gives the aggregate as a column, and the other columns are read from it. For example, `matches: connection.count(tIssue.id).in(connection.subSelectUsing(tIssue).from(tProject).where(tProject.id.lessThan(3)).selectOneColumn(connection.count(tIssue.id)))` grouped by `'status'` is written on MariaDB:
+
+```sql
+select h_1_.status as status, h_1_.v_1_ in (select h_1_.v_1_ as result from project where id < ?) as matches
+from (select status as status, count(id) as v_1_ from issue group by status) as h_1_
+order by status
+```
+
 ## Ordering by an aggregate
 
 `orderBy` receives the name of a property of the select, so an aggregate of the select is ordered by its name. These are the companies with the most customers first:

@@ -5,7 +5,7 @@ import type { DBColumn } from '../tables/Column.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
 import type { AnyType, LogicalOperand } from '../typeSystem/base.js'
-import { type NodeValueSource, ValueSourceNode, newValueSource, nodeOf } from './ValueSourceNode.js'
+import { type NodeValueSource, ValueSourceNode, newValueSource, nodeOf, registerAggregateOfTheSelect } from './ValueSourceNode.js'
 import type { Discovery } from './queryPart.js'
 
 /** An aggregate function without a value: `count(*)` */
@@ -20,10 +20,22 @@ class AggregateFunctions0Node extends ValueSourceNode {
         return true
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        const overTheDerivedTable = sqlBuilder.aggregateOverTheDerivedTable(this, context)
+        if (overTheDerivedTable !== undefined) {
+            return overTheDerivedTable
+        }
         return sqlBuilder[this.operation](context)
     }
     override operationName(): keyof SqlOperation {
         return this.operation
+    }
+    override isTheSameAggregateAs(other: ValueSourceNode): boolean {
+        return other instanceof AggregateFunctions0Node && other.operation === this.operation
+    }
+    override registerRequiredColumn(discovery: Discovery, _requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        if (discovery.outsideAggregates) {
+            registerAggregateOfTheSelect(this, discovery, onlyForTablesOrViews)
+        }
     }
 }
 
@@ -45,10 +57,17 @@ class AggregateFunctions1Node extends ValueSourceNode {
         return true
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        const overTheDerivedTable = sqlBuilder.aggregateOverTheDerivedTable(this, context)
+        if (overTheDerivedTable !== undefined) {
+            return overTheDerivedTable
+        }
         return sqlBuilder[this.operation](context, sqlBuilder.typedOperand(this.value, this.operation))
     }
     override operationName(): keyof SqlOperation {
         return this.operation
+    }
+    override isTheSameAggregateAs(other: ValueSourceNode): boolean {
+        return other instanceof AggregateFunctions1Node && other.operation === this.operation && other.value === this.value
     }
     override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
         this.value.addWiths(discovery, withs)
@@ -58,6 +77,7 @@ class AggregateFunctions1Node extends ValueSourceNode {
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         if (discovery.outsideAggregates) {
+            registerAggregateOfTheSelect(this, discovery, onlyForTablesOrViews)
             return // its columns are inside the aggregate
         }
         this.value.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
@@ -103,10 +123,22 @@ class AggregateFunctions1or2Node extends ValueSourceNode {
         return true
     }
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
+        const overTheDerivedTable = sqlBuilder.aggregateOverTheDerivedTable(this, context)
+        if (overTheDerivedTable !== undefined) {
+            return overTheDerivedTable
+        }
         return sqlBuilder[this.operation](context, this.separator, this.value)
     }
     override operationName(): keyof SqlOperation {
         return this.operation
+    }
+    override isTheSameAggregateAs(other: ValueSourceNode): boolean {
+        return (
+            other instanceof AggregateFunctions1or2Node &&
+            other.operation === this.operation &&
+            other.separator === this.separator &&
+            other.value === this.value
+        )
     }
     override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
         this.value.addWiths(discovery, withs)
@@ -116,6 +148,7 @@ class AggregateFunctions1or2Node extends ValueSourceNode {
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         if (discovery.outsideAggregates) {
+            registerAggregateOfTheSelect(this, discovery, onlyForTablesOrViews)
             return // its columns are inside the aggregate
         }
         this.value.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)

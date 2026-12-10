@@ -37,7 +37,8 @@ import { isUuidTextClass, isZonedDateTimeClass } from '../../typeSystem/familyQu
 import { arithmeticOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import { impl } from '../../nodes/impl.js'
-import { SqlPart } from '../../nodes/queryPart.js'
+import { Discovery, SqlPart } from '../../nodes/queryPart.js'
+import { GroupByTermsInApply } from '../groupByTermsInApply.js'
 import type { database } from '../../vocabulary/marks.js'
 import { propertyOf } from '../../objects/plainObjects.js'
 
@@ -48,6 +49,60 @@ const collationName = /^[\p{L}\p{N}_$#]+$/u
 
 export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     declare [database]: 'sqlServer'
+    /** The terms of the group by of the select being written that go in an outer apply (README.md, "A select in the group by") */
+    private groupByTermsInApply: GroupByTermsInApply | undefined
+    /** What the walk that looks for a select in a term of the group by receives, made the first time */
+    private discoveryOfSelects: Discovery | undefined
+
+    constructor() {
+        super()
+        this.groupByTermsInApply = undefined
+        this.discoveryOfSelects = undefined
+    }
+    protected override buildSelectWithColumnsInfo(
+        query: SelectData,
+        context: SqlBuildContext,
+        columnsForInsert: { [name: string]: DBColumn | undefined },
+        isOutermostQuery: boolean,
+    ): string {
+        if (query.type === 'compound' || query.groupBy.length <= 0) {
+            return super.buildSelectWithColumnsInfo(query, context, columnsForInsert, isOutermostQuery)
+        }
+        // "Cannot use an aggregate or a subquery in an expression used for the group by list"
+        const outer = this.groupByTermsInApply
+        const terms = GroupByTermsInApply.of(
+            query,
+            (this.discoveryOfSelects ??= new Discovery(this, false, false, false, undefined, undefined, false, true)),
+            this.discoveryOfThisQueryOnly,
+            outer,
+            context,
+        )
+        if (terms === undefined) {
+            return super.buildSelectWithColumnsInfo(query, context, columnsForInsert, isOutermostQuery)
+        }
+        this.groupByTermsInApply = terms
+        try {
+            return super.buildSelectWithColumnsInfo(query, context, columnsForInsert, isOutermostQuery)
+        } finally {
+            this.groupByTermsInApply = outer
+        }
+    }
+    protected override buildFromJoins(
+        tables: AnyTableOrView[] | undefined,
+        joins: JoinData[] | undefined,
+        requiredTablesOrViews: Set<AnyTableOrView> | undefined,
+        context: SqlBuildContext,
+    ): string {
+        const terms = this.groupByTermsInApply
+        if (terms === undefined || tables !== terms.query.tablesOrViews) {
+            return super.buildFromJoins(tables, joins, requiredTablesOrViews, context)
+        }
+        // The from of the select with the outer applies: there, and in them, the terms are written as they are
+        this.groupByTermsInApply = terms.outer
+        const result = super.buildFromJoins(tables, joins, requiredTablesOrViews, context) + terms.appendOuterApplies(this, context, '', ' as ')
+        this.groupByTermsInApply = terms
+        return result
+    }
     protected override parenthesisedOperations() {
         return sqlServerOperationsThatNeedParenthesis
     }

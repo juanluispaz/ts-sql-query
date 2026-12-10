@@ -4,7 +4,8 @@ import { QueryContextImpl } from '../queryRunners/QueryContextImpl.js'
 import type { ConnectionConfiguration, QueryResultColumn } from '../queryRunners/QueryRunner.js'
 import type { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
-import type { SqlBoolean1 } from './SqlBuilder.js'
+import type { PlainSelectData, SqlBoolean1 } from './SqlBuilder.js'
+import type { ValueSourceNode } from '../nodes/ValueSourceNode.js'
 
 /** A column of the select list as it was written, for the group by, the having and the order by that refer to it */
 // `name`: the property of the column; `alias`: the alias the list wrote for it (the one of its query runner in the
@@ -18,6 +19,50 @@ export type SelectColumnSql = {
     paramsStart: number
     paramsEnd: number
     shadowedByGroupByColumn?: boolean | undefined
+}
+
+/**
+ * A select whose having reads a column of the select inside a select, written over a derived table, while its where
+ * (its having) and its order by are written over it: see README.md, "The having over a derived table"
+ */
+export interface HavingOverADerivedTable {
+    /** The alias of the derived table */
+    readonly alias: string
+    /** The select written over it */
+    readonly query: PlainSelectData
+    /** The tables and views of the select, whose columns the derived table gives with the names of `fakeNamesOf` */
+    readonly tablesOrViews: Set<AnyTableOrView>
+    /** The columns of the select in the derived table */
+    readonly selectColumnsSql: Map<AnyValueSource, SelectColumnSql>
+    readonly having: ValueSourceNode | undefined
+    /**
+     * The columns of the select, and the values of its order by, written over it, not in it: on a database that reads an aggregate of the select inside a
+     * select as one of that select, each one with such an aggregate; with what the derived table gives for them, decided
+     * before the select is written (`valuesToWrite`, `requiredColumns`)
+     */
+    readonly columnsOverIt: Set<AnyValueSource> | undefined
+    readonly valuesToWrite: Array<{ readonly value: ValueSourceNode; readonly alias: string }>
+    readonly requiredColumns: Set<DBColumn>
+    /** Each column of the select in the derived table, with its alias there, in their order */
+    readonly columns: Array<{ readonly property: string; readonly alias: string }>
+    /**
+     * The values the derived table gives: each value of the order by that isn't a column of the select, and each
+     * aggregate of the select in its having, with their name over it in `valueNames` (a column of its own, `v_N_`, or
+     * the column of the select or of its own of the same aggregate)
+     */
+    readonly values: ValueSourceNode[]
+    readonly valueNames: string[]
+    /**
+     * The aggregates of the select the walk of the having found inside a select of it: the only ones of `values` that
+     * are written as their column over it inside a select (`writingInsideASelect`)
+     */
+    readonly aggregatesInsideASelect: ValueSourceNode[]
+    /** A select of its having (or of a column written over it) is being written */
+    writingInsideASelect: boolean
+    /** How many columns of its own (`v_N_`) it gives */
+    valueColumns: number
+    /** The one of a select around, whose having is being written too */
+    readonly outer: HavingOverADerivedTable | undefined
 }
 
 /** The state of one construction: see src/sqlBuilders/README.md, "`SqlBuildContext`: the state of one construction" */
@@ -48,6 +93,7 @@ export class SqlBuildContext {
     orderByDecimalAsReal: boolean
     orderByZonedAsInstant: boolean
     orderByUuidTextAsText: boolean
+    havingOverADerivedTable: HavingOverADerivedTable | undefined
 
     private unique: number
     /** The name in this query of each generated name (generatedNameOf) */
@@ -85,6 +131,7 @@ export class SqlBuildContext {
         this.orderByDecimalAsReal = false
         this.orderByZonedAsInstant = false
         this.orderByUuidTextAsText = false
+        this.havingOverADerivedTable = undefined
         this.unique = 0
         this.generatedNames = undefined
         this.typeAdapterContext = undefined

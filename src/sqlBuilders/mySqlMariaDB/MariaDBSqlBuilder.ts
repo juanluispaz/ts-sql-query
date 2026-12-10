@@ -108,6 +108,10 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBSql
         }
         return super.appendRawFragmentParam(value, context)
     }
+    protected override supportAggregateOfTheOuterSelectInASelect(): boolean {
+        // MariaDB reads it as an aggregate of that select when it is the column of a select of an in
+        return false
+    }
     protected override supportOrderByWhenAggregateArray(): boolean {
         return true
     }

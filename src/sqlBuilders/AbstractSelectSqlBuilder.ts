@@ -1,5 +1,5 @@
 import { isRequiredOptionality } from '../typeSystem/valueSource.js'
-import type { SelectColumnSql, SqlBuildContext } from './SqlBuildContext.js'
+import type { HavingOverADerivedTable, SelectColumnSql, SqlBuildContext } from './SqlBuildContext.js'
 import { RawFragmentImpl } from '../nodes/RawFragmentImpl.js'
 import type { OrderByMode } from '../expressions/select.js'
 import type {
@@ -27,6 +27,7 @@ import { CustomBooleanTypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import { asDBColumnValueSource, ColumnNode } from '../nodes/column.js'
 import { asNodeValueSource, ValueSourceNode, nodeOf } from '../nodes/ValueSourceNode.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
+import { isColumn } from '../nodes/nodeQuestions.js'
 import { TsSqlError, TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { SqlOperation0Node } from '../nodes/operations.js'
 import type { AggregateValueAsArrayNode } from '../nodes/aggregatedArrays.js'
@@ -38,7 +39,7 @@ import { isDurationClass, isUuidTextClass, isZonedDateTimeClass } from '../typeS
 import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { ValuesImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractTemporalSqlBuilder } from './AbstractTemporalSqlBuilder.js'
-import { SqlPart, operandOf } from '../nodes/queryPart.js'
+import { SqlPart, operandOf, registerRequiredColumnOf } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
 import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
@@ -68,6 +69,43 @@ function selectColumnNameOf(columns: QueryColumns, valueSource: AnyValueSource, 
             if (result !== undefined) {
                 return result
             }
+        }
+    }
+    return undefined
+}
+
+/** The tables and views of the from and the joins of a select */
+function tablesOrViewsOfTheSelect(query: PlainSelectData): Set<AnyTableOrView> {
+    const result = new Set<AnyTableOrView>()
+    const tables = query.tablesOrViews
+    for (let i = 0, length = tables.length; i < length; i++) {
+        result.add(tables[i]!)
+    }
+    const joins = query.joins
+    for (let i = 0, length = joins.length; i < length; i++) {
+        result.add(joins[i]!.tableOrView)
+    }
+    return result
+}
+
+/** The name over the derived table of a value it gives (a value of its order by, an aggregate of its having) */
+function valueOverTheDerivedTable(derivedTable: HavingOverADerivedTable, node: ValueSourceNode): string | undefined {
+    const index = derivedTable.values.indexOf(node)
+    return index < 0 ? undefined : derivedTable.valueNames[index]
+}
+
+/** The name over the derived table of the same aggregate, already given: a column of the select, or one of its own */
+function nameOfTheSameAggregate(derivedTable: HavingOverADerivedTable, aggregate: ValueSourceNode): string | undefined {
+    for (const [column, selectColumn] of derivedTable.selectColumnsSql) {
+        const node = nodeOf(column)
+        if (selectColumn.alias !== undefined && (node === aggregate || node.isTheSameAggregateAs(aggregate))) {
+            return derivedTable.alias + '.' + selectColumn.alias
+        }
+    }
+    const values = derivedTable.values
+    for (let i = 0, length = values.length; i < length; i++) {
+        if (values[i]!.isTheSameAggregateAs(aggregate)) {
+            return derivedTable.valueNames[i]
         }
     }
     return undefined
@@ -258,7 +296,16 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         const oldResultingOperation = context.resultingOperation
         context.generateExternalWith = true
         context.withGeneratedFinished = false
+        // A select of a having written over a derived table (aggregateOverTheDerivedTable)
+        const derivedTable = context.havingOverADerivedTable
+        const oldWritingInsideASelect = derivedTable !== undefined && derivedTable.writingInsideASelect
+        if (derivedTable !== undefined) {
+            derivedTable.writingInsideASelect = true
+        }
         const result = this.buildSelectWithColumnsInfo(query, context, {}, false)
+        if (derivedTable !== undefined) {
+            derivedTable.writingInsideASelect = oldWritingInsideASelect
+        }
         context.withGeneratedFinished = oldWithGeneratedFinished
         context.generateExternalWith = oldGenerateExternalWith
         context.resultingOperation = oldResultingOperation
@@ -409,6 +456,10 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
     }
     appendSelectColumnReference(column: AnyValueSource, context: SqlBuildContext): string {
         // A column of the select the having refers to (having(columns => ...))
+        const overTheDerivedTable = this.selectColumnOverTheDerivedTable(column, context)
+        if (overTheDerivedTable !== undefined) {
+            return overTheDerivedTable
+        }
         const selectColumn = context.selectColumnsSql?.get(column)
         if (!selectColumn) {
             return this.appendSql(nodeOf(column), context, false)
@@ -484,8 +535,9 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         }
     }
     /**
-     * The columns of the select with an aggregate of the select inside a select, on a database that reads it as an
-     * aggregate of that select: they are written over a derived table (see README.md, "The having over a derived table")
+     * The columns of the select, and the values of its order by, with an aggregate of the select inside a select, on a
+     * database that reads it as an aggregate of that select: they are written over a derived table (see README.md, "The
+     * having over a derived table")
      */
     private columnsWithAnAggregateOfTheSelectInsideASelect(query: PlainSelectData, columns: FlatQueryColumns): Set<AnyValueSource> | undefined {
         if (query.groupBy.length <= 0 && query.having === undefined) {
@@ -511,6 +563,20 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             }
             withoutAlias = withoutAlias || !property
         }
+        const orderBy = query.orderBy
+        if (orderBy) {
+            for (let i = 0, length = orderBy.length; i < length; i++) {
+                const expression = orderBy[i]!.expression
+                if (
+                    isValueSource(expression) &&
+                    !isColumn(expression) &&
+                    nodeOf(expression).contains(this, aggregatesAlsoInsideSelects) &&
+                    this.hasAnAggregateOfTheSelectInsideASelect(nodeOf(expression))
+                ) {
+                    ;(result ??= new Set()).add(expression)
+                }
+            }
+        }
         // A column without an alias can't be read from the derived table
         return withoutAlias ? undefined : result
     }
@@ -535,7 +601,12 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         if (orderBy) {
             for (let i = 0, length = orderBy.length; i < length; i++) {
                 const expression = orderBy[i]!.expression
-                if (!isValueSource(expression) || values.includes(nodeOf(expression)) || selectColumnNameOf(query.columns, expression, '') !== undefined) {
+                if (
+                    !isValueSource(expression) ||
+                    columnsOverIt.has(expression) ||
+                    values.includes(nodeOf(expression)) ||
+                    selectColumnNameOf(query.columns, expression, '') !== undefined
+                ) {
                     continue
                 }
                 this.newValueOfTheDerivedTable(nodeOf(expression), derivedTable, context)
@@ -796,7 +867,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         const condition = this.appendOverTheDerivedTable(derivedTable, having, undefined, false, context)
         return condition ? ' where ' + condition : ''
     }
-    /** The having, as a condition, or a column of the select written over the derived table */
+    /** The having, as a condition, or a column of the select or a value of its order by, written over the derived table */
     private appendOverTheDerivedTable(
         derivedTable: HavingOverADerivedTable,
         having: ValueSourceNode | undefined,
@@ -1140,75 +1211,123 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         const selectStart = selectQuery.length
         selectQuery += 'select '
 
-        if (customization && customization.afterSelectKeyword) {
-            selectQuery += this.appendRawFragment(customization.afterSelectKeyword, context) + ' '
-        }
-
         const columns: FlatQueryColumns = {}
         flattenQueryColumns(query.columns, columns, '')
 
         // The distinct of an aggregated array whose values are converted, applied to the values: see
         // `getDistinctAggregatedArrayToWrap`
         const distinctAggregatedArray = this.getDistinctAggregatedArrayToWrap(query, columns)
+        // The columns of the select are the values of the JSON of an aggregated array
+        const selectOfAggregatedArrayValues = !isOutermostQuery && this.isSelectOfAggregatedArrayValues(query)
+        // A having that reads a column of the select inside a select, or a column of the select with an aggregate of the
+        // select inside a select on the databases that read it as one of that select: the select is written over a
+        // derived table. Inside the wrapper of an aggregated array the select writes its columns as any select does; a
+        // select of the values of an aggregated array writes them over its derived table
+        const supportAggregateOfTheOuterSelectInASelect = this.supportAggregateOfTheOuterSelectInASelect()
+        const derivedTableAllowed =
+            (query.having !== undefined || !supportAggregateOfTheOuterSelectInASelect) &&
+            !distinctAggregatedArray &&
+            (needAggregateArrayWrapper || selectOfAggregatedArrayValues || !this.needsAggregateArrayColumnsTransformation(query, context))
+        const columnsOverTheDerivedTable =
+            derivedTableAllowed && !supportAggregateOfTheOuterSelectInASelect ? this.columnsWithAnAggregateOfTheSelectInsideASelect(query, columns) : undefined
+        const derivedTable =
+            columnsOverTheDerivedTable !== undefined ||
+            (derivedTableAllowed &&
+                query.having &&
+                (query.havingColumnNames !== undefined || !supportAggregateOfTheOuterSelectInASelect) &&
+                this.needsHavingOverADerivedTable(query, query.having, columns))
+                ? this.newHavingOverADerivedTable(query, query.having, columnsOverTheDerivedTable, context)
+                : undefined
 
-        if (query.distinct || distinctAggregatedArray) {
+        // Over a derived table these go in the select the user reads, around it
+        const outerSelectStart = derivedTable ? this.appendSelectStartOverTheDerivedTable(query, context) : ''
+
+        if (!derivedTable && customization && customization.afterSelectKeyword) {
+            selectQuery += this.appendRawFragment(customization.afterSelectKeyword, context) + ' '
+        }
+
+        if ((query.distinct && !derivedTable) || distinctAggregatedArray) {
             selectQuery += 'distinct '
         }
 
-        if (customization && customization.beforeColumns) {
+        if (!derivedTable && customization && customization.beforeColumns) {
             selectQuery += this.appendRawFragment(customization.beforeColumns, context) + ' '
         }
 
         // An order by written over a query that wraps the select; the columns of the outermost select are converted
         // there when they can't be converted in the select itself
         const emitOrderBy = !query.asInlineAggregatedArrayValue || !this.supportOrderByWhenAggregateArray() || context.aggregateArrayWrapped
-        const distinctConversionWrap = isOutermostQuery && !needAggregateArrayWrapper && this.needsDistinctConversionWrap(query, columns, context)
+        const distinctConversionWrap =
+            !derivedTable && isOutermostQuery && !needAggregateArrayWrapper && this.needsDistinctConversionWrap(query, columns, context)
         const conversionOnWrapper =
             distinctConversionWrap ||
-            (isOutermostQuery &&
+            (!derivedTable &&
+                isOutermostQuery &&
                 !context.resultConversionDeferred &&
                 this.hasConvertedResultColumn(columns, context) &&
                 emitOrderBy &&
                 !needAggregateArrayWrapper &&
                 this.needsSelectOrderByWrap(query, context))
-        const convertColumns = isOutermostQuery && !conversionOnWrapper && !context.resultConversionDeferred
+        const convertsResultColumns = isOutermostQuery && !conversionOnWrapper && !context.resultConversionDeferred
+        // Over a derived table the select the user reads converts them
+        const convertColumns = convertsResultColumns && !derivedTable
         const oldResultConversionWithAllColumns = context.resultConversionWithAllColumns
         if (conversionOnWrapper) {
             context.resultConversionWithAllColumns = this.hasCustomizedColumns(query)
         }
         // The columns the query that wraps this select converts, when it passes on every column, have another alias here
-        const innerAliases = isOutermostQuery && !convertColumns && context.resultConversionWithAllColumns
-
-        // The columns of the select are the values of the JSON of an aggregated array
-        const selectOfAggregatedArrayValues = !isOutermostQuery && this.isSelectOfAggregatedArrayValues(query)
-        // The SQL of each column of the select, for the group by, the having, the distinct and the order by that refer to it
-        const selectColumnsSql =
-            query.groupBy.length > 0 || query.having || query.distinct || (query.orderBy && query.orderBy.length > 0)
-                ? new Map<AnyValueSource, SelectColumnSql>()
+        const innerAliases = isOutermostQuery && !convertsResultColumns && context.resultConversionWithAllColumns
+        // The columns written over the derived table come first in the text, before the derived table
+        const columnsOverTheDerivedTableSql =
+            derivedTable !== undefined && columnsOverTheDerivedTable !== undefined
+                ? this.appendColumnsOfTheSelectOverItsDerivedTable(
+                      query,
+                      columns,
+                      columnsOverTheDerivedTable,
+                      columnsForInsert,
+                      derivedTable,
+                      convertsResultColumns,
+                      isOutermostQuery,
+                      innerAliases,
+                      context,
+                  )
                 : undefined
+        // The SQL of each column of the select, for the group by, the having, the distinct and the order by that refer to it
+        const selectColumnsSql = derivedTable
+            ? derivedTable.selectColumnsSql
+            : query.groupBy.length > 0 || query.having || query.distinct || (query.orderBy && query.orderBy.length > 0)
+              ? new Map<AnyValueSource, SelectColumnSql>()
+              : undefined
         if (distinctAggregatedArray) {
             selectQuery += this.appendDistinctAggregatedArrayValues(distinctAggregatedArray.aggregatedArrayColumns, context)
         } else if (needAggregateArrayWrapper || !this.needsAggregateArrayColumnsTransformation(query, context)) {
             let requireComma = false
             let position = 0
+            // The position of the column in this select list: a column written over the derived table isn't in it
+            let positionInTheList = 0
             for (const property in columns) {
+                position++
+                if (columnsOverTheDerivedTable !== undefined && columnsOverTheDerivedTable.has(columns[property]!)) {
+                    continue
+                }
                 if (requireComma) {
                     selectQuery += ', '
                 }
-                position++
+                positionInTheList++
                 const columnForInsert = columnsForInsert[property]
                 const paramsStart = context.params.length
                 const columnSql = this.appendSelectColumn(columns[property]!, context, columnForInsert, isOutermostQuery)
                 const paramsEnd = context.params.length
                 if (convertColumns && !columnForInsert) {
                     selectQuery += this.appendResultColumnProjection(columns[property]!, columnSql, context)
-                } else if (selectOfAggregatedArrayValues) {
+                } else if (selectOfAggregatedArrayValues && !derivedTable) {
                     selectQuery += this.appendAggregatedArrayValueProjection(columns[property]!, columnSql, context)
                 } else {
                     selectQuery += columnSql
                 }
                 let alias: string | undefined
                 if (property) {
+                    // The rule of aliasOfTheSelectColumn, written here: the call measured 2 % on build.select-simple
                     if (innerAliases && !columnForInsert && this.isConvertedResultColumn(columns[property]!, context)) {
                         alias = this.appendColumnAlias(this.resultConversionInnerAlias(property), context)
                     } else if (isOutermostQuery) {
@@ -1217,11 +1336,19 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                         alias = this.appendColumnAlias(property, context)
                     }
                     selectQuery += ' as ' + alias
+                    if (derivedTable) {
+                        derivedTable.columns.push({ property, alias })
+                    }
                 }
-                if (selectColumnsSql && !columnForInsert) {
-                    selectColumnsSql.set(columns[property]!, { sql: columnSql, name: property, alias, position, paramsStart, paramsEnd })
+                if (selectColumnsSql && (!columnForInsert || (derivedTable && !isBooleanValueSource(asNodeValueSource(columns[property]!))))) {
+                    // Over a derived table a column for an insert is its column too, when its SQL is its value (a
+                    // boolean is written for the boolean of the column)
+                    selectColumnsSql.set(columns[property]!, { sql: columnSql, name: property, alias, position: positionInTheList, paramsStart, paramsEnd })
                 }
                 requireComma = true
+            }
+            if (derivedTable) {
+                selectQuery += this.appendValuesOfTheDerivedTable(query, derivedTable, requireComma, context)
             }
         } else {
             let aggregatedArrayColumns
@@ -1284,7 +1411,30 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         selectQuery += this.buildSelectGroupBy(query, context, isOutermostQuery, selectColumnsSql)
 
         const having = query.having
-        if (having) {
+        if (derivedTable) {
+            if (customization && customization.customWindow) {
+                selectQuery += ' window '
+                selectQuery += this.appendRawFragment(customization.customWindow, context)
+            }
+            selectQuery =
+                selectQuery.substring(0, selectStart) +
+                outerSelectStart +
+                (columnsOverTheDerivedTableSql ??
+                    this.appendColumnsOverTheDerivedTable(
+                        columns,
+                        columnsForInsert,
+                        derivedTable,
+                        convertsResultColumns,
+                        selectOfAggregatedArrayValues,
+                        context,
+                    )) +
+                ' from (' +
+                selectQuery.substring(selectStart) +
+                ')' +
+                (this.supportTableAliasWithAs() ? ' as ' : ' ') +
+                derivedTable.alias +
+                this.appendWhereOverTheDerivedTable(derivedTable, context)
+        } else if (having) {
             const oldSelectColumnsSql = context.selectColumnsSql
             context.selectColumnsSql = selectColumnsSql
             const havingCondition = this.appendHavingCondition(having, context)
@@ -1294,7 +1444,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             }
         }
 
-        if (customization && customization.customWindow) {
+        if (!derivedTable && customization && customization.customWindow) {
             selectQuery += ' window '
             selectQuery += this.appendRawFragment(customization.customWindow, context)
         }
@@ -1334,7 +1484,9 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             context.selectColumnsSql = selectColumnsSql
             // Inside the wrapper of an aggregated array the wrapper converts nothing, but a distinct select still orders only
             // by what it selects
-            if (
+            if (derivedTable) {
+                selectQuery += this.appendOrderByOverTheDerivedTable(query, derivedTable, convertsResultColumns, context)
+            } else if (
                 distinctConversionWrap ||
                 ((!needAggregateArrayWrapper || this.distinctOrdersOnlyBySelectedExpressions()) && this.needsSelectOrderByWrap(query, context))
             ) {
@@ -1658,13 +1810,18 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         } else if (isValueSource(expression)) {
             if (context.orderByOnWrapper) {
                 const derivedTable = context.havingOverADerivedTable
-                const name = derivedTable && derivedTable.query === query ? valueOverTheDerivedTable(derivedTable, nodeOf(expression)) : undefined
-                if (name !== undefined) {
-                    return name
+                if (derivedTable && derivedTable.query === query) {
+                    if (derivedTable.columnsOverIt?.has(expression)) {
+                        return this.appendOverTheDerivedTable(derivedTable, undefined, expression, false, context)
+                    }
+                    const name = valueOverTheDerivedTable(derivedTable, nodeOf(expression))
+                    if (name !== undefined) {
+                        return name
+                    }
                 }
             }
-            const node = nodeOf(expression)
-            return this.appendValueTerm(this.appendSql(node, context, false), node, context)
+            const result = this.appendSql(nodeOf(expression), context, false)
+            return result
         } else {
             const part = this.rawFragmentPartOf(expression)
             return this.appendValueTerm(this.appendSql(part, context, false), part.onlyValue() ?? part, context)

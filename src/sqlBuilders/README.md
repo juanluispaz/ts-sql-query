@@ -12,7 +12,9 @@ Read [`CLAUDE.md`](../../CLAUDE.md) first: its rules on the cleanest SQL, on cap
 instead of special cases, on never throwing to pre-empt an error of the database, and on the code that runs on each
 query apply to every line here. The map of `src/` is [`../README.md`](../README.md). What the query runner does with
 the params and the context of the query is in [`src/queryRunners/CONTRACT.md`](../queryRunners/CONTRACT.md); how a
-value source is typed is in [`src/typeSystem/README.md`](../typeSystem/README.md).
+value source is typed is in [`src/typeSystem/README.md`](../typeSystem/README.md). What each database resolves the alias
+of a column of the select to in the group by, the having and the order by, with the evidence of each engine, is in
+[`ALIASES.md`](./ALIASES.md).
 
 ## The files
 
@@ -144,7 +146,7 @@ the data of the query keeps for its executions.
 | `namesResultColumns` | The select being written names its columns with the aliases of the result: the outermost query and the arms of its compound (`isOutermostQuery`), so the order by of a compound refers to them by those aliases (a column of a select list is referred to by the alias that list wrote, `SelectColumnSql.alias`) | `buildSelectWithColumnsInfo` sets it to its `isOutermostQuery` and restores it at its end |
 | `orderByOnWrapper` | The order by being written is the one of a select that wraps the query: its names are columns of the wrapper | Set to `true` around the order by over a wrapper (and, on SQL Server, around the order by of a compound inside the wrapper of an aggregated array); **every select starts with it `false` and restores it at its end**, so a select used as a value inside that order by orders by its own columns |
 | `resultConversionDeferred`, `resultConversionWrapperAlias`, `resultConversionWithAllColumns` | The columns are converted by a select that wraps the query (see "The conversion of the result columns" below): the inner select writes them as they are; the alias of the wrapper; whether the wrapper also passes on every other column (`wrapper.*`, when a customization adds columns) | `buildSelectWithColumnsInfo`, saved and restored around the part they apply to |
-| `forceAliasFor`, `forceAliasAs` | A table written with another alias: the target of an update with old values (`_new_`), the old values subquery (`_old_`), the old values in the returning of an update that reads a table named `old` (`_old_`, PostgreSQL 18), the target of an upsert of a table named `excluded` (`_target_`, PostgreSQL and SQLite), `inserted` / `deleted` in an output of SQL Server, the table name in the on duplicate key update of MySQL 8.0.19+ | Set and restored by the method that writes that part |
+| `forceAliasFor`, `forceAliasAs` | A table written with another alias: the target of an update with old values (`_new_`), the old values subquery (`_old_`), `inserted` / `deleted` in an output of SQL Server, the table name in the on duplicate key update of MySQL 8.0.19+ | Set and restored by the method that writes that part |
 | `fakeNamesOf` | The tables whose columns are written as columns of a subquery that gives them with the columns of other tables (`<alias>.<table>__<column>`, `fakeColumnName`): the `_old_` subquery of an update, or the derived table of a having (its alias, from `havingOverADerivedTable`) | `buildUpdate`, the where over the derived table of a having; cleared by every insert, delete and the `_old_` subquery itself; a select narrows it to its `outerTablesOrViews` |
 | `havingOverADerivedTable` | The select written over a derived table whose where (its having) or order by is being written: the alias of the derived table, the tables of the select, its columns there and the values it gives (of its order by, the aggregates of its having), and the one of a select around | Set around the where and the order by over the derived table, and restored (see "The having over a derived table") |
 | `generateExternalWith`, `withGenerated`, `withGeneratedFinished` | Which `with`s are still to be written: the outermost query writes its own; an inline select writes only the ones with external dependencies | `buildWith`, `buildInlineSelect`, saved and restored by each select |
@@ -156,7 +158,7 @@ the data of the query keeps for its executions.
 | `orderByDecimalAsReal` | SQLite: an exact decimal of the order by is being written by its key or its terms, so the column inside them is written as it is (guard against recursion) | `appendOrderByColumnAlias` and `appendOrderByEntryTerms` of `SqliteSqlBuilder` |
 | `orderByZonedAsInstant` | A zoned date and time kept as text is being ordered by its instant (guard against recursion) | `appendOrderByColumnAlias` |
 | `orderByUuidTextAsText` | The text of a uuid of the order by is being written as a text, or where it isn't ordered (the null check of the nulls emulation, the insensitive term): it isn't converted there | `appendOrderByColumnAlias`, `appendOrderByColumnExpression`, `appendOrderByEmulatedNullsTerm`, `appendOrderByColumnAliasInsensitive` |
-| `generateUnique()`, `generatedNameOf()` | A number unique in this query (the aliases `o_N_`, `a_N_`, `_t_N_`, `c_N_`); the name in this query of a generated name (`recursive_select_<n>`), so the SQL doesn't depend on the queries defined before | Callers |
+| `generateUnique()`, `generatedNameOf()` | A number unique in this query (the aliases `o_N_`, `a_N_`, `_t_N_`, `c_N_`, `h_N_`); the name in this query of a generated name (`recursive_select_<n>`), so the SQL doesn't depend on the queries defined before | Callers |
 
 The discipline is the same for every field: **save the old value, set it, write the part, restore it**, even when
 the restore looks unnecessary. A context is shared by a query and all of its subqueries, so a field left set leaks
@@ -282,7 +284,7 @@ The hooks that shape a query, by topic:
 
 | Topic | Hooks |
 |---|---|
-| Identifiers and aliases | `escape` (delegates to the connection), `identifierOpenQuote` / `identifierCloseQuote`, `forceAsIdentifier`, `isQuotedIdentifier`, `isPlainIdentifier` (the names a strict escape leaves without quotes; Oracle: they start with a letter), `isNameWrittenAsItIs` / `unquotedNameRunPattern` / `endOfQuotedNamePartOfDialect` (see "No text ends early" in [Invariants and traps](#invariants-and-traps)), `identifierWithoutQuotes`, `isReservedKeyword`, `supportTableAliasWithAs` (Oracle: no `as` before a table alias), `quoteColumnAliasToKeepItsCase` / `appendColumnAliasKeepingItsCase` (PostgreSQL lowers and Oracle uppers an unquoted alias), `resultColumnKey` (PostgreSQL keeps only 63 bytes of a name) |
+| Identifiers and aliases | `escape` (delegates to the connection), `identifierOpenQuote` / `identifierCloseQuote`, `forceAsIdentifier`, `isQuotedIdentifier`, `isPlainIdentifier` (the names a strict escape leaves without quotes; Oracle: they start with a letter), `isNameWrittenAsItIs` / `unquotedNameRunPattern` / `endOfQuotedNamePartOfDialect` (see "No text ends early" in [Invariants and traps](#invariants-and-traps)), `isReservedKeyword`, `supportTableAliasWithAs` (Oracle: no `as` before a table alias), `quoteColumnAliasToKeepItsCase` / `appendColumnAliasKeepingItsCase` (PostgreSQL lowers and Oracle uppers an unquoted alias), `resultColumnKey` (PostgreSQL keeps only 63 bytes of a name) |
 | Columns | `appendColumnName`, `appendColumnNameForCondition`, `appendRawColumnName` (aliases, `forceAliasFor`, `fakeNamesOf`, `safeTableOrView`, old values), `appendRawColumnNameForValuesForInsert` (`excluded.`, `values()`, `value()`, `_new_.`), `appendColumnNameForUpdate` |
 | Values and params | `appendValue`, `appendSql`, `appendCondition…`, `appendParam`, `appendConditionParam`, `addOutParam`, `transformParamToDB`, `typedOperand` (PostgreSQL types a constant only where every other operand is a parameter too and the operation needs it), `appendLiteralValue` / `appendUnsafeLiteralValue` |
 | The result columns | `appendColumnValue`, `appendResultColumnProjection`, `finalizeAggregatedArrayResult`, `appendSelectColumn` |
@@ -424,6 +426,95 @@ constants, so what reaches it is a raw fragment that is only `${const(1, 'int')}
 that came in past the types is written the same way. SQL Server rejects both, a constant expression (408) and a bare
 parameter (1008), and PostgreSQL a constant that isn't an integer (`order by true`, 42601), with an error
 ([`test/LIMITATIONS.md`](../../test/LIMITATIONS.md)).
+
+### The having over a derived table
+
+What each database resolves a name to in the group by, the having and the order by is in [ALIASES.md](./ALIASES.md):
+read it before changing how a column of the select is written in those clauses.
+
+A column of the select taken from `having(columns => …)` can be used inside a select of the having
+(`exists(subSelectUsing(issue).from(project).where(project.id.equals(columns.name)))`). Written there as its SQL, it can
+name a column of that select (`id + $1`, the SQL of a select of one table, names the `id` of `project`), and an
+aggregate of the group that reads no column (`count(*)`, an aggregate of constants or an aggregate fragment without
+one) is an aggregate of that select; Oracle reads in the select list of a select inside another one any aggregate of
+the columns of the outer select as one of that select; as its alias, only MySQL, MariaDB and SQLite see it there, and
+MySQL and MariaDB reject the alias of an aggregate. Each of those gives other rows, without an error. So a select whose
+having refers to its columns (`havingColumnNames`) and reads one of them inside a select is written, on every database,
+over a derived table with its groups, and its having is the where over it:
+
+```sql
+select h_1_.status as status, h_1_.total as total from (select status as status, count(*) as total from issue group by status) as h_1_
+where h_1_.total = coalesce((select h_1_.total + $1 as result from project where id = $2), $3) order by status
+```
+
+An aggregate of the select written by the user inside a select of the having, not through `columns`
+(`having(count(issue.id).in(subSelectUsing(issue).from(project).where(…).selectOneColumn(count(issue.id))))`), is an
+aggregate of the outer select for SQL, and PostgreSQL, SQL Server, SQLite and MySQL 8.0 and later read it so. Oracle
+reads it in the select list of a select inside another one as an aggregate of that select, and MariaDB and MySQL before
+8.0 (where it is the column of the select of an `in`, which they turn into a condition of that select) too: other rows,
+without an error (raw SQL on Oracle 21 and 23, MariaDB 10.3 to 13.0, MySQL 5.7). On those
+(`supportAggregateOfTheOuterSelectInASelect()` false) such a select is written over the derived table too, where that
+aggregate is a column:
+
+```sql
+select h_1_."status" as "status", h_1_."issues" as "issues" from (select status as "status", count(id) as "issues" from issue group by status) h_1_
+where h_1_."issues" in (select h_1_."issues" as "result" from project where id < :0) order by "status"
+```
+
+- **The decision** (`needsHavingOverADerivedTable`, before the select list is written) is a walk of the having with
+  `isAllowed` and the discovery of `discoveryOfTheHaving` (`Discovery.columnsOfTheSelect`): a select walks its inside
+  with the twin of the inside, where a reference to a column of the select answers false. Any reference inside a select
+  counts, also one to a column of a select inside it, which only writes the derived table where it wasn't needed; a
+  disallowed value answers false too, and its error is given when the having is written. On the databases above, also
+  `hasAnAggregateOfTheSelectInsideASelect`, a walk with `registerRequiredColumn` and the discovery of
+  `discoveryOfTheAggregatesOfTheSelectInsideASelect`, which registers in `Discovery.aggregatesOfTheSelect` only the
+  aggregates inside a select that read some table, and only tables that select refers to outside it: it starts with no
+  table and each select takes all of its `outerTablesOrViews` (`Discovery.everyOuterTableOrView`), so a having without
+  a select that refers to the outer query makes no set, and what it fills is kept by the SQL builder. On MariaDB and
+  MySQL before 8.0 any such aggregate counts, also one that isn't the column of the select of an `in`, which only
+  writes the derived table where it wasn't needed. A select read as an aggregated array is written so inside the
+  select that wraps it (`a_N_`), and SQL Server's select of the values of an array (`for json path`) converts its
+  values over the derived table; the list of the aggregate of an array without that wrapper, the distinct values of an
+  aggregated array, and a select with a column without a name are not written so.
+- **The derived table** is the select with its columns, its from, its where and its group by (and `customWindow`), and
+  the values it gives after them, each in `values` with its name over it in `valueNames`: each value source of the
+  order by that isn't a column of the select (`v_N_`, ordered over it by that name); each aggregate of the select in
+  the having, registered by the walk of `registerRequiredColumn` with the discovery of `discoveryOfTheHaving` (outside
+  the selects of the having any aggregate; inside one, an aggregate that reads some table, and only tables of the
+  select, `registerAggregateOfTheSelect` of `nodes/ValueSourceNode.ts`): the column of the select or the value of its
+  own of the same aggregate when there is one (`isTheSameAggregateAs` of the node: the same function of the same
+  value), a `v_N_` otherwise; and each column of the tables of the select that the having reads outside its aggregates
+  (`<table>__<column>`, the same walk, which leaves the references and the aggregates out). The select over it writes
+  its columns (converted there when it is the outermost query, `resultConversionWrapperAlias` for the order by of a
+  converted column), `afterSelectKeyword`, the distinct and `beforeColumns`; the order by, the limit and `afterQuery`
+  go around, as on any select.
+- **Over the derived table** the reference to a column of the select is its column (`selectColumnOverTheDerivedTable`,
+  also from a select inside the where whose own having is written over another derived table: `outer`), an aggregate
+  the derived table gives is its column (`aggregateOverTheDerivedTable`, asked by the node of an aggregate function and
+  of an aggregate fragment when it is written, by the node itself, so an aggregate written again elsewhere, like a
+  `count(*)` of a select of the having, stays its own). Inside a select of the having (`writingInsideASelect`, set by
+  `buildInlineSelect` while the derived table is in the context) only the aggregates the walk found there are
+  (`aggregatesInsideASelect`): the same object, given in the having or in the order by, is there an aggregate of that
+  select unless it reads some table and only tables of the outer one (a `count(*)` is one of that select). And a
+  column of the tables of the select is written through `fakeNamesOf` (`h_1_.issue__status`), also inside a select of the having that refers to it (a select narrows
+  `fakeNamesOf` to its `outerTablesOrViews`, so its own tables keep their names).
+- **A column of the select with such an aggregate** (in the select list, not in the having): on the same databases
+  (`supportAggregateOfTheOuterSelectInASelect()` false) each column of a plain select that isn't a column of a table
+  is walked (`columnsWithAnAggregateOfTheSelectInsideASelect`): first `hasAggregation` with the plain discovery, which
+  stops at the first aggregate, also one inside a select, then, only there, the walk of the having. A select
+  without a group by nor a having that has a column of its tables isn't walked: an aggregate of it inside a select would
+  make the query invalid, not give other rows (measured: the walk of every column made `build.oracle-select-joins` 3 %
+  slower). The ones with an aggregate of the select inside a select are
+  written over the derived table, not in it (`columnsOverIt`): the other columns are columns of the derived table, and
+  what it gives for those (their aggregates, the columns of the tables they read outside them) is decided before the
+  select is written (`appendColumnsOfTheSelectOverItsDerivedTable`), because they come first in the text with their
+  parameters; the derived table then writes it (`valuesToWrite`, `requiredColumns`). A having, if there is one, is the
+  where over it. A value of the order by that isn't a column of the select is walked the same way (an entry that is a
+  name or a column of a table isn't) and, with such an aggregate, is in `columnsOverIt` too: it is written over the
+  derived table, in its order by.
+- **What it doesn't give**: a select correlated with an outer query is written over a derived table that refers to the
+  outer query, which MariaDB and MySQL before 8.0.14 don't accept (unknown column), in
+  [`test/LIMITATIONS.md`](../../test/LIMITATIONS.md).
 
 ### The order by and its wrappers
 

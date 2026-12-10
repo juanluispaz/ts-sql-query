@@ -58,6 +58,14 @@ export abstract class ValueSourceNode extends SqlPart {
     override hasAggregation(_discovery: Discovery): boolean {
         return this.isAggregate
     }
+    /**
+     * Whether it is an aggregate that writes the same value as the other node, another one (an aggregate function with
+     * the same operation of the same value): the derived table of a having gives it once (see
+     * src/sqlBuilders/README.md, "The having over a derived table")
+     */
+    isTheSameAggregateAs(_other: ValueSourceNode): boolean {
+        return false
+    }
     isConstValue(): boolean {
         return false
     }
@@ -92,6 +100,41 @@ export abstract class ValueSourceNode extends SqlPart {
     }
     projectingOptionalValuesAsNullable(): NodeValueSource | undefined {
         return undefined
+    }
+}
+
+/**
+ * In the walks of a having written over a derived table that find the aggregates of the select
+ * (`aggregatesOfTheSelectFound` of the SQL builder), an aggregate registers itself there, once, when it is one of the
+ * select: outside the selects of the having any aggregate; inside one, an aggregate that reads some table, and only
+ * tables of the select (`onlyForTablesOrViews` there), which the database would read as an aggregate of that select,
+ * also in `aggregatesOfTheSelectFoundInsideASelect`. See src/sqlBuilders/README.md, "The having over a derived table"
+ */
+export function registerAggregateOfTheSelect(node: ValueSourceNode, discovery: Discovery, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+    const aggregates = discovery.aggregatesOfTheSelect
+    if (aggregates === undefined) {
+        return
+    }
+    if (discovery.columnsOfTheSelect === 'insideASelect') {
+        const tablesOrViews = new Set<AnyTableOrView>()
+        node.registerTableOrView(discovery, tablesOrViews)
+        if (tablesOrViews.size <= 0) {
+            return
+        }
+        for (const tableOrView of tablesOrViews) {
+            if (!onlyForTablesOrViews.has(tableOrView)) {
+                return
+            }
+        }
+    }
+    if (!aggregates.includes(node)) {
+        aggregates.push(node)
+    }
+    if (columnsOfTheWalk === 'havingOverADerivedTableInsideASelect') {
+        const insideASelect = sqlBuilder.aggregatesOfTheSelectFoundInsideASelect()
+        if (!insideASelect.includes(node)) {
+            insideASelect.push(node)
+        }
     }
 }
 

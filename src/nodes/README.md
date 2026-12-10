@@ -212,7 +212,10 @@ one (the rules are in [`src/CONVENTIONS.md`](../CONVENTIONS.md#1-library-objects
   registers the tables its value comes from instead of the `with`, which rule 2 of the projections asks; see
   [tables, "The columns of a with"](../tables/README.md#the-columns-of-a-with)). `groupByNonAggregatedColumns` of the
   select uses the second and the third: a column that mixes an aggregate with columns outside it groups those columns.
-  The walks of a having written over a derived table receive two more pairs, made the first time one is needed: `columnsOfTheSelect` (a reference to a column of the select, outside and inside a
+  A fifth, of the constants (`thisQueryOnly` and `volatileValues`: `hasAggregation` also answers true for `random()`
+  and the next value of a sequence), is made only the first time it is needed: see
+  [A constant of the query](#a-constant-of-the-query). The walks of a having written over a derived table receive two
+  more pairs, made the first time too: `columnsOfTheSelect` (a reference to a column of the select, outside and inside a
   select of the having), `aggregatesOfTheSelect` (where an aggregate of the select registers itself) and
   `everyOuterTableOrView` (a select takes all of its outer tables as the tables to look at); see
   [sqlBuilders, "The having over a derived table"](../sqlBuilders/README.md#the-having-over-a-derived-table).

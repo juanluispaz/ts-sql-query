@@ -134,6 +134,10 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
         }
         return 'bin_to_uuid(' + this.appendSql(valueSource, context, false) + ')'
     }
+    // MySQL 5.7 reads it as an aggregate of that select when it is the column of a select of an in
+    protected override supportAggregateOfTheOuterSelectInASelect(): boolean {
+        return this.connectionConfiguration.compatibilityVersion >= 8_000_000
+    }
     // regexp_replace came with MySQL 8.0
     protected override supportReplaceAllEmptyFind(): boolean {
         return this.connectionConfiguration.compatibilityVersion >= 8_000_000

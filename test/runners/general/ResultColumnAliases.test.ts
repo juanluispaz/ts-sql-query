@@ -161,7 +161,7 @@ describe('ResultColumnAliases', () => {
             )
             .executeSelectMany()
         expect(queries).toEqual([
-            'select first_name as `NAME`, count(*) as `CUSTOMERS` from customer group by first_name having exists(select other.id as result from customer as other where other.first_name = `NAME`)',
+            'select h_1_.`NAME` as `NAME`, h_1_.`CUSTOMERS` as `CUSTOMERS` from (select first_name as `NAME`, count(*) as `CUSTOMERS` from customer group by first_name) as h_1_ where exists(select other.id as result from customer as other where other.first_name = h_1_.`NAME`)',
         ])
     })
 

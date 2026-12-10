@@ -153,6 +153,10 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
         return result
     }
     override appendSelectColumnReference(column: AnyValueSource, context: SqlBuildContext): string {
+        const overTheDerivedTable = this.selectColumnOverTheDerivedTable(column, context)
+        if (overTheDerivedTable !== undefined) {
+            return overTheDerivedTable
+        }
         const selectColumn = context.selectColumnsSql?.get(column)
         if (!selectColumn) {
             // Written as the expression: the parenthesis needsParenthesis leaves out for the alias

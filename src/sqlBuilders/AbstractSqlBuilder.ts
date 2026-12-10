@@ -947,15 +947,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
                 const column = additionalColumns[i]!
                 from += ', '
                 from += this.appendSql(nodeOf(column), context, false)
-                from += ' as '
-
-                const nodeColumn = asDBColumnValueSource(column)
-                const tableOrViewImpl = tableOrViewImplOf(nodeColumn[impl].tableOrView)
-                if (tableOrViewImpl.as) {
-                    from += this.escape(this.identifierWithoutQuotes(tableOrViewImpl.as + '__' + nodeColumn[impl].name), true)
-                } else {
-                    from += this.escape(this.identifierWithoutQuotes(this.tableOrViewName(tableOrViewImpl, context) + '__' + nodeColumn[impl].name), true)
-                }
+                from += ' as ' + this.fakeColumnName(column, context)
             }
         }
 

@@ -340,10 +340,11 @@ export abstract class AbstractSelectData extends SelectQueryData {
         if (!outerTablesOrViews) {
             return
         }
+        discovery = discoveryInsideASelect(discovery)
         const newOnly = new Set<AnyTableOrView>()
         for (let i = 0, length = outerTablesOrViews.length; i < length; i++) {
             const tableOrView = outerTablesOrViews[i]!
-            if (onlyForTablesOrViews.has(tableOrView)) {
+            if (discovery.everyOuterTableOrView || onlyForTablesOrViews.has(tableOrView)) {
                 newOnly.add(tableOrView)
             }
         }
@@ -351,7 +352,7 @@ export abstract class AbstractSelectData extends SelectQueryData {
             return
         }
 
-        registerRequiredColumnOfColumns(this.sqlBuilder.discovery, this.columns, requiredColumns, newOnly)
+        registerRequiredColumnOfColumns(discovery, this.columns, requiredColumns, newOnly)
         const orderBy = this.orderBy
         if (orderBy) {
             for (let i = 0, length = orderBy.length; i < length; i++) {
@@ -1178,6 +1179,7 @@ export class PlainSelectData extends AbstractSelectData {
         return undefined
     }
     isAllowed(discovery: Discovery): boolean {
+        discovery = discoveryInsideASelect(discovery)
         if (!this.outerTablesOrViewsAreAllowed(discovery)) {
             return false
         }
@@ -1618,6 +1620,7 @@ export class CompoundSelectData extends AbstractSelectData {
         return super.getValuesForInsert(discovery) || valuesForInsertOf(this.firstQuery, discovery) || valuesForInsertOf(this.secondQuery, discovery)
     }
     isAllowed(discovery: Discovery): boolean {
+        discovery = discoveryInsideASelect(discovery)
         return (
             this.outerTablesOrViewsAreAllowed(discovery) &&
             isAllowedIn(this.firstQuery, discovery) &&
@@ -1651,4 +1654,14 @@ function usablePropertyInLowerCase(object: object, nameInLowerCase: string): str
         }
     }
     return result
+}
+
+/**
+ * The discovery a select walks its inside with: the one of the inside of a select, for the walks of a having that look
+ * for a reference to a column of its select, or for an aggregate of the select, inside a select
+ * (Discovery.columnsOfTheSelect)
+ */
+function discoveryInsideASelect(discovery: Discovery): Discovery {
+    const inside = discovery.columnsOfTheSelect
+    return typeof inside === 'object' ? inside : discovery
 }

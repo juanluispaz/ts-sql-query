@@ -2,7 +2,7 @@ import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SqlBuilderForNodes, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
-import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
+import type { ValueSourceNode } from './ValueSourceNode.js'
 import { impl, type HasImpl } from './impl.js'
 
 /** What a walk of the discovery receives: see README.md, "The protocol of the parts of a query" */
@@ -11,6 +11,8 @@ export class Discovery {
     readonly outsideAggregates: boolean
     /** A column of a with registers the tables its value comes from instead of the with: see README.md, "Discovery" */
     readonly originsOfWithColumns: boolean
+    /** hasAggregation also answers true for a value that changes in each row (`random()`, the next value of a sequence): see README.md, "A constant of the query" */
+    readonly volatileValues: boolean
     /**
      * The walks of a having that refers to the columns of its select (`having(columns => …)`): a reference to a column
      * of the select registers no required column; outside a select it is the discovery a select walks its inside with,
@@ -37,6 +39,7 @@ export class Discovery {
         thisQueryOnly: boolean,
         outsideAggregates: boolean,
         originsOfWithColumns: boolean,
+        volatileValues: boolean,
         columnsOfTheSelect: Discovery | 'insideASelect' | undefined,
         aggregatesOfTheSelect: ValueSourceNode[] | undefined,
         everyOuterTableOrView: boolean,
@@ -44,6 +47,7 @@ export class Discovery {
         this.thisQueryOnly = thisQueryOnly
         this.outsideAggregates = outsideAggregates
         this.originsOfWithColumns = originsOfWithColumns
+        this.volatileValues = volatileValues
         this.columnsOfTheSelect = columnsOfTheSelect
         this.aggregatesOfTheSelect = aggregatesOfTheSelect
         this.everyOuterTableOrView = everyOuterTableOrView

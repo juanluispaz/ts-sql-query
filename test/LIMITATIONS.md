@@ -650,3 +650,51 @@ depend on them, so the declared type can miss these cases:
 
 The [docs](../docs/dynamic/helper-types/picks.md#expanding-result-types-from-dynamic-picks)
 say it. The tests are commented out in `types.dynamic-utilities`.
+
+## A select whose having reads a column of the select inside a select, correlated with an outer query, on MariaDB and MySQL before 8.0.14
+
+A select whose having refers to its columns (`having(columns => …)`) and reads one of them inside a select is written
+over a derived table with its groups, and its having is the where over it (`src/sqlBuilders/README.md`, "The having over
+a derived table"). When that select is itself correlated with an outer query
+(`subSelectUsing(tProject).from(tIssue).where(tIssue.projectId.equals(tProject.id))`), the derived table refers to the
+outer query, and MariaDB (10.3, 10.4, 10.5, 13.0, run with the tests) and MySQL 5.7 (raw SQL; 8.0 and 26.10 run it)
+don't see the outer query from a derived table:
+
+```sql
+select id as id from project where exists(select h_1_.status as status, h_1_.total as total
+from (select status as status, count(*) as total from issue where project_id = project.id group by status) as h_1_
+where h_1_.total = ifnull((select h_1_.total + ? as result from project where id = ?), ?)) order by id
+-- Unknown column 'project.id' in 'WHERE' (1054)
+```
+
+An error of the engine, never other rows; MySQL 8.0.14 and later, and the other databases, run it. The tests
+`having-a-count-all-inside-a-select-of-the-having-of-a-correlated-select` and
+`having-an-aggregate-fragment-without-columns-inside-a-select-of-the-having-of-a-correlated-select` of
+`select.having-with-a-select` are commented out under `// NOT-SUPPORTED` in the MariaDB cells and `mysql/oldest`.
+
+## MySQL: an order by that mixes a grouped column in an expression with an expression outside the select
+
+On MySQL a column of the select grouped by its position (`group by 1`: its SQL has parameters, or it has a select), or a
+grouped expression, that the order by writes inside an expression (the null check that emulates `nulls first`, the
+`lower(…)` of an insensitive order) is ordered over a select that wraps the query
+(`select * from (… group by 1) as o_1_ order by lower(level)`). When another entry of the order by is an expression that
+isn't a column of the select (an aggregate such as `count(*)`, a raw fragment), the wrapper can't see it, the query isn't
+wrapped, and MySQL rejects the expression written again (`Expression #1 of ORDER BY clause is not in GROUP BY clause`,
+1055). Selecting that expression and ordering by its column avoids it.
+
+## A grouped expression given as it is in a having that reads a column of the select inside a select
+
+When the having reads a column of the select inside a select, the query is written over a derived table
+(`src/sqlBuilders/README.md`, "The having over a derived table"), which gives the columns of the tables the having reads
+outside it. A term of the group by that is an expression, given to that having as it is and not through
+`having(columns => …)`, reads its columns there (`status as issue__status`, next to `group by upper(status)`), and
+PostgreSQL rejects the query: the column isn't grouped (the other databases not run). `columns.…` of the same expression refers to it and works.
+
+## MySQL, MariaDB: an aggregate fragment that uses a column of the select outside its aggregate function
+
+Inside an aggregate of the having these databases read a bare name as the column of the table, so a column of the select
+taken from `having(columns => …)` is written there as its value. A fragment the user declares as an aggregate is written
+that way as a whole: in `` aggregateFragmentWithType('int', 'required').sql`sum(${tIssue.number}) + ${columns.level}` ``,
+with `level` an expression of the group by, the value outside the function is rejected (`Unknown column 'issue.priority'
+in 'having clause'`, 1054). The library doesn't read the SQL of a fragment, so it can't tell which values are inside the
+function. Adding the column outside the fragment (`.add(columns.level)`) writes its alias, which works.

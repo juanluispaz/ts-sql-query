@@ -7,7 +7,7 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AnyValueSource, OptionalType } from '../typeSystem/valueSource.js'
-import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, newValueSource, nodesOf } from './ValueSourceNode.js'
+import { ValueSourceNode, type NodeValueSource, type ValueSourceOf, newValueSource, nodesOf, registerAggregateOfTheSelect } from './ValueSourceNode.js'
 import { adaptedTypeClassOf } from './adaptedTypeClass.js'
 import { conditionDataType, registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { valueSourceTypeNameOf } from '../typeSystem/sqlFamilyQuestions.js'
@@ -43,7 +43,6 @@ export class FragmentNode extends ValueSourceNode {
             if (overTheDerivedTable !== undefined) {
                 return overTheDerivedTable
             }
-            return sqlBuilder.aggregateFragment(context, this.sql, this.sqlParams)
         }
         return sqlBuilder.fragment(context, this.sql, this.sqlParams)
     }
@@ -74,6 +73,7 @@ export class FragmentNode extends ValueSourceNode {
     }
     override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
         if (this.isAggregate && discovery.outsideAggregates) {
+            registerAggregateOfTheSelect(this, discovery, onlyForTablesOrViews)
             return // its columns are inside the aggregate
         }
         registerRequiredColumnOfAll(this.sqlParams, discovery, requiredColumns, onlyForTablesOrViews)

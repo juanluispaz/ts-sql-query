@@ -221,6 +221,11 @@ export interface SqlBuilderForNodes {
     columnWritesAComparisonAsCondition(column: DBColumn): boolean
     appendSelectColumnReference(column: AnyValueSource, context: SqlBuildContext): string
     appendSelectColumnReferenceForCondition(column: AnyValueSource, context: SqlBuildContext): string
+    /**
+     * An aggregate of the select written over the derived table of its having: the column of the derived table that
+     * gives it; undefined anywhere else
+     */
+    aggregateOverTheDerivedTable(node: ValueSourceNode, context: SqlBuildContext): string | undefined
     appendFunctionCall(context: SqlBuildContext, functionName: string, functionParams: readonly SqlPart[]): string
     typedConstant(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string
     typedConstantForCondition(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string
@@ -239,6 +244,19 @@ export interface SqlBuilderForNodes {
      * "`with`")
      */
     writesRecursiveWithsNearTheQueryTheyReferTo(): boolean
+}
+
+/** What the walks of a query read of its SQL builder (nodes/README.md, "The walks") */
+export interface SqlBuilderForWalks {
+    /** Whether a value counts as given, which the `*IfValue` operations and the `set…IfValue` of a statement ask */
+    isValue(value: unknown): boolean
+    /**
+     * Where the walks of a having written over a derived table register the aggregates of the select they find; whoever
+     * walks reads them and empties it (README.md, "The having over a derived table")
+     */
+    aggregatesOfTheSelectFound(): ValueSourceNode[]
+    /** The ones of `aggregatesOfTheSelectFound` found inside a select of the having, emptied by whoever walks too */
+    aggregatesOfTheSelectFoundInsideASelect(): ValueSourceNode[]
 }
 
 /** What the connection asks of the dialect: the calls of procedures and functions, its names and its time zones */

@@ -21,7 +21,7 @@ import type { AnyValueSource, AggregatedArrayColumnsObject } from '../typeSystem
 import type { NSource } from '../vocabulary/sourceName.js'
 import { classOf, unadaptedClassOf, sqlDataTypeOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { type TableOrViewImpl, tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
-import { Discovery, SqlPart } from '../nodes/queryPart.js'
+import { Discovery, SqlPart, registerRequiredColumnOf } from '../nodes/queryPart.js'
 import { impl } from '../nodes/impl.js'
 
 // The text of an identifier that needs no quotes, when the escape is strict
@@ -77,6 +77,8 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     private discoveryOfTheAggregatesInsideASelect: Discovery | undefined
     /** Where the walks of a having register the aggregates of the select, emptied after each one (Discovery.aggregatesOfTheSelect) */
     private aggregatesOfTheSelect: ValueSourceNode[] | undefined
+    /** The ones of aggregatesOfTheSelect found inside a select of the having (aggregatesOfTheSelectFoundInsideASelect) */
+    private aggregatesOfTheSelectInsideASelect: ValueSourceNode[] | undefined
     /**
      * What the walk of hasAnAggregateOfTheSelectInsideASelect receives: no table (always empty), and the columns it fills,
      * emptied after each one
@@ -98,6 +100,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         this.discoveryOfTheColumnsOfTheSelect = undefined
         this.discoveryOfTheAggregatesInsideASelect = undefined
         this.aggregatesOfTheSelect = undefined
+        this.aggregatesOfTheSelectInsideASelect = undefined
         this.noTablesOrViews = undefined
         this.columnsOfTheHavingWalk = undefined
         this.typeAdapterContext = undefined
@@ -156,6 +159,9 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     /** Where the walks of a having register the aggregates of the select; whoever walks reads them and empties it */
     protected aggregatesOfTheSelectFound(): ValueSourceNode[] {
         return (this.aggregatesOfTheSelect ??= [])
+    }
+    aggregatesOfTheSelectFoundInsideASelect(): ValueSourceNode[] {
+        return (this.aggregatesOfTheSelectInsideASelect ??= [])
     }
     protected parenthesisedOperations(): OperationsThatNeedParenthesis {
         return operationsThatNeedParenthesis
@@ -337,7 +343,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * The name of an identifier without the quotes of the database, to compose another identifier with it (the alias
      * `<table>__<column>` of the old values of an update): `"plan"` is `plan`, `[s].[t]` is `s.t`
      */
-    protected identifierWithoutQuotes(identifier: string): string {
+    private identifierWithoutQuotes(identifier: string): string {
         const open = this.identifierOpenQuote()
         const close = this.identifierCloseQuote()
         let result = identifier.replaceAll(open, '')
@@ -476,15 +482,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
 
         if (fakeNamesOf && fakeNamesOf.has(tableOrView)) {
-            if (tableOrViewImpl.as) {
-                return this.escape('_old_', true) + '.' + this.escape(this.identifierWithoutQuotes(tableOrViewImpl.as + '__' + nodeColumn[impl].name), true)
-            } else {
-                return (
-                    this.escape('_old_', true) +
-                    '.' +
-                    this.escape(this.identifierWithoutQuotes(this.tableOrViewName(tableOrViewImpl, context) + '__' + nodeColumn[impl].name), true)
-                )
-            }
+            return this.escape(this.fakeNamesAlias(tableOrView, context), true) + '.' + this.fakeColumnName(column, context)
         }
 
         if (tableOrViewImpl.as) {
@@ -494,6 +492,25 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         } else {
             return this.escapedTableOrViewName(tableOrViewImpl, context) + '.' + this.escapedColumnName(nodeColumn)
         }
+    }
+    /**
+     * The name of a column of a table as a column of the subquery that gives it with the columns of other tables (the
+     * `_old_` of an update, the derived table of a having): `<alias or name of the table>__<column>`
+     */
+    protected fakeColumnName(column: DBColumn, context: SqlBuildContext): string {
+        const nodeColumn = asDBColumnValueSource(column)
+        const tableOrViewImpl = tableOrViewImplOf(nodeColumn[impl].tableOrView)
+        const tableName = tableOrViewImpl.as || this.tableOrViewName(tableOrViewImpl, context)
+        return this.escape(this.identifierWithoutQuotes(tableName + '__' + nodeColumn[impl].name), true)
+    }
+    /** The alias of the subquery that gives the columns of a table of `fakeNamesOf`: the derived table of a having, or `_old_` */
+    private fakeNamesAlias(tableOrView: AnyTableOrView, context: SqlBuildContext): string {
+        for (let derivedTable = context.havingOverADerivedTable; derivedTable !== undefined; derivedTable = derivedTable.outer) {
+            if (derivedTable.tablesOrViews.has(tableOrView)) {
+                return derivedTable.alias
+            }
+        }
+        return '_old_'
     }
     protected appendRawColumnNameForValuesForInsert(column: DBColumn, _context: SqlBuildContext): string {
         const nodeColumn = asDBColumnValueSource(column)

@@ -1,6 +1,8 @@
 import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder } from '../sqlBuilders/SqlBuilder.js'
-import type { OperationName } from './queryPart.js'
+import type { Discovery, OperationName } from './queryPart.js'
+import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
+import type { DBColumn } from '../tables/Column.js'
 import { ReceiverNode, type NodeValueSource, newValueSourceLike } from './ValueSourceNode.js'
 import { impl } from './impl.js'
 
@@ -24,6 +26,18 @@ export class SelectColumnReferenceNode extends ReceiverNode {
     }
     override operationName(): OperationName | undefined {
         return this.receiver.operationName()
+    }
+    override registerRequiredColumn(discovery: Discovery, requiredColumns: Set<DBColumn>, onlyForTablesOrViews: Set<AnyTableOrView>): void {
+        if (discovery.columnsOfTheSelect !== undefined) {
+            return // the column of the select is a column of the derived table
+        }
+        this.receiver.registerRequiredColumn(discovery, requiredColumns, onlyForTablesOrViews)
+    }
+    override isAllowed(discovery: Discovery): boolean {
+        if (discovery.columnsOfTheSelect === 'insideASelect') {
+            return false
+        }
+        return this.receiver.isAllowed(discovery)
     }
     override isConstValue(): boolean {
         return this.receiver.isConstValue()

@@ -43,7 +43,9 @@ import { isZonedDateTimeValue } from '../../values/temporal/instantValues.js'
 import { zonedDateTimeText } from '../../values/temporal/plainDateTimeText.js'
 import { arithmeticOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
-import { SqlPart } from '../../nodes/queryPart.js'
+import type { AnyTableOrView } from '../../tables/TableOrViewLike.js'
+import { Discovery, SqlPart } from '../../nodes/queryPart.js'
+import { GroupByTermsInApply } from '../groupByTermsInApply.js'
 import { impl } from '../../nodes/impl.js'
 import type { SqlOperation1BaseNode } from '../../nodes/operations.js'
 import { ConstNode } from '../../nodes/constants.js'
@@ -70,6 +72,60 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         return true
     }
     declare [database]: 'oracle'
+    /** The terms of the group by of the select being written that go in an outer apply (README.md, "A select in the group by") */
+    private groupByTermsInApply: GroupByTermsInApply | undefined
+    /** What the walk that looks for a select in a term of the group by receives, made the first time */
+    private discoveryOfSelects: Discovery | undefined
+
+    constructor() {
+        super()
+        this.groupByTermsInApply = undefined
+        this.discoveryOfSelects = undefined
+    }
+    protected override buildSelectWithColumnsInfo(
+        query: SelectData,
+        context: SqlBuildContext,
+        columnsForInsert: { [name: string]: DBColumn | undefined },
+        isOutermostQuery: boolean,
+    ): string {
+        if (query.type === 'compound' || query.groupBy.length <= 0) {
+            return super.buildSelectWithColumnsInfo(query, context, columnsForInsert, isOutermostQuery)
+        }
+        // ORA-22818: subquery expressions not allowed here
+        const outer = this.groupByTermsInApply
+        const terms = GroupByTermsInApply.of(
+            query,
+            (this.discoveryOfSelects ??= new Discovery(this, false, false, false, undefined, undefined, false, true)),
+            this.discoveryOfThisQueryOnly,
+            outer,
+            context,
+        )
+        if (terms === undefined) {
+            return super.buildSelectWithColumnsInfo(query, context, columnsForInsert, isOutermostQuery)
+        }
+        this.groupByTermsInApply = terms
+        try {
+            return super.buildSelectWithColumnsInfo(query, context, columnsForInsert, isOutermostQuery)
+        } finally {
+            this.groupByTermsInApply = outer
+        }
+    }
+    protected override buildFromJoins(
+        tables: AnyTableOrView[] | undefined,
+        joins: JoinData[] | undefined,
+        requiredTablesOrViews: Set<AnyTableOrView> | undefined,
+        context: SqlBuildContext,
+    ): string {
+        const terms = this.groupByTermsInApply
+        if (terms === undefined || tables !== terms.query.tablesOrViews) {
+            return super.buildFromJoins(tables, joins, requiredTablesOrViews, context)
+        }
+        // The from of the select with the outer applies: there, and in them, the terms are written as they are
+        this.groupByTermsInApply = terms.outer
+        const result = super.buildFromJoins(tables, joins, requiredTablesOrViews, context) + terms.appendOuterApplies(this, context, ' from dual', ' ')
+        this.groupByTermsInApply = terms
+        return result
+    }
     protected override parenthesisedOperations() {
         return oracleOperationsThatNeedParenthesis
     }
@@ -435,6 +491,13 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
     protected override supportAggregateOfTheOuterSelectInASelect(): boolean {
         // Oracle reads it in the select list of a select inside another one as an aggregate of that select
         return false
+    }
+    protected override supportAggregateOfTheOuterSelectInASelect(): boolean {
+        // Oracle reads it in the select list of a select inside another one as an aggregate of that select
+        return false
+    }
+    protected override groupByOfConstantsOnly(): string {
+        return ' group by null'
     }
     protected override trueValue(): string {
         return '1'

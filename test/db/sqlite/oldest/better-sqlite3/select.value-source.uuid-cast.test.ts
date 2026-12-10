@@ -745,7 +745,7 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, replace(external_ref, ?1, ?2) as sensitive, replace(external_ref, ?3, ?4) as insensitive from issue where id = ?5"`,
+            `"select id as id, replace(external_ref, ?1, ?2) as sensitive, (with recursive r_1_(t, f, r, o) as (select external_ref, ?3, ?4, '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_1_ where instr(lower(t), lower(f)) > 0) select o || t from r_1_ where instr(lower(t), lower(f)) = 0) as insensitive from issue where id = ?5"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -761,15 +761,17 @@ describe(ctx.label, () => {
     })
 
     test('uuid-asString-replaceAll-with-an-empty-text-to-look-for', async () => {
-        // Without the functions of the library, SQLite's replace gives issue 1's ref as it is
-        const expected = [{ id: 1, v: REF1 }]
+        // The replacement at every position of issue 1's ref
+        const expected = [{ id: 1, v: REF1.replaceAll('', '-') }]
         ctx.mockNext(expected)
         const rows = await ctx.conn
             .selectFrom(tIssue)
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, v: tIssue.externalRef.asString().replaceAll('', '-') })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, replace(external_ref, '', ?1) as v from issue where id = ?2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (with recursive r_1_(t, r, o) as (select external_ref, ?1, '' union all select substr(t, 2), r, o || r || substr(t, 1, 1) from r_1_ where t <> '') select o || r from r_1_ where t = '') as v from issue where id = ?2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "-",
@@ -1387,16 +1389,13 @@ describe(ctx.label, () => {
     // converts the receiver before the string function (bare text elsewhere). Values
     // are pinned against seeded issue 1 (REF1); the negative-index substr forms land
     // in the all-digit tail, so they stay case-invariant across dialects.
-    // NOT-SUPPORTED: this SQLite build has no `reverse()` function.
-    /*
     test('uuid-asString-reverse', async () => {
         const expected = [...REF1].reverse().join('')
         ctx.mockNext(expected)
-        const ref = await ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .selectOneColumn(tIssue.externalRef.asString().reverse())
-            .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select reverse(external_ref) as result from issue where id = ?"`)
+        const ref = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).selectOneColumn(tIssue.externalRef.asString().reverse()).executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (with recursive r_1_(t, o) as (select external_ref, '' union all select substr(t, 2), substr(t, 1, 1) || o from r_1_ where t <> '') select o from r_1_ where t = '') as result from issue where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1405,7 +1404,6 @@ describe(ctx.label, () => {
         assertType<Exact<typeof ref, string | null>>()
         expect(ref).toEqual(expected)
     })
-    */
 
     test('uuid-asString-trimLeft', async () => {
         // trimLeft leaves the caseless uuid unchanged; SQL Server converts the

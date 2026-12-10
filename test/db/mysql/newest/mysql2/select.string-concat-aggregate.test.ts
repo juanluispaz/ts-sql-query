@@ -90,10 +90,10 @@ describe(ctx.label, () => {
     })
 
     test('string-concat-of-a-long-text-is-not-cut', async () => {
-        // The four titles (62 characters), each one with 600 more, and the 3 commas: 2465 characters, in the select list
+        // The four titles (63 characters), each one with 600 more, and the 3 commas: 2466 characters, in the select list
         const connection = ctx.conn
         const long = tIssue.title.concat('x'.repeat(600))
-        const expected = { length: 2465, ofAProject: 1234 }
+        const expected = { length: 2466, ofAProject: 1232 }
         ctx.mockNext(expected)
         const other = tIssue.as('other')
         const row = await connection
@@ -115,7 +115,7 @@ describe(ctx.label, () => {
         expect(row).toEqual(expected)
 
         // Read from a with, and in an arm of a compound select
-        const expectedLengths = [1234, 2465]
+        const expectedLengths = [1232, 2466]
         ctx.mockNext(expectedLengths)
         const concatenated = connection
             .selectFrom(tIssue)

@@ -44,21 +44,14 @@ describe(ctx.label, () => {
     })
 
     test('values in update-from', async () => {
+        // patch.id = 1 matches seed project 1 ('Marketing site'), so the update, a
+        // merge until Oracle 23, touches exactly one row, renaming it.
+        const renamedProject = { id: 1, name: 'renamed' }
+        ctx.mockNext(1) // affected rows from the UPDATE
+        ctx.mockNext(renamedProject) // row from the verification SELECT
         await ctx.withRollback(async () => {
-            ctx.mockNext(0)
             const patch = Values.create(VProjectPatch, 'projectPatch', [{ id: 1, name: 'renamed' }])
-            let caught: unknown
-            try {
-                await ctx.conn.update(tProject).from(patch).set({ name: patch.name }).where(tProject.id.equals(patch.id)).executeUpdate()
-            } catch (e) {
-                caught = e
-            }
-            // The SQL builder emits the `UPDATE … FROM` + WITH-VALUES form,
-            // which Oracle has no syntax for, so the real engine rejects it
-            // at execution; the mock resolves 0. Either way the interceptor
-            // captured the emitted SQL, which is what this test pins.
-            if (ctx.realDbEnabled) expect(caught).toBeInstanceOf(Error)
-            else expect(caught).toBeUndefined()
+            const affected = await ctx.conn.update(tProject).from(patch).set({ name: patch.name }).where(tProject.id.equals(patch.id)).executeUpdate()
             expect(ctx.lastSql).toMatchInlineSnapshot(
                 `"merge into project using (with projectPatch(id, name) as (select :0, :1 from dual) select project.rowid as rid_, projectPatch.name as v_1_ from project, projectPatch where project.id = projectPatch.id) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_"`,
             )
@@ -68,6 +61,10 @@ describe(ctx.label, () => {
                 "renamed",
               ]
             `)
+            expect(affected).toBe(1)
+
+            const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, name: tProject.name }).executeSelectOne()
+            expect(row).toEqual(renamedProject)
         })
     })
 

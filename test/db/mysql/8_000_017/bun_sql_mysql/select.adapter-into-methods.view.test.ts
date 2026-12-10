@@ -249,7 +249,9 @@ describe(ctx.label, () => {
             .selectOneColumn(ctx.conn.stringConcat(vReleaseOverview.versionBracketed))
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select group_concat(version_bracketed) as result from release_overview where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select /*+ SET_VAR(group_concat_max_len=4294967295) */ group_concat(version_bracketed) as result from release_overview where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -271,7 +273,9 @@ describe(ctx.label, () => {
             .selectOneColumn(ctx.conn.stringConcatDistinct(vReleaseOverview.versionBracketed))
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select group_concat(distinct version_bracketed) as result from release_overview where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select /*+ SET_VAR(group_concat_max_len=4294967295) */ group_concat(distinct version_bracketed) as result from release_overview where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,

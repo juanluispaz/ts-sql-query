@@ -91,27 +91,29 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — a WITH clause prefixing an UPDATE/DELETE (CTE-on-DML) is only accepted on MariaDB 12.3+; every earlier release rejects it with ER_PARSE_ERROR (1064).
-    /*
     test('update-from-cte-source', async () => {
         // FROM target is a `.forUseInQueryAs(...)` view (a CTE). The
         // emitted SQL must lead with `with verified_orgs as (...)`
         // bubbled up from the FROM clause through the walk of the `with`s.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const verifiedOrgs = ctx.conn.selectFrom(tOrganization)
+            const verifiedOrgs = ctx.conn
+                .selectFrom(tOrganization)
                 .where(tOrganization.verified.equals(true))
                 .select({ id: tOrganization.id, name: tOrganization.name })
                 .forUseInQueryAs('verified_orgs')
 
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(verifiedOrgs)
                 .set({ name: verifiedOrgs.name })
                 .where(tProject.organizationId.equals(verifiedOrgs.id))
                 .where(tProject.id.equals(99999))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"with verified_orgs as (select id as id, name as name from organization where (verified = 'Y') = ?) update project, verified_orgs set project.name = verified_orgs.name where project.organization_id = verified_orgs.id and project.id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project, (select id as id, name as name from organization where (verified = 'Y') = ?) as verified_orgs set project.name = verified_orgs.name where project.organization_id = verified_orgs.id and project.id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 true,
@@ -123,7 +125,6 @@ describe(ctx.label, () => {
             else expect(typeof affected).toBe('number')
         })
     })
-    */
 
     // The server rejects the emitted `update project, organization set
     // ... returning ...` form with a parse error at `returning`
@@ -264,8 +265,6 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — a WITH clause prefixing an UPDATE/DELETE (CTE-on-DML) is only accepted on MariaDB 12.3+; every earlier release rejects it with ER_PARSE_ERROR (1064).
-    /*
     test('update-from-values-source', async () => {
         // The FROM target is a `Values` source (vs a table or a forUseInQueryAs CTE).
         // The Values `WITH orgNames(id, name) AS (VALUES ...)` must hoist to the top of
@@ -274,14 +273,17 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
             const orgs = Values.create(VOrgNameList, 'orgNames', [{ id: 1, name: 'Renamed via values' }])
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(orgs)
                 .set({ name: orgs.name })
                 .where(tProject.organizationId.equals(orgs.id))
                 .where(tProject.id.equals(99999))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"with orgNames(id, name) as (values (?, ?)) update project, orgNames set project.name = orgNames.name where project.organization_id = orgNames.id and project.id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project, (select ? as id, ? as name) as orgNames set project.name = orgNames.name where project.organization_id = orgNames.id and project.id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -294,7 +296,6 @@ describe(ctx.label, () => {
             else expect(typeof affected).toBe('number')
         })
     })
-    */
 
     // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*

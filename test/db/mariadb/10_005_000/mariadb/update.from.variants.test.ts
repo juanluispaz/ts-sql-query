@@ -24,10 +24,6 @@ class VOrgNameList extends Values<DBConnection, 'orgNames'> {
     name = this.column('string')
 }
 
-// VOrgNameList is referenced only by the CTE-on-DML test commented out in this
-// tier (see the NOT-SUPPORTED marker below); live cells use it for real.
-void VOrgNameList
-
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)

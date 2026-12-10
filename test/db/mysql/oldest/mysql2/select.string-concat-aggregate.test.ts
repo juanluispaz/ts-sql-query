@@ -79,4 +79,48 @@ describe(ctx.label, () => {
             expect(typeof row).toBe('string')
         }
     })
+
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MySQL 5.7 cuts the text of group_concat at group_concat_max_len (1024 bytes by default), and has no hint to raise it in the query.
+    /*
+    test('string-concat-of-a-long-text-is-not-cut', async () => {
+        // The four titles (63 characters), each one with 600 more, and the 3 commas: 2466 characters, in the select list
+        const connection = ctx.conn
+        const long = tIssue.title.concat('x'.repeat(600))
+        const expected = { length: 2466, ofAProject: 1232 }
+        ctx.mockNext(expected)
+        const other = tIssue.as('other')
+        const row = await connection
+            .selectFrom(tIssue)
+            .select({
+                length: connection.stringConcat(long).length(),
+                // In a select inside the select: the two issues of the project 1 (31 characters and a comma)
+                ofAProject: connection
+                    .selectFrom(other)
+                    .where(other.projectId.equals(1))
+                    .selectOneColumn(connection.stringConcat(other.title.concat('x'.repeat(600))).length())
+                    .forUseAsInlineQueryValue(),
+            })
+            .executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select char_length(group_concat(concat(title, ?))) as length, (select char_length(group_concat(concat(other.title, ?))) as result from issue as other where other.project_id = ?) as ofAProject from issue"`)
+        assertType<Exact<typeof row, { length?: number; ofAProject?: number }>>()
+        expect(row).toEqual(expected)
+
+        // Read from a with, and in an arm of a compound select
+        const expectedLengths = [1232, 2466]
+        ctx.mockNext(expectedLengths)
+        const concatenated = connection
+            .selectFrom(tIssue)
+            .where(tIssue.projectId.equals(1))
+            .select({ titles: connection.stringConcat(long) })
+            .forUseInQueryAs('concatenated')
+        const lengths = await connection
+            .selectFrom(concatenated)
+            .selectOneColumn(concatenated.titles.length())
+            .unionAll(connection.selectFrom(tIssue).selectOneColumn(connection.stringConcat(long).length()))
+            .orderBy('result')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select char_length(concatenated.titles) as result from (select group_concat(concat(title, ?)) as titles from issue where project_id = ?) as concatenated union all select char_length(group_concat(concat(title, ?))) as result from issue order by result"`)
+        expect(lengths).toEqual(expectedLengths)
+    })
+    */
 })

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tIssue, tOrganization, tProject, tLedgerEntry } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { TsSqlError } from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -778,5 +779,33 @@ describe(ctx.label, () => {
             assertType<Exact<typeof entryNo, number>>()
             expect(typeof entryNo).toBe('number')
         })
+    })
+
+    test('docs:insert/the-row-that-failed', async () => {
+        const connection = ctx.conn
+        let caught: unknown
+
+        try {
+            // doc-start
+            const issues = [
+                { projectId: 1, number: 91, title: 'Fix the footer', status: 'open', priority: 2 },
+                { projectId: 1, number: 92, title: 'Fix the header', status: 'open', priority: 2, assigneeId: 1 },
+            ]
+
+            try {
+                await connection.insertInto(tIssue).values(issues).disallowIfSet('The assignee is chosen later', 'assigneeId').executeInsert()
+            } catch (error) {
+                if (error instanceof TsSqlError && error.errorReason.reason === 'DISALLOWED_BY_QUERY_RULE') {
+                    const { message, disallowedProperty, disallowedRowIndex } = error.errorReason
+                    expect([message, disallowedProperty, disallowedRowIndex]).toEqual(['The assignee is chosen later', 'assigneeId', 1])
+                }
+                throw error
+            }
+            // doc-end
+        } catch (error) {
+            caught = error
+        }
+        expect(caught).toBeInstanceOf(TsSqlError)
+        expect((caught as TsSqlError).message).toBe('DISALLOWED_BY_QUERY_RULE: The assignee is chosen later (property assigneeId of the row at index 1)')
     })
 })

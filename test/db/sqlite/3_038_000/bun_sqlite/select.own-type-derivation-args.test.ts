@@ -38,7 +38,7 @@ describe(ctx.label, () => {
         // (this argument carries no adapter).
         ctx.mockNext(1)
         const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(ctx.conn.derivedArgMoneyModulo(1)).executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 % ?2 as result from col_matrix"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(?1, ?2) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -53,7 +53,7 @@ describe(ctx.label, () => {
         // The aggregate sibling: the same modulo summed over the single row.
         ctx.mockNext(1)
         const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(ctx.conn.derivedAggArgMoneyModulo(1)).executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum((?1 % ?2)) as result from col_matrix"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select sum((mod(?1, ?2))) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -73,7 +73,7 @@ describe(ctx.label, () => {
             .where(ctx.conn.derivedValueArgMoneyModuloIfValue(1))
             .selectOneColumn(tDerivedColumn.plainInt)
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int as result from col_matrix where (?1 % ?2) < ?3"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_int as result from col_matrix where (mod(?1, ?2)) < ?3"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,

@@ -292,7 +292,7 @@ describe(ctx.label, () => {
             .where(tIssueWorklog.id.equals(1))
             .selectOneColumn(ctx.conn.fragmentWithType(CentsType, 'required', scaledByTypeName).sql`${tIssueWorklog.costCents}`.modulo(0.6))
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select cost_cents % ?1 as result from issue_worklog where id = ?2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(cost_cents, ?1) as result from issue_worklog where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             60,
@@ -679,7 +679,7 @@ describe(ctx.label, () => {
             .where(tIssueWorklog.id.equals(1))
             .selectOneColumn(ctx.conn.fragmentWithType(MoneyType, 'required', scaledByTypeName).sql`${tIssueWorklog.billedAmount}`.modulo(3))
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select billed_amount % ?1 as result from issue_worklog where id = ?2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(billed_amount, ?1) as result from issue_worklog where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             300,
@@ -699,7 +699,7 @@ describe(ctx.label, () => {
             .where(tIssueWorklog.id.equals(1))
             .selectOneColumn(ctx.conn.fragmentWithType(MoneyType, 'required', scaledByTypeName).sql`${tIssueWorklog.billedAmount}`.modulo(0.7))
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select billed_amount % ?1 as result from issue_worklog where id = ?2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(billed_amount, ?1) as result from issue_worklog where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             70,
@@ -723,7 +723,7 @@ describe(ctx.label, () => {
                 ),
             )
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select billed_amount % ?1 as result from issue_worklog where id = ?2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(billed_amount, ?1) as result from issue_worklog where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             150,
@@ -1164,7 +1164,7 @@ describe(ctx.label, () => {
             .where(tIssueWorklog.id.equals(1))
             .selectOneColumn(ctx.conn.const(5, MoneyType, scaledByTypeName).modulo(tIssueWorklog.billedAmount))
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select ?1 % billed_amount as result from issue_worklog where id = ?2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(?1, billed_amount) as result from issue_worklog where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             500,

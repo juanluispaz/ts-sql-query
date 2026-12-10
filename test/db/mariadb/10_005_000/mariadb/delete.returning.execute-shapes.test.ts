@@ -34,10 +34,6 @@ import { TsSqlError } from '#ts-sql-query'
 import { tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
-// tProject is referenced only by the CTE-on-DML test commented out in this
-// tier (see the NOT-SUPPORTED marker below); live cells use it for real.
-void tProject
-
 function reasonOf(e: unknown): string | undefined {
     if (e instanceof TsSqlError) return e.errorReason.reason
     return undefined

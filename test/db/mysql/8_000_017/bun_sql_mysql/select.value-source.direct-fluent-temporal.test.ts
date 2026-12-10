@@ -458,8 +458,6 @@ describe(ctx.label, () => {
         expect(ne).toEqual(expectedNe)
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MySQL 8.0 evaluates `time IN (?, ?)` wrongly when the statement is prepared server-side (no row matches), and Bun SQL always prepares the statement; runs on the mysql2 connector.
-    /*
     test('ownLocalTime-in-array-in-n', async () => {
         // `.in([17:00, 16:00])` matches releases 1 and 3; `.inN(17:00)` matches
         // release 1 only.
@@ -467,16 +465,17 @@ describe(ctx.label, () => {
         const t3 = new Date(Date.UTC(1970, 0, 1, 16, 0, 0))
         const expectedIn = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expectedIn)
-        const inRows = await ctx.conn.selectFrom(tProjectRelease)
+        const inRows = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.cutoffTime.in([t1, t3]))
             .select({ id: tProjectRelease.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project_release where cutoff_time in (?, ?) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project_release where (cutoff_time = ? or cutoff_time = ?) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
-            "17:00:00",
-            "16:00:00",
+            1970-01-01T17:00:00.000Z,
+            1970-01-01T16:00:00.000Z,
           ]
         `)
         assertType<Exact<typeof inRows, Array<{ id: number }>>>()
@@ -484,7 +483,8 @@ describe(ctx.label, () => {
 
         const expectedInN = [{ id: 1 }]
         ctx.mockNext(expectedInN)
-        const inNRows = await ctx.conn.selectFrom(tProjectRelease)
+        const inNRows = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.cutoffTime.inN(t1))
             .select({ id: tProjectRelease.id })
             .orderBy('id')
@@ -492,12 +492,11 @@ describe(ctx.label, () => {
         expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project_release where cutoff_time in (?) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
-            "17:00:00",
+            1970-01-01T17:00:00.000Z,
           ]
         `)
         expect(inNRows).toEqual(expectedInN)
     })
-    */
 
     test('ownLocalTime-between-not-between', async () => {
         // `.between(16:30, 18:00)` matches release 1 (17:00); releases 2 (18:30)

@@ -279,7 +279,7 @@ describe(ctx.label, () => {
                 .executeSelectMany(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, billed_amount % ?1 as mo, cast(issue_id as real) % ?2 as mc from issue_worklog where id = ?3"`,
+            `"select id as id, mod(billed_amount, ?1) as mo, mod(cast(issue_id as real), ?2) as mc from issue_worklog where id = ?3"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1114,7 +1114,7 @@ describe(ctx.label, () => {
                 .executeSelectMany(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, cast(priority as real) - (select cast(max(id) as real) as result from project) as s, cast(priority as real) * (select cast(max(id) as real) as result from project) as mu, cast(priority as real) / (select cast(max(id) as real) as result from project) as di, cast(priority as real) % (select cast(max(id) as real) as result from project) as mo, power(cast(priority as real), (select cast(max(id) as real) as result from project)) as pw, log((select cast(max(id) as real) as result from project), cast(priority as real)) as ln, round(cast(priority as real), ?1) as rn, atan2(cast(priority as real), (select cast(max(id) as real) as result from project)) as at, max(cast(priority as real), (select cast(max(id) as real) as result from project)) as mn, min(cast(priority as real), (select cast(max(id) as real) as result from project)) as mx from issue where id = ?2"`,
+            `"select id as id, cast(priority as real) - (select cast(max(id) as real) as result from project) as s, cast(priority as real) * (select cast(max(id) as real) as result from project) as mu, cast(priority as real) / (select cast(max(id) as real) as result from project) as di, mod(cast(priority as real), (select cast(max(id) as real) as result from project)) as mo, power(cast(priority as real), (select cast(max(id) as real) as result from project)) as pw, log((select cast(max(id) as real) as result from project), cast(priority as real)) as ln, round(cast(priority as real), ?1) as rn, atan2(cast(priority as real), (select cast(max(id) as real) as result from project)) as at, max(cast(priority as real), (select cast(max(id) as real) as result from project)) as mn, min(cast(priority as real), (select cast(max(id) as real) as result from project)) as mx from issue where id = ?2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

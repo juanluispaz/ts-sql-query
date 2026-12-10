@@ -21,7 +21,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../.
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { tIssue, tProjectRelease, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
-import { UuidsType } from '#ts-sql-query'
+import { UuidsType, TsSqlError } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
 abstract class SigningKeyType extends UuidsType<string, 'SigningKey'> {
@@ -769,23 +769,20 @@ describe(ctx.label, () => {
     */
 
     test('uuid-asString-replaceAll-with-an-empty-text-to-look-for', async () => {
-        // regexp_replace came with MySQL 8.0: before it, replace gives issue 1's ref as it is
-        const expected = [{ id: 1, v: REF1 }]
-        ctx.mockNext(expected)
-        const rows = await ctx.conn
-            .selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({ id: tIssue.id, v: tIssue.externalRef.asString().replaceAll('', '-') })
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, replace(bin_to_uuid(external_ref), '', ?) as v from issue where id = ?"`)
-        expect(ctx.lastParams).toMatchInlineSnapshot(`
-          [
-            "-",
-            1,
-          ]
-        `)
-        assertType<Exact<typeof rows, Array<{ id: number; v?: string }>>>()
-        expect(rows).toEqual(expected)
+        // regexp_replace came with MySQL 8.0: before it, replace would give issue 1's ref as it is, so the query is rejected
+        let error: unknown
+        try {
+            await ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({ id: tIssue.id, v: tIssue.externalRef.asString().replaceAll('', '-') })
+                .executeSelectMany()
+        } catch (e) {
+            error = e
+        }
+        expect(error).toBeInstanceOf(TsSqlError)
+        expect((error as TsSqlError).errorReason).toMatchObject({ reason: 'UNSUPPORTED_QUERY' })
+        expect(ctx.lastSql).toBe('')
     })
 
     test('uuid-asString-stringConcat', async () => {

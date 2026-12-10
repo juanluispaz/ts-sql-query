@@ -24,6 +24,39 @@ describe(ctx.label, () => {
 
     // NOT-APPLICABLE: SQLite has no `OLD`/`OLD_VALUE`/`OUTPUT deleted` equivalent for returning pre-update column snapshots from a single UPDATE, so `oldValues()` is a compile error on `SqliteConnection`; audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
     /*
+    test('returning-old-and-new-with-a-table-of-the-from-with-the-alias-old', async () => {
+        // The organization takes the alias old: the old name of the project is still the one before the update
+        const expected = { id: 1, oldName: 'Marketing site', newName: 'Acme Corp' }
+        ctx.mockNext(expected)
+
+        await ctx.withRollback(async () => {
+            const oldProject = tProject.oldValues()
+            const organization = tOrganization.as('old')
+            const row = sync(
+                ctx.conn
+                    .update(tProject)
+                    .from(organization)
+                    .set({ name: organization.name })
+                    .where(tProject.id.equals(1))
+                    .where(tProject.organizationId.equals(organization.id))
+                    .returning({
+                        id: tProject.id,
+                        oldName: oldProject.name,
+                        newName: tProject.name,
+                    })
+                    .executeUpdateOne(),
+            )
+
+            expect(ctx.lastSql).toMatchInlineSnapshot()
+            expect(ctx.lastParams).toEqual([1])
+            assertType<Exact<typeof row, { id: number; oldName: string; newName: string }>>()
+            expect(row).toEqual(expected)
+        })
+    })
+    */
+
+    // NOT-APPLICABLE: SQLite has no `OLD`/`OLD_VALUE`/`OUTPUT deleted` equivalent for returning pre-update column snapshots from a single UPDATE, so `oldValues()` is a compile error on `SqliteConnection`; audit-style RETURNING with old/new must be emulated via a separate SELECT before the UPDATE.
+    /*
     test('returning-old-and-new-with-from-table-projects-required-columns-in-old-subquery', async () => {
         // Update tProject.name from organization.name; RETURNING the
         // PRE-update project.name AND the organization.name pulled in

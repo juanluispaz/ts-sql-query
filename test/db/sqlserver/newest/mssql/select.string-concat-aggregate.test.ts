@@ -6,8 +6,9 @@
 // comparing the concatenated string directly.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { tAppUser } from '../../domain/connection.js'
+import { tAppUser, tIssue } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { assertType, type Exact } from '../../../../lib/assertType.js'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -98,6 +99,51 @@ describe(ctx.label, () => {
         }
     })
     */
+
+    test('string-concat-of-a-long-text-is-not-cut', async () => {
+        // The four titles (63 characters), each one with 600 more, and the 3 commas: 2466 characters, in the select list
+        const connection = ctx.conn
+        const long = tIssue.title.concat('x'.repeat(600))
+        const expected = { length: 2466, ofAProject: 1232 }
+        ctx.mockNext(expected)
+        const other = tIssue.as('other')
+        const row = await connection
+            .selectFrom(tIssue)
+            .select({
+                length: connection.stringConcat(long).length(),
+                // In a select inside the select: the two issues of the project 1 (31 characters and a comma)
+                ofAProject: connection
+                    .selectFrom(other)
+                    .where(other.projectId.equals(1))
+                    .selectOneColumn(connection.stringConcat(other.title.concat('x'.repeat(600))).length())
+                    .forUseAsInlineQueryValue(),
+            })
+            .executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select len(string_agg(title + @0, ',') + cast('.' as varchar(max))) - 1 as length, (select len(string_agg(other.title + @1, ',') + cast('.' as varchar(max))) - 1 as result from issue as other where other.project_id = @2) as ofAProject from issue"`,
+        )
+        assertType<Exact<typeof row, { length?: number; ofAProject?: number }>>()
+        expect(row).toEqual(expected)
+
+        // Read from a with, and in an arm of a compound select
+        const expectedLengths = [1232, 2466]
+        ctx.mockNext(expectedLengths)
+        const concatenated = connection
+            .selectFrom(tIssue)
+            .where(tIssue.projectId.equals(1))
+            .select({ titles: connection.stringConcat(long) })
+            .forUseInQueryAs('concatenated')
+        const lengths = await connection
+            .selectFrom(concatenated)
+            .selectOneColumn(concatenated.titles.length())
+            .unionAll(connection.selectFrom(tIssue).selectOneColumn(connection.stringConcat(long).length()))
+            .orderBy('result')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with concatenated as (select string_agg(title + @0, ',') as titles from issue where project_id = @1) select len(titles + cast('.' as varchar(max))) - 1 as result from concatenated union all select len(string_agg(title + @2, ',') + cast('.' as varchar(max))) - 1 as result from issue order by result"`,
+        )
+        expect(lengths).toEqual(expectedLengths)
+    })
 
     // Not applicable on SQL Server: SQL Server's STRING_AGG does not accept
     // the DISTINCT quantifier (parser fails with `Msg 102: Incorrect syntax

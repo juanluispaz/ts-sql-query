@@ -5,7 +5,7 @@
 
 import { beforeAll, afterAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact, type Extends } from '../../../../lib/assertType.js'
-import { fromRef, type TableOrViewOf, type TableOrViewLeftJoinOf, type ColumnKeys, extractColumnNamesFrom, Table } from '#ts-sql-query'
+import { fromRef, type TableOrViewOf, type TableOrViewLeftJoinOf, type ColumnKeys, extractColumnNamesFrom, Table, Values } from '#ts-sql-query'
 import { tIssue, tProject, tOrganization, vProjectOverview } from '../../domain/connection.js'
 import type { DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
@@ -247,12 +247,10 @@ describe(ctx.label, () => {
         expect(aliasedRow).toEqual({ count: 4, max: 4, sum: 10, average: 2.5 })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    /*
     test('docs-extra:tables-views-as-parameter/values-without-alias-in-a-select', async () => {
         // The names of projects 1 and 2, with the count of their issues, from the Values without an alias.
         class VProjectName extends Values<DBConnection, 'projectName'> {
-            id   = this.column('int')
+            id = this.column('int')
             name = this.column('string')
         }
         const projectNames = Values.create(VProjectName, 'projectName', [
@@ -261,22 +259,23 @@ describe(ctx.label, () => {
         ])
         function issueCount<NAMES extends TableOrViewOf<typeof projectNames>>(connection: DBConnection, namesRef: NAMES) {
             const names = fromRef(projectNames, namesRef)
-            return connection
-                .subSelectUsing(names)
-                .from(tIssue)
-                .where(tIssue.projectId.equals(names.id))
-                .selectCountAll()
-                .forUseAsInlineQueryValue()
+            return connection.subSelectUsing(names).from(tIssue).where(tIssue.projectId.equals(names.id)).selectCountAll().forUseAsInlineQueryValue()
         }
 
-        const expected = [{ name: 'Marketing site', issues: 2 }, { name: 'Internal tools', issues: 1 }]
+        const expected = [
+            { name: 'Marketing site', issues: 2 },
+            { name: 'Internal tools', issues: 1 },
+        ]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(projectNames)
+        const rows = await ctx.conn
+            .selectFrom(projectNames)
             .select({ name: projectNames.name, issues: issueCount(ctx.conn, projectNames) })
             .orderBy('name', 'desc')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectName(id, name) as (values (?, ?), (?, ?)) select name as name, (select count(*) as result from issue where project_id = projectName.id) as issues from projectName order by name desc"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectName(id, name) as (select ?, ? union all select ?, ?) select name as name, (select count(*) as result from issue where project_id = projectName.id) as issues from projectName order by name desc"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -288,7 +287,6 @@ describe(ctx.label, () => {
         assertType<Exact<typeof rows, { name: string; issues: number }[]>>()
         expect(rows).toEqual(expected)
     })
-    */
 
     test('docs-extra:tables-views-as-parameter/table-or-view-left-join-of-without-alias-in-a-select', async () => {
         // The organization of project 1 is Acme Corp.
@@ -421,13 +419,11 @@ describe(ctx.label, () => {
         expect(row).toEqual({ id: 1 })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    /*
     test('docs-extra:tables-views-as-parameter/values-ref', async () => {
         // A Values is passed as a parameter as a table or a view is: the names of
         // projects 1 and 2, with the count of their issues.
         class VProjectName extends Values<DBConnection, 'projectName'> {
-            id   = this.column('int')
+            id = this.column('int')
             name = this.column('string')
         }
         const projectNames = Values.create(VProjectName, 'projectName', [
@@ -445,15 +441,21 @@ describe(ctx.label, () => {
                 .valueWhenNull(0)
         }
 
-        const expected = [{ name: 'Marketing site', issues: 2 }, { name: 'Internal tools', issues: 1 }]
+        const expected = [
+            { name: 'Marketing site', issues: 2 },
+            { name: 'Internal tools', issues: 1 },
+        ]
         ctx.mockNext(expected)
         const aliased = projectNames.as('names')
-        const rows = await ctx.conn.selectFrom(aliased)
+        const rows = await ctx.conn
+            .selectFrom(aliased)
             .select({ name: aliased.name, issues: issueCount(ctx.conn, aliased) })
             .orderBy('name', 'desc')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectName(id, name) as (values (?, ?), (?, ?)) select names.name as name, ifnull((select count(*) as result from issue where project_id = names.id), ?) as issues from projectName as names order by name desc"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectName(id, name) as (select ?, ? union all select ?, ?) select names.name as name, ifnull((select count(*) as result from issue where project_id = names.id), ?) as issues from projectName as names order by name desc"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -466,14 +468,11 @@ describe(ctx.label, () => {
         assertType<Exact<typeof rows, { name: string; issues: number }[]>>()
         expect(rows).toEqual(expected)
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    /*
     test('docs-extra:tables-views-as-parameter/values-left-join-ref', async () => {
         // The same with the Values prepared for a left join: projects 3 and 4 have no name in it.
         class VProjectName extends Values<DBConnection, 'projectName'> {
-            id   = this.column('int')
+            id = this.column('int')
             name = this.column('string')
         }
         const projectNames = Values.create(VProjectName, 'projectName', [
@@ -487,13 +486,17 @@ describe(ctx.label, () => {
         const expected = [{ id: 1, name: 'Marketing site' }, { id: 2, name: 'Internal tools' }, { id: 3 }, { id: 4 }]
         ctx.mockNext(expected)
         const names = projectNames.forUseInLeftJoinAs('names')
-        const rows = await ctx.conn.selectFrom(tProject)
-            .leftJoin(names).on(names.id.equals(tProject.id))
+        const rows = await ctx.conn
+            .selectFrom(tProject)
+            .leftJoin(names)
+            .on(names.id.equals(tProject.id))
             .select({ id: tProject.id, name: nameOf(names) })
             .orderBy('id')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectName(id, name) as (values (?, ?), (?, ?)) select project.id as id, names.name as name from project left join projectName as names on names.id = project.id order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with projectName(id, name) as (select ?, ? union all select ?, ?) select project.id as id, names.name as name from project left join projectName as names on names.id = project.id order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -505,5 +508,4 @@ describe(ctx.label, () => {
         assertType<Exact<typeof rows, { id: number; name?: string }[]>>()
         expect(rows).toEqual(expected)
     })
-    */
 })

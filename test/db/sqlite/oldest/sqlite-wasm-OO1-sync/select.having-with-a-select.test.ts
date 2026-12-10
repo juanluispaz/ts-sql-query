@@ -1401,4 +1401,102 @@ describe(ctx.label, () => {
         assertType<Exact<typeof matches, Array<{ status: string; matches: boolean }>>>()
         expect(matches).toEqual(expectedMatches)
     })
+
+    test('an-aggregate-of-the-select-inside-a-select-of-the-order-by', async () => {
+        // First the status with two issues, whose count is the one of a select over two projects whose column is that
+        // count; then the others by name
+        const expected = [
+            { status: 'open', issues: 2 },
+            { status: 'closed', issues: 1 },
+            { status: 'in_progress', issues: 1 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const rows = sync(
+            connection
+                .selectFrom(tIssue)
+                .select({
+                    status: tIssue.status,
+                    issues: connection.count(tIssue.id),
+                })
+                .groupBy('status')
+                .orderBy(
+                    connection
+                        .count(tIssue.id)
+                        .equals(2)
+                        .and(
+                            connection
+                                .count(tIssue.id)
+                                .in(
+                                    connection
+                                        .subSelectUsing(tIssue)
+                                        .from(tProject)
+                                        .where(tProject.id.lessThan(3))
+                                        .selectOneColumn(connection.count(tIssue.id)),
+                                ),
+                        ),
+                    'desc nulls last',
+                )
+                .orderBy('status')
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select status as status, count(id) as issues from issue group by status order by count(issue.id) = ?1 and count(issue.id) in (select count(issue.id) as result from project where id < ?2) desc, status"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            2,
+            3,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ status: string; issues: number }>>>()
+        expect(rows).toEqual(expected)
+
+        // By ten times that count, read from a select over one project, less the highest priority of the status: closed
+        // 8, in_progress 9, open 17
+        const expectedByCount = [
+            { status: 'closed', issues: 1 },
+            { status: 'in_progress', issues: 1 },
+            { status: 'open', issues: 2 },
+        ]
+        ctx.mockNext(expectedByCount)
+        const byCount = sync(
+            connection
+                .selectFrom(tIssue)
+                .select({
+                    status: tIssue.status,
+                    issues: connection.count(tIssue.id),
+                })
+                .groupBy('status')
+                .orderBy(
+                    connection
+                        .subSelectUsing(tIssue)
+                        .from(tProject)
+                        .where(tProject.id.equals(1))
+                        .selectOneColumn(connection.count(tIssue.id))
+                        .forUseAsInlineQueryValue()
+                        .valueWhenNull(0)
+                        .multiply(10)
+                        .subtract(connection.max(tIssue.priority)),
+                    'asc nulls last',
+                )
+                .orderBy('status')
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select status as status, count(id) as issues from issue group by status order by (ifnull((select count(issue.id) as result from project where id = ?1), ?2) * ?3) - max(issue.priority) is null, (ifnull((select count(issue.id) as result from project where id = ?4), ?5) * ?6) - max(issue.priority) asc, status"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+            0,
+            10,
+            1,
+            0,
+            10,
+          ]
+        `)
+        assertType<Exact<typeof byCount, Array<{ status: string; issues: number }>>>()
+        expect(byCount).toEqual(expectedByCount)
+    })
 })

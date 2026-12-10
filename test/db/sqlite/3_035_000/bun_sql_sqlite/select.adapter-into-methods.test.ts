@@ -164,8 +164,6 @@ describe(ctx.label, () => {
         expect(row).toEqual(expected)
     })
 
-    // NOT-SUPPORTED: this SQLite build has no `reverse()` function.
-    /*
     test('adapter-string-column-into-reverse-reads-the-result-without-the-adapter', async () => {
         // `reverse()` gives a new text derived from the column, so its result leaf
         // has no bracketAdapter: reverse('R-7A2') = '2A7-R' reads back as it is.
@@ -173,17 +171,23 @@ describe(ctx.label, () => {
         // value.)
         const expected = { id: 1, rev: '2A7-R' }
         ctx.mockNext({ id: 1, rev: '2A7-R' })
-        const row = await ctx.conn.selectFrom(tProjectReview)
+        const row = await ctx.conn
+            .selectFrom(tProjectReview)
             .where(tProjectReview.id.equals(1))
             .select({ id: tProjectReview.id, rev: tProjectReview.reviewerCode.reverse() })
             .executeSelectOne()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot()
-        expect(ctx.lastParams).toMatchInlineSnapshot()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (with recursive r_1_(t, o) as (select reviewer_code, '' union all select substr(t, 2), substr(t, 1, 1) || o from r_1_ where t <> '') select o from r_1_ where t = '') as rev from project_review where id = ?1"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
         assertType<Exact<typeof row, { id: number; rev: string }>>()
         expect(row).toEqual(expected)
     })
-    */
 
     test('adapter-string-column-into-substring-and-substr-read-the-result-without-the-adapter', async () => {
         // `substring(0, 3)` and `substr(0, 3)` both return the first 3 chars of

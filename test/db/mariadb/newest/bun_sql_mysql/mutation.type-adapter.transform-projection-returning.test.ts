@@ -19,6 +19,7 @@ import {
     type TypeAdapterValueToDBContext,
     type TypeAdapterProjectionContext,
     Table,
+    TsSqlError,
 } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
@@ -318,24 +319,30 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB 13.0.2 evaluates OLD_VALUE(col) only as a bare RETURNING item: inside an expression it returns the new value, or is a syntax error (MDEV-40126, open).
-    /*
     test('transform-projection-returning/update-returning-converts-the-old-value', async () => {
-        await ctx.withRollback(async () => {
-            ctx.mockNext({ oldDay: '20/02/2024', newDay: '10/04/2024' })
-            const oldRelease = tReleaseDay.oldValues()
-            const row = await ctx.conn.update(tReleaseDay)
+        // Inside an expression, as the one of the conversion, MariaDB gives the value after the update without an error
+        // (MDEV-40126): rejected before anything is sent. The old value of a column the set doesn't assign is the new one
+        const oldRelease = tReleaseDay.oldValues()
+        let error: unknown
+        try {
+            await ctx.conn
+                .update(tReleaseDay)
                 .set({ releasedOn: dayOf(2024, 4, 10) })
                 .where(tReleaseDay.id.equals(2))
                 .returning({ oldDay: oldRelease.releasedOn, newDay: tReleaseDay.releasedOn })
                 .executeUpdateOne()
-            expect(ctx.lastSql).toMatchInlineSnapshot()
-            expect(ctx.lastParams).toMatchInlineSnapshot()
-            assertType<Exact<typeof row, { oldDay: ReleaseDay; newDay: ReleaseDay }>>()
-            expect(row).toEqual({ oldDay: dayOf(2024, 2, 20), newDay: dayOf(2024, 4, 10) })
-        })
+        } catch (e) {
+            error = e
+        }
+        expect(error).toBeInstanceOf(TsSqlError)
+        expect((error as TsSqlError).errorReason).toEqual({ reason: 'UNSUPPORTED_QUERY' })
+        expect((error as TsSqlError).message).toMatchInlineSnapshot(
+            `"UNSUPPORTED_QUERY: The column oldDay of the returning computes a value with an old value of a column the set changes, and there MariaDB gives the new one: return the old value as a column of its own and compute it in your code"`,
+        )
+        expect(
+            ctx.conn.update(tReleaseDay).set({ projectId: 1 }).where(tReleaseDay.id.equals(2)).returning({ oldDay: oldRelease.releasedOn }).query(),
+        ).toMatchInlineSnapshot(`"update project_release set project_id = ? where id = ? returning date_format(old_value(released_on), '%d/%m/%Y') as oldDay"`)
     })
-    */
 
     test('transform-projection-returning/delete-returning-converts-the-column', async () => {
         await ctx.withRollback(async () => {

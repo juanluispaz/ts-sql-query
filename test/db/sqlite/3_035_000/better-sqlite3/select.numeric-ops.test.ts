@@ -110,14 +110,13 @@ describe(ctx.label, () => {
     test('modulo-fractional-literal', async () => {
         // A `.modulo()` on an int receiver with a FRACTIONAL literal carries the
         // result as `double` internally; the exact SQL is pinned by the snapshot.
-        // SQLite's `%` casts both operands to integer, so the 2.5 literal
-        // truncates to 2 and `x % 2.5` yields the same {0,1,1,0} as `x % 2` over
-        // the seeded priorities {2,1,3,2}.
+        // SQLite's `%` casts both operands to integer, so it is written with `mod`,
+        // which keeps the fraction of 2.5, over the seeded priorities {2,1,3,2}.
         const expected = [
-            { id: 1, m: 0 },
+            { id: 1, m: 2 },
             { id: 2, m: 1 },
-            { id: 3, m: 1 },
-            { id: 4, m: 0 },
+            { id: 3, m: 0.5 },
+            { id: 4, m: 2 },
         ]
         ctx.mockNext(expected)
         const result = await ctx.conn
@@ -128,7 +127,7 @@ describe(ctx.label, () => {
             })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, priority % ?1 as m from issue order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, mod(priority, ?1) as m from issue order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2.5,
@@ -725,7 +724,7 @@ describe(ctx.label, () => {
                 .executeSelectOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select id as id, estimated_hours + ?1 as a, estimated_hours - ?2 as s, estimated_hours * ?3 as mu, estimated_hours % ?4 as mo, max(estimated_hours, ?5) as mn, min(estimated_hours, ?6) as mx from issue where id = ?7"`,
+                `"select id as id, estimated_hours + ?1 as a, estimated_hours - ?2 as s, estimated_hours * ?3 as mu, mod(estimated_hours, ?4) as mo, max(estimated_hours, ?5) as mn, min(estimated_hours, ?6) as mx from issue where id = ?7"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

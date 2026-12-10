@@ -756,6 +756,73 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
+    test('negative-index-of-the-query-follows-javascript', async () => {
+        // The index is computed by the query (the priority of issue 1, 2, minus 4: -2), so its sign is known only there;
+        // a constant is resolved as a number
+        const s = tIssue.title
+        const index = tIssue.priority.subtract(4)
+        const expected = [
+            { fromEnd: 'py', fromEndCount: 'p', negativeCount: 'x', clamped: 'Update hero copy', clampedEnd: 'Up', swapped: 'pdat', constant: 'py' },
+        ]
+        ctx.mockNext(expected)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({
+                fromEnd: s.substrToEnd(index),
+                fromEndCount: s.substr(index, 1),
+                negativeCount: s.substr(1, index).concatIgnoringNull('x'),
+                clamped: s.substringToEnd(index),
+                clampedEnd: s.substring(index, tIssue.priority),
+                swapped: s.substring(5, tIssue.id),
+                constant: s.substrToEnd(ctx.conn.const(-2, 'int')),
+            })
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select case when (priority - @0) < 0 then right(title, abs(priority - @1)) else substring(title, (priority - @2) + 1) end as fromEnd, case when (priority - @3) < 0 then left(right(title, abs(priority - @4)), @5) else substring(title, (priority - @6) + 1, @7) end as fromEndCount, concat(substring(title, @8, case when (priority - @9) < 0 then 0 else priority - @10 end), @11) as negativeCount, substring(title, (priority - @12) + 1) as clamped, substring(title, case when (priority - @13) < priority then priority - @14 else priority end + 1, abs((priority - @15) - priority)) as clampedEnd, substring(title, case when @16 < id then @17 else id end + 1, abs(@18 - id)) as swapped, right(title, @19) as constant from issue where id = @20"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            1,
+            4,
+            1,
+            2,
+            4,
+            4,
+            "x",
+            4,
+            4,
+            4,
+            4,
+            5,
+            5,
+            5,
+            2,
+            1,
+          ]
+        `)
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    fromEnd: string
+                    fromEndCount: string
+                    negativeCount: string
+                    clamped: string
+                    clampedEnd: string
+                    swapped: string
+                    constant: string
+                }>
+            >
+        >()
+        expect(result).toEqual(expected)
+    })
+
     test('negative-count-clamps-to-empty-string', async () => {
         // JS clamps a negative count to 0, so 'abcdef'.substr(2, -1) and .substr(-2, -1) are
         // both ''. SQL has no such rule: a negative length is either rejected outright or read

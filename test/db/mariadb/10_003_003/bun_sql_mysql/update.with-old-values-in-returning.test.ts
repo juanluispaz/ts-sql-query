@@ -159,6 +159,49 @@ describe(ctx.label, () => {
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — `oldValues()` emits `OLD_VALUE(col)`, only supported on MariaDB 13.0.1+ (MDEV-5092), newer than this tier's engine.
     /*
+    test('returning-an-expression-over-an-old-value-is-rejected', async () => {
+        // Inside an expression MariaDB gives the value after the update without an error (MDEV-40126): rejected before
+        // anything is sent. The old value as a column of its own is right, also under asOptional(), and so is the one of
+        // a column the set doesn't assign
+        const oldProject = tProject.oldValues()
+        const update = () => ctx.conn.update(tProject).set({ name: 'Mktg v4' }).where(tProject.id.equals(1))
+        const errors = await Promise.all(
+            [
+                () =>
+                    update()
+                        .returning({ name: tProject.name, changed: tProject.name.notEquals(oldProject.name) })
+                        .executeUpdateOne(),
+                () => update().returningOneColumn(oldProject.name.concat(' [was]')).executeUpdateOne(),
+            ].map(async (execute) => {
+                try {
+                    await execute()
+                    return undefined
+                } catch (e) {
+                    return e
+                }
+            }),
+        )
+        const reasons = errors.map((e) => [(e as Error).message, (e as { errorReason?: { reason?: string } }).errorReason?.reason])
+        expect(reasons).toMatchInlineSnapshot(`
+          [
+            [
+              "UNSUPPORTED_QUERY: The column changed of the returning computes a value with an old value of a column the set changes, and there MariaDB gives the new one: return the old value as a column of its own and compute it in your code",
+              "UNSUPPORTED_QUERY",
+            ],
+            [
+              "UNSUPPORTED_QUERY: The column result of the returning computes a value with an old value of a column the set changes, and there MariaDB gives the new one: return the old value as a column of its own and compute it in your code",
+              "UNSUPPORTED_QUERY",
+            ],
+          ]
+        `)
+        expect(update().returning({ was: oldProject.name, maybe: oldProject.name.asOptional(), name: tProject.name }).query()).toMatchInlineSnapshot(
+            `"update project set name = ? where id = ? returning _old_.name as was, _old_.name as maybe, name as name"`,
+        )
+    })
+    */
+
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — `oldValues()` emits `OLD_VALUE(col)`, only supported on MariaDB 13.0.1+ (MDEV-5092), newer than this tier's engine.
+    /*
     test('returning-computed-expression-over-old-value-via-oldValues', async () => {
         // A value-source EXPRESSION computed OVER an old column in RETURNING (not a
         // bare old column): `oldProject.name || ' [was]'` reads the pre-update value.

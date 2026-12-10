@@ -285,7 +285,7 @@ describe(ctx.label, () => {
             .orderBy('projectId')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select project_id as projectId, count(id) as total from issue group by project_id having group_concat(issue.status) like concat('%', ?, '%') order by projectId"`,
+            `"select /*+ SET_VAR(group_concat_max_len=4294967295) */ project_id as projectId, count(id) as total from issue group by project_id having group_concat(issue.status) like concat('%', ?, '%') order by projectId"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

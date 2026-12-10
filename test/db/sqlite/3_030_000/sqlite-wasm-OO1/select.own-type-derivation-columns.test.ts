@@ -128,19 +128,19 @@ describe(ctx.label, () => {
     })
 
     test('column/own-double-modulo-keeps-the-column-data-type', async () => {
-        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100). This
-        // engine's modulo operator truncates both operands to integers, so the
-        // remainder is 3 and reads back as 0.03.
-        ctx.mockNext(3)
+        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100), the
+        // remainder 3.5 reads back as 0.035, and it is written with `mod`, because the
+        // `%` of SQLite would truncate both operands to integers.
+        ctx.mockNext(3.5)
         const v = await ctx.conn.selectFrom(tDerivedColumn).selectOneColumn(tDerivedColumn.money.modulo(1)).executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ?1 as result from col_matrix"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(m_double, ?1) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             100,
           ]
         `)
         assertType<Exact<typeof v, number>>()
-        expect(v).toBe(0.03)
+        expect(v).toBe(0.035)
     })
 
     // -- optional-column ---------------------------------------------------------------
@@ -193,22 +193,22 @@ describe(ctx.label, () => {
     })
 
     test('optional-column/own-double-modulo-keeps-the-column-data-type', async () => {
-        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100). This
-        // engine's modulo operator truncates both operands to integers, so the
-        // remainder is 3 and reads back as 0.03.
-        ctx.mockNext({ derived: 3 })
+        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100), the
+        // remainder 3.5 reads back as 0.035, and it is written with `mod`, because the
+        // `%` of SQLite would truncate both operands to integers.
+        ctx.mockNext({ derived: 3.5 })
         const row = await ctx.conn
             .selectFrom(tDerivedOptional)
             .select({ derived: tDerivedOptional.money.modulo(1) })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ?1 as derived from col_matrix"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(m_double, ?1) as derived from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             100,
           ]
         `)
         assertType<Exact<typeof row, { derived?: number }>>()
-        expect(row).toEqual({ derived: 0.03 })
+        expect(row).toEqual({ derived: 0.035 })
     })
 
     // -- column-with-default-value ---------------------------------------------------------------
@@ -255,19 +255,19 @@ describe(ctx.label, () => {
     })
 
     test('column-with-default-value/own-double-modulo-keeps-the-column-data-type', async () => {
-        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100). This
-        // engine's modulo operator truncates both operands to integers, so the
-        // remainder is 3 and reads back as 0.03.
-        ctx.mockNext(3)
+        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100), the
+        // remainder 3.5 reads back as 0.035, and it is written with `mod`, because the
+        // `%` of SQLite would truncate both operands to integers.
+        ctx.mockNext(3.5)
         const v = await ctx.conn.selectFrom(tDerivedDefault).selectOneColumn(tDerivedDefault.money.modulo(1)).executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ?1 as result from col_matrix"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(m_double, ?1) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             100,
           ]
         `)
         assertType<Exact<typeof v, number>>()
-        expect(v).toBe(0.03)
+        expect(v).toBe(0.035)
     })
 
     // -- optional-column-with-default-value ---------------------------------------------------------------
@@ -320,22 +320,22 @@ describe(ctx.label, () => {
     })
 
     test('optional-column-with-default-value/own-double-modulo-keeps-the-column-data-type', async () => {
-        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100). This
-        // engine's modulo operator truncates both operands to integers, so the
-        // remainder is 3 and reads back as 0.03.
-        ctx.mockNext({ derived: 3 })
+        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100), the
+        // remainder 3.5 reads back as 0.035, and it is written with `mod`, because the
+        // `%` of SQLite would truncate both operands to integers.
+        ctx.mockNext({ derived: 3.5 })
         const row = await ctx.conn
             .selectFrom(tDerivedOptionalDefault)
             .select({ derived: tDerivedOptionalDefault.money.modulo(1) })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ?1 as derived from col_matrix"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(m_double, ?1) as derived from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             100,
           ]
         `)
         assertType<Exact<typeof row, { derived?: number }>>()
-        expect(row).toEqual({ derived: 0.03 })
+        expect(row).toEqual({ derived: 0.035 })
     })
 
     // -- computed-column ---------------------------------------------------------------
@@ -382,19 +382,19 @@ describe(ctx.label, () => {
     })
 
     test('computed-column/own-double-modulo-keeps-the-column-data-type', async () => {
-        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100). This
-        // engine's modulo operator truncates both operands to integers, so the
-        // remainder is 3 and reads back as 0.03.
-        ctx.mockNext(3)
+        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100), the
+        // remainder 3.5 reads back as 0.035, and it is written with `mod`, because the
+        // `%` of SQLite would truncate both operands to integers.
+        ctx.mockNext(3.5)
         const v = await ctx.conn.selectFrom(tDerivedComputed).selectOneColumn(tDerivedComputed.money.modulo(1)).executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ?1 as result from col_matrix"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(m_double, ?1) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             100,
           ]
         `)
         assertType<Exact<typeof v, number>>()
-        expect(v).toBe(0.03)
+        expect(v).toBe(0.035)
     })
 
     // -- optional-computed-column ---------------------------------------------------------------
@@ -447,22 +447,22 @@ describe(ctx.label, () => {
     })
 
     test('optional-computed-column/own-double-modulo-keeps-the-column-data-type', async () => {
-        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100). This
-        // engine's modulo operator truncates both operands to integers, so the
-        // remainder is 3 and reads back as 0.03.
-        ctx.mockNext({ derived: 3 })
+        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100), the
+        // remainder 3.5 reads back as 0.035, and it is written with `mod`, because the
+        // `%` of SQLite would truncate both operands to integers.
+        ctx.mockNext({ derived: 3.5 })
         const row = await ctx.conn
             .selectFrom(tDerivedOptionalComputed)
             .select({ derived: tDerivedOptionalComputed.money.modulo(1) })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ?1 as derived from col_matrix"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(m_double, ?1) as derived from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             100,
           ]
         `)
         assertType<Exact<typeof row, { derived?: number }>>()
-        expect(row).toEqual({ derived: 0.03 })
+        expect(row).toEqual({ derived: 0.035 })
     })
 
     // -- primary-key ---------------------------------------------------------------
@@ -565,19 +565,19 @@ describe(ctx.label, () => {
     })
 
     test('virtual-column/own-double-modulo-keeps-the-column-data-type', async () => {
-        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100). This
-        // engine's modulo operator truncates both operands to integers, so the
-        // remainder is 3 and reads back as 0.03.
-        ctx.mockNext(3)
+        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100), the
+        // remainder 3.5 reads back as 0.035, and it is written with `mod`, because the
+        // `%` of SQLite would truncate both operands to integers.
+        ctx.mockNext(3.5)
         const v = await ctx.conn.selectFrom(tDerivedVirtual).selectOneColumn(tDerivedVirtual.money.modulo(1)).executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ?1 as result from col_matrix"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(m_double, ?1) as result from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             100,
           ]
         `)
         assertType<Exact<typeof v, number>>()
-        expect(v).toBe(0.03)
+        expect(v).toBe(0.035)
     })
 
     // -- optional-virtual-column ---------------------------------------------------------------
@@ -630,22 +630,22 @@ describe(ctx.label, () => {
     })
 
     test('optional-virtual-column/own-double-modulo-keeps-the-column-data-type', async () => {
-        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100). This
-        // engine's modulo operator truncates both operands to integers, so the
-        // remainder is 3 and reads back as 0.03.
-        ctx.mockNext({ derived: 3 })
+        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100), the
+        // remainder 3.5 reads back as 0.035, and it is written with `mod`, because the
+        // `%` of SQLite would truncate both operands to integers.
+        ctx.mockNext({ derived: 3.5 })
         const row = await ctx.conn
             .selectFrom(tDerivedVirtual)
             .select({ derived: tDerivedVirtual.moneyOptional.modulo(1) })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ?1 as derived from col_matrix"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(m_double, ?1) as derived from col_matrix"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             100,
           ]
         `)
         assertType<Exact<typeof row, { derived?: number }>>()
-        expect(row).toEqual({ derived: 0.03 })
+        expect(row).toEqual({ derived: 0.035 })
     })
 
     // -- view-column ---------------------------------------------------------------
@@ -692,19 +692,19 @@ describe(ctx.label, () => {
     })
 
     test('view-column/own-double-modulo-keeps-the-column-data-type', async () => {
-        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100). This
-        // engine's modulo operator truncates both operands to integers, so the
-        // remainder is 3 and reads back as 0.03.
-        ctx.mockNext(3)
+        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100), the
+        // remainder 3.5 reads back as 0.035, and it is written with `mod`, because the
+        // `%` of SQLite would truncate both operands to integers.
+        ctx.mockNext(3.5)
         const v = await ctx.conn.selectFrom(vDerivedColumn).selectOneColumn(vDerivedColumn.money.modulo(1)).executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ?1 as result from col_matrix_view"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(m_double, ?1) as result from col_matrix_view"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             100,
           ]
         `)
         assertType<Exact<typeof v, number>>()
-        expect(v).toBe(0.03)
+        expect(v).toBe(0.035)
     })
 
     // -- view-optional-column ---------------------------------------------------------------
@@ -757,22 +757,22 @@ describe(ctx.label, () => {
     })
 
     test('view-optional-column/own-double-modulo-keeps-the-column-data-type', async () => {
-        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100). This
-        // engine's modulo operator truncates both operands to integers, so the
-        // remainder is 3 and reads back as 0.03.
-        ctx.mockNext({ derived: 3 })
+        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100), the
+        // remainder 3.5 reads back as 0.035, and it is written with `mod`, because the
+        // `%` of SQLite would truncate both operands to integers.
+        ctx.mockNext({ derived: 3.5 })
         const row = await ctx.conn
             .selectFrom(vDerivedColumn)
             .select({ derived: vDerivedColumn.moneyOptional.modulo(1) })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ?1 as derived from col_matrix_view"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(m_double, ?1) as derived from col_matrix_view"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             100,
           ]
         `)
         assertType<Exact<typeof row, { derived?: number }>>()
-        expect(row).toEqual({ derived: 0.03 })
+        expect(row).toEqual({ derived: 0.035 })
     })
 
     // -- view-virtual-column ---------------------------------------------------------------
@@ -819,19 +819,19 @@ describe(ctx.label, () => {
     })
 
     test('view-virtual-column/own-double-modulo-keeps-the-column-data-type', async () => {
-        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100). This
-        // engine's modulo operator truncates both operands to integers, so the
-        // remainder is 3 and reads back as 0.03.
-        ctx.mockNext(3)
+        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100), the
+        // remainder 3.5 reads back as 0.035, and it is written with `mod`, because the
+        // `%` of SQLite would truncate both operands to integers.
+        ctx.mockNext(3.5)
         const v = await ctx.conn.selectFrom(vDerivedColumn).selectOneColumn(vDerivedColumn.moneyVirtual.modulo(1)).executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ?1 as result from col_matrix_view"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(m_double, ?1) as result from col_matrix_view"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             100,
           ]
         `)
         assertType<Exact<typeof v, number>>()
-        expect(v).toBe(0.03)
+        expect(v).toBe(0.035)
     })
 
     // -- view-optional-virtual-column ---------------------------------------------------------------
@@ -884,22 +884,22 @@ describe(ctx.label, () => {
     })
 
     test('view-optional-virtual-column/own-double-modulo-keeps-the-column-data-type', async () => {
-        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100). This
-        // engine's modulo operator truncates both operands to integers, so the
-        // remainder is 3 and reads back as 0.03.
-        ctx.mockNext({ derived: 3 })
+        // 3.5 money modulo 1 `Money`: the divisor binds scaled (100), the
+        // remainder 3.5 reads back as 0.035, and it is written with `mod`, because the
+        // `%` of SQLite would truncate both operands to integers.
+        ctx.mockNext({ derived: 3.5 })
         const row = await ctx.conn
             .selectFrom(vDerivedColumn)
             .select({ derived: vDerivedColumn.moneyVirtualOptional.modulo(1) })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select m_double % ?1 as derived from col_matrix_view"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(m_double, ?1) as derived from col_matrix_view"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             100,
           ]
         `)
         assertType<Exact<typeof row, { derived?: number }>>()
-        expect(row).toEqual({ derived: 0.03 })
+        expect(row).toEqual({ derived: 0.035 })
     })
 
     // -- the remaining derived operations, on the `column` factory --------

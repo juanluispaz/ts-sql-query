@@ -8,7 +8,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { TsSqlError, Table, sync } from '#ts-sql-query'
-import { tCountry, tProject, type DBConnection } from '../../domain/connection.js'
+import { tCountry, tProject, type DBConnection, tOrganization } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 function reasonOf(e: unknown): string | undefined {
@@ -112,6 +112,22 @@ describe(ctx.label, () => {
                     .where(tProject.id.equals(1))
                     .executeUpdate(),
             )
+        } catch (e) {
+            caught = e
+        }
+        expect(reasonOf(caught)).toBe('MAPPED_SHAPED_COLUMN_NOT_IN_TABLE')
+    })
+
+    test('shaped update with a from mapping a column not in the table throws MAPPED_SHAPED_COLUMN_NOT_IN_TABLE', async () => {
+        // The same guard where the update reads other tables, which Oracle before 23 writes as a merge
+        let caught: unknown
+        try {
+            await (ctx.conn.update(tProject) as any)
+                .from(tOrganization)
+                .shapedAs({ name: 'name', projectName: 'nonexistent' })
+                .set({ name: tOrganization.name, projectName: 'X' })
+                .where(tProject.organizationId.equals(tOrganization.id))
+                .executeUpdate()
         } catch (e) {
             caught = e
         }

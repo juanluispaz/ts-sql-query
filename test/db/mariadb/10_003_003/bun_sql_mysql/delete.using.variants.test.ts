@@ -100,26 +100,28 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — a WITH clause prefixing an UPDATE/DELETE (CTE-on-DML) is only accepted on MariaDB 12.3+; every earlier release rejects it with ER_PARSE_ERROR (1064).
-    /*
     test('delete-using-cte-source', async () => {
         // USING target is a `.forUseInQueryAs(...)` view (a CTE). The
         // emitted SQL must lead with `with active_projects as (...)`
         // bubbled up from the USING clause through the walk of the `with`s.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const activeProjects = ctx.conn.selectFrom(tProject)
+            const activeProjects = ctx.conn
+                .selectFrom(tProject)
                 .where(tProject.archivedAt.isNull())
                 .select({ id: tProject.id })
                 .forUseInQueryAs('active_projects')
 
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = await ctx.conn
+                .deleteFrom(tIssue)
                 .using(activeProjects)
                 .where(tIssue.projectId.equals(activeProjects.id))
                 .where(tIssue.id.equals(99999))
                 .executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"with active_projects as (select id as id from project where archived_at is null) delete from issue using issue, active_projects where issue.project_id = active_projects.id and issue.id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue using issue, (select id as id from project where archived_at is null) as active_projects where issue.project_id = active_projects.id and issue.id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 99999,
@@ -130,7 +132,6 @@ describe(ctx.label, () => {
             else expect(typeof affected).toBe('number')
         })
     })
-    */
 
     // The server rejects the emitted `delete from issue using issue,
     // project ... RETURNING ...` form with a parse error at `returning`
@@ -392,8 +393,6 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — a WITH clause prefixing an UPDATE/DELETE (CTE-on-DML) is only accepted on MariaDB 12.3+; every earlier release rejects it with ER_PARSE_ERROR (1064).
-    /*
     test('delete-using-values-source', async () => {
         // The USING target is a `Values` source (vs a table or a forUseInQueryAs CTE).
         // The Values `WITH projectIds(id) AS (VALUES ...)` must hoist to the top of the
@@ -402,13 +401,11 @@ describe(ctx.label, () => {
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
             const ids = Values.create(VProjectIdList, 'projectIds', [{ id: 1 }])
-            const affected = await ctx.conn.deleteFrom(tIssue)
-                .using(ids)
-                .where(tIssue.projectId.equals(ids.id))
-                .where(tIssue.id.equals(99999))
-                .executeDelete()
+            const affected = await ctx.conn.deleteFrom(tIssue).using(ids).where(tIssue.projectId.equals(ids.id)).where(tIssue.id.equals(99999)).executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"with projectIds(id) as (values (?)) delete from issue using issue, projectIds where issue.project_id = projectIds.id and issue.id = ?"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue using issue, (select ? as id) as projectIds where issue.project_id = projectIds.id and issue.id = ?"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -420,7 +417,6 @@ describe(ctx.label, () => {
             else expect(typeof affected).toBe('number')
         })
     })
-    */
     // NOT-APPLICABLE: MariaDB rejects returning in a delete with using (verified on 13.0.2), so its types reject it.
     /*
     test('delete-using-returning-one-column-auxiliary-using-column', async () => {

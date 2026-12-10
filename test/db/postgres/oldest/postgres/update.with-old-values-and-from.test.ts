@@ -31,6 +31,36 @@ describe(ctx.label, () => {
         ctx.reset()
     })
 
+    test('returning-old-and-new-with-a-table-of-the-from-with-the-alias-old', async () => {
+        // The organization takes the alias old: the old name of the project is still the one before the update
+        const expected = { id: 1, oldName: 'Marketing site', newName: 'Acme Corp' }
+        ctx.mockNext(expected)
+
+        await ctx.withRollback(async () => {
+            const oldProject = tProject.oldValues()
+            const organization = tOrganization.as('old')
+            const row = await ctx.conn
+                .update(tProject)
+                .from(organization)
+                .set({ name: organization.name })
+                .where(tProject.id.equals(1))
+                .where(tProject.organizationId.equals(organization.id))
+                .returning({
+                    id: tProject.id,
+                    oldName: oldProject.name,
+                    newName: tProject.name,
+                })
+                .executeUpdateOne()
+
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project as _new_ set name = _old_.old__name from (select _old_.*, old.name as old__name from project as _old_, organization as old where _old_.id = $1 and _old_.organization_id = old.id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", _new_.name as "newName""`,
+            )
+            expect(ctx.lastParams).toEqual([1])
+            assertType<Exact<typeof row, { id: number; oldName: string; newName: string }>>()
+            expect(row).toEqual(expected)
+        })
+    })
+
     test('returning-old-and-new-with-from-table-projects-required-columns-in-old-subquery', async () => {
         // Update project.name from organization.name; RETURNING the
         // PRE-update project.name AND the organization.name pulled in

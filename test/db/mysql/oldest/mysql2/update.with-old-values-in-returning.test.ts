@@ -146,6 +146,36 @@ describe(ctx.label, () => {
 
     // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is a compile error on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
     /*
+    test('returning-an-expression-over-an-old-value-is-rejected', async () => {
+        // Inside an expression MariaDB gives the value after the update without an error (MDEV-40126): rejected before
+        // anything is sent. The old value as a column of its own is right, also under asOptional(), and so is the one of
+        // a column the set doesn't assign
+        const oldProject = tProject.oldValues()
+        const update = () => ctx.conn.update(tProject).set({ name: 'Mktg v4' }).where(tProject.id.equals(1))
+        const errors = await Promise.all(
+            [
+                () =>
+                    update()
+                        .returning({ name: tProject.name, changed: tProject.name.notEquals(oldProject.name) })
+                        .executeUpdateOne(),
+                () => update().returningOneColumn(oldProject.name.concat(' [was]')).executeUpdateOne(),
+            ].map(async (execute) => {
+                try {
+                    await execute()
+                    return undefined
+                } catch (e) {
+                    return e
+                }
+            }),
+        )
+        const reasons = errors.map((e) => [(e as Error).message, (e as { errorReason?: { reason?: string } }).errorReason?.reason])
+        expect(reasons).toMatchInlineSnapshot()
+        expect(update().returning({ was: oldProject.name, maybe: oldProject.name.asOptional(), name: tProject.name }).query()).toMatchInlineSnapshot()
+    })
+    */
+
+    // NOT-APPLICABLE: MySQL has no RETURNING (and no OUTPUT equivalent), so `tTable.oldValues()` is a compile error on `MySqlConnection`; audit-style pre/post reads need an explicit SELECT before the UPDATE.
+    /*
     test('returning-computed-expression-over-old-value-via-oldValues', async () => {
         // A value-source EXPRESSION computed OVER an old column in RETURNING (not a
         // bare old column): `oldProject.name || ' [was]'` reads the pre-update value.

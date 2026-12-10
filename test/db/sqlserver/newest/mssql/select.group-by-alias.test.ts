@@ -296,6 +296,60 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
+    test('having-a-column-of-the-select-named-like-a-grouped-optional-column', async () => {
+        // The title under the name of the column priority, which is grouped too (as an optional value, with another
+        // name): the having compares the title, so the issue Migrate to ESM is left out (no priority is that text)
+        const expected = [
+            { priority: 'Document /v2/users', level: 2 },
+            { priority: 'Redesign navbar', level: 1 },
+            { priority: 'Update hero copy', level: 2 },
+        ]
+        ctx.mockNext(expected)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
+            .select({
+                priority: tIssue.title,
+                level: tIssue.priority.asOptional(),
+            })
+            .groupBy('priority', 'level')
+            .having((columns) => columns.priority.notEquals('Migrate to ESM'))
+            .orderBy('priority')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select title as priority, priority as level from issue group by title, priority having title <> @0 order by priority"`,
+        )
+        expect(ctx.lastParams).toEqual(['Migrate to ESM'])
+        assertType<Exact<typeof rows, Array<{ priority: string; level?: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('having-a-column-of-the-select-in-an-aggregate-fragment', async () => {
+        // The title under the name of the column status, inside an aggregate written as a fragment: only the titles
+        // Document /v2/users and Migrate to ESM sort before N (the statuses would keep the issues 2 and 4 instead)
+        const expected = [
+            { status: 'Document /v2/users', issues: 1 },
+            { status: 'Migrate to ESM', issues: 1 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const rows = await connection
+            .selectFrom(tIssue)
+            .select({
+                status: tIssue.title,
+                issues: connection.countAll(),
+            })
+            .groupBy('status')
+            .having((columns) => connection.aggregateFragmentWithType('string', 'required').sql`max(${columns.status})`.lessThan('N'))
+            .orderBy('status')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select title as status, count(*) as issues from issue group by title having (max(title)) < @0 order by status"`,
+        )
+        expect(ctx.lastParams).toEqual(['N'])
+        assertType<Exact<typeof rows, Array<{ status: string; issues: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
     test('group-by-an-expression-with-a-parameter-ordered-with-nulls-first', async () => {
         // Priorities 2, 1, 3, 2 shifted by ten, the same expression given to the group by and to the order by with
         // nulls first: none is null, the highest level comes first
@@ -357,6 +411,35 @@ describe(ctx.label, () => {
             `"select g_1_.v as projectName, count(*) as issues from issue outer apply (select (select name as result from project where id = issue.project_id) as v) as g_1_ group by g_1_.v order by lower(g_1_.v) asc"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof rows, Array<{ projectName?: string; issues: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('group-by-a-select-that-refers-to-the-outer-query-with-a-name-of-the-library', async () => {
+        // The name of the project of each issue, from a compound whose order is written over a select with a name of the
+        // library: the term of the group by is the same expression as the column of the select, with the same name
+        const expected = [
+            { projectName: 'Internal tools', issues: 1 },
+            { projectName: 'Marketing site', issues: 2 },
+            { projectName: 'Public API', issues: 1 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const nameOfTheProject = connection.subSelectUsing(tIssue).from(tProject).where(tProject.id.equals(tIssue.projectId)).selectOneColumn(tProject.name)
+        const projectName = nameOfTheProject.union(nameOfTheProject).orderBy('result', 'asc insensitive').forUseAsInlineQueryValue()
+        const rows = await connection
+            .selectFrom(tIssue)
+            .select({
+                projectName,
+                issues: connection.countAll(),
+            })
+            .groupBy(projectName)
+            .orderBy('projectName')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select g_1_.v as projectName, count(*) as issues from issue outer apply (select (select * from (select name as result from project where id = issue.project_id union select name as result from project where id = issue.project_id) as o_2_ order by lower(result) asc offset 0 rows) as v) as g_1_ group by g_1_.v order by projectName"`,
+        )
+        expect(ctx.lastParams).toEqual([])
         assertType<Exact<typeof rows, Array<{ projectName?: string; issues: number }>>>()
         expect(rows).toEqual(expected)
     })

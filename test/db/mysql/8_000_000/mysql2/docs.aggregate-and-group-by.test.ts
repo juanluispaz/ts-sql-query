@@ -927,7 +927,9 @@ describe(ctx.label, () => {
             .executeSelectOne()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select group_concat(body separator ', ') as bodies from issue"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select /*+ SET_VAR(group_concat_max_len=4294967295) */ group_concat(body separator ', ') as bodies from issue"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof row, { bodies?: string }>>()
         expect(row.bodies?.split(', ').toSorted()).toEqual(['See ADR-014', 'Use new tokens'])
@@ -942,7 +944,7 @@ describe(ctx.label, () => {
         const differentStatuses = await connection.selectFrom(tIssue).selectOneColumn(connection.stringConcatDistinct(tIssue.status)).executeSelectOne()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select group_concat(distinct status) as result from issue"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select /*+ SET_VAR(group_concat_max_len=4294967295) */ group_concat(distinct status) as result from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof differentStatuses, string | null>>()
         expect(differentStatuses?.split(',').toSorted()).toEqual(['closed', 'in_progress', 'open'])

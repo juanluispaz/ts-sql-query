@@ -177,8 +177,6 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — a WITH clause prefixing an UPDATE/DELETE (CTE-on-DML) is only accepted on MariaDB 12.3+; every earlier release rejects it with ER_PARSE_ERROR (1064).
-    /*
     test('delete-cte-in-where-in-subquery-with-returning', async () => {
         // The DELETE consumes a `.forUseInQueryAs(...)` CTE inside a
         // WHERE-in-subquery (not in USING — that case is exercised by
@@ -187,20 +185,22 @@ describe(ctx.label, () => {
         // as a top-level `with ... delete from ... returning ...`.
         ctx.mockNext([])
         await ctx.withRollback(async () => {
-            const archivedProjects = ctx.conn.selectFrom(tProject)
+            const archivedProjects = ctx.conn
+                .selectFrom(tProject)
                 .where(tProject.archivedAt.isNotNull())
                 .select({ id: tProject.id })
                 .forUseInQueryAs('archived_projects')
 
-            const removed = await ctx.conn.deleteFrom(tIssue)
-                .where(tIssue.projectId.in(
-                    ctx.conn.selectFrom(archivedProjects).selectOneColumn(archivedProjects.id),
-                ))
+            const removed = await ctx.conn
+                .deleteFrom(tIssue)
+                .where(tIssue.projectId.in(ctx.conn.selectFrom(archivedProjects).selectOneColumn(archivedProjects.id)))
                 .where(tIssue.id.equals(99999))
                 .returning({ id: tIssue.id })
                 .executeDeleteMany()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"with archived_projects as (select id as id from project where archived_at is not null) delete from issue where project_id in (select id as result from archived_projects) and id = ? returning id as id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue where project_id in (select archived_projects.id as result from (select id as id from project where archived_at is not null) as archived_projects) and id = ? returning id as id"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 99999,
@@ -211,7 +211,6 @@ describe(ctx.label, () => {
             else expect(removed).toEqual([])
         })
     })
-    */
 
     // The two result-value guards on the one-column (`returningOneColumn`) branch
     // of `executeDeleteOne`, reached AFTER the NO_RESULT gate (which only fires on

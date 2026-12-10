@@ -124,7 +124,9 @@ describe(ctx.label, () => {
                 .where(tAppUser.email.collate('BINARY').equals('ada@acme.test'))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update app_user set full_name = replace(full_name, ?1, ?2) where (email collate BINARY) = ?3"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update app_user set full_name = (with recursive r_1_(t, f, r, o) as (select full_name, ?1, ?2, '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_1_ where instr(lower(t), lower(f)) > 0) select o || t from r_1_ where instr(lower(t), lower(f)) = 0) where (email collate BINARY) = ?3"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Love",

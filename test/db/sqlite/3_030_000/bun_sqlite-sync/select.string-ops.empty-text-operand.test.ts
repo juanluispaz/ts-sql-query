@@ -131,7 +131,9 @@ describe(ctx.label, () => {
                 })
                 .executeSelectMany(),
         )
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, replace(title, ?1, '') as v1, replace(title, ?2, '') as v2 from issue where id = ?3"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, replace(title, ?1, '') as v1, (with recursive r_1_(t, f, r, o) as (select title, ?2, '', '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_1_ where instr(lower(t), lower(f)) > 0) select o || t from r_1_ where instr(lower(t), lower(f)) = 0) as v2 from issue where id = ?3"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             "a",
@@ -144,8 +146,7 @@ describe(ctx.label, () => {
     })
 
     test('replace-all-with-an-empty-text-to-look-for-puts-the-replacement-at-every-position', async () => {
-        // As 'ab'.replaceAll('', '-'), with the functions of the library: without them SQLite has no way, and replace gives
-        // the text as it is
+        // As 'ab'.replaceAll('', '-'), with the functions of the library
         const conn = ctx.withLibraryFunctions()
         const expected = [{ v1: '-a-b-', v2: '-a-b-' }]
         ctx.mockNext(expected)
@@ -173,10 +174,10 @@ describe(ctx.label, () => {
     })
 
     test('replace-all-with-an-empty-text-to-look-for-computed-by-the-query', async () => {
-        // With allowEmptyString, a text to look for computed by the query replaces as always: without the functions of the
-        // library SQLite has no way to put the replacement at every position, and replace gives the text as it is
+        // With allowEmptyString, a text to look for computed by the query that is empty puts the replacement at every
+        // position too, and one that isn't replaces as always
         const conn = ctx.withAllowEmptyString()
-        const expected = [{ v1: 'ab', v2: 'a-' }]
+        const expected = [{ v1: '-a-b-', v2: 'a-' }]
         ctx.mockNext(expected)
         const text = conn.const('ab', 'string')
         const result = sync(
@@ -188,11 +189,19 @@ describe(ctx.label, () => {
                 })
                 .executeSelectMany(),
         )
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select replace(?1, lower(?2), ?3) as v1, replace(?4, lower(?5), ?6) as v2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select case when length(lower(?1)) = 0 then (with recursive r_1_(t, r, o) as (select ?2, ?3, '' union all select substr(t, 2), r, o || r || substr(t, 1, 1) from r_1_ where t <> '') select o || r from r_1_ where t = '') else replace(?4, lower(?5), ?6) end as v1, case when length(lower(?7)) = 0 then (with recursive r_2_(t, r, o) as (select ?8, ?9, '' union all select substr(t, 2), r, o || r || substr(t, 1, 1) from r_2_ where t <> '') select o || r from r_2_ where t = '') else replace(?10, lower(?11), ?12) end as v2"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
+            "",
+            "ab",
+            "-",
             "ab",
             "",
+            "-",
+            "B",
+            "ab",
             "-",
             "ab",
             "B",

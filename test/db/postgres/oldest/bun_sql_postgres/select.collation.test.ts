@@ -221,15 +221,56 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
-    // PostgreSQL's `replaceAllInsensitive` is the fixed `regexp_replace(..., 'gi')`
-    // case-only flag — it cannot honour a language `insensitiveCollation`. Runs on
-    // the collation/regex-operand engines. Kept commented for symmetry.
-    // TODO[LIMITATION]: PostgreSQL's `'gi'` regex flag cannot honour `insensitiveCollation`.
-    /*
+    // A regular expression rejects a nondeterministic collation, so it is written without it; with `like` instead of
+    // `ilike`, which a nondeterministic collation needs, the `replace` of PostgreSQL 18 follows it.
     test('replaceAllInsensitive honours insensitiveCollation', async () => {
-        // see the canonical body in sqlserver/newest/mssql
+        const expected = [{ v: 'XaX' }]
+        ctx.mockNext(expected)
+        const ilike = ctx.withInsensitiveCollation('case_insensitive')
+        const result = await ilike
+            .selectFromNoTable()
+            .select({ v: ilike.const('BCabc', 'string').replaceAllInsensitive('bc', 'X') })
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select regexp_replace($1, $2, $3, 'gi') as v"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "BCabc",
+            "bc",
+            "X",
+          ]
+        `)
+        assertType<Exact<typeof result, Array<{ v: string }>>>()
+        expect(result).toEqual(expected)
+
+        const expectedLike = [{ v: 'X X', empty: '-a-', compared: true }]
+        ctx.mockNext(expectedLike)
+        const like = ctx.withLikeInsteadOfIlike('case_insensitive')
+        const resultLike = await like
+            .selectFromNoTable()
+            .select({
+                v: like.const('CAFÉ café', 'string').replaceAllInsensitive('Café', 'X'),
+                empty: like.const('a', 'string').replaceAllInsensitive('', '-'),
+                compared: like.const('b', 'string').replaceAllInsensitive('B', 'x').collate('C').notEquals('X'),
+            })
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select regexp_replace($1, $2, $3, 'gi') as v, regexp_replace($4, '', $5, 'g') as empty, (regexp_replace($6, $7, $8, 'gi') collate "C") <> $9 as compared"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            "CAFÉ café",
+            "Café",
+            "X",
+            "a",
+            "-",
+            "b",
+            "B",
+            "x",
+            "X",
+          ]
+        `)
+        expect(resultLike).toEqual(expectedLike)
     })
-    */
 
     test('replaceAllInsensitive with a regex-metacharacter term', async () => {
         // The search term 'a.c' is regex-escaped to `a\.c`, so the literal dot

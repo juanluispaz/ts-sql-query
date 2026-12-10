@@ -27,10 +27,6 @@ class VProjectIdList extends Values<DBConnection, 'projectIds'> {
     id = this.column('int')
 }
 
-// VProjectIdList is referenced only by the CTE-on-DML test commented out in
-// this tier (see the NOT-SUPPORTED marker below); live cells use it for real.
-void VProjectIdList
-
 // tProjectReview is referenced by the `delete-using-returning-scaled-adapter-column`
 // test below; the cells where that test is uncommented use it for real.
 void tProjectReview

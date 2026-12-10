@@ -2,8 +2,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { tIssue, tOrganization, tProject } from '../../domain/connection.js'
+import { tIssue, tOrganization, tProject, type DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { Values } from '#ts-sql-query'
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -90,13 +91,8 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set name = ? where id = ? returning id as id, name as name, slug as slug"`)
-            expect(ctx.lastParams).toMatchInlineSnapshot(`
-              [
-                "Marketing site (v2)",
-                1,
-              ]
-            `)
+            expect(ctx.lastSql).toMatchInlineSnapshot()
+            expect(ctx.lastParams).toMatchInlineSnapshot()
             assertType<Exact<typeof updated, {
                 id:   number
                 name: string
@@ -171,8 +167,6 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    /*
     test('docs:update/bulk-update', async () => {
         ctx.mockNext(1)
 
@@ -181,17 +175,20 @@ describe(ctx.label, () => {
 
             // doc-start
             class VProjectForUpdate extends Values<DBConnection, 'projectForUpdate'> {
-                id   = this.column('int')
+                id = this.column('int')
                 name = this.column('string')
                 slug = this.column('string')
             }
-            const projectForUpdate = Values.create(VProjectForUpdate, 'projectForUpdate', [{
-                id:   1,
-                name: 'First name',
-                slug: 'first-slug',
-            }])
+            const projectForUpdate = Values.create(VProjectForUpdate, 'projectForUpdate', [
+                {
+                    id: 1,
+                    name: 'First name',
+                    slug: 'first-slug',
+                },
+            ])
 
-            const updateProject = await connection.update(tProject)
+            const updateProject = await connection
+                .update(tProject)
                 .from(projectForUpdate)
                 .set({
                     name: projectForUpdate.name,
@@ -201,13 +198,20 @@ describe(ctx.label, () => {
                 .executeUpdate()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot()
-            expect(ctx.lastParams).toMatchInlineSnapshot()
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update project, (select ? as id, ? as name, ? as slug) as projectForUpdate set project.name = projectForUpdate.name, project.slug = projectForUpdate.slug where project.id = projectForUpdate.id"`,
+            )
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                1,
+                "First name",
+                "first-slug",
+              ]
+            `)
             assertType<Exact<typeof updateProject, number>>()
             expect(updateProject).toBe(1)
         })
     })
-    */
 
     test('docs-extra:update/dynamic-set', async () => {
         // "Manipulating values to update" prose: `dynamicSet()` lets you

@@ -157,7 +157,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update project set name = @0 output inserted.id as id, inserted.name + @1 + organization.name as tag, len(inserted.name + '.') - 1 as nameLength, organization.[plan] as [plan] from organization where project.organization_id = organization.id and project.id = @2"`,
+                `"update project set name = @0 output inserted.id as id, inserted.name + @1 + organization.name as tag, len(inserted.name + cast('.' as varchar(max))) - 1 as nameLength, organization.[plan] as [plan] from organization where project.organization_id = organization.id and project.id = @2"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

@@ -465,6 +465,21 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
+    test('length-of-a-text-at-its-maximum', async () => {
+        // A text of the maximum length of a type that isn't max (4000 characters sent by the driver): the character the
+        // length appends to count the trailing blanks isn't cut off, also in a text computed from it
+        const long = ctx.conn.const('a'.repeat(4000), 'string')
+        const expected = [{ sent: 4000, computed: 4000, short: 2 }]
+        ctx.mockNext(expected)
+        const result = await ctx.conn
+            .selectFromNoTable()
+            .select({ sent: long.length(), computed: long.toUpperCase().length(), short: ctx.conn.const('a ', 'string').length() })
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select length($1) as sent, length(upper($2)) as computed, length($3) as short"`)
+        assertType<Exact<typeof result, Array<{ sent: number; computed: number; short: number }>>>()
+        expect(result).toEqual(expected)
+    })
+
     test('length-and-substr-keep-trailing-spaces', async () => {
         // Trailing blanks are part of the string: 'Draft  ' is 7 characters, and slicing from
         // index 0 returns it whole. A length that excludes trailing blanks answers 5 here and,

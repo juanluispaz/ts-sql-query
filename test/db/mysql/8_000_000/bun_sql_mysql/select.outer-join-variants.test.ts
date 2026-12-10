@@ -608,7 +608,7 @@ describe(ctx.label, () => {
             .orderBy('projectId')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select issue.project_id as projectId, group_concat(app_user.full_name separator ', ') as assignees from issue left outer join app_user on app_user.id = issue.assignee_id where issue.project_id in (?, ?) group by issue.project_id order by projectId"`,
+            `"select /*+ SET_VAR(group_concat_max_len=4294967295) */ issue.project_id as projectId, group_concat(app_user.full_name separator ', ') as assignees from issue left outer join app_user on app_user.id = issue.assignee_id where issue.project_id in (?, ?) group by issue.project_id order by projectId"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

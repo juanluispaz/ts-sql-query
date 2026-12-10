@@ -271,7 +271,7 @@ describe(ctx.label, () => {
             ctx.mockNext(50)
             const id = await ctx.conn.insertInto(tSequenceEntry).values({ action: 'archived' }).returningLastInsertedId().executeInsert()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into audit_entry (id, action) values (nextval(audit_tag_seq), ?)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"insert into audit_entry (id, action) values (last_insert_id(nextval(audit_tag_seq)), ?)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "archived",

@@ -34,7 +34,7 @@ import {
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { isQueryAllowed } from '../../../../lib/queryIntrospection.js'
-import { type DBConnection, tCountry, tOrganization, tIssue, tProject } from '../../domain/connection.js'
+import { type DBConnection, tCountry, tIssue, tOrganization, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 // The data types of the values of the user, each one a class of the family of its values
@@ -211,25 +211,22 @@ describe(ctx.label, () => {
         assertType<Exact<Parameters<typeof ctx.conn.transaction>[1], TransactionIsolationLevel<Db> | undefined>>()
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    /*
     test('values-in-sub-select-using-reads-the-outer-row', async () => {
         const source = Values.create(VSource, 'vSource', [{ id: 1, label: 'first' }])
         const expected = [{ id: 1, title: 'seed-title' }]
         ctx.mockNext(expected)
 
-        const rows = await ctx.conn.selectFrom(source)
+        const rows = await ctx.conn
+            .selectFrom(source)
             .select({
                 id: source.id,
-                title: ctx.conn.subSelectUsing(source)
-                    .from(tIssue)
-                    .where(tIssue.id.equals(source.id))
-                    .selectOneColumn(tIssue.title)
-                    .forUseAsInlineQueryValue(),
+                title: ctx.conn.subSelectUsing(source).from(tIssue).where(tIssue.id.equals(source.id)).selectOneColumn(tIssue.title).forUseAsInlineQueryValue(),
             })
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with vSource(id, label) as (values (?, ?)) select id as id, (select title as result from issue where id = vSource.id) as title from vSource"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with vSource(id, label) as (select ?, ?) select id as id, (select title as result from issue where id = vSource.id) as title from vSource"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -240,7 +237,6 @@ describe(ctx.label, () => {
         expect(rows.map((row) => row.id)).toEqual([1])
         expect(typeof rows[0]?.title).toBe('string')
     })
-    */
 
     test('values-query-is-allowed-follows-its-columns', () => {
         const source = Values.create(VSource, 'vSource', [{ id: 1 }])

@@ -168,7 +168,7 @@ describe(ctx.label, () => {
             .selectFrom(tIssueWorklog)
             .selectOneColumn(ctx.conn.aggregateFragmentWithType(MoneyType, 'required', scaledByTypeName).sql`sum(${tIssueWorklog.billedAmount})`.modulo(3))
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select (sum(billed_amount)) % ?1 as result from issue_worklog"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select mod(sum(billed_amount), ?1) as result from issue_worklog"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             300,

@@ -2,8 +2,9 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { tIssue, tProject } from '../../domain/connection.js'
+import { tIssue, tProject, type DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
+import { Values } from '#ts-sql-query'
 
 // tProject is referenced by the commented-out `docs:delete/delete-using`
 // test below; the cells where that test is uncommented use it for real.
@@ -122,8 +123,6 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    /*
     test('docs:delete/bulk-delete', async () => {
         // Seeded issue 4 is the only one with this title and status.
         ctx.mockNext(1)
@@ -133,28 +132,37 @@ describe(ctx.label, () => {
 
             // doc-start
             class VIssueForDelete extends Values<DBConnection, 'issueForDelete'> {
-                title  = this.column('string')
+                title = this.column('string')
                 status = this.column('string')
             }
-            const issueForDelete = Values.create(VIssueForDelete, 'issueForDelete', [{
-                title:  'Document /v2/users',
-                status: 'closed',
-            }])
+            const issueForDelete = Values.create(VIssueForDelete, 'issueForDelete', [
+                {
+                    title: 'Document /v2/users',
+                    status: 'closed',
+                },
+            ])
 
-            const deleteIssue = await connection.deleteFrom(tIssue)
+            const deleteIssue = await connection
+                .deleteFrom(tIssue)
                 .using(issueForDelete)
                 .where(tIssue.title.equals(issueForDelete.title))
                 .where(tIssue.status.equals(issueForDelete.status))
                 .executeDelete()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot()
-            expect(ctx.lastParams).toMatchInlineSnapshot()
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue using issue, (select ? as title, ? as status) as issueForDelete where issue.title = issueForDelete.title and issue.status = issueForDelete.status"`,
+            )
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                "Document /v2/users",
+                "closed",
+              ]
+            `)
             assertType<Exact<typeof deleteIssue, number>>()
             expect(deleteIssue).toBe(1)
         })
     })
-    */
 
     test('docs:delete/delete-without-where', async () => {
         // Section "Delete without a where": every seeded issue goes.

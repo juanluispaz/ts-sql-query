@@ -706,7 +706,6 @@ describe(ctx.label, () => {
         expect(byText).toEqual(expectedValues)
     })
 
-    //     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — a WITH clause prefixing an UPDATE/DELETE (CTE-on-DML) is only accepted on MariaDB 12.3+; every earlier release rejects it with ER_PARSE_ERROR (1064).
     test('update-from-values-with-groups', async () => {
         const values = Values.create(ValuesGrouped, 'valuesGrouped', [{ id: 1, location: { projectId: 2, number: 50 }, after: 'Changed' }])
         ctx.mockNext(1)

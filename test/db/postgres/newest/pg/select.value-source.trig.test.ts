@@ -281,8 +281,8 @@ describe(ctx.label, () => {
     })
 
     test('trig-cot/optional-double-receiver', async () => {
-        // `cot` on the optional-double receiver (SQLite lacks it → TODO[LIMITATION]
-        // there). estimated_hours set to 8; divide(10) = 0.8; cot(0.8) = 1/tan(0.8).
+        // `cot` on the optional-double receiver.
+        // estimated_hours set to 8; divide(10) = 0.8; cot(0.8) = 1/tan(0.8).
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
             await ctx.conn.update(tIssue).set({ estimatedHours: 8 }).where(tIssue.id.equals(1)).executeUpdate()
@@ -383,8 +383,8 @@ describe(ctx.label, () => {
     })
 
     test('trig-cot/double-required-receiver', async () => {
-        // `cot` on the required-double receiver (SQLite lacks it → TODO[LIMITATION]
-        // there). priority.asDouble() = 2.0; divide(10) = 0.2; cot(0.2) = 1/tan(0.2).
+        // `cot` on the required-double receiver.
+        // priority.asDouble() = 2.0; divide(10) = 0.2; cot(0.2) = 1/tan(0.2).
         const expected = { id: 1, ct: 1 / Math.tan(0.2) }
         ctx.mockNext(expected)
         const row = await ctx.conn
@@ -483,7 +483,7 @@ describe(ctx.label, () => {
     })
 
     test('trig-cot/optional-int-receiver', async () => {
-        // `cot` on the optional-int receiver (SQLite lacks it → TODO[LIMITATION] there).
+        // `cot` on the optional-int receiver.
         // assigneeId(issue 1) = 1; divide(2) = 0.5; cot(0.5) = 1/tan(0.5). Optional leaf
         // `?: number`.
         const expected = { id: 1, ct: 1 / Math.tan(0.5) }

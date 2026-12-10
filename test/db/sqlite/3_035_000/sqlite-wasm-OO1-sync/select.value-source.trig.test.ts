@@ -143,20 +143,19 @@ describe(ctx.label, () => {
         `)
     })
 
-    // TODO[LIMITATION]: this SQLite build has no `cot` math function
-    // (`no such function: cot`), unlike acos/asin/atan/cos/sin/tan which
-    // it exposes natively. Kept commented for cross-cell symmetry.
-    /*
     test('cot', async () => {
         const expected = [{ id: 1, v: 1 / Math.tan(2) }]
         ctx.mockNext(expected)
-        const result = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                v:  tIssue.priority.cot(),
-            })
-            .executeSelectMany())
+        const result = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    v: tIssue.priority.cot(),
+                })
+                .executeSelectMany(),
+        )
         assertType<Exact<typeof result, Array<{ id: number; v: number }>>>()
         if (ctx.realDbEnabled) {
             expect(result[0]!.id).toBe(1)
@@ -164,14 +163,13 @@ describe(ctx.label, () => {
         } else {
             expect(result).toEqual(expected)
         }
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cot(priority) as "v" from issue where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, 1 / tan(priority) as v from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
           ]
         `)
     })
-    */
 
     test('sin', async () => {
         const expected = [{ id: 1, v: Math.sin(2) }]
@@ -310,26 +308,25 @@ describe(ctx.label, () => {
         })
     })
 
-    // TODO[LIMITATION]: this SQLite build has no `cot` math function
-    // (`no such function: cot`); kept commented for cross-cell symmetry.
-    /*
     test('trig-cot/optional-double-receiver', async () => {
-        // `cot` on the optional-double receiver (SQLite lacks it → TODO[LIMITATION]
-        // there). estimated_hours set to 8; divide(10) = 0.8; cot(0.8) = 1/tan(0.8).
+        // `cot` on the optional-double receiver. estimated_hours set to 8; divide(10) = 0.8; cot(0.8) = 1/tan(0.8).
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
             sync(ctx.conn.update(tIssue).set({ estimatedHours: 8 }).where(tIssue.id.equals(1)).executeUpdate())
 
             const expected = { id: 1, ct: 1 / Math.tan(0.8) }
             ctx.mockNext(expected)
-            const row = sync(ctx.conn.selectFrom(tIssue)
-                .where(tIssue.id.equals(1))
-                .select({
-                    id: tIssue.id,
-                    ct: tIssue.estimatedHours.divide(10).cot(),
-                })
-                .executeSelectOne())
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cot(cast(estimated_hours as real) / cast(? as real)) as ct from issue where id = ?"`)
+            const row = sync(
+                ctx.conn
+                    .selectFrom(tIssue)
+                    .where(tIssue.id.equals(1))
+                    .select({
+                        id: tIssue.id,
+                        ct: tIssue.estimatedHours.divide(10).cot(),
+                    })
+                    .executeSelectOne(),
+            )
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, 1 / tan(estimated_hours / ?1) as ct from issue where id = ?2"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 10,
@@ -345,7 +342,6 @@ describe(ctx.label, () => {
             }
         })
     })
-    */
 
     test('trig-domain-safe/double-required-receiver', async () => {
         // The same 1-arg trig family on a REQUIRED double receiver
@@ -417,22 +413,21 @@ describe(ctx.label, () => {
         }
     })
 
-    // TODO[LIMITATION]: this SQLite build has no `cot` math function
-    // (`no such function: cot`); kept commented for cross-cell symmetry.
-    /*
     test('trig-cot/double-required-receiver', async () => {
-        // `cot` on the required-double receiver (SQLite lacks it → TODO[LIMITATION]
-        // there). priority.asDouble() = 2.0; divide(10) = 0.2; cot(0.2) = 1/tan(0.2).
+        // `cot` on the required-double receiver. priority.asDouble() = 2.0; divide(10) = 0.2; cot(0.2) = 1/tan(0.2).
         const expected = { id: 1, ct: 1 / Math.tan(0.2) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                ct: tIssue.priority.asDouble().divide(10).cot(),
-            })
-            .executeSelectOne())
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, cot(cast(cast(priority as real) as real) / cast(? as real)) as ct from issue where id = ?"`)
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    ct: tIssue.priority.asDouble().divide(10).cot(),
+                })
+                .executeSelectOne(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, 1 / tan(cast(priority as real) / ?1) as ct from issue where id = ?2"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             10,
@@ -447,7 +442,6 @@ describe(ctx.label, () => {
             expect(row).toEqual(expected)
         }
     })
-    */
     // The 1-arg trig family on an OPTIONAL-INT receiver (`assigneeId`, = 1 for issue 1,
     // present). `divide(2)` lands the operand at 0.5 so acos/asin stay in-domain, and
     // carries the optional marker through, so every leaf is `?: number`. `cot` is a
@@ -521,25 +515,29 @@ describe(ctx.label, () => {
         }
     })
 
-    // TODO[LIMITATION]: this SQLite build has no `cot` math function
-    // (`no such function: cot`), unlike acos/asin/atan/cos/sin/tan which it
-    // exposes natively. Kept commented for cross-cell symmetry.
-    /*
     test('trig-cot/optional-int-receiver', async () => {
-        // `cot` on the optional-int receiver (SQLite lacks it → TODO[LIMITATION] there).
+        // `cot` on the optional-int receiver.
         // assigneeId(issue 1) = 1; divide(2) = 0.5; cot(0.5) = 1/tan(0.5). Optional leaf
         // `?: number`.
         const expected = { id: 1, ct: 1 / Math.tan(0.5) }
         ctx.mockNext(expected)
-        const row = sync(ctx.conn.selectFrom(tIssue)
-            .where(tIssue.id.equals(1))
-            .select({
-                id: tIssue.id,
-                ct: tIssue.assigneeId.divide(2).cot(),
-            })
-            .executeSelectOne())
-        expect(ctx.lastSql).toMatchInlineSnapshot()
-        expect(ctx.lastParams).toMatchInlineSnapshot()
+        const row = sync(
+            ctx.conn
+                .selectFrom(tIssue)
+                .where(tIssue.id.equals(1))
+                .select({
+                    id: tIssue.id,
+                    ct: tIssue.assigneeId.divide(2).cot(),
+                })
+                .executeSelectOne(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, 1 / tan(cast(assignee_id as real) / ?1) as ct from issue where id = ?2"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            2,
+            1,
+          ]
+        `)
         assertType<Exact<typeof row, { id: number; ct?: number }>>()
         if (ctx.realDbEnabled) {
             expect(row.id).toBe(1)
@@ -548,5 +546,4 @@ describe(ctx.label, () => {
             expect(row).toEqual(expected)
         }
     })
-    */
 })

@@ -319,6 +319,9 @@ with the hint `/*+ SET_VAR(group_concat_max_len=…) */`, from MySQL 8.0. MySQL 
 sets the variable in its connections. On MariaDB the default is 1 MB (measured on 10.3 and 13.0), and there is no hint
 either.
 
+**What this means for tests** — `string-concat-of-a-long-text-is-not-cut` in
+`select.string-concat-aggregate` is commented out with `// NOT-SUPPORTED:` in the `mysql/oldest` cells.
+
 ### MariaDB and Oracle cannot report the running transaction's isolation level
 
 `transaction.isolation-level.test.ts` checks, inside the transaction, the
@@ -531,6 +534,37 @@ with 1055 (`Expression #1 of HAVING clause is not in GROUP BY clause and contain
 Oracle and SQL Server write the select once in an `outer apply` and refer to its column. The test
 `group-by-a-select-that-refers-to-the-outer-query-given-again` of `select.subquery-shapes` (MariaDB and MySQL cells)
 is `NOT-SUPPORTED` there; `having(columns => …)` over the column of the select works (`group by 1 having level < ?`).
+
+### MySQL doesn't recognise a select of the group by inside another expression
+
+A select that refers to the outer query, given to the group by and then used inside a fragment of the select list, is
+written again there, and with `only_full_group_by` (the default) MySQL doesn't see it is the one of the group by:
+
+```sql
+select (select organization_id as result from project where id = issue.project_id) * 10 as organization, count(*) as issues
+from issue group by (select organization_id as result from project where id = issue.project_id) order by organization
+```
+
+MySQL 5.7, 8.0 and 26.10 reject it with 1055 (`Expression #1 of SELECT list is not in GROUP BY clause and contains
+nonaggregated column '….issue.project_id'`, 2026-12-10). The test
+`group-by-a-select-that-refers-to-the-outer-query-used-in-a-fragment` of `select.group-by-alias` is `NOT-SUPPORTED` in
+the MySQL cells and runs in the other databases.
+
+### MariaDB until 10.5 gives no group when a select of the having repeats the one of the group by
+
+A select given to the group by and used, in the having, inside another select that reads the same table:
+
+```sql
+select (select organization_id as result from project where id = issue.project_id) as organizationId, count(*) as issues
+from issue group by (select organization_id as result from project where id = issue.project_id)
+having count(*) in (select id as result from issue where (select organization_id as result from project where id = issue.project_id) = ?)
+order by organizationId
+```
+
+MariaDB 10.3, 10.4 and 10.5, all out of support, answer no row; MariaDB 13.0 and the other databases give the two
+groups (2026-12-10; the releases in between, not tried). The test
+`group-by-a-select-used-in-a-select-that-reads-the-same-table` of `select.group-by-alias` is `NOT-SUPPORTED` in the
+`10_005_000`, `10_004_000`, `10_003_003` and `oldest` cells.
 
 ### MySQL and MariaDB take only a number or a parameter in `limit` and `offset`
 
@@ -1047,11 +1081,10 @@ statements**: `time_col IN (?, ?)` with two or more placeholders matches no row,
 while `= ?`, `IN (?)` and `IN (cast(? as time), …)` work. Verified on 8.0.46 —
 `mysql2.execute()` returns 0 where `mysql2.query()` returns 1 — and correct on
 26.10. The `mysql2` connector is not affected (text protocol); **Bun SQL always
-prepares the statement**. So `localTime-in-n-multi-const` and
-`ownLocalTime-in-array-in-n` are commented out with `// NOT-SUPPORTED:` in
-the `bun_sql_mysql` cells whose engine is MySQL 8.0 (`8_000_017`, `8_000_000`)
-and run live on `newest` and on `mysql2`. Verified with `--docker-version
-closest`.
+prepares the statement**. With a `compatibilityVersion` of MySQL 8 the library
+compares such a list element by element (the section on the `TIME` in a prepared
+`in` list), so `localTime-in-n-multi-const` and `ownLocalTime-in-array-in-n` run
+live in every cell.
 
 
 ### Oracle counts the dates before 15 October 1582 in the Julian calendar
@@ -1267,8 +1300,9 @@ locale: with the `case_insensitive` collation of the domain (`und-u-ks-level2`),
 'abc'` is `false`, where PostgreSQL folds the case and gives `true` (the `pg` cells assert it). Verified on PGlite 0.5.11
 (PostgreSQL 18.6), with literals and with the parameters the library sends. The library writes the same SQL on every
 PostgreSQL connector, and only another build of PGlite would close it. `collate forces case-insensitive equality` in
-`select.collation` is therefore commented out with `// NOT-SUPPORTED:` in the `postgres/*/pglite` cells and runs live
-on the other PostgreSQL connectors.
+`select.collation` is therefore commented out with `// NOT-SUPPORTED:` in the `postgres/*/pglite` cells, and
+`replaceAllInsensitive honours insensitiveCollation` (the `replace` of PostgreSQL 18 with that collation) in
+`postgres/newest/pglite`; both run live on the other PostgreSQL connectors.
 
 ### Oracle rejects a cycle in a recursive `with` even with a limit on the depth
 

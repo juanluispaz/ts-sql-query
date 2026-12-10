@@ -16,6 +16,7 @@ import {
     type UpdatableRow,
     type UpdatableValues,
     type WritableColumnKeys,
+    type TableOrViewLeftJoinOf,
     extractColumnNamesFrom,
     extractColumnsFrom,
     extractIdColumnNamesFrom,
@@ -26,6 +27,7 @@ import {
     type DynamicPickPaths,
     Table,
     type TypeAdapter,
+    Values,
     View,
 } from '#ts-sql-query'
 
@@ -125,6 +127,15 @@ class VIssueGrouped extends View<DBConnection, 'VIssueGrouped'> {
     }
 }
 const vGrouped = new VIssueGrouped()
+
+class ValuesGrouped extends Values<DBConnection, 'valuesGrouped'> {
+    id = this.column('int')
+    location = {
+        projectId: this.column('int'),
+        number: this.column('int'),
+    }
+    after = this.column('string')
+}
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -577,8 +588,6 @@ describe(ctx.label, () => {
         expect(row).toEqual(expected)
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    /*
     test('group-in-values', async () => {
         const values = Values.create(ValuesGrouped, 'valuesGrouped', [
             { id: 1, location: { projectId: 1, number: 1 }, after: 'x' },
@@ -588,48 +597,53 @@ describe(ctx.label, () => {
             { id: 1, location: { projectId: 1, number: 1 }, after: 'x' },
             { id: 2, location: { projectId: 2, number: 2 }, after: 'y' },
         ]
-        ctx.mockNext(expected.map(row => ({ id: row.id, 'location.projectId': row.location.projectId, 'location.number': row.location.number, after: row.after })))
-        const rows = await ctx.conn.selectFrom(values)
+        ctx.mockNext(
+            expected.map((row) => ({ id: row.id, 'location.projectId': row.location.projectId, 'location.number': row.location.number, after: row.after })),
+        )
+        const rows = await ctx.conn
+            .selectFrom(values)
             .select({ id: values.id, location: values.location, after: values.after })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (values (?, ?, ?, ?), (?, ?, ?, ?)) select id as id, \`location.projectId\` as \`location.projectId\`, \`location.number\` as \`location.number\`, after as after from valuesGrouped order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (select ?, ?, ?, ? union all select ?, ?, ?, ?) select id as id, \`location.projectId\` as \`location.projectId\`, \`location.number\` as \`location.number\`, after as after from valuesGrouped order by id"`,
+        )
         expect(rows).toEqual(expected)
         assertType<Exact<typeof rows, { id: number; location: { projectId: number; number: number }; after: string }[]>>()
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    /*
     test('group-in-aliased-values', async () => {
         const values = Values.create(ValuesGrouped, 'valuesGrouped', [{ id: 1, location: { projectId: 1, number: 7 }, after: 'x' }]).as('v')
         ctx.mockNext({ number: 7 })
-        const row = await ctx.conn.selectFrom(values)
-            .select({ number: values.location.number })
-            .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (values (?, ?, ?, ?)) select \`v\`.\`location.number\` as number from valuesGrouped as \`v\`"`)
+        const row = await ctx.conn.selectFrom(values).select({ number: values.location.number }).executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (select ?, ?, ?, ?) select v.\`location.number\` as number from valuesGrouped as v"`,
+        )
         expect(row).toEqual({ number: 7 })
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    /*
     test('group-in-values-in-a-left-join', async () => {
         const values = Values.create(ValuesGrouped, 'valuesGrouped', [{ id: 1, location: { projectId: 10, number: 20 }, after: 'x' }])
         const joined = values.forUseInLeftJoin()
         const expected = [{ id: 1, location: { projectId: 10, number: 20 } }, { id: 2 }]
-        ctx.mockNext([{ id: 1, 'location.projectId': 10, 'location.number': 20 }, { id: 2, 'location.projectId': null, 'location.number': null }])
-        const rows = await ctx.conn.selectFrom(tGrouped)
-            .leftJoin(joined).on(joined.id.equals(tGrouped.id))
+        ctx.mockNext([
+            { id: 1, 'location.projectId': 10, 'location.number': 20 },
+            { id: 2, 'location.projectId': null, 'location.number': null },
+        ])
+        const rows = await ctx.conn
+            .selectFrom(tGrouped)
+            .leftJoin(joined)
+            .on(joined.id.equals(tGrouped.id))
             .where(tGrouped.id.in([1, 2]))
             .select({ id: tGrouped.id, location: joined.location })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (select ?, ?, ?, ?) select issue.id as id, valuesGrouped.\`location.projectId\` as \`location.projectId\`, valuesGrouped.\`location.number\` as \`location.number\` from issue left join valuesGrouped on valuesGrouped.id = issue.id where issue.id in (?, ?) order by id"`,
+        )
         expect(rows).toEqual(expected)
         assertType<Exact<typeof rows, { id: number; location?: { projectId: number; number: number } }[]>>()
     })
-    */
 
     test('distinct-select-of-a-table-with-groups-ordered-by-a-column-of-a-group', async () => {
         // A distinct select of a whole table with groups, ordered by a column of a group
@@ -652,8 +666,6 @@ describe(ctx.label, () => {
         expect(countries).toEqual(expected)
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    /*
     test('distinct-select-of-values-with-groups-ordered-by-a-column-of-a-group', async () => {
         // A distinct select of whole values with groups, ordered by a column of a group, and insensitively by another column
         const values = Values.create(ValuesGrouped, 'valuesGrouped', [
@@ -664,44 +676,53 @@ describe(ctx.label, () => {
             { id: 2, location: { projectId: 2, number: 2 }, after: 'Y' },
             { id: 1, location: { projectId: 1, number: 1 }, after: 'x' },
         ]
-        ctx.mockNext(expectedValues.map(row => ({ id: row.id, 'location.projectId': row.location.projectId, 'location.number': row.location.number, after: row.after })))
-        const rows = await ctx.conn.selectDistinctFrom(values)
-            .select(values)
-            .orderBy(values.location.number, 'desc')
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot()
+        ctx.mockNext(
+            expectedValues.map((row) => ({
+                id: row.id,
+                'location.projectId': row.location.projectId,
+                'location.number': row.location.number,
+                after: row.after,
+            })),
+        )
+        const rows = await ctx.conn.selectDistinctFrom(values).select(values).orderBy(values.location.number, 'desc').executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (select ?, ?, ?, ? union all select ?, ?, ?, ?) select distinct id as id, \`location.projectId\` as \`location.projectId\`, \`location.number\` as \`location.number\`, after as after from valuesGrouped order by valuesGrouped.\`location.number\` desc"`,
+        )
         assertType<Exact<typeof rows, Array<{ id: number; location: { projectId: number; number: number }; after: string }>>>()
         expect(rows).toEqual(expectedValues)
 
-        ctx.mockNext(expectedValues.map(row => ({ id: row.id, 'location.projectId': row.location.projectId, 'location.number': row.location.number, after: row.after })))
-        const byText = await ctx.conn.selectDistinctFrom(values)
-            .select(values)
-            .orderBy(values.after, 'desc insensitive')
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot()
+        ctx.mockNext(
+            expectedValues.map((row) => ({
+                id: row.id,
+                'location.projectId': row.location.projectId,
+                'location.number': row.location.number,
+                after: row.after,
+            })),
+        )
+        const byText = await ctx.conn.selectDistinctFrom(values).select(values).orderBy(values.after, 'desc insensitive').executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (select ?, ?, ?, ? union all select ?, ?, ?, ?) select distinct id as id, \`location.projectId\` as \`location.projectId\`, \`location.number\` as \`location.number\`, after as after from valuesGrouped order by lower(valuesGrouped.after) desc"`,
+        )
         expect(byText).toEqual(expectedValues)
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    /*
     test('update-from-values-with-groups', async () => {
         const values = Values.create(ValuesGrouped, 'valuesGrouped', [{ id: 1, location: { projectId: 2, number: 50 }, after: 'Changed' }])
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tGrouped)
+            const affected = await ctx.conn
+                .update(tGrouped)
                 .from(values)
                 .set({ location: { number: values.location.number }, text: { title: values.after } })
                 .where(tGrouped.id.equals(values.id))
                 .executeUpdate()
             expect(affected).toBe(1)
-            expect(ctx.lastSql).toMatchInlineSnapshot()
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (select ?, ?, ?, ?) update issue, valuesGrouped set issue.number = valuesGrouped.\`location.number\`, issue.title = valuesGrouped.after where issue.id = valuesGrouped.id"`,
+            )
         })
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    /*
     test('from-ref-with-values', async () => {
         const aliased = Values.create(ValuesGrouped, 'valuesGrouped', [{ id: 1, location: { projectId: 1, number: 7 }, after: 'x' }]).as('v')
         function fromInstance<REF extends TableOrViewOf<ValuesGrouped, 'v'>>(ref: REF) {
@@ -709,17 +730,14 @@ describe(ctx.label, () => {
             return { after: values.after, number: values.location.number }
         }
         ctx.mockNext({ after: 'x', number: 7 })
-        const row = await ctx.conn.selectFrom(aliased)
-            .select(fromInstance(aliased))
-            .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot()
+        const row = await ctx.conn.selectFrom(aliased).select(fromInstance(aliased)).executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (select ?, ?, ?, ?) select v.after as after, v.\`location.number\` as number from valuesGrouped as v"`,
+        )
         expect(row).toEqual({ after: 'x', number: 7 })
         assertType<Exact<typeof row, { after: string; number: number }>>()
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    /*
     test('from-ref-with-a-values-instance', async () => {
         const values = Values.create(ValuesGrouped, 'valuesGrouped', [{ id: 1, location: { projectId: 1, number: 7 }, after: 'x' }])
         const aliased = values.as('v')
@@ -728,17 +746,14 @@ describe(ctx.label, () => {
             return { after: refValues.after, number: refValues.location.number }
         }
         ctx.mockNext({ after: 'x', number: 7 })
-        const row = await ctx.conn.selectFrom(aliased)
-            .select(fromInstance(aliased))
-            .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot()
+        const row = await ctx.conn.selectFrom(aliased).select(fromInstance(aliased)).executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (select ?, ?, ?, ?) select v.after as after, v.\`location.number\` as number from valuesGrouped as v"`,
+        )
         expect(row).toEqual({ after: 'x', number: 7 })
         assertType<Exact<typeof row, { after: string; number: number }>>()
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB discards the parameter values inside a VALUES (...) table constructor of a server-side prepared statement (MDEV-33477), and Bun SQL always sends a prepared statement; runs on the mariadb connector.
-    /*
     test('from-ref-with-values-in-a-left-join', async () => {
         const values = Values.create(ValuesGrouped, 'valuesGrouped', [{ id: 1, location: { projectId: 10, number: 20 }, after: 'x' }])
         const joined = values.forUseInLeftJoinAs('v')
@@ -749,16 +764,19 @@ describe(ctx.label, () => {
         const columns = columnsOf(joined)
         const expected = { id: 1, values: { id: 1, location: { projectId: 10, number: 20 } } }
         ctx.mockNext({ id: 1, 'values.id': 1, 'values.location.projectId': 10, 'values.location.number': 20 })
-        const row = await ctx.conn.selectFrom(tGrouped)
-            .leftJoin(joined).on(columns.id.equals(tGrouped.id))
+        const row = await ctx.conn
+            .selectFrom(tGrouped)
+            .leftJoin(joined)
+            .on(columns.id.equals(tGrouped.id))
             .where(tGrouped.id.equals(1))
             .select({ id: tGrouped.id, values: columns })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (select ?, ?, ?, ?) select issue.id as id, v.id as \`values.id\`, v.\`location.projectId\` as \`values.location.projectId\`, v.\`location.number\` as \`values.location.number\` from issue left join valuesGrouped as v on v.id = issue.id where issue.id = ?"`,
+        )
         expect(row).toEqual(expected)
         assertType<Exact<typeof row, { id: number; values?: { id: number; location?: { projectId: number; number: number } } }>>()
     })
-    */
 
     test('extract-keeps-the-groups-and-leaves-out-what-is-not-a-column', () => {
         const columns = extractColumnsFrom(tGrouped, ['priority'])

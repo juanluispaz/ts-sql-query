@@ -449,4 +449,49 @@ describe(ctx.label, () => {
             expect(inserted).toBe(2)
         })
     })
+
+    test('the-error-of-a-row-of-several-says-which-one', async () => {
+        // A log shows the message and the stack: with a text, what the rule refuses says the property and the row, counted
+        // from 0; an error of the application keeps its message, with the row in a property. Nothing is sent
+        const rows = [
+            { projectId: 1, number: 401, title: 'first', status: 'open', priority: 1 },
+            { projectId: 1, number: 402, title: 'second', status: 'open', priority: 1 },
+            { projectId: 1, number: 403, title: 'third', status: 'open', priority: 1, body: 'not allowed' },
+        ]
+        const own = new Error('body is not allowed')
+        const thrown = [own, 'body is not allowed'].map((error): DisallowError | undefined => {
+            try {
+                const insert = ctx.conn.insertInto(tIssue).values(rows)
+                if (typeof error === 'string') insert.disallowIfSet(error, 'body')
+                else insert.disallowIfSet(error, 'body')
+            } catch (e) {
+                return e as DisallowError
+            }
+            return undefined
+        })
+        expect(thrown.map((e) => [e?.message, e?.disallowedProperty, e?.disallowedRowIndex])).toEqual([
+            ['body is not allowed', 'body', 2],
+            ['DISALLOWED_BY_QUERY_RULE: body is not allowed (property body of the row at index 2)', 'body', 2],
+        ])
+        expect(thrown[0]).toBe(own)
+        expect(thrown[1]?.stack).toContain('(property body of the row at index 2)')
+
+        // A value that can't be converted, in the third row
+        let invalid: unknown
+        try {
+            sync(
+                ctx.conn
+                    .insertInto(tIssue)
+                    .values(rows.map((row, index) => ({ ...row, body: undefined, priority: index === 2 ? ('high' as any) : 1 })))
+                    .executeInsert(),
+            )
+        } catch (e) {
+            invalid = e
+        }
+        expect(invalid).toBeInstanceOf(TsSqlError)
+        expect((invalid as TsSqlError).message).toMatchInlineSnapshot(
+            `"INVALID_VALUE_TO_SEND_TO_DATABASE: Invalid int value to send to the db: high (column priority of the row at index 2)"`,
+        )
+        expect((invalid as TsSqlError).errorReason).toMatchObject({ reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', columnPath: 'priority', rowIndex: 2 })
+    })
 })

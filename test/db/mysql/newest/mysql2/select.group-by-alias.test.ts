@@ -412,6 +412,106 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
+    test('group-by-a-select-that-refers-to-the-outer-query-with-a-name-of-the-library', async () => {
+        // The name of the project of each issue, from a compound whose order is written over a select with a name of the
+        // library: the term of the group by is the same expression as the column of the select, with the same name
+        const expected = [
+            { projectName: 'Internal tools', issues: 1 },
+            { projectName: 'Marketing site', issues: 2 },
+            { projectName: 'Public API', issues: 1 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const nameOfTheProject = connection.subSelectUsing(tIssue).from(tProject).where(tProject.id.equals(tIssue.projectId)).selectOneColumn(tProject.name)
+        const projectName = nameOfTheProject.union(nameOfTheProject).orderBy('result', 'asc insensitive').forUseAsInlineQueryValue()
+        const rows = await connection
+            .selectFrom(tIssue)
+            .select({
+                projectName,
+                issues: connection.countAll(),
+            })
+            .groupBy(projectName)
+            .orderBy('projectName')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (select name as result from project where id = issue.project_id union select name as result from project where id = issue.project_id order by lower(result) asc) as projectName, count(*) as issues from issue group by 1 order by projectName"`,
+        )
+        expect(ctx.lastParams).toEqual([])
+        assertType<Exact<typeof rows, Array<{ projectName?: string; issues: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MySQL (only_full_group_by) doesn't recognise a select of the group by inside another expression (error 1055).
+    /*
+    test('group-by-a-select-that-refers-to-the-outer-query-used-in-a-fragment', async () => {
+        // The organization of the project of each issue, 1 (issues 1, 2 and 3) and 2 (issue 4), multiplied by ten in a
+        // fragment, where it is a number and not a condition
+        const expected = [
+            { organization: 10, issues: 3 },
+            { organization: 20, issues: 1 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const organizationId = connection
+            .subSelectUsing(tIssue)
+            .from(tProject)
+            .where(tProject.id.equals(tIssue.projectId))
+            .selectOneColumn(tProject.organizationId)
+            .forUseAsInlineQueryValue()
+        const rows = await connection
+            .selectFrom(tIssue)
+            .select({
+                organization: connection.fragmentWithType('int', 'optional').sql`${organizationId} * 10`,
+                issues: connection.countAll(),
+            })
+            .groupBy(organizationId)
+            .orderBy('organization')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (select organization_id as result from project where id = issue.project_id) * 10 as organization, count(*) as issues from issue group by (select organization_id as result from project where id = issue.project_id) order by organization"`,
+        )
+        expect(ctx.lastParams).toEqual([])
+        assertType<Exact<typeof rows, Array<{ organization?: number; issues: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+    */
+
+    test('group-by-a-select-used-in-a-select-that-reads-the-same-table', async () => {
+        // The organization of the project of each issue: 1 (issues 1, 2 and 3) and 2 (issue 4). Inside the select of
+        // the having, which reads the issues too, it is the one of its issue, so the select gives 1, 2 and 3 for every
+        // group: the 3 issues of one and the 1 of the other are among them (with the organization of the group, the
+        // select would give nothing for the second one)
+        const expected = [
+            { organizationId: 1, issues: 3 },
+            { organizationId: 2, issues: 1 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const organizationId = connection
+            .subSelectUsing(tIssue)
+            .from(tProject)
+            .where(tProject.id.equals(tIssue.projectId))
+            .selectOneColumn(tProject.organizationId)
+            .forUseAsInlineQueryValue()
+        const issuesOfTheFirst = connection.selectFrom(tIssue).where(organizationId.equals(1)).selectOneColumn(tIssue.id)
+        const rows = await connection
+            .selectFrom(tIssue)
+            .select({
+                organizationId,
+                issues: connection.countAll(),
+            })
+            .groupBy(organizationId)
+            .having(connection.countAll().in(issuesOfTheFirst))
+            .orderBy('organizationId')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (select organization_id as result from project where id = issue.project_id) as organizationId, count(*) as issues from issue group by 1 having count(*) in (select id as result from issue where (select organization_id as result from project where id = issue.project_id) = ?) order by organizationId"`,
+        )
+        expect(ctx.lastParams).toEqual([1])
+        assertType<Exact<typeof rows, Array<{ organizationId?: number; issues: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
     test('group-by-an-expression-ordered-insensitive', async () => {
         // The issues of each status in upper case, ordered by it without the case
         const expected = [

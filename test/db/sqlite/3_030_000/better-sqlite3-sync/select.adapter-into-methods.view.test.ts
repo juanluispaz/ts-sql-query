@@ -156,20 +156,23 @@ describe(ctx.label, () => {
         expect(row).toEqual(expected)
     })
 
-    // NOT-SUPPORTED: this SQLite build has no reverse() function.
-    /*
     test('version-bracketed-into-reverse-reads-the-result-without-the-adapter', async () => {
         // `versionBracketed.reverse()` gives a new text without bracketAdapter, so
         // reverse('1.3.0-beta.1') = '1.ateb-0.3.1' reads back as it is. (Makes the
         // string op observable — reverse is not a no-op on this value.)
         const expected = { id: 2, rev: '1.ateb-0.3.1' }
         ctx.mockNext({ id: 2, rev: '1.ateb-0.3.1' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(2))
-            .select({ id: vReleaseOverview.id, rev: vReleaseOverview.versionBracketed.reverse() })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(2))
+                .select({ id: vReleaseOverview.id, rev: vReleaseOverview.versionBracketed.reverse() })
+                .executeSelectOne(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reverse(version_bracketed) as rev from release_overview where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (with recursive r_1_(t, o) as (select version_bracketed, '' union all select substr(t, 2), substr(t, 1, 1) || o from r_1_ where t <> '') select o from r_1_ where t = '') as rev from release_overview where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             2,
@@ -178,7 +181,6 @@ describe(ctx.label, () => {
         assertType<Exact<typeof row, { id: number; rev: string }>>()
         expect(row).toEqual(expected)
     })
-    */
 
     test('version-bracketed-into-substring-reads-the-result-without-the-adapter', async () => {
         // `versionBracketed.substring(0, 3)` returns the first 3 chars of
@@ -480,8 +482,6 @@ describe(ctx.label, () => {
         expect(row).toEqual(expected)
     })
 
-    // NOT-SUPPORTED: this SQLite build has no reverse() function.
-    /*
     test('channel-bracketed-into-reverse-reads-the-result-without-the-adapter', async () => {
         // `channelBracketed.reverse()` on the OPTIONAL receiver gives a new text
         // without bracketAdapter, projected as `rev?: string`, so
@@ -489,12 +489,17 @@ describe(ctx.label, () => {
         // observable.)
         const expected = { id: 1, rev: 'elbats' }
         ctx.mockNext({ id: 1, rev: 'elbats' })
-        const row = sync(ctx.conn.selectFrom(vReleaseOverview)
-            .where(vReleaseOverview.id.equals(1))
-            .select({ id: vReleaseOverview.id, rev: vReleaseOverview.channelBracketed.reverse() })
-            .executeSelectOne())
+        const row = sync(
+            ctx.conn
+                .selectFrom(vReleaseOverview)
+                .where(vReleaseOverview.id.equals(1))
+                .select({ id: vReleaseOverview.id, rev: vReleaseOverview.channelBracketed.reverse() })
+                .executeSelectOne(),
+        )
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, reverse(channel_bracketed) as rev from release_overview where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, (with recursive r_1_(t, o) as (select channel_bracketed, '' union all select substr(t, 2), substr(t, 1, 1) || o from r_1_ where t <> '') select o from r_1_ where t = '') as rev from release_overview where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -503,7 +508,6 @@ describe(ctx.label, () => {
         assertType<Exact<typeof row, { id: number; rev?: string }>>()
         expect(row).toEqual(expected)
     })
-    */
 
     test('channel-bracketed-into-substring-reads-the-result-without-the-adapter', async () => {
         // `channelBracketed.substring(0, 3)` on the OPTIONAL receiver returns the

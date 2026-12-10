@@ -465,6 +465,21 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
+    test('length-of-a-text-at-its-maximum', async () => {
+        // A text of the maximum length of a type that isn't max (4000 characters sent by the driver): the character the
+        // length appends to count the trailing blanks isn't cut off, also in a text computed from it
+        const long = ctx.conn.const('a'.repeat(4000), 'string')
+        const expected = [{ sent: 4000, computed: 4000, short: 2 }]
+        ctx.mockNext(expected)
+        const result = await ctx.conn
+            .selectFromNoTable()
+            .select({ sent: long.length(), computed: long.toUpperCase().length(), short: ctx.conn.const('a ', 'string').length() })
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select length($1) as sent, length(upper($2)) as computed, length($3) as short"`)
+        assertType<Exact<typeof result, Array<{ sent: number; computed: number; short: number }>>>()
+        expect(result).toEqual(expected)
+    })
+
     test('length-and-substr-keep-trailing-spaces', async () => {
         // Trailing blanks are part of the string: 'Draft  ' is 7 characters, and slicing from
         // index 0 returns it whole. A length that excludes trailing blanks answers 5 here and,
@@ -737,6 +752,71 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
+    test('negative-index-of-the-query-follows-javascript', async () => {
+        // The index is computed by the query (the priority of issue 1, 2, minus 4: -2), so its sign is known only there;
+        // a constant is resolved as a number
+        const s = tIssue.title
+        const index = tIssue.priority.subtract(4)
+        const expected = [
+            { fromEnd: 'py', fromEndCount: 'p', negativeCount: 'x', clamped: 'Update hero copy', clampedEnd: 'Up', swapped: 'pdat', constant: 'py' },
+        ]
+        ctx.mockNext(expected)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({
+                fromEnd: s.substrToEnd(index),
+                fromEndCount: s.substr(index, 1),
+                negativeCount: s.substr(1, index).concatIgnoringNull('x'),
+                clamped: s.substringToEnd(index),
+                clampedEnd: s.substring(index, tIssue.priority),
+                swapped: s.substring(5, tIssue.id),
+                constant: s.substrToEnd(ctx.conn.const(-2, 'int')),
+            })
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select case when (priority - $1) < 0 then right(title, abs(priority - $2)) else substr(title, (priority - $3) + 1) end as "fromEnd", case when (priority - $4) < 0 then left(right(title, abs(priority - $5)), $6) else substr(title, (priority - $7) + 1, $8) end as "fromEndCount", substr(title, $9, case when (priority - $10) < 0 then 0 else priority - $11 end) || $12 as "negativeCount", substr(title, (priority - $13) + 1) as clamped, substr(title, least(priority - $14, priority) + 1, abs((priority - $15) - priority)) as "clampedEnd", substr(title, least($16, id) + 1, abs($17 - id)) as swapped, right(title, $18) as constant from issue where id = $19"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            1,
+            4,
+            1,
+            2,
+            4,
+            4,
+            "x",
+            4,
+            4,
+            4,
+            5,
+            5,
+            2,
+            1,
+          ]
+        `)
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    fromEnd: string
+                    fromEndCount: string
+                    negativeCount: string
+                    clamped: string
+                    clampedEnd: string
+                    swapped: string
+                    constant: string
+                }>
+            >
+        >()
+        expect(result).toEqual(expected)
+    })
+
     test('negative-count-clamps-to-empty-string', async () => {
         // JS clamps a negative count to 0, so 'abcdef'.substr(2, -1) and .substr(-2, -1) are
         // both ''. SQL has no such rule: a negative length is either rejected outright or read
@@ -782,9 +862,12 @@ describe(ctx.label, () => {
                 sub: tIssue.title.substring(tIssue.priority, 5),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(title, priority + 1, $1 - priority) as sub from issue where id = $2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, substr(title, least(priority, $1) + 1, abs(priority - $2)) as sub from issue where id = $3"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
+            5,
             5,
             1,
           ]
@@ -832,7 +915,9 @@ describe(ctx.label, () => {
                 sub: tIssue.title.substring(0, tIssue.priority),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(title, 1, priority) as sub from issue where id = $1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, substr(title, 1, case when priority < 0 then 0 else priority end) as sub from issue where id = $1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -853,7 +938,9 @@ describe(ctx.label, () => {
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, sub: tIssue.title.substrToEnd(tIssue.priority) })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(title, priority + 1) as sub from issue where id = $1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, case when priority < 0 then right(title, abs(priority)) else substr(title, priority + 1) end as sub from issue where id = $1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -894,7 +981,9 @@ describe(ctx.label, () => {
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, sub: tIssue.title.substr(tIssue.priority, tIssue.id) })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(title, priority + 1, id) as sub from issue where id = $1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, case when priority < 0 then left(right(title, abs(priority)), case when id < 0 then 0 else id end) else substr(title, priority + 1, case when id < 0 then 0 else id end) end as sub from issue where id = $1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1057,11 +1146,13 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, substr(title, assignee_id + 1) as se, substr(title, assignee_id + 1) as sse, substr(title, assignee_id + 1, $1) as s2, substr(title, assignee_id + 1, $2 - assignee_id) as sg from issue where id = $3"`,
+            `"select id as id, case when assignee_id < 0 then right(title, abs(assignee_id)) else substr(title, assignee_id + 1) end as se, substr(title, assignee_id + 1) as sse, case when assignee_id < 0 then left(right(title, abs(assignee_id)), $1) else substr(title, assignee_id + 1, $2) end as s2, substr(title, least(assignee_id, $3) + 1, abs(assignee_id - $4)) as sg from issue where id = $5"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             3,
+            3,
+            5,
             5,
             1,
           ]
@@ -1193,7 +1284,7 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, substr(title, $1, priority) as sc, substr(title, id + 1, priority - id) as ss from issue where id = $2"`,
+            `"select id as id, substr(title, $1, case when priority < 0 then 0 else priority end) as sc, substr(title, least(id, priority) + 1, abs(id - priority)) as ss from issue where id = $2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

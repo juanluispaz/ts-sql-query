@@ -556,7 +556,7 @@ describe(ctx.label, () => {
                 m: tIssueWorklog.billedAmount.modulo(tIssueWorklog.billedAmount),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, billed_amount % billed_amount as m from issue_worklog where id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, mod(billed_amount, billed_amount) as m from issue_worklog where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -994,7 +994,7 @@ describe(ctx.label, () => {
                 mo: money.modulo(base),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, ?1 % ?2 as mo from issue where id = ?3"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, mod(?1, ?2) as mo from issue where id = ?3"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             8,

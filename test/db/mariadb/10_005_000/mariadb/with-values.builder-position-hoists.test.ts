@@ -39,12 +39,6 @@ class VCountryCodes extends Values<DBConnection, 'countryCodes'> {
     code = this.column('string')
 }
 
-// tCountry and VCountryCodes are referenced only by the CTE-on-DML test
-// commented out in this tier (see the NOT-SUPPORTED marker below); live cells use
-// them for real.
-void tCountry
-void VCountryCodes
-
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
     afterAll(() => ctx.down(), ctx.timeoutMs)

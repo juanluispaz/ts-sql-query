@@ -465,6 +465,21 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
+    test('length-of-a-text-at-its-maximum', async () => {
+        // A text of the maximum length of a type that isn't max (4000 characters sent by the driver): the character the
+        // length appends to count the trailing blanks isn't cut off, also in a text computed from it
+        const long = ctx.conn.const('a'.repeat(4000), 'string')
+        const expected = [{ sent: 4000, computed: 4000, short: 2 }]
+        ctx.mockNext(expected)
+        const result = await ctx.conn
+            .selectFromNoTable()
+            .select({ sent: long.length(), computed: long.toUpperCase().length(), short: ctx.conn.const('a ', 'string').length() })
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select length(?1) as sent, length(upper(?2)) as computed, length(?3) as short"`)
+        assertType<Exact<typeof result, Array<{ sent: number; computed: number; short: number }>>>()
+        expect(result).toEqual(expected)
+    })
+
     test('length-and-substr-keep-trailing-spaces', async () => {
         // Trailing blanks are part of the string: 'Draft  ' is 7 characters, and slicing from
         // index 0 returns it whole. A length that excludes trailing blanks answers 5 here and,
@@ -733,6 +748,71 @@ describe(ctx.label, () => {
                     clamped: string
                     clampedEnd: string
                     swapped: string
+                }>
+            >
+        >()
+        expect(result).toEqual(expected)
+    })
+
+    test('negative-index-of-the-query-follows-javascript', async () => {
+        // The index is computed by the query (the priority of issue 1, 2, minus 4: -2), so its sign is known only there;
+        // a constant is resolved as a number
+        const s = tIssue.title
+        const index = tIssue.priority.subtract(4)
+        const expected = [
+            { fromEnd: 'py', fromEndCount: 'p', negativeCount: 'x', clamped: 'Update hero copy', clampedEnd: 'Up', swapped: 'pdat', constant: 'py' },
+        ]
+        ctx.mockNext(expected)
+        const result = await ctx.conn
+            .selectFrom(tIssue)
+            .where(tIssue.id.equals(1))
+            .select({
+                fromEnd: s.substrToEnd(index),
+                fromEndCount: s.substr(index, 1),
+                negativeCount: s.substr(1, index).concatIgnoringNull('x'),
+                clamped: s.substringToEnd(index),
+                clampedEnd: s.substring(index, tIssue.priority),
+                swapped: s.substring(5, tIssue.id),
+                constant: s.substrToEnd(ctx.conn.const(-2, 'int')),
+            })
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select substr(title, (priority - ?1) + ((priority - ?2) >= 0)) as fromEnd, case when (priority - ?3) < 0 then substr(substr(title, priority - ?4), 1, ?5) else substr(title, (priority - ?6) + 1, ?7) end as fromEndCount, substr(title, ?8, max(priority - ?9, 0)) || ?10 as negativeCount, substr(title, max(priority - ?11, 0) + 1) as clamped, substr(title, max(min(priority - ?12, priority), 0) + 1, max(priority - ?13, priority, 0) - max(min(priority - ?14, priority), 0)) as clampedEnd, substr(title, max(min(?15, id), 0) + 1, max(?16, id, 0) - max(min(?17, id), 0)) as swapped, substr(title, ?18) as constant from issue where id = ?19"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            4,
+            4,
+            4,
+            4,
+            1,
+            4,
+            1,
+            2,
+            4,
+            "x",
+            4,
+            4,
+            4,
+            4,
+            5,
+            5,
+            5,
+            -2,
+            1,
+          ]
+        `)
+        assertType<
+            Exact<
+                typeof result,
+                Array<{
+                    fromEnd: string
+                    fromEndCount: string
+                    negativeCount: string
+                    clamped: string
+                    clampedEnd: string
+                    swapped: string
+                    constant: string
                 }>
             >
         >()

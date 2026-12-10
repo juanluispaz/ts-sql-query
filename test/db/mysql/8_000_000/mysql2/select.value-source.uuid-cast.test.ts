@@ -803,7 +803,9 @@ describe(ctx.label, () => {
             .where(tIssue.projectId.equals(1))
             .selectOneColumn(ctx.conn.stringConcat(tIssue.externalRef.asString(), ','))
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select group_concat(bin_to_uuid(external_ref) separator ',') as result from issue where project_id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select /*+ SET_VAR(group_concat_max_len=4294967295) */ group_concat(bin_to_uuid(external_ref) separator ',') as result from issue where project_id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -824,7 +826,7 @@ describe(ctx.label, () => {
             .selectOneColumn(ctx.conn.stringConcatDistinct(tIssue.externalRef.asString(), ','))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select group_concat(distinct bin_to_uuid(external_ref) separator ',') as result from issue where project_id = ?"`,
+            `"select /*+ SET_VAR(group_concat_max_len=4294967295) */ group_concat(distinct bin_to_uuid(external_ref) separator ',') as result from issue where project_id = ?"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

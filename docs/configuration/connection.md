@@ -159,7 +159,7 @@ An empty text to look for is written per database:
 
 MySQL before 8.0 and SQL Server before 2025 have no way to do it: there the query is rejected, with the reason `UNSUPPORTED_QUERY`, before anything is sent.
 
-A text to look for that the query computes, like a column, is known only when the query runs. With `allowEmptyString`, an empty one puts the replacement at every position too, on the databases of the table above except Oracle, where an empty text is `null`; the query is `case when <the text is empty> then <the form above> else replace(...) end`.
+A text to look for that the query computes, like a column, is known only when the query runs. With `allowEmptyString`, an empty one puts the replacement at every position too, on the databases of the table above except Oracle, where an empty text is `null`; the query is `case when <the text is empty> then <the form above> else replace(...) end`. With the `compatibilityVersion` of MySQL 5.7 or of SQL Server before 2025, which have no form to write there, the text stays as it is.
 
 The `IfValue` methods don't change: without `allowEmptyString`, `concatIfValue('')`, `containsIfValue('')` and `replaceAllIfValue('b', '')` take `''` as no value and leave the operation out.
 

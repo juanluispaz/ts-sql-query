@@ -13,7 +13,7 @@ ts-sql-query is tested against real databases of SQL Server 2019, 2022 and 2025.
 | What | From SQL Server | On an older version | What to do there |
 |---|---|---|---|
 | [`customWindow`](../../queries/sql-fragments.md#customizing-a-select), the `window` clause of a select | 2022 | *Incorrect syntax near 'window'* | Write the window in each fragment, after its `over` |
-| [`replaceAll('', …)`](../../configuration/connection.md#an-empty-text-written-in-the-query), with an empty text to look for | 2025 | With the `compatibilityVersion` of an older version, `UNSUPPORTED_QUERY`; nothing is sent | Replace the text in your code |
+| [`replaceAll('', …)`](../../configuration/connection.md#an-empty-text-written-in-the-query), with an empty text to look for | 2025 | With the `compatibilityVersion` of an older version, `UNSUPPORTED_QUERY`, and nothing is sent; a text to look for that the query computes, like a column, and is empty gives the text as it is | Replace the text in your code |
 
 With [`compatibilityVersion`](#what-compatibilityversion-changes) set to your version, the rest of what the library writes runs on the three.
 

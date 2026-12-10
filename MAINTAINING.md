@@ -98,7 +98,7 @@ Co-Authored-By: …
 - `Needs-review: <what>` asks the maintainer to look at one thing; one trailer per question.
 
 `git log --grep='^Needs-review:' --format='%h %s%n%(trailers:key=Needs-review)'` lists what waits for the
-maintainer, and `--grep='^Decided-by: agent'` what the agents decided alone. A trailer is a line of its own, never
+maintainer (those of the commits before 2.0.0-beta.4 are answered: list from its tag on, `v2.0.0-beta.4..`), and `--grep='^Decided-by: agent'` what the agents decided alone. A trailer is a line of its own, never
 wrapped. No hook enforces them: when the maintainer answers, the answer goes in the commit that acts on it. A bug
 found and left for later goes in [`test/BUGS.md`](test/BUGS.md); work the maintainer decided to do later, in
 [`test/DEFERRED.md`](test/DEFERRED.md), and only that: what an agent leaves unfinished goes in its report and in the

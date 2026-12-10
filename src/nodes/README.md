@@ -218,7 +218,10 @@ one (the rules are in [`src/CONVENTIONS.md`](../CONVENTIONS.md#1-library-objects
   more pairs, made the first time too: `columnsOfTheSelect` (a reference to a column of the select, outside and inside a
   select of the having), `aggregatesOfTheSelect` (where an aggregate of the select registers itself) and
   `everyOuterTableOrView` (a select takes all of its outer tables as the tables to look at); see
-  [sqlBuilders, "The having over a derived table"](../sqlBuilders/README.md#the-having-over-a-derived-table).
+  [sqlBuilders, "The having over a derived table"](../sqlBuilders/README.md#the-having-over-a-derived-table). The SQL
+  builders of Oracle and SQL Server make one more, the first time a group by needs it: `selects` (`hasAggregation`
+  also answers true where it reaches a select), to find a term of the group by with a select; see
+  [sqlBuilders, "A select in the group by"](../sqlBuilders/README.md#a-select-in-the-group-by).
 
 The module imports nothing at run time: classes of several folders extend its classes while they load, and an import
 cycle would leave one without its base (`ModuleLoadOrder.test.ts` checks the extends). A value source, a table, a view,

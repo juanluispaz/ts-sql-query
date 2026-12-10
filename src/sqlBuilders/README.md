@@ -30,6 +30,7 @@ of a column of the select to in the group by, the having and the order by, with 
 | [`SqlBuildContext.ts`](./SqlBuildContext.ts) | `SqlBuildContext`, the state of the construction of the SQL of one query (see [`SqlBuildContext`](#sqlbuildcontext-the-state-of-one-construction)) |
 | [`TypeAdapterContextImpl.ts`](./TypeAdapterContextImpl.ts) | `TypeAdapterContextImpl`, the context a type adapter receives, and `NextTypeAdapter`, the `next` of the chain of a conversion (see [The contexts of a query](#the-contexts-of-a-query)). It implements public types of [`typeAdapters/`](../typeAdapters/README.md) and lives here because the SQL builder points it at what it converts, and it reads the nodes |
 | [`operationsThatNeedParenthesis.ts`](./operationsThatNeedParenthesis.ts) | The operations whose SQL is wrapped in parenthesis when it is an operand of another one: the base list, which is the one of PostgreSQL (PostgreSQL has no list of its own) |
+| [`groupByTermsInApply.ts`](./groupByTermsInApply.ts) | `GroupByTermsInApply`, the record of the terms of the group by that Oracle and SQL Server write in an outer apply, `groupByTermsInApplyOf`, which finds them, and the functions that read it, `columnOfTheTermInApply` and `appendOuterApplies` (see [A select in the group by](#a-select-in-the-group-by)) |
 | [`reservedWords.ts`](./reservedWords.ts) | `reservedWordsOf` and `isReservedWord`: a set of reserved words indexed by length and first character, searched in any case without creating a string |
 | [`mySqlMariaDB/AbstractMySqlMariaDBSqlBuilder.ts`](./mySqlMariaDB/AbstractMySqlMariaDBSqlBuilder.ts) | What MariaDB and MySQL share |
 | [`mySqlMariaDB/MariaDBSqlBuilder.ts`](./mySqlMariaDB/MariaDBSqlBuilder.ts), [`mySqlMariaDB/MySqlSqlBuilder.ts`](./mySqlMariaDB/MySqlSqlBuilder.ts) | What only one of them does |
@@ -399,8 +400,8 @@ with 1 (or with true on Oracle's native booleans) there; any other value is writ
 constant in the group by or the order by"](../expressions/README.md#a-constant-in-the-group-by-or-the-order-by)), and
 every term they receive is written. What the types can't know is written as it is, and the database answers for it:
 SQL Server rejects a term of the group by without a column (`random()`) and a parameter alone in the order by (a raw
-fragment that is only `${x}`); Oracle and SQL Server reject a select in the group by (ORA-22818), even one that doesn't refer to
-the outer query. The name of a column of the select that is a constant (`orderBy('kind')`) is written as any other
+fragment that is only `${x}`). A term with a select goes in an outer apply on Oracle and SQL Server ([A select in the
+group by](#a-select-in-the-group-by)). The name of a column of the select that is a constant (`orderBy('kind')`) is written as any other
 name: its alias, or, where the column is converted in the result (a decimal or a money on SQL Server), its expression
 before the conversion, which carries the type of the constant (`cast(@0 as decimal(2, 1))`), never the bare parameter.
 
@@ -426,6 +427,44 @@ constants, so what reaches it is a raw fragment that is only `${const(1, 'int')}
 that came in past the types is written the same way. SQL Server rejects both, a constant expression (408) and a bare
 parameter (1008), and PostgreSQL a constant that isn't an integer (`order by true`, 42601), with an error
 ([`test/LIMITATIONS.md`](../../test/LIMITATIONS.md)).
+
+#### A select in the group by
+
+Oracle (ORA-22818) and SQL Server (error 144, "Cannot use an aggregate or a subquery in an expression used for the group
+by list") reject a select in a term of the group by, whether it refers to the outer query (`subSelectUsing`) or not.
+Their SQL builders write such a term once, in an outer apply after the joins of the from, and the query refers to its
+column wherever it writes that same node:
+
+```sql
+select g_1_.v as "organizationId", count(*) as "issues"
+from issue outer apply (select (select organization_id as "result" from project where id = issue.project_id) as v from dual) g_1_
+where priority >= :0 group by g_1_.v having g_1_.v > :1 order by "organizationId"
+```
+
+The outer apply gives one row for each row of the from, with the value of the term for that row: the same rows and
+groups as the term written in place. Its parameters go in the outer apply, at its place in the text.
+
+- **Only those two SQL builders decide it**, only for a plain select with a group by and a from: their
+  `buildSelectWithColumnsInfo` looks at each term before the select is written (`GroupByTermsInApply.of`). A column, the
+  usual term, isn't walked; any other term is walked with a discovery that answers true where it reaches a select
+  (`Discovery.selects`), and a term with an aggregate of the query, which the group by can't have, stays as it is. The
+  other databases accept a select in the group by and write nothing of this.
+- **The state is a frame of that select**, the record `GroupByTermsInApply`, made only when it has such a term and
+  kept by the SQL builder (not by `SqlBuildContext`) while the select is written, with the frame of a select around it
+  (`outer`). Each term gets a number of `generateUnique` (`g_N_`). The `appendSql` and `appendConditionSql` of the two
+  builders write `g_N_.v` for that node (`columnOfTheTermInApply`), a condition in its value form (compared with 1, or
+  the boolean of Oracle 23ai with `booleanStorage: 'boolean'`); without a frame they read one field more. So the select list, the where, the having
+  and the order by that give the term again, or name its column, refer to the outer apply; so does a select inside the
+  query, but one that reads itself a table the term refers to: there the term is a value of the rows of that select,
+  written as it is (`termsInApplySeenFrom`).
+- **The from is written without the frame of its select**: the `buildFromJoins` of the two builders knows the from of
+  that select by its list of tables (`query.tablesOrViews`, the same array), writes it and then the outer applies with
+  the frame of the select around, so there, and inside the outer apply, the term is written as it is. A hook in the
+  base that wrote the from of a select measured 3 % slower on `build.select-joins` (PostgreSQL), so the base
+  has none.
+- **The same node, not an equal one, is replaced**, also under a wrapper that writes its operand as it is
+  (`asOptional()`, `asRequiredInOptionalObject()`). An equal value built again is written in place, and the database
+  rejects the select as before.
 
 ### The having over a derived table
 

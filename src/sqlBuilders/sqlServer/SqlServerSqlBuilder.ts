@@ -3,7 +3,7 @@ import { durationFieldsOf } from '../../nodes/durationOfFields.js'
 import type { PlainTemporalConstantFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
 import { sqlServerOperationsThatNeedParenthesis } from './sqlServerOperationsThatNeedParenthesis.js'
-import type { SelectData, InsertData, DeleteData, UpdateData, FlatQueryColumns, QueryColumns, WithValuesData, OrderByEntry } from '../SqlBuilder.js'
+import type { SelectData, JoinData, InsertData, DeleteData, UpdateData, FlatQueryColumns, QueryColumns, WithValuesData, OrderByEntry } from '../SqlBuilder.js'
 import { flattenQueryColumns, getQueryColumn } from '../../tables/queryColumns.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { CustomBooleanTypeAdapter } from '../../typeAdapters/TypeAdapter.js'
@@ -12,7 +12,7 @@ import { endOfQuotedNamePart } from '../AbstractSqlBuilderCore.js'
 import { ZonedTextInstantOperand, zonedTextInstantValue, type PlainTemporalDifferenceSql } from '../temporalSql.js'
 import { type DBColumn, getColumnOfObject } from '../../tables/Column.js'
 import { columnPathsOf } from '../../tables/columnPaths.js'
-import type { TableLike } from '../../tables/TableOrViewLike.js'
+import type { AnyTableOrView, TableLike } from '../../tables/TableOrViewLike.js'
 import type { NSource } from '../../vocabulary/sourceName.js'
 import { isSqlServerReservedWord } from './sqlServerReservedWords.js'
 import {
@@ -37,8 +37,15 @@ import { isUuidTextClass, isZonedDateTimeClass } from '../../typeSystem/familyQu
 import { arithmeticOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import { impl } from '../../nodes/impl.js'
-import { Discovery, SqlPart } from '../../nodes/queryPart.js'
-import { GroupByTermsInApply } from '../groupByTermsInApply.js'
+import { SqlPart } from '../../nodes/queryPart.js'
+import {
+    type GroupByTermsInApply,
+    appendOuterApplies,
+    columnOfTheTermInApply,
+    groupByTermsInApplyOf,
+    isBooleanPart,
+    termsInApplySeenFrom,
+} from '../groupByTermsInApply.js'
 import type { database } from '../../vocabulary/marks.js'
 import { propertyOf } from '../../objects/plainObjects.js'
 
@@ -65,26 +72,21 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         columnsForInsert: { [name: string]: DBColumn | undefined },
         isOutermostQuery: boolean,
     ): string {
-        if (query.type === 'compound' || query.groupBy.length <= 0) {
+        // "Cannot use an aggregate or a subquery in an expression used for the group by list"
+        const around = this.groupByTermsInApply
+        if (query.type === 'compound' || (query.groupBy.length <= 0 && around === undefined)) {
             return super.buildSelectWithColumnsInfo(query, context, columnsForInsert, isOutermostQuery)
         }
-        // "Cannot use an aggregate or a subquery in an expression used for the group by list"
-        const outer = this.groupByTermsInApply
-        const terms = GroupByTermsInApply.of(
-            query,
-            (this.discoveryOfSelects ??= new Discovery(this, false, false, false, undefined, undefined, false, true)),
-            this.discoveryOfThisQueryOnly,
-            outer,
-            context,
-        )
-        if (terms === undefined) {
+        const outer = around && termsInApplySeenFrom(around, query, this)
+        const terms = groupByTermsInApplyOf(query, this, outer, context) ?? outer
+        if (terms === around) {
             return super.buildSelectWithColumnsInfo(query, context, columnsForInsert, isOutermostQuery)
         }
         this.groupByTermsInApply = terms
         try {
             return super.buildSelectWithColumnsInfo(query, context, columnsForInsert, isOutermostQuery)
         } finally {
-            this.groupByTermsInApply = outer
+            this.groupByTermsInApply = around
         }
     }
     protected override buildFromJoins(
@@ -99,7 +101,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         // The from of the select with the outer applies: there, and in them, the terms are written as they are
         this.groupByTermsInApply = terms.outer
-        const result = super.buildFromJoins(tables, joins, requiredTablesOrViews, context) + terms.appendOuterApplies(this, context, '', ' as ')
+        const result = super.buildFromJoins(tables, joins, requiredTablesOrViews, context) + appendOuterApplies(terms, this, context, '', ' as ')
         this.groupByTermsInApply = terms
         return result
     }
@@ -181,6 +183,12 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return '(0=1)'
     }
     override appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
+        if (this.groupByTermsInApply !== undefined) {
+            const column = columnOfTheTermInApply(this.groupByTermsInApply, value)
+            if (column !== undefined) {
+                return column
+            }
+        }
         const condition = this.conditionWrittenAsACase(value)
         if (condition !== undefined) {
             if (isRequiredOptionality(condition.optionalType)) {
@@ -218,6 +226,13 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return '(' + this.appendSelectColumnReference(column, context) + ' = 1)'
     }
     protected override appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
+        if (this.groupByTermsInApply !== undefined) {
+            const column = columnOfTheTermInApply(this.groupByTermsInApply, value)
+            if (column !== undefined) {
+                // A fragment writes each of its values as a condition: only a boolean is one, a bit in the outer apply
+                return isBooleanPart(value) ? '(' + column + ' = 1)' : column
+            }
+        }
         if (value instanceof ValueSourceNode && !(value instanceof ColumnNode)) {
             const nodeValueSource = value.valueSource
             if (isBooleanValueSource(nodeValueSource) && !isCondition(nodeValueSource) && !value.writesAComparisonAsCondition(this)) {

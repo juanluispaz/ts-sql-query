@@ -3,7 +3,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { tIssue } from '../../domain/connection.js'
+import { tIssue, tProject } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 describe(ctx.label, () => {
@@ -40,8 +40,6 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle rejects a select in the group by (ORA-22818), even one that does not refer to the outer query
-    /*
     test('group-by-a-select-that-reads-no-row-of-the-query', async () => {
         // A select used as a value isn't known to be the same in every row: it is written, and it doesn't change the
         // groups, one per project
@@ -63,7 +61,7 @@ describe(ctx.label, () => {
             .orderBy('projectId')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select project_id as "projectId", count(*) as "issues" from issue group by (select name as "result" from project where id = :0), project_id order by "projectId""`,
+            `"select project_id as "projectId", count(*) as "issues" from issue outer apply (select (select name as "result" from project where id = :0) as v from dual) g_1_ group by g_1_.v, project_id order by "projectId""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -73,5 +71,4 @@ describe(ctx.label, () => {
         assertType<Exact<typeof rows, Array<{ projectId: number; issues: number }>>>()
         expect(rows).toEqual(expected)
     })
-    */
 })

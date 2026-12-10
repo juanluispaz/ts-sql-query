@@ -527,7 +527,8 @@ desc) t`) and a `with` (`with w as (select id from issue order by id desc)
 select id from w`); Oracle accepts those two. With `order by … offset 0 rows`
 every one of them runs on both. The SQL is asserted, among others, by
 `select.subquery-shapes.test.ts` → `compound-order-by-as-derived-table-via-for-use-in-query-as`
-(Oracle) and `cte.recursive-union-variants.test.ts` →
+(Oracle and SQL Server: there it was commented out under a `NOT-APPLICABLE` that this entry contradicts, and runs on
+SQL Server 2019 and 2025) and `cte.recursive-union-variants.test.ts` →
 `recursive-result-order-by-alone-then-for-use-in-query-as` (SQL Server).
 
 ### Oracle rejects a `with` before `insert`
@@ -539,20 +540,25 @@ select x from w` runs. No test is commented out: on Oracle, as on MariaDB
 and MySQL, the library writes the `with` of an insert inside its select
 (`insert.from-select.variants.test.ts` → `insert-from-select-source-with-cte`).
 
-### SQL Server and Oracle reject a select in the group by
+### MySQL and MariaDB don't find a column of the from in a select of the having that is the term of the group by
 
-A constant doesn't compile in a group by, but the types can't know whether a select used as a value is the same in
-every row, and the library writes it as it is. Measured on SQL Server 2025 and Oracle 23.26 (26ai Free) with the
-library's own SQL:
+A select that refers to the outer query, given to the group by and again to the having, is written in both places.
+In the having, MySQL and MariaDB look for the column of the from it reads (`issue.project_id`) among what the query
+groups and selects, and don't find it. Measured on MySQL 26.10 and MariaDB 13.0 with the library's own SQL:
 
 ```sql
-select project_id as projectId, count(*) as issues from issue group by (select name as result from project where id = @0), project_id
+select (select organization_id as result from project where id = issue.project_id) as organizationId, count(*) as issues
+from issue where priority >= ? group by (select organization_id as result from project where id = issue.project_id)
+having (select organization_id as result from project where id = issue.project_id) > ? order by organizationId
 ```
 
-SQL Server rejects it with error 144 (`Cannot use an aggregate or a subquery in an expression used for the group by
-list of a GROUP BY clause`); Oracle with `ORA-22818: subquery expressions not allowed here`. PostgreSQL, SQLite, MySQL
-and MariaDB run it. The test `group-by-a-select-that-reads-no-row-of-the-query` of `select.group-by-constants` (SQL
-Server and Oracle cells) is `NOT-SUPPORTED` there.
+Both reject it with 1054 (`Unknown column '<database>.issue.project_id' in 'WHERE'`). MySQL groups such a select by its
+position (`group by 1`, because written again it isn't the same for it): there the having written again is rejected
+with 1055 (`Expression #1 of HAVING clause is not in GROUP BY clause and contains nonaggregated column
+'….issue.project_id'`, MySQL 26.10, 2026-12-10). PostgreSQL and SQLite run it;
+Oracle and SQL Server write the select once in an `outer apply` and refer to its column. The test
+`group-by-a-select-that-refers-to-the-outer-query-given-again` of `select.subquery-shapes` (MariaDB and MySQL cells)
+is `NOT-SUPPORTED` there; `having(columns => …)` over the column of the select works (`group by 1 having level < ?`).
 
 ### MySQL and MariaDB take only a number or a parameter in `limit` and `offset`
 

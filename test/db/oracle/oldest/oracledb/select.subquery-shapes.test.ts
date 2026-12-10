@@ -69,8 +69,6 @@ describe(ctx.label, () => {
         else expect(rows).toEqual(expected)
     })
 
-    // NOT-APPLICABLE: Oracle rejects grouping by a scalar subquery expression (ORA-22818: subquery expressions not allowed in GROUP BY)
-    /*
     test('scalar-correlated-subquery-in-group-by', async () => {
         // Group issues by their project's organization id (derived via
         // a correlated scalar subquery), aggregate count per group.
@@ -85,12 +83,15 @@ describe(ctx.label, () => {
         ]
         ctx.mockNext(expected)
 
-        const orgIdSub = ctx.conn.subSelectUsing(tIssue).from(tProject)
+        const orgIdSub = ctx.conn
+            .subSelectUsing(tIssue)
+            .from(tProject)
             .where(tProject.id.equals(tIssue.projectId))
             .selectOneColumn(tProject.organizationId)
             .forUseAsInlineQueryValue()
 
-        const rows = await ctx.conn.selectFrom(tIssue)
+        const rows = await ctx.conn
+            .selectFrom(tIssue)
             .groupBy(orgIdSub)
             .select({
                 orgId: orgIdSub,
@@ -99,8 +100,10 @@ describe(ctx.label, () => {
             .orderBy('orgId')
             .executeSelectMany()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot()
-        expect(ctx.lastParams).toMatchInlineSnapshot()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select "_apply_1_"."_value_" as "orgId", count(id) as "total" from issue outer apply (select (select organization_id as "result" from project where id = issue.project_id) as "_value_" from dual) "_apply_1_" group by "_apply_1_"."_value_" order by "orgId""`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         // `orgId` is `number | undefined` at the type level because
         // the correlated subquery could return zero rows (the type
         // system can't see that the WHERE makes that impossible).
@@ -108,7 +111,192 @@ describe(ctx.label, () => {
         if (!ctx.realDbEnabled) expect(rows).toEqual(expected)
         else expect(rows).toEqual(expected)
     })
-    */
+
+    test('group-by-a-select-that-refers-to-the-outer-query-given-again', async () => {
+        // The organization of the project of each issue, read by a select that refers to the issue: projects 1 and 2
+        // belong to organization 1 (issues 1, 2 and 3), project 3 to organization 2 (issue 4). The same select is
+        // given to the group by and to the having
+        const expected = [
+            { organizationId: 1, issues: 3 },
+            { organizationId: 2, issues: 1 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const organizationId = connection
+            .subSelectUsing(tIssue)
+            .from(tProject)
+            .where(tProject.id.equals(tIssue.projectId))
+            .selectOneColumn(tProject.organizationId)
+            .forUseAsInlineQueryValue()
+        const rows = await connection
+            .selectFrom(tIssue)
+            .where(tIssue.priority.greaterOrEqual(1))
+            .select({
+                organizationId,
+                issues: connection.countAll(),
+            })
+            .groupBy(organizationId)
+            .having(organizationId.greaterThan(0))
+            .orderBy('organizationId')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select "_apply_1_"."_value_" as "organizationId", count(*) as "issues" from issue outer apply (select (select organization_id as "result" from project where id = issue.project_id) as "_value_" from dual) "_apply_1_" where priority >= :0 group by "_apply_1_"."_value_" having "_apply_1_"."_value_" > :1 order by "organizationId""`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+            0,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ organizationId?: number; issues: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('group-by-a-select-that-refers-to-the-outer-query-under-as-optional', async () => {
+        // The select of the group by written in the select list with another optionality, and the other way round: the
+        // same value for the query
+        const expected = [
+            { organizationId: 1, issues: 3 },
+            { organizationId: 2, issues: 1 },
+        ]
+        const connection = ctx.conn
+        const organizationId = connection
+            .subSelectUsing(tIssue)
+            .from(tProject)
+            .where(tProject.id.equals(tIssue.projectId))
+            .selectOneColumn(tProject.organizationId)
+            .forUseAsInlineQueryValue()
+        ctx.mockNext(expected)
+        const rows = await connection
+            .selectFrom(tIssue)
+            .select({ organizationId: organizationId.asOptional(), issues: connection.countAll() })
+            .groupBy(organizationId)
+            .orderBy('organizationId')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select "_apply_1_"."_value_" as "organizationId", count(*) as "issues" from issue outer apply (select (select organization_id as "result" from project where id = issue.project_id) as "_value_" from dual) "_apply_1_" group by "_apply_1_"."_value_" order by "organizationId""`,
+        )
+        expect(rows).toEqual(expected)
+
+        ctx.mockNext(expected)
+        const others = await connection
+            .selectFrom(tIssue)
+            .select({ organizationId, issues: connection.countAll() })
+            .groupBy(organizationId.asOptional())
+            .orderBy('organizationId')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select "_apply_1_"."_value_" as "organizationId", count(*) as "issues" from issue outer apply (select (select organization_id as "result" from project where id = issue.project_id) as "_value_" from dual) "_apply_1_" group by "_apply_1_"."_value_" order by "organizationId""`,
+        )
+        assertType<Exact<typeof others, Array<{ organizationId?: number; issues: number }>>>()
+        expect(others).toEqual(expected)
+    })
+
+    test('group-by-an-expression-with-a-select-that-refers-to-the-outer-query', async () => {
+        // The organization of the project of each issue shifted by 100, an expression over a select that refers to
+        // the issue, grouped by its name: 101 for issues 1, 2 and 3, 102 for issue 4
+        const expected = [
+            { level: 101, issues: 3 },
+            { level: 102, issues: 1 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const rows = await connection
+            .selectFrom(tIssue)
+            .select({
+                level: connection
+                    .subSelectUsing(tIssue)
+                    .from(tProject)
+                    .where(tProject.id.equals(tIssue.projectId))
+                    .selectOneColumn(tProject.organizationId)
+                    .forUseAsInlineQueryValue()
+                    .add(100),
+                issues: connection.countAll(),
+            })
+            .groupBy('level')
+            .having((columns) => columns.level.lessThan(1000))
+            .orderBy('level')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select "_apply_1_"."_value_" as "level", count(*) as "issues" from issue outer apply (select (select organization_id as "result" from project where id = issue.project_id) + :0 as "_value_" from dual) "_apply_1_" group by "_apply_1_"."_value_" having ("_apply_1_"."_value_") < :1 order by "level""`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            100,
+            1000,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ level?: number; issues: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('group-by-a-select-with-a-parameter-that-refers-to-the-outer-query-given-again', async () => {
+        // The organization of the project of each issue shifted by 100, the same value given to the group by and
+        // the order by: 101 for issues 1, 2 and 3, 102 for issue 4
+        const expected = [
+            { level: 101, issues: 3 },
+            { level: 102, issues: 1 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const level = connection
+            .subSelectUsing(tIssue)
+            .from(tProject)
+            .where(tProject.id.equals(tIssue.projectId))
+            .selectOneColumn(tProject.organizationId)
+            .forUseAsInlineQueryValue()
+            .add(100)
+        const rows = await connection
+            .selectFrom(tIssue)
+            .select({
+                level,
+                issues: connection.countAll(),
+            })
+            .groupBy(level)
+            .orderBy(level)
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select "_apply_1_"."_value_" as "level", count(*) as "issues" from issue outer apply (select (select organization_id as "result" from project where id = issue.project_id) + :0 as "_value_" from dual) "_apply_1_" group by "_apply_1_"."_value_" order by "_apply_1_"."_value_""`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            100,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ level?: number; issues: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('group-by-a-boolean-select-that-refers-to-the-outer-query', async () => {
+        // Whether the project of each issue belongs to organization 1, kept only where it does: issues 1, 2 and 3
+        const expected = [{ inFirstOrganization: true, issues: 3 }]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const rows = await connection
+            .selectFrom(tIssue)
+            .select({
+                inFirstOrganization: connection
+                    .subSelectUsing(tIssue)
+                    .from(tProject)
+                    .where(tProject.id.equals(tIssue.projectId))
+                    .selectOneColumn(tProject.organizationId.equals(1))
+                    .forUseAsInlineQueryValue(),
+                issues: connection.countAll(),
+            })
+            .groupBy('inFirstOrganization')
+            .having((columns) => columns.inFirstOrganization)
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select "_apply_1_"."_value_" as "inFirstOrganization", count(*) as "issues" from issue outer apply (select (select case when organization_id = :0 then 1 else 0 end as "result" from project where id = issue.project_id) as "_value_" from dual) "_apply_1_" group by "_apply_1_"."_value_" having ("_apply_1_"."_value_" = 1)"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ inFirstOrganization?: boolean; issues: number }>>>()
+        expect(rows).toEqual(expected)
+    })
 
     test('scalar-subquery-in-having-clause', async () => {
         // HAVING with a scalar uncorrelated subquery on the RHS. Group
@@ -347,7 +535,7 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
         const rows = await ctx.conn.selectFromNoTable().select({ statuses: statusArray }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select json_arrayagg(a_1_.result null on null) from (select status as result from issue where status = :0 union select status as result from issue where status = :1) a_1_) as "statuses" from dual"`,
+            `"select (select json_arrayagg("_array_1_".result null on null) from (select status as result from issue where status = :0 union select status as result from issue where status = :1) "_array_1_") as "statuses" from dual"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -468,7 +656,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select issue.id as "id", (select json_arrayagg(a_1_.result null on null) from (select other.title as result from issue other where other.assignee_id = app_user.id union select other.title as result from issue other where other.status = :0) a_1_) as "related" from issue left join app_user on app_user.id = issue.assignee_id order by "id""`,
+            `"select issue.id as "id", (select json_arrayagg("_array_1_".result null on null) from (select other.title as result from issue other where other.assignee_id = app_user.id union select other.title as result from issue other where other.status = :0) "_array_1_") as "related" from issue left join app_user on app_user.id = issue.assignee_id order by "id""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

@@ -4,7 +4,17 @@ import { dateOfStoredTimesOf } from '../../values/temporal/temporalReference.js'
 import type { PlainTemporalConstantFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
 import { oracleOperationsThatNeedParenthesis } from './oracleOperationsThatNeedParenthesis.js'
-import type { InsertData, SelectData, QueryColumns, FlatQueryColumns, WithSelectData, WithValuesData, OrderByEntry, SqlOperation } from '../SqlBuilder.js'
+import type {
+    InsertData,
+    SelectData,
+    JoinData,
+    QueryColumns,
+    FlatQueryColumns,
+    WithSelectData,
+    WithValuesData,
+    OrderByEntry,
+    SqlOperation,
+} from '../SqlBuilder.js'
 import { flattenQueryColumns, queryColumnPosition } from '../../tables/queryColumns.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { CustomBooleanTypeAdapter } from '../../typeAdapters/TypeAdapter.js'
@@ -44,8 +54,15 @@ import { zonedDateTimeText } from '../../values/temporal/plainDateTimeText.js'
 import { arithmeticOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import type { AnyTableOrView } from '../../tables/TableOrViewLike.js'
-import { Discovery, SqlPart } from '../../nodes/queryPart.js'
-import { GroupByTermsInApply } from '../groupByTermsInApply.js'
+import { SqlPart } from '../../nodes/queryPart.js'
+import {
+    type GroupByTermsInApply,
+    appendOuterApplies,
+    columnOfTheTermInApply,
+    groupByTermsInApplyOf,
+    isBooleanPart,
+    termsInApplySeenFrom,
+} from '../groupByTermsInApply.js'
 import { impl } from '../../nodes/impl.js'
 import type { SqlOperation1BaseNode } from '../../nodes/operations.js'
 import { ConstNode } from '../../nodes/constants.js'
@@ -88,26 +105,21 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         columnsForInsert: { [name: string]: DBColumn | undefined },
         isOutermostQuery: boolean,
     ): string {
-        if (query.type === 'compound' || query.groupBy.length <= 0) {
+        // ORA-22818: subquery expressions not allowed here
+        const around = this.groupByTermsInApply
+        if (query.type === 'compound' || (query.groupBy.length <= 0 && around === undefined)) {
             return super.buildSelectWithColumnsInfo(query, context, columnsForInsert, isOutermostQuery)
         }
-        // ORA-22818: subquery expressions not allowed here
-        const outer = this.groupByTermsInApply
-        const terms = GroupByTermsInApply.of(
-            query,
-            (this.discoveryOfSelects ??= new Discovery(this, false, false, false, undefined, undefined, false, true)),
-            this.discoveryOfThisQueryOnly,
-            outer,
-            context,
-        )
-        if (terms === undefined) {
+        const outer = around && termsInApplySeenFrom(around, query, this)
+        const terms = groupByTermsInApplyOf(query, this, outer, context) ?? outer
+        if (terms === around) {
             return super.buildSelectWithColumnsInfo(query, context, columnsForInsert, isOutermostQuery)
         }
         this.groupByTermsInApply = terms
         try {
             return super.buildSelectWithColumnsInfo(query, context, columnsForInsert, isOutermostQuery)
         } finally {
-            this.groupByTermsInApply = outer
+            this.groupByTermsInApply = around
         }
     }
     protected override buildFromJoins(
@@ -122,7 +134,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         }
         // The from of the select with the outer applies: there, and in them, the terms are written as they are
         this.groupByTermsInApply = terms.outer
-        const result = super.buildFromJoins(tables, joins, requiredTablesOrViews, context) + terms.appendOuterApplies(this, context, ' from dual', ' ')
+        const result = super.buildFromJoins(tables, joins, requiredTablesOrViews, context) + appendOuterApplies(terms, this, context, ' from dual', ' ')
         this.groupByTermsInApply = terms
         return result
     }
@@ -533,6 +545,12 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         return !this.nativeBoolean()
     }
     override appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
+        if (this.groupByTermsInApply !== undefined) {
+            const column = columnOfTheTermInApply(this.groupByTermsInApply, value)
+            if (column !== undefined) {
+                return column
+            }
+        }
         const condition = this.conditionWrittenAsACase(value)
         if (condition !== undefined) {
             if (isRequiredOptionality(condition.optionalType)) {
@@ -580,6 +598,14 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         return '(' + this.appendSelectColumnReference(column, context) + ' = 1)'
     }
     protected override appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
+        if (this.groupByTermsInApply !== undefined) {
+            const column = columnOfTheTermInApply(this.groupByTermsInApply, value)
+            if (column !== undefined) {
+                // A fragment writes each of its values as a condition: only a boolean is one, in the outer apply the
+                // boolean of Oracle or a number 1 / 0
+                return isBooleanPart(value) && !this.nativeBoolean() ? '(' + column + ' = 1)' : column
+            }
+        }
         if (!this.nativeBoolean() && value instanceof ValueSourceNode && !(value instanceof ColumnNode)) {
             const nodeValueSource = value.valueSource
             if (isBooleanValueSource(nodeValueSource) && !isCondition(nodeValueSource) && !value.writesAComparisonAsCondition(this)) {

@@ -1223,6 +1223,9 @@ export class PlainSelectData extends AbstractSelectData {
         if (discovery.thisQueryOnly) {
             return false // a select used inside another one aggregates its own rows
         }
+        if (discovery.selects) {
+            return true
+        }
         if (joinsHaveAggregation(this.joins, discovery)) {
             return true
         }
@@ -1631,6 +1634,9 @@ export class CompoundSelectData extends AbstractSelectData {
     hasAggregation(discovery: Discovery): boolean {
         if (discovery.thisQueryOnly) {
             return false // a select used inside another one aggregates its own rows
+        }
+        if (discovery.selects) {
+            return true
         }
         return hasAggregationIn(this.firstQuery, discovery) || hasAggregationIn(this.secondQuery, discovery) || this.theEndHasAggregation(discovery)
     }

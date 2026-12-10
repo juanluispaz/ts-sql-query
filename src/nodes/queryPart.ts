@@ -32,6 +32,11 @@ export class Discovery {
      * given, so the walk starts with none and makes no set but inside a select that refers to the outer query
      */
     readonly everyOuterTableOrView: boolean
+    /**
+     * hasAggregation also answers true where it reaches a select: a term of the group by with a select is written in an
+     * outer apply on Oracle and SQL Server (src/sqlBuilders/README.md, "A select in the group by")
+     */
+    readonly selects: boolean
     private readonly sqlBuilder: Pick<SqlBuilder, 'isValue'>
 
     constructor(
@@ -43,6 +48,7 @@ export class Discovery {
         columnsOfTheSelect: Discovery | 'insideASelect' | undefined,
         aggregatesOfTheSelect: ValueSourceNode[] | undefined,
         everyOuterTableOrView: boolean,
+        selects: boolean,
     ) {
         this.thisQueryOnly = thisQueryOnly
         this.outsideAggregates = outsideAggregates
@@ -51,6 +57,7 @@ export class Discovery {
         this.columnsOfTheSelect = columnsOfTheSelect
         this.aggregatesOfTheSelect = aggregatesOfTheSelect
         this.everyOuterTableOrView = everyOuterTableOrView
+        this.selects = selects
         this.sqlBuilder = sqlBuilder
     }
 

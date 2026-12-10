@@ -93,10 +93,10 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     private readingValue: boolean
 
     constructor() {
-        this.discovery = new Discovery(this, false, false, false, undefined, undefined, false)
-        this.discoveryOfThisQueryOnly = new Discovery(this, true, false, false, undefined, undefined, false)
-        this.discoveryOutsideAggregates = new Discovery(this, false, true, false, undefined, undefined, false)
-        this.discoveryOfOrigins = new Discovery(this, false, false, true, undefined, undefined, false)
+        this.discovery = new Discovery(this, false, false, false, undefined, undefined, false, false)
+        this.discoveryOfThisQueryOnly = new Discovery(this, true, false, false, undefined, undefined, false, false)
+        this.discoveryOutsideAggregates = new Discovery(this, false, true, false, undefined, undefined, false, false)
+        this.discoveryOfOrigins = new Discovery(this, false, false, true, undefined, undefined, false, false)
         this.discoveryOfTheColumnsOfTheSelect = undefined
         this.discoveryOfTheAggregatesInsideASelect = undefined
         this.aggregatesOfTheSelect = undefined
@@ -116,8 +116,8 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         let result = this.discoveryOfTheColumnsOfTheSelect
         if (result === undefined) {
             const aggregates = this.aggregatesOfTheSelectFound()
-            const inside = new Discovery(this, false, true, false, 'insideASelect', aggregates, false)
-            result = new Discovery(this, false, true, false, inside, aggregates, false)
+            const inside = new Discovery(this, false, true, false, 'insideASelect', aggregates, false, false)
+            result = new Discovery(this, false, true, false, inside, aggregates, false, false)
             this.discoveryOfTheColumnsOfTheSelect = result
         }
         return result
@@ -126,8 +126,8 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     private discoveryOfTheAggregatesOfTheSelectInsideASelect(): Discovery {
         let result = this.discoveryOfTheAggregatesInsideASelect
         if (result === undefined) {
-            const inside = new Discovery(this, false, true, false, 'insideASelect', this.aggregatesOfTheSelectFound(), true)
-            result = new Discovery(this, false, true, false, inside, undefined, true)
+            const inside = new Discovery(this, false, true, false, 'insideASelect', this.aggregatesOfTheSelectFound(), true, false)
+            result = new Discovery(this, false, true, false, inside, undefined, true, false)
             this.discoveryOfTheAggregatesInsideASelect = result
         }
         return result

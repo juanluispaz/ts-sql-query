@@ -55,6 +55,9 @@ run_phase() {
     local runtime="$1" mode="$2"
     shift 2
     local ec
+    # The tests run in UTC from the start of the process: SQLite reads the zone from the C library, which under Bun the
+    # process.env.TZ of test/lib/setupTimezone.ts doesn't reach.
+    export TZ=UTC
     # Per-test timeout. bun's default of 5s (and vitest's) is too tight
     # for the docker-backed cells under heavy parallel load (an Oracle
     # `withReseed` drops + recreates the schema and can spike past 5s

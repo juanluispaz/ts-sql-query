@@ -114,7 +114,7 @@ describe('NamesOfTheUser', () => {
             .returning({ before: old.v, x: tA.bc, y: tAB.c })
             .executeUpdateMany()
         expect(lastQuery).toMatchInlineSnapshot(
-            `"update target as _new_ set v = _old_.a__b__c__1 from (select _old_.*, a.b__c as a__b__c__1, a__b.c as a__b__c__4 from target as _old_, a inner join a__b on a__b.id = a.id where _old_.id = a.id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _old_.v as before, _old_.a__b__c__1 as x, _old_.a__b__c__4 as y"`,
+            `"update target as _new_ set v = _old_._a__b__c__1_ from (select _old_.*, a.b__c as _a__b__c__1_, a__b.c as _a__b__c__4_ from target as _old_, a inner join a__b on a__b.id = a.id where _old_.id = a.id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _old_.v as before, _old_._a__b__c__1_ as x, _old_._a__b__c__4_ as y"`,
         )
     })
     test('the-values-for-insert-of-a-table-named-excluded', async () => {

@@ -224,7 +224,7 @@ Before writing, a query finds what it needs from its fields:
   reads it replaces the outer select, and `beforeQuery` and `afterQuery` go to the body too, before its `with`s are
   computed, so a `with` read only by their fragments is written), and `queryExecutionName` / `queryExecutionMetadata`
   stay on the select that is executed. The view gets a name unique among every recursive select
-  (`recursive_select_<n>`, from a counter of the module), and each query writes it with a number of its own
+  (`_recursive_N_`, from a counter of the module), and each query writes it with a number of its own
   (`generatedNameOf` of `SqlBuildContext`), so the SQL doesn't depend on the queries defined before
   ([`RecursiveSelectNames.test.ts`](../../test/runners/general/RecursiveSelectNames.test.ts)).
 
@@ -423,7 +423,7 @@ executions, the compound operators, the uses inside another query.
   `count` already given in its argument it sends only the page, with `data` only the count. The count
   (`buildSelectCount`) is the same query without the page: for a select without `distinct`, group by, customization,
   connect by or aggregate it is `select count(*)` over its tables, joins and where; otherwise, and always for a
-  compound, it wraps the select in a `with` named `result_for_count`. The wrapped data is a copy made with `derive()`
+  compound, it wraps the select in a `with` named `_count_`. The wrapped data is a copy made with `derive()`
   after `asSelectData()`: an object of the same class, whose fields can be changed without touching the select (see
   [A query is immutable](#a-query-is-immutable)). `dropPaginationForCount` removes from it the limit, the offset, the order by and the
   customizations of the order by (`beforeOrderByItems`, `afterOrderByItems`); the other customizations stay, because

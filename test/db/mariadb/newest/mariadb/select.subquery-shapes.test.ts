@@ -496,7 +496,7 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
         const rows = await ctx.conn.selectFromNoTable().select({ statuses: statusArray }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select cast((select json_arrayagg(a_1_.result) from (select status as result from issue where status = ? union select status as result from issue where status = ?) as a_1_) as char) as statuses"`,
+            `"select cast((select json_arrayagg(_array_1_.result) from (select status as result from issue where status = ? union select status as result from issue where status = ?) as _array_1_) as char) as statuses"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

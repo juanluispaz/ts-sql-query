@@ -1,15 +1,18 @@
+import { NoopNode } from '../nodes/operations.js'
 import { type SqlPart, aggregatesOfThisQuery, aggregatesOrSelects } from '../nodes/queryPart.js'
-import { nodeOf } from '../nodes/ValueSourceNode.js'
+import { ValueSourceNode, nodeOf } from '../nodes/ValueSourceNode.js'
 import { isColumn } from '../nodes/nodeQuestions.js'
 import { isBooleanValueSource } from '../typeSystem/sqlFamilyQuestions.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { SqlBuildContext } from './SqlBuildContext.js'
 import type { PlainSelectData, SqlBuilder, SqlBuilderForWalks } from './SqlBuilder.js'
 
-/** A term of the group by written in an outer apply, and the name of that outer apply (`g_N_`) */
+/** A term of the group by written in an outer apply, and the name of that outer apply (`_apply_N_`) and of its column */
 type GroupByTermInApply = {
     readonly term: SqlPart
     readonly alias: string
+    /** Its column, with the name of the outer apply */
+    readonly column: string
 }
 
 /**
@@ -69,6 +72,57 @@ export function termsInApplySeenFrom(
             }
         }
     }
+    if (!hidden) {
+        return termsInApply
+    }
+    return terms.length <= 0 ? undefined : { query: termsInApply.query, terms, outer: undefined }
+}
+
+function refersToATableOf(term: SqlPart, query: PlainSelectData, sqlBuilder: SqlBuilderForWalks): boolean {
+    const tablesOfTheTerm = new Set<AnyTableOrView>()
+    term.registerTableOrView(sqlBuilder, tablesOfTheTerm, 'asWritten')
+    const tables = query.tablesOrViews
+    for (let i = 0, length = tables.length; i < length; i++) {
+        if (tablesOfTheTerm.has(tables[i]!)) {
+            return true
+        }
+    }
+    const joins = query.joins
+    for (let i = 0, length = joins.length; i < length; i++) {
+        if (tablesOfTheTerm.has(joins[i]!.tableOrView)) {
+            return true
+        }
+    }
+    return false
+}
+
+export function isBooleanPart(value: SqlPart): boolean {
+    return value instanceof ValueSourceNode && isBooleanValueSource(value.valueSource)
+}
+
+/** The outer applies, written after the joins of the from, each with the term as it is */
+export function appendOuterApplies(
+    termsInApply: GroupByTermsInApply,
+    sqlBuilder: SqlBuilder,
+    context: SqlBuildContext,
+    fromNoTable: string,
+    aliasKeyword: string,
+): string {
+    let result = ''
+    const terms = termsInApply.terms
+    for (let i = 0, length = terms.length; i < length; i++) {
+        const term = terms[i]!
+        result +=
+            ' outer apply (select ' +
+            sqlBuilder.appendSql(term.term, context, false) +
+            ' as ' +
+            sqlBuilder.generatedName('value') +
+            fromNoTable +
+            ')' +
+            aliasKeyword +
+            term.alias
+    }
+    return result
 }
 
 /**
@@ -77,7 +131,7 @@ export function termsInApplySeenFrom(
  */
 export function groupByTermsInApplyOf(
     query: PlainSelectData,
-    sqlBuilder: SqlBuilderForWalks,
+    sqlBuilder: SqlBuilder,
     outer: GroupByTermsInApply | undefined,
     context: SqlBuildContext,
 ): GroupByTermsInApply | undefined {
@@ -91,16 +145,17 @@ export function groupByTermsInApplyOf(
         if (isColumn(entry)) {
             continue
         }
-        const node = nodeOf(entry)
+        const node = partWrittenBy(nodeOf(entry))
         if (!node.contains(sqlBuilder, aggregatesOrSelects) || node.contains(sqlBuilder, aggregatesOfThisQuery)) {
             continue
         }
         if (result === undefined) {
-            result = new GroupByTermsInApply(query, outer)
+            result = { query, terms: [], outer }
         } else if (isATermOf(result, node)) {
             continue
         }
-        result.terms.push({ term: node, alias: 'g_' + context.generateUnique() + '_' })
+        const alias = sqlBuilder.newGeneratedName('apply', context)
+        result.terms.push({ term: node, alias, column: alias + '.' + sqlBuilder.generatedName('value') })
     }
     return result
 }

@@ -492,9 +492,9 @@ outer query, and MariaDB (10.3, 10.4, 10.5, 13.0, run with the tests) and MySQL 
 don't see the outer query from a derived table:
 
 ```sql
-select id as id from project where exists(select h_1_.status as status, h_1_.total as total
-from (select status as status, count(*) as total from issue where project_id = project.id group by status) as h_1_
-where h_1_.total = ifnull((select h_1_.total + ? as result from project where id = ?), ?)) order by id
+select id as id from project where exists(select _grouped_1_.status as status, _grouped_1_.total as total
+from (select status as status, count(*) as total from issue where project_id = project.id group by status) as _grouped_1_
+where _grouped_1_.total = ifnull((select _grouped_1_.total + ? as result from project where id = ?), ?)) order by id
 -- Unknown column 'project.id' in 'WHERE' (1054)
 ```
 
@@ -508,7 +508,7 @@ An error of the engine, never other rows; MySQL 8.0.14 and later, and the other 
 On MySQL a column of the select grouped by its position (`group by 1`: its SQL has parameters, or it has a select), or a
 grouped expression, that the order by writes inside an expression (the null check that emulates `nulls first`, the
 `lower(…)` of an insensitive order) is ordered over a select that wraps the query
-(`select * from (… group by 1) as o_1_ order by lower(level)`). When another entry of the order by is an expression that
+(`select * from (… group by 1) as _sorted_1_ order by lower(level)`). When another entry of the order by is an expression that
 isn't a column of the select (an aggregate such as `count(*)`, a raw fragment), the wrapper can't see it, the query isn't
 wrapped, and MySQL rejects the expression written again (`Expression #1 of ORDER BY clause is not in GROUP BY clause`,
 1055). Selecting that expression and ordering by its column avoids it.
@@ -518,7 +518,7 @@ wrapped, and MySQL rejects the expression written again (`Expression #1 of ORDER
 When the having reads a column of the select inside a select, the query is written over a derived table
 (`src/sqlBuilders/README.md`, "The having over a derived table"), which gives the columns of the tables the having reads
 outside it. A term of the group by that is an expression, given to that having as it is and not through
-`having(columns => …)`, reads its columns there (`status as issue__status`, next to `group by upper(status)`), and
+`having(columns => …)`, reads its columns there (`status as _issue__status_`, next to `group by upper(status)`), and
 PostgreSQL rejects the query: the column isn't grouped (the other databases not run). `columns.…` of the same expression refers to it and works.
 
 ## MySQL, MariaDB: an aggregate fragment that uses a column of the select outside its aggregate function

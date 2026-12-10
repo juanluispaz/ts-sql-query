@@ -161,7 +161,7 @@ describe('ResultColumnAliases', () => {
             )
             .executeSelectMany()
         expect(queries).toEqual([
-            'select h_1_.`NAME` as `NAME`, h_1_.`CUSTOMERS` as `CUSTOMERS` from (select first_name as `NAME`, count(*) as `CUSTOMERS` from customer group by first_name) as h_1_ where exists(select other.id as result from customer as other where other.first_name = h_1_.`NAME`)',
+            'select _grouped_1_.`NAME` as `NAME`, _grouped_1_.`CUSTOMERS` as `CUSTOMERS` from (select first_name as `NAME`, count(*) as `CUSTOMERS` from customer group by first_name) as _grouped_1_ where exists(select other.id as result from customer as other where other.first_name = _grouped_1_.`NAME`)',
         ])
     })
 
@@ -189,11 +189,11 @@ describe('ResultColumnAliases', () => {
             return []
         }
         expect(await queriesOf(ofDatabase(new MockQueryRunner(record), 'sqlServer'), queries)).toEqual([
-            'select convert(nvarchar(41), o_2_.cost_tsq_raw) as cost, o_2_.* from (select * from (select id as extra_id,  price as cost_tsq_raw from exact_amount where id = @0 order by cost_tsq_raw offset 0 rows fetch next @1 rows only) _t_1_ union select id as extra_id,  price as cost_tsq_raw from exact_amount where id = @2) as o_2_',
+            'select convert(nvarchar(41), _sorted_2_._raw_cost_) as cost, _sorted_2_.* from (select * from (select id as extra_id,  price as _raw_cost_ from exact_amount where id = @0 order by _raw_cost_ offset 0 rows fetch next @1 rows only) _compound_1_ union select id as extra_id,  price as _raw_cost_ from exact_amount where id = @2) as _sorted_2_',
         ])
         queries.length = 0
         expect(await queriesOf(ofDatabase(new UpperCaseAliasRunner(record), 'sqlServer'), queries)).toEqual([
-            'select convert(nvarchar(41), o_2_.cost_tsq_raw) as "COST", o_2_.* from (select * from (select id as extra_id,  price as cost_tsq_raw from exact_amount where id = @0 order by cost_tsq_raw offset 0 rows fetch next @1 rows only) _t_1_ union select id as extra_id,  price as cost_tsq_raw from exact_amount where id = @2) as o_2_',
+            'select convert(nvarchar(41), _sorted_2_._raw_cost_) as "COST", _sorted_2_.* from (select * from (select id as extra_id,  price as _raw_cost_ from exact_amount where id = @0 order by _raw_cost_ offset 0 rows fetch next @1 rows only) _compound_1_ union select id as extra_id,  price as _raw_cost_ from exact_amount where id = @2) as _sorted_2_',
         ])
     })
 

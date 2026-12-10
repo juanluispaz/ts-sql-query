@@ -32,6 +32,8 @@ Neither of them keeps the number of rows when a row has several related rows: it
 
 The same table can be used twice in a query only with different names. `tCompany.as('parent')` gives a table another name for an inner join, and `tCompany.forUseInLeftJoinAs('parent')` for a left join.
 
+The names that start and end with an underscore, like `_old_` or `_sorted_1_`, are the ones the library writes in a query: don't give them to a table, an alias, a `with` or a column.
+
 `on` can be called several times right after its join, and the conditions are joined with `and`; to combine them with `or`, write it inside the condition, like `on(a.or(b))`. To build the condition with your own `if`s, see [The condition of a join](../dynamic/going-further/building-conditions.md#the-condition-of-a-join).
 
 There are no methods for a `right join`, which you can write as a left join starting from the other table, or for a `full join`.

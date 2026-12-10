@@ -95,9 +95,8 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
             return (
                 'select * from (' +
                 this.buildSelectWithColumnsInfo(query, context, columnsForInsert, isOutermostQuery) +
-                ') as _t_' +
-                context.generateUnique() +
-                '_'
+                ') as ' +
+                this.newGeneratedName('compound', context)
             )
         }
         return super.buildSelectWithColumnsInfoForCompound(query, context, columnsForInsert, isOutermostQuery, needsGrouping)
@@ -692,7 +691,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
         const tableOrViewImpl = tableOrViewImplOf(tableOrView)
         const tableName = this.escapedTableOrViewName(tableOrViewImpl, context)
         const outer = tableOrViewImpl.as ? this.escape(tableOrViewImpl.as, true) : tableName
-        const oldAlias = this.escape('_old_', true)
+        const oldAlias = this.generatedName('old')
         const name = this.escapedColumnName(nodeColumn)
         let keys = ''
         let where = ''

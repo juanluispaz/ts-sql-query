@@ -139,7 +139,7 @@ list); it does over a column grouped as it is (`order by lower(status)` with `gr
 | `having(columns => columns.status…)` | `having status = ?` (alias) | `having upper(status) = $1` (the SQL of the select) | the same |
 | `having(columns => columns.total > 1)` | `having total > ?` | `having count(*) > $1` | the same |
 | The alias shadowed by a grouped column (`priority: title`, `groupBy('priority', 'p')` with `p: priority`) | `having issue.title = ?` (the expression) | `having title = $1` | the same |
-| The column of the select inside a select of the having | `select h_1_.status as status, h_1_.total as total from (select … group by status) as h_1_ where h_1_.total = (select h_1_.total … from project …)` | the same | the same |
+| The column of the select inside a select of the having | `select _grouped_1_.status as status, _grouped_1_.total as total from (select … group by status) as _grouped_1_ where _grouped_1_.total = (select _grouped_1_.total … from project …)` | the same | the same |
 
 Which of these are delicate:
 

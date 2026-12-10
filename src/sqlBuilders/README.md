@@ -149,8 +149,8 @@ the data of the query keeps for its executions.
 | `namesResultColumns` | The select being written names its columns with the aliases of the result: the outermost query and the arms of its compound (`isOutermostQuery`), so the order by of a compound refers to them by those aliases (a column of a select list is referred to by the alias that list wrote, `SelectColumnSql.alias`) | `buildSelectWithColumnsInfo` sets it to its `isOutermostQuery` and restores it at its end |
 | `orderByOnWrapper` | The order by being written is the one of a select that wraps the query: its names are columns of the wrapper | Set to `true` around the order by over a wrapper (and, on SQL Server, around the order by of a compound inside the wrapper of an aggregated array); **every select starts with it `false` and restores it at its end**, so a select used as a value inside that order by orders by its own columns |
 | `resultConversionDeferred`, `resultConversionWrapperAlias`, `resultConversionWithAllColumns` | The columns are converted by a select that wraps the query (see "The conversion of the result columns" below): the inner select writes them as they are; the alias of the wrapper; whether the wrapper also passes on every other column (`wrapper.*`, when a customization adds columns) | `buildSelectWithColumnsInfo`, saved and restored around the part they apply to |
-| `forceAliasFor`, `forceAliasAs` | A table written with another alias: the target of an update with old values (`_new_`), the old values subquery (`_old_`), `inserted` / `deleted` in an output of SQL Server, the table name in the on duplicate key update of MySQL 8.0.19+ | Set and restored by the method that writes that part |
-| `fakeNamesOf` | The tables whose columns are written as columns of a subquery that gives them with the columns of other tables (`<alias>.<table>__<column>`, `fakeColumnName`): the `_old_` subquery of an update, or the derived table of a having (its alias, from `havingOverADerivedTable`) | `buildUpdate`, the where over the derived table of a having; cleared by every insert, delete and the `_old_` subquery itself; a select narrows it to its `outerTablesOrViews` |
+| `forceAliasFor`, `forceAliasAs` | A table written with another alias: the target of an update with old values (`_new_`), the old values subquery (`_old_`), the old values in the returning of an update that reads a table named `old` (`_old_`, PostgreSQL 18), the target of an upsert of a table named `excluded` (`_target_`, PostgreSQL and SQLite), `inserted` / `deleted` in an output of SQL Server, the table name in the on duplicate key update of MySQL 8.0.19+ | Set and restored by the method that writes that part |
+| `fakeNamesOf` | The tables whose columns are written as columns of a subquery that gives them with the columns of other tables (`<alias>._<table>__<column>_`, `fakeColumnName`): the `_old_` subquery of an update, or the derived table of a having (its alias, from `havingOverADerivedTable`) | `buildUpdate`, the where over the derived table of a having; cleared by every insert, delete and the `_old_` subquery itself; a select narrows it to its `outerTablesOrViews` |
 | `havingOverADerivedTable` | The select written over a derived table whose where (its having) or order by is being written: the alias of the derived table, the tables of the select, its columns there and the values it gives (of its order by, the aggregates of its having), and the one of a select around | Set around the where and the order by over the derived table, and restored (see "The having over a derived table") |
 | `generateExternalWith`, `withGenerated`, `withGeneratedFinished` | Which `with`s are still to be written: the outermost query writes its own; an inline select writes only the ones with external dependencies | `buildWith`, `buildInlineSelect`, saved and restored by each select |
 | `aggregateArrayWrapped` | The select being written is inside the wrapper of an aggregated array | `buildSelectWithColumnsInfo` |
@@ -159,7 +159,7 @@ the data of the query keeps for its executions.
 | `updateOldRowColumns` | MySQL, MariaDB: the columns of the target that the set must read with their value before the update | `updateSetPropertiesInOrder` (cleared by `buildUpdate` after the set), `buildInsertOnConflictUpdateSetColumns` (restored at its end) |
 | `uuidTextsAsText` | The `asString()` of a uuid in a column of a compound select whose other arm has another text | `buildCompoundCore`, when `uuidTextKeepsTheUuidType()`; restored in a `finally` |
 | `orderByEntryWrittenAs` | The entry of the order by being written is already written another way, so the column inside is written as it is (a guard against recursion, one literal for the three rewrites, which never meet in one entry: each is of another data type): `'decimalAsReal'`, SQLite's exact decimal by its key or its terms; `'zonedAsInstant'`, a zoned date and time kept as text by its instant; `'uuidTextAsText'`, the text of a uuid as a text, or where it isn't ordered (the null check of the nulls emulation, the insensitive term) | Set and restored to the value it had by the method that rewrites: `appendOrderByColumnAlias` and `appendOrderByEntryTerms` of `SqliteSqlBuilder`; `appendOrderByColumnAlias`, `appendOrderByColumnExpression`, `appendOrderByEmulatedNullsTerm`, `appendOrderByColumnAliasInsensitive` |
-| `generateUnique()`, `generatedNameOf()` | A number unique in this query (the aliases `o_N_`, `a_N_`, `_t_N_`, `c_N_`, `h_N_`); the name in this query of a generated name (`recursive_select_<n>`), so the SQL doesn't depend on the queries defined before | Callers |
+| `newGeneratedName()`, `generatedNameOf()` | A new name of the library in this query, with a number no other name has in it; the name in this query of the `with` of a recursive select, so the SQL doesn't depend on the queries defined before. See [The names the library writes](#the-names-the-library-writes) | Callers |
 
 **What goes in the context.** Each field is of one of three kinds: state of the whole query (`params`, `queryContext`,
 `typeAdapterContext`, `resultColumns`, `rootQuery`, the generated numbers and names); the frame of the part being
@@ -394,7 +394,7 @@ resolved against the columns of the from first. When the column's SQL has parame
 (each placeholder is a different parameter), which is what MariaDB and MySQL get; PostgreSQL, Oracle, SQL Server and
 SQLite repeat the SQL (`appendGroupBySelectColumn`: their placeholders are numbered or named, and can be repeated).
 A term given as a value of the select (`groupBy(level)` of `select({ level })`) refers to its column too: written again
-it could get new placeholders, or other generated names (`o_2_` where the column has `o_1_`), and be another expression
+it could get new placeholders, or other generated names (`_sorted_2_` where the column has `_sorted_1_`), and be another expression
 for the database; an entry of the order by that is that term names the column. MySQL also
 groups by its position a column of the select with a select (by its name or given again as a value), which written
 again isn't the same for it (1055); MariaDB accepts it written again. Given as it is
@@ -446,9 +446,9 @@ Their SQL builders write such a term once, in an outer apply after the joins of 
 column wherever it writes that same node:
 
 ```sql
-select g_1_.v as "organizationId", count(*) as "issues"
-from issue outer apply (select (select organization_id as "result" from project where id = issue.project_id) as v from dual) g_1_
-where priority >= :0 group by g_1_.v having g_1_.v > :1 order by "organizationId"
+select _apply_1_._value_ as "organizationId", count(*) as "issues"
+from issue outer apply (select (select organization_id as "result" from project where id = issue.project_id) as _value_ from dual) _apply_1_
+where priority >= :0 group by _apply_1_._value_ having _apply_1_._value_ > :1 order by "organizationId"
 ```
 
 The outer apply gives one row for each row of the from, with the value of the term for that row: the same rows and
@@ -462,8 +462,8 @@ groups as the term written in place. Its parameters go in the outer apply, at it
   other databases accept a select in the group by and write nothing of this.
 - **The state is a frame of that select**, the record `GroupByTermsInApply`, made only when it has such a term and
   kept by the SQL builder (not by `SqlBuildContext`) while the select is written, with the frame of a select around it
-  (`outer`). Each term gets a number of `generateUnique` (`g_N_`). The `appendSql` and `appendConditionSql` of the two
-  builders write `g_N_.v` for that node (`columnOfTheTermInApply`), a condition in its value form (compared with 1, or
+  (`outer`). Each term gets a name of `newGeneratedName` (`_apply_N_`). The `appendSql` and `appendConditionSql` of the two
+  builders write `_apply_N_._value_` for that node (`columnOfTheTermInApply`), a condition in its value form (compared with 1, or
   the boolean of Oracle 23ai with `booleanStorage: 'boolean'`); without a frame they read one field more. So the select list, the where, the having
   and the order by that give the term again, or name its column, refer to the outer apply; so does a select inside the
   query, but one that reads itself a table the term refers to: there the term is a value of the rows of that select,
@@ -493,8 +493,8 @@ having refers to its columns (`havingColumnNames`) and reads one of them inside 
 over a derived table with its groups, and its having is the where over it:
 
 ```sql
-select h_1_.status as status, h_1_.total as total from (select status as status, count(*) as total from issue group by status) as h_1_
-where h_1_.total = coalesce((select h_1_.total + $1 as result from project where id = $2), $3) order by status
+select _grouped_1_.status as status, _grouped_1_.total as total from (select status as status, count(*) as total from issue group by status) as _grouped_1_
+where _grouped_1_.total = coalesce((select _grouped_1_.total + $1 as result from project where id = $2), $3) order by status
 ```
 
 An aggregate of the select written by the user inside a select of the having, not through `columns`
@@ -507,8 +507,8 @@ without an error (raw SQL on Oracle 21 and 23, MariaDB 10.3 to 13.0, MySQL 5.7).
 aggregate is a column:
 
 ```sql
-select h_1_."status" as "status", h_1_."issues" as "issues" from (select status as "status", count(id) as "issues" from issue group by status) h_1_
-where h_1_."issues" in (select h_1_."issues" as "result" from project where id < :0) order by "status"
+select _grouped_1_."status" as "status", _grouped_1_."issues" as "issues" from (select status as "status", count(id) as "issues" from issue group by status) _grouped_1_
+where _grouped_1_."issues" in (select _grouped_1_."issues" as "result" from project where id < :0) order by "status"
 ```
 
 - **The decision** (`needsHavingOverADerivedTable`, before the select list is written) is a walk of the having with
@@ -523,12 +523,12 @@ where h_1_."issues" in (select h_1_."issues" as "result" from project where id <
   select that refers to the outer query makes no set, and what it fills is kept by the SQL builder. On MariaDB and
   MySQL before 8.0 any such aggregate counts, also one that isn't the column of the select of an `in`, which only
   writes the derived table where it wasn't needed. A select read as an aggregated array is written so inside the
-  select that wraps it (`a_N_`), and SQL Server's select of the values of an array (`for json path`) converts its
+  select that wraps it (`_array_N_`), and SQL Server's select of the values of an array (`for json path`) converts its
   values over the derived table; the list of the aggregate of an array without that wrapper, the distinct values of an
   aggregated array, and a select with a column without a name are not written so.
 - **The derived table** is the select with its columns, its from, its where and its group by (and `customWindow`), and
   the values it gives after them, each in `values` with its name over it in `valueNames`: each value source of the
-  order by that isn't a column of the select (`v_N_`, ordered over it by that name); each aggregate of the select in
+  order by that isn't a column of the select (`_value_N_`, ordered over it by that name); each aggregate of the select in
   the having, registered by the walk of `registerRequiredColumn` with `'havingOverADerivedTable'` (outside
   the selects of the having any aggregate; inside one, an aggregate that reads some table, and only tables of the
   select, `registerAggregateOfTheSelect` of `nodes/ValueSourceNode.ts`): the column of the select or the value of its
@@ -546,7 +546,7 @@ where h_1_."issues" in (select h_1_."issues" as "result" from project where id <
   `buildInlineSelect` while the derived table is in the context) only the aggregates the walk found there are
   (`aggregatesInsideASelect`): the same object, given in the having or in the order by, is there an aggregate of that
   select unless it reads some table and only tables of the outer one (a `count(*)` is one of that select). And a
-  column of the tables of the select is written through `fakeNamesOf` (`h_1_.issue__status`), also inside a select of the having that refers to it (a select narrows
+  column of the tables of the select is written through `fakeNamesOf` (`_grouped_1_._issue__status_`), also inside a select of the having that refers to it (a select narrows
   `fakeNamesOf` to its `outerTablesOrViews`, so its own tables keep their names).
 - **A column of the select with such an aggregate** (in the select list, not in the having): on the same databases
   (`supportAggregateOfTheOuterSelectInASelect()` false) each column of a plain select that isn't a column of a table
@@ -585,7 +585,7 @@ every database. The difficulty is an alias **inside an expression** (`lower(alia
   `insensitiveCollation` is `''`. SQL Server rejects a `collate` on a `uniqueidentifier`:
   `appendInsensitiveOrderByCollateReceiver` converts it to `nvarchar(36)` first.
 
-The order by is written over a select that wraps the query (`select * from (<query>) o_N_ order by ...`) when no way of
+The order by is written over a select that wraps the query (`select * from (<query>) _sorted_N_ order by ...`) when no way of
 writing it on the query itself is right:
 
 - **A compound select** can only order by its columns on the strict databases. It is wrapped
@@ -652,7 +652,7 @@ of an aggregated array). A reference to a column of a select uses the alias its 
 column (`alias`): the order by of a plain select (an arm written apart too, and a converted column by its inner alias)
 and the having of MySQL and MariaDB, also from a subquery of the having. The order by of a compound inside the compound,
 which has no list of its own, uses the aliases of the result when its select writes them (`namesResultColumns`). Every other alias, a select inside the query too (a subquery, the select of an
-`insert … select`, a `with`, the inner alias `<name>_tsq_raw` of the conversion wrapper), is written by
+`insert … select`, a `with`, the inner alias `_raw_<name>_` of the conversion wrapper), is written by
 `appendColumnAlias` with the rule of the SQL builder, which is also the one of `resultColumnAlias`, the alias the
 runners of the library return: a query of the library writes the same SQL whoever writes its aliases, and a query
 runner that keeps its contract (the key of the row stays the name) gives an alias that names the same column as the
@@ -678,7 +678,7 @@ In a plain select without distinct, an order by that names such a column writes 
 
 How a conversion compares (`'value'`, `'columnEquality'`, `'none'`) is what its `transformProjection` says in its
 context (`projectionComparison`). When a customization adds columns, the wrapper passes on `wrapper.*` and the
-converted columns get the inner alias `<name>_tsq_raw` (`resultConversionWithAllColumns`).
+converted columns get the inner alias `_raw_<name>_` (`resultConversionWithAllColumns`).
 
 ### Compound selects
 
@@ -695,9 +695,9 @@ instead):
 | Database | An arm that must be read apart |
 |---|---|
 | PostgreSQL (the base) | `(<arm>)` |
-| MariaDB, MySQL | `(<arm>)`; an operand that is itself a compound: `select * from (<arm>) as _t_N_` (MySQL 5.7 and MariaDB 10.3 don't accept a compound in parentheses as an operand) |
+| MariaDB, MySQL | `(<arm>)`; an operand that is itself a compound: `select * from (<arm>) as _compound_N_` (MySQL 5.7 and MariaDB 10.3 don't accept a compound in parentheses as an operand) |
 | Oracle, SQLite | `select * from (<arm>)` |
-| SQL Server | `select * from (<arm>) _t_N_` |
+| SQL Server | `select * from (<arm>) _compound_N_` |
 
 `except` and `minus` are the same operator: the keyword is `exceptKeyword`, `except` except on Oracle (`minus`).
 MariaDB writes `except` too: it reads `minus` only with `sql_mode=ORACLE`, a mode the library doesn't support (the
@@ -754,7 +754,7 @@ equality), `json_arrayagg` and `json_object` (MariaDB, MySQL, Oracle with ` valu
 text built with `string_agg`.
 
 When the aggregate can't go around the select's own clauses, the select is wrapped
-(`select <aggregate of a_N_.col> from (<select>) a_N_`, `needsAggregateArrayWrapper`): a compound, a distinct, a group
+(`select <aggregate of _array_N_.col> from (<select>) _array_N_`, `needsAggregateArrayWrapper`): a compound, a distinct, a group
 by, a having, a select of aggregates (unless it gives one row as it is: then the array of one value,
 `isAggregateArrayOfOneRow`), and an order by or a limit where the aggregate can't take them (only MariaDB writes them
 inside the aggregate: `supportOrderByWhenAggregateArray`, `supportLimitWhenAggregateArray`). A value inside the JSON
@@ -829,7 +829,7 @@ When it can't be done (no primary key; an update with returning, which MariaDB a
 | Database | How the returning reads the value before the update |
 |---|---|
 | PostgreSQL 18+ | `old.<col>` |
-| PostgreSQL before 18 (the base, `usesUpdateOldValueInFrom()`) | The target is aliased `_new_`, and the from is a subquery `(select _old_.*, <other columns as <alias or name of their table>__<col>> from <table> as _old_, <other tables> where … for no key update of _old_) as _old_`, joined to the target by its primary key (`NO_PRIMARY_KEY_FOUND` without one; `for update of _old_` when the set writes the key); the columns of the other tables are read from it (`fakeNamesOf`) |
+| PostgreSQL before 18 (the base, `usesUpdateOldValueInFrom()`) | The target is aliased `_new_`, and the from is a subquery `(select _old_.*, <other columns as _<alias or name of their table>__<col>_> from <table> as _old_, <other tables> where … for no key update of _old_) as _old_`, joined to the target by its primary key (`NO_PRIMARY_KEY_FOUND` without one; `for update of _old_` when the set writes the key); the columns of the other tables are read from it (`fakeNamesOf`) |
 | SQL Server | `deleted.<col>` in the `output` |
 | MariaDB 13.0.1+ | `old_value(<col>)` |
 
@@ -923,6 +923,19 @@ The dialect writes the replace itself in `replaceText` and `replaceTextInsensiti
   character set of the text and keeps the collation of the other operands; a `cast(? as char)` takes the collation of
   the connection, and a column with another one fails (`Illegal mix of collations`).
 
+### The names the library writes
+
+Every name of a table, a derived table, a `with` or a column that the library adds to a query starts and ends with an
+underscore and says what it is for: `_old_`, or, when the query may have several, with the number of one counter for
+the whole query, `_sorted_2_`. They are made only in [`tables/generatedNames.ts`](../tables/generatedNames.ts), whose
+type `GeneratedNameRole` lists the words: a fixed one with `generatedName(role)`, a numbered one with
+`newGeneratedName(role, context)` of the SQL builder, which also quote it where the database needs it (Oracle takes
+no name that starts with an underscore without quotes). So the user knows which names not to use
+([`docs/queries/select.md`](../../docs/queries/select.md)), and a name of the user is never renamed nor looked for.
+`tsq_` is only for the functions of the library in the database. The exceptions are `result`, the column of a
+`selectOneColumn`, which is API, and the names the databases give (`excluded`, `old`, `inserted`, `deleted`). The test
+`GeneratedNames` rejects one written by hand.
+
 ### SQLite: a replace without the functions of the library
 
 SQLite's `replace` distinguishes the case and leaves a text as it is for an empty text to look for. Without
@@ -930,10 +943,11 @@ SQLite's `replace` distinguishes the case and leaves a text as it is for an empt
 replaces one match (or puts the replacement before one character) in each step:
 
 ```sql
-(with recursive r_1_(t, f, r, o) as (select <text>, <find>, <replacement>, '' union all
-  select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r
-  from r_1_ where instr(lower(t), lower(f)) > 0)
- select o || t from r_1_ where instr(lower(t), lower(f)) = 0)
+(with recursive _replaced_1_(_text_, _find_, _replacement_, _result_) as (select <text>, <find>, <replacement>, '' union all
+  select substr(_text_, instr(lower(_text_), lower(_find_)) + length(_find_)), _find_, _replacement_,
+    _result_ || substr(_text_, 1, instr(lower(_text_), lower(_find_)) - 1) || _replacement_
+  from _replaced_1_ where instr(lower(_text_), lower(_find_)) > 0)
+ select _result_ || _text_ from _replaced_1_ where instr(lower(_text_), lower(_find_)) = 0)
 ```
 
 - **The operands are all in the first select, which has no from**, each one once: a column written without its table

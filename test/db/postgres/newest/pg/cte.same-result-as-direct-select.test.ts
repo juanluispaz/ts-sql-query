@@ -1587,7 +1587,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive recursive_select_1 as (select issue.id as iid, issue.body as "info.body", issue.assignee_id as "info.assigneeId" from issue left join app_user on app_user.id = issue.assignee_id left join project on project.id = issue.project_id union all select issue.id as iid, issue.body as "info.body", issue.assignee_id as "info.assigneeId" from issue join recursive_select_1 on issue.parent_id = recursive_select_1.iid) select iid as iid, "info.body" as "info.body", "info.assigneeId" as "info.assigneeId" from recursive_select_1 order by iid"`,
+            `"with recursive _recursive_1_ as (select issue.id as iid, issue.body as "info.body", issue.assignee_id as "info.assigneeId" from issue left join app_user on app_user.id = issue.assignee_id left join project on project.id = issue.project_id union all select issue.id as iid, issue.body as "info.body", issue.assignee_id as "info.assigneeId" from issue join _recursive_1_ on issue.parent_id = _recursive_1_.iid) select iid as iid, "info.body" as "info.body", "info.assigneeId" as "info.assigneeId" from _recursive_1_ order by iid"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, typeof direct>>()
@@ -1703,7 +1703,7 @@ describe(ctx.label, () => {
         const result = await connection.selectFrom(r).select({ iid: r.iid, a: r.assignee, i: r.info }).orderBy('iid').executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive recursive_select_1 as (select issue.id as iid, app_user.id as "assignee.id", app_user.full_name as "assignee.name", issue.body as "info.body", issue.assignee_id as "info.assigneeId" from issue left join app_user on app_user.id = issue.assignee_id left join project on project.id = issue.project_id union all select issue.id as iid, recursive_select_1."assignee.id" as "assignee.id", recursive_select_1."assignee.name" as "assignee.name", issue.body as "info.body", issue.assignee_id as "info.assigneeId" from issue join recursive_select_1 on issue.parent_id = recursive_select_1.iid), r as (select iid as iid, "assignee.id" as "assignee.id", "assignee.name" as "assignee.name", "info.body" as "info.body", "info.assigneeId" as "info.assigneeId" from recursive_select_1 order by iid) select iid as iid, "assignee.id" as "a.id", "assignee.name" as "a.name", "info.body" as "i.body", "info.assigneeId" as "i.assigneeId" from r order by iid"`,
+            `"with recursive _recursive_1_ as (select issue.id as iid, app_user.id as "assignee.id", app_user.full_name as "assignee.name", issue.body as "info.body", issue.assignee_id as "info.assigneeId" from issue left join app_user on app_user.id = issue.assignee_id left join project on project.id = issue.project_id union all select issue.id as iid, _recursive_1_."assignee.id" as "assignee.id", _recursive_1_."assignee.name" as "assignee.name", issue.body as "info.body", issue.assignee_id as "info.assigneeId" from issue join _recursive_1_ on issue.parent_id = _recursive_1_.iid), r as (select iid as iid, "assignee.id" as "assignee.id", "assignee.name" as "assignee.name", "info.body" as "info.body", "info.assigneeId" as "info.assigneeId" from _recursive_1_ order by iid) select iid as iid, "assignee.id" as "a.id", "assignee.name" as "a.name", "info.body" as "i.body", "info.assigneeId" as "i.assigneeId" from r order by iid"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, typeof direct>>()
@@ -1744,7 +1744,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive recursive_select_1 as (select issue.id as iid, app_user.id as "assignee.id", app_user.full_name as "assignee.name" from issue left join app_user on app_user.id = issue.assignee_id left join project on project.id = issue.project_id where issue.id >= $1 union all select issue.id as iid, recursive_select_1."assignee.id" as "assignee.id", recursive_select_1."assignee.name" as "assignee.name" from issue join recursive_select_1 on (issue.id + $2) = recursive_select_1.iid) select iid as iid, "assignee.id" as "assignee.id", "assignee.name" as "assignee.name" from recursive_select_1 order by iid"`,
+            `"with recursive _recursive_1_ as (select issue.id as iid, app_user.id as "assignee.id", app_user.full_name as "assignee.name" from issue left join app_user on app_user.id = issue.assignee_id left join project on project.id = issue.project_id where issue.id >= $1 union all select issue.id as iid, _recursive_1_."assignee.id" as "assignee.id", _recursive_1_."assignee.name" as "assignee.name" from issue join _recursive_1_ on (issue.id + $2) = _recursive_1_.iid) select iid as iid, "assignee.id" as "assignee.id", "assignee.name" as "assignee.name" from _recursive_1_ order by iid"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

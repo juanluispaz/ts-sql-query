@@ -170,7 +170,7 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, cast((select json_arrayagg(upper(bin_to_uuid(a_1_.result))) from (select external_ref as result from issue where project_id = project.id and external_ref is not null order by issue.title limit 2147483647) as a_1_) as char) as refs, cast((select json_arrayagg(json_object('ref', upper(bin_to_uuid(a_2_.ref)), 'title', a_2_.title)) from (select external_ref as ref, title as title from issue where project_id = project.id order by title limit 2147483647) as a_2_) as char) as issues from project where id = ?"`,
+            `"select id as id, cast((select json_arrayagg(upper(bin_to_uuid(_array_1_.result))) from (select external_ref as result from issue where project_id = project.id and external_ref is not null order by issue.title limit 2147483647) as _array_1_) as char) as refs, cast((select json_arrayagg(json_object('ref', upper(bin_to_uuid(_array_2_.ref)), 'title', _array_2_.title)) from (select external_ref as ref, title as title from issue where project_id = project.id order by title limit 2147483647) as _array_2_) as char) as issues from project where id = ?"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

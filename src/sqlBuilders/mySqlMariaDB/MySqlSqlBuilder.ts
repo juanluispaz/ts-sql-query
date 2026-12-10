@@ -311,15 +311,15 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
         }
     }
     /** A recursive with that refers to the outer query goes before the wrapper of an aggregated array, not inside it */
-    protected override appendAggregateArrayWrapperBegin(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
+    protected override appendAggregateArrayWrapperBegin(query: SelectData, context: SqlBuildContext, arrayAlias: string): string {
         const withs = query.withs
         for (let i = 0, length = withs.length; i < length; i++) {
             if (tableOrViewImplOf(withs[i]!).isRecursiveWithOfTheOuterQuery()) {
                 const withSql = this.buildWith(query, context)
-                return withSql + super.appendAggregateArrayWrapperBegin(query, context, aggregateId)
+                return withSql + super.appendAggregateArrayWrapperBegin(query, context, arrayAlias)
             }
         }
-        return super.appendAggregateArrayWrapperBegin(query, context, aggregateId)
+        return super.appendAggregateArrayWrapperBegin(query, context, arrayAlias)
     }
     protected override needsSelectOrderByWrap(query: SelectData, context: SqlBuildContext): boolean {
         // A column of the select the query is grouped by, used inside an expression of the order by (the emulation of

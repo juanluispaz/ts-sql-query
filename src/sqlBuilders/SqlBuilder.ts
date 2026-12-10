@@ -1,3 +1,4 @@
+import type { GeneratedNameRole } from '../tables/generatedNames.js'
 import type { SqlBuildContext } from './SqlBuildContext.js'
 import type { TableLike, AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DefaultTypeAdapter, ProjectionOutput } from '../typeAdapters/TypeAdapter.js'
@@ -295,6 +296,10 @@ export interface SqlBuilderWiring {
 /** What only the parts the SQL builder creates itself call, which receive it as a SqlBuilder (src/sqlBuilders/) */
 export interface SqlBuilderForItsParts {
     appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
+    /** A name of the library, as the query writes it (see generatedName of `tables/generatedNames.ts`) */
+    generatedName(role: GeneratedNameRole): string
+    /** A new name of the library in the query, with its number, as the query writes it */
+    newGeneratedName(role: GeneratedNameRole, context: SqlBuildContext): string
     /** The column an entry of the order by names, written where an expression uses it */
     appendOrderByColumnForExpression(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string
     /** The text of a uuid written as text where it meets another text */

@@ -1,3 +1,4 @@
+import { generatedName } from '../../tables/generatedNames.js'
 import { isRequiredOptionality } from '../../typeSystem/valueSource.js'
 import { durationFieldsOf } from '../../nodes/durationOfFields.js'
 import { dateOfStoredTimesOf } from '../../values/temporal/temporalReference.js'
@@ -72,8 +73,8 @@ import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
 import { valueForMessage } from '../../errors/valueForMessage.js'
 
 // A run of the characters of a name without quotes, with the dots between the parts of a name: `$` and `#`
-// (`V$SESSION`, `T#1`) and the `@` of a database link (`emp@remote`)
-const unquotedNameRun = /[\p{L}\p{M}\p{N}_$#@.]+/uy
+// (`V$SESSION`, `T#1`) and the `@` of a database link (`emp@remote`). Each part starts with a letter (see plainIdentifier)
+const unquotedNameRun = /(?:\p{L}[\p{L}\p{M}\p{N}_$#]*|[.@])+/uy
 const collationName = /^[\p{L}\p{N}_$#]+$/u
 // A name without quotes starts with a letter: `_x` is rejected (ORA-00911)
 const plainIdentifier = /^[a-zA-Z][a-zA-Z0-9_]*$/
@@ -204,7 +205,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         const table = query.table
         const customization = query.customization
         const rowid = this.rowidOf(table, context)
-        const alias = 'm_' + context.generateUnique() + '_'
+        const alias = this.newGeneratedName('merge', context)
         let result = ''
         if (customization && customization.beforeQuery) {
             result += this.appendRawFragment(customization.beforeQuery, context) + ' '
@@ -213,13 +214,21 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         if (customization && customization.afterUpdateKeyword) {
             result += this.appendRawFragment(customization.afterUpdateKeyword, context) + ' '
         }
-        result += 'into ' + this.appendTableOrViewName(table, context) + ' using (' + this.buildWith(query, context) + 'select ' + rowid + ' as rid_'
+        result +=
+            'into ' +
+            this.appendTableOrViewName(table, context) +
+            ' using (' +
+            this.buildWith(query, context) +
+            'select ' +
+            rowid +
+            ' as ' +
+            this.generatedName('rowid')
         const assignments = this.updateAssignmentsOf(query)
         // The parameters go in the order of the text: the ones of the select first
         for (let i = 0, length = assignments.length; i < length; i++) {
             const { property, column, value } = assignments[i]!
             if (isValueSource(value)) {
-                result += ', ' + this.appendSetValue(property, undefined, column, value, context) + ' as v_' + (i + 1) + '_'
+                result += ', ' + this.appendSetValue(property, undefined, column, value, context) + ' as ' + this.escape(generatedName('value', i + 1), true)
             }
         }
         result += ' from ' + this.rowsOfTheTable(table, query.froms, query.joins, context)
@@ -229,11 +238,13 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         } else if (!query.allowNoWhere) {
             throw new TsSqlProcessingError({ reason: 'MISSING_WHERE' }, 'No where defined for the update operation')
         }
-        result += ') ' + alias + ' on (' + rowid + ' = ' + alias + '.rid_) when matched then update set '
+        result += ') ' + alias + ' on (' + rowid + ' = ' + alias + '.' + this.generatedName('rowid') + ') when matched then update set '
         for (let i = 0, length = assignments.length; i < length; i++) {
             const { property, column, value } = assignments[i]!
             result += (i > 0 ? ', ' : '') + this.appendColumnNameForUpdate(column, context) + ' = '
-            result += isValueSource(value) ? alias + '.v_' + (i + 1) + '_' : this.appendSetValue(property, undefined, column, value, context)
+            result += isValueSource(value)
+                ? alias + '.' + this.escape(generatedName('value', i + 1), true)
+                : this.appendSetValue(property, undefined, column, value, context)
         }
         result += this.buildUpdateReturning(query, context)
         if (customization && customization.afterQuery) {
@@ -1519,7 +1530,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
                 hasDate: parts.hasDate,
             }
         }
-        const sql = this.isComputedZonedOperand(duration) ? 'tsq_z.d' : this.appendSql(duration, context, false)
+        const sql = this.isComputedZonedOperand(duration) ? this.zonedOperandColumn('duration') : this.appendSql(duration, context, false)
         const negative = sign < 0 ? '-' : ''
         if (this.isDurationKeptAsText(duration)) {
             const months = this.durationPartFunctionName() + '(' + sql + ", 'M')"
@@ -1585,10 +1596,22 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
             return 'from_tz(' + wall + ', ' + zone + ')'
         }
         // The wall clock is used three times: computed once (it is the cast of zonedWallClockOfPlain)
-        const w = 'tsq_w.w'
+        const w = this.generatedName('wall') + '.' + this.generatedName('value')
         const withOffset = '(from_tz(' + w + ', ' + preferredOffset + ') at time zone ' + zone + ')'
         const sql = 'case when cast(' + withOffset + ' as timestamp(9)) = ' + w + ' then ' + withOffset + ' else from_tz(' + w + ', ' + zone + ') end'
-        return '(select ' + sql + ' from (select ' + wall + ' as w from dual' + this.zonedComputedOnceFence() + ') tsq_w)'
+        return (
+            '(select ' +
+            sql +
+            ' from (select ' +
+            wall +
+            ' as ' +
+            this.generatedName('value') +
+            ' from dual' +
+            this.zonedComputedOnceFence() +
+            ') ' +
+            this.generatedName('wall') +
+            ')'
+        )
     }
     /** The instant of the start of the day of a zoned date and time in its zone, or of the next day: its midnight, as 'compatible' takes it */
     private oracleStartOfDay(zoned: string, zone: string, nextDay: boolean): string {
@@ -1596,14 +1619,14 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
     }
     override plainDateTimeToZoned(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
         const wall = this.zonedWallClockOfPlain(this.appendSql(valueSource, context, false))
-        const zone = this.isComputedZonedOperand(value) ? 'tsq_z.z' : this.zonedTimeZoneSql(context, value)
+        const zone = this.isComputedZonedOperand(value) ? this.zonedOperandColumn('id') : this.zonedTimeZoneSql(context, value)
         return this.zonedComputedOnce(
             context,
             this.oracleInstantOfWall(wall, zone, operationOptionOf('plainDateTimeToZoned', value2), undefined),
             undefined,
-            'w',
+            'wall',
             value,
-            'z',
+            'id',
         )
     }
     override zonedOfWallClockIn(context: SqlBuildContext, valueSource: SqlPart, value: SqlPart, value2: unknown, typeClass: DataTypeClass): string {
@@ -1612,7 +1635,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
             // The wall clock with the offset, without a disambiguation
             return super.zonedOfWallClockIn(context, valueSource, value, value2, typeClass)
         }
-        const zoned = this.zonedOperandSql(context, value, 'x')
+        const zoned = this.zonedOperandSql(context, value, 'zoned')
         const zone = this.zonedZoneOf(context, value, zoned)
         const wall = this.zonedWallClockOfPlain(this.appendSql(valueSource, context, false))
         let offset: string | undefined
@@ -1622,7 +1645,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
                     ? 'to_char(' + zoned + ", 'TZH:TZM')"
                     : "'" + oracleOffsetText(interpretation.offsetNanoseconds) + "'"
         }
-        return this.zonedComputedOnce(context, this.oracleInstantOfWall(wall, zone, interpretation.disambiguation, offset), value, 'x')
+        return this.zonedComputedOnce(context, this.oracleInstantOfWall(wall, zone, interpretation.disambiguation, offset), value, 'zoned')
     }
     /**
      * A zoned date and time plus a duration (multiplied by sign), as Temporal adds it: its years, months, weeks and days
@@ -1647,9 +1670,16 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
                 ', ' +
                 (reject ? '1' : '0') +
                 ')'
-            return this.zonedComputedOnce(context, parts.seconds === undefined ? added : '(' + added + ' + ' + parts.seconds + ')', undefined, 'x', value, 'd')
+            return this.zonedComputedOnce(
+                context,
+                parts.seconds === undefined ? added : '(' + added + ' + ' + parts.seconds + ')',
+                undefined,
+                'zoned',
+                value,
+                'duration',
+            )
         }
-        const zoned = this.zonedOperandSql(context, valueSource, 'x')
+        const zoned = this.zonedOperandSql(context, valueSource, 'zoned')
         const zone = this.zonedZoneOf(context, valueSource, zoned)
         let result = zoned
         if (parts.months !== undefined || parts.days !== undefined) {
@@ -1660,14 +1690,14 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         if (parts.seconds !== undefined) {
             result = '(' + result + ' + ' + parts.seconds + ')'
         }
-        return this.zonedComputedOnce(context, result, valueSource, 'x', value, 'd')
+        return this.zonedComputedOnce(context, result, valueSource, 'zoned', value, 'duration')
     }
     /** The hours from the start of its day to the start of the next one, in its zone: Temporal's `hoursInDay` */
     override zonedHoursInDay(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this.libraryFunctionsInstalled()) {
             return 'tsq_zoned_hours_in_day(' + this.appendSql(valueSource, context, false) + ')'
         }
-        const zoned = this.zonedOperandSql(context, valueSource, 'x')
+        const zoned = this.zonedOperandSql(context, valueSource, 'zoned')
         const zone = this.zonedZoneOf(context, valueSource, zoned)
         // The instants in UTC as DATEs: their difference is in days (a day is whole seconds long)
         const hours =
@@ -1676,7 +1706,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
             ') as date) - cast(sys_extract_utc(' +
             this.oracleStartOfDay(zoned, zone, false) +
             ') as date)) * 24'
-        return this.zonedComputedOnce(context, hours, valueSource, 'x')
+        return this.zonedComputedOnce(context, hours, valueSource, 'zoned')
     }
     /** Rounded to a day, as Temporal's `round('day')`: the start of its day or of the next one in its zone, the nearer one by the length of the day */
     override zonedRoundToDay(context: SqlBuildContext, valueSource: SqlPart, value: unknown, _typeClass: DataTypeClass): string {
@@ -1684,7 +1714,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         if (this.libraryFunctionsInstalled()) {
             return 'tsq_zoned_round_day(' + this.appendSql(valueSource, context, false) + ", '" + mode + "')"
         }
-        const zoned = this.zonedOperandSql(context, valueSource, 'x')
+        const zoned = this.zonedOperandSql(context, valueSource, 'zoned')
         const zone = this.zonedZoneOf(context, valueSource, zoned)
         const start = this.oracleStartOfDay(zoned, zone, false)
         let rounded: string
@@ -1703,7 +1733,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
                     '(case when (' + zoned + ' - ' + start + ') * 2' + comparison + '(' + end + ' - ' + start + ') then ' + end + ' else ' + start + ' end)'
             }
         }
-        return this.zonedComputedOnce(context, rounded, valueSource, 'x')
+        return this.zonedComputedOnce(context, rounded, valueSource, 'zoned')
     }
     /**
      * The duration from one zoned date and time to another in days or larger units, as Temporal's `until` (or `since`),
@@ -1757,7 +1787,12 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
     }
     /** The projection of a plainDateTime casts its value to a timestamp, unless the SQL of its operation already is one */
     protected override appendResultColumnProjectionOfValueSource(value: AnyValueSource, sql: string, context: SqlBuildContext): string {
-        if (sql === '' || typeAdapterOfValueSource(value)?.transformProjection !== undefined || !this.writesATimestamp(nodeOf(value))) {
+        if (
+            sql === '' ||
+            !isPlainDateTimeClass(classOf(value)) ||
+            typeAdapterOfValueSource(value)?.transformProjection !== undefined ||
+            !this.writesATimestamp(nodeOf(value))
+        ) {
             return super.appendResultColumnProjectionOfValueSource(value, sql, context)
         }
         const adapterContext = this.typeAdapterContextOf(undefined)

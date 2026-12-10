@@ -157,7 +157,7 @@ describe(ctx.label, () => {
             .orderBy('label', 'asc insensitive')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as "label" from project union select title as "label" from issue) o_1_ order by "label" collate BINARY_CI asc"`,
+            `"select * from (select name as "label" from project union select title as "label" from issue) "_sorted_1_" order by "label" collate BINARY_CI asc"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ label: string }>>>()
@@ -247,7 +247,7 @@ describe(ctx.label, () => {
             ctx.mockNext({ id: 1, titles: '["apply fixes", "Update hero copy"]' })
             const aggregated = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, titles }).executeSelectOne()
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select distinct title as result from issue where project_id = :0 order by lower(result) offset 0 rows) a_1_) as "titles" from project where id = :1"`,
+                `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select distinct title as result from issue where project_id = :0 order by lower(result) offset 0 rows) "_array_1_") as "titles" from project where id = :1"`,
             )
             assertType<Exact<typeof aggregated, { id: number; titles: string[] }>>()
             expect(aggregated).toEqual({ id: 1, titles: ['apply fixes', 'Update hero copy'] })

@@ -1,4 +1,4 @@
-// The name of a recursive select (recursive_select_<n>) is given by the query that writes it: it doesn't depend on the
+// The name of a recursive select (_recursive_N_) is given by the query that writes it: it doesn't depend on the
 // queries defined or executed before, and two recursive selects of the same query get different names, also when a
 // query is executed between their definitions. On PGlite and SQLite, the union of two recursive selects runs.
 
@@ -63,7 +63,7 @@ describe('The name of a recursive select', () => {
         const conn = new PostgreSqlDB(ofDatabase(new MockQueryRunner((type) => (type === 'selectManyRows' ? [] : 0)), 'postgreSql'))
         const { query } = await ancestorsUnionDescendants(conn, new TPgItem())
         expect(query).toBe(
-            'with recursive recursive_select_1 as (select id as id, parent_id as parentId from item where id = $1 union all select item.id as id, item.parent_id as parentId from item join recursive_select_1 on item.id = recursive_select_1.parentId), recursive_select_2 as (select id as id, parent_id as parentId from item where id = $2 union all select item.id as id, item.parent_id as parentId from item join recursive_select_2 on item.parent_id = recursive_select_2.id) select id as id, parentId as "parentId" from recursive_select_1 union select id as id, parentId as "parentId" from recursive_select_2 order by id',
+            'with recursive _recursive_1_ as (select id as id, parent_id as parentId from item where id = $1 union all select item.id as id, item.parent_id as parentId from item join _recursive_1_ on item.id = _recursive_1_.parentId), _recursive_2_ as (select id as id, parent_id as parentId from item where id = $2 union all select item.id as id, item.parent_id as parentId from item join _recursive_2_ on item.parent_id = _recursive_2_.id) select id as id, parentId as "parentId" from _recursive_1_ union select id as id, parentId as "parentId" from _recursive_2_ order by id',
         )
     })
 
@@ -81,7 +81,7 @@ describe('The name of a recursive select', () => {
         recursive()
         recursive()
         expect(recursive().query()).toBe(
-            'with recursive recursive_select_1 as (select id as id, parent_id as parentId from item where id = $1 union all select item.id as id, item.parent_id as parentId from item join recursive_select_1 on item.id = recursive_select_1.parentId) select id as id, parentId as "parentId" from recursive_select_1',
+            'with recursive _recursive_1_ as (select id as id, parent_id as parentId from item where id = $1 union all select item.id as id, item.parent_id as parentId from item join _recursive_1_ on item.id = _recursive_1_.parentId) select id as id, parentId as "parentId" from _recursive_1_',
         )
     })
 

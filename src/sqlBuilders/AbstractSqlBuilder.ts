@@ -1,3 +1,4 @@
+import { generatedName } from '../tables/generatedNames.js'
 import type { SqlBuildContext } from './SqlBuildContext.js'
 import type { SqlBuilder, DeleteData, InsertData, UpdateData, SelectData, QueryColumns, FlatQueryColumns } from './SqlBuilder.js'
 import { flattenQueryColumns } from '../tables/queryColumns.js'
@@ -859,7 +860,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         return result
     }
     protected updateNewAlias(): string {
-        return '_new_'
+        return generatedName('new')
     }
     /** The column that a property of the set of an update, or of its shape, assigns; undefined when it assigns none */
     private columnOfTheSet(query: UpdateData, property: string): DBColumn | undefined {

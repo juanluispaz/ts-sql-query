@@ -104,10 +104,10 @@ describe(ctx.label, () => {
             .recursiveUnionAllOn((child) => child.parentId.equals(tIssue.id))
         const firstFive = tree.orderBy('id').limit(5)
         expect(tree.query()).toMatchInlineSnapshot(
-            `"with recursive_select_1 as (select id as id, parent_id as parentId from issue where id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on recursive_select_1.parentId = issue.id) select id as id, parentId as parentId from recursive_select_1"`,
+            `"with _recursive_1_ as (select id as id, parent_id as parentId from issue where id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join _recursive_1_ on _recursive_1_.parentId = issue.id) select id as id, parentId as parentId from _recursive_1_"`,
         )
         expect(firstFive.query()).toMatchInlineSnapshot(
-            `"with recursive_select_1 as (select id as id, parent_id as parentId from issue where id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on recursive_select_1.parentId = issue.id) select id as id, parentId as parentId from recursive_select_1 order by id offset 0 rows fetch next @1 rows only"`,
+            `"with _recursive_1_ as (select id as id, parent_id as parentId from issue where id = @0 union all select issue.id as id, issue.parent_id as parentId from issue join _recursive_1_ on _recursive_1_.parentId = issue.id) select id as id, parentId as parentId from _recursive_1_ order by id offset 0 rows fetch next @1 rows only"`,
         )
 
         const treeA = tree.forUseInQueryAs('tree_a')

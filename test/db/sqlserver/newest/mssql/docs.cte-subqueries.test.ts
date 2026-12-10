@@ -259,7 +259,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, name as name, (select json_arrayagg(a_1_.result null on null) from (select distinct name as result from project where organization_id = organization.id) as a_1_) as projectNames from organization"`,
+            `"select id as id, name as name, (select json_arrayagg(_array_1_.result null on null) from (select distinct name as result from project where organization_id = organization.id) as _array_1_) as projectNames from organization"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<

@@ -690,7 +690,7 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
         const row = await ctx.conn.selectFromNoTable().select({ ats }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select cast((select json_arrayagg(json_object('id', a_1_.id, 'at', a_1_.at)) from (select id as id, zoned_at as at from zoned_value order by id limit 2147483647) as a_1_) as char) as ats"`,
+            `"select cast((select json_arrayagg(json_object('id', _array_1_.id, 'at', _array_1_.at)) from (select id as id, zoned_at as at from zoned_value order by id limit 2147483647) as _array_1_) as char) as ats"`,
         )
         expect(row.ats.map((entry) => [entry.id, entry.at?.toString()])).toEqual(zoned.map((value, i) => [i + 1, value.toString()]))
     })

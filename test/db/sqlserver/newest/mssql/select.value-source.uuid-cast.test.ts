@@ -356,7 +356,7 @@ describe(ctx.label, () => {
                 .orderBy('ref')
                 .executeSelectMany()
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select * from (select distinct external_ref as ref from issue where project_id = @0) as o_1_ order by lower(convert(nvarchar(36), ref))"`,
+                `"select * from (select distinct external_ref as ref from issue where project_id = @0) as _sorted_1_ order by lower(convert(nvarchar(36), ref))"`,
             )
             assertType<Exact<typeof distinct, Array<{ ref?: string }>>>()
             expect(distinct).toEqual([{ ref: REF1 }, { ref: REF_F }])
@@ -369,7 +369,7 @@ describe(ctx.label, () => {
                 .orderBy(tIssue.externalRef.asString(), 'desc')
                 .executeSelectMany()
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select * from (select distinct external_ref as ref from issue where project_id = @0) as o_1_ order by lower(convert(nvarchar(36), ref)) desc"`,
+                `"select * from (select distinct external_ref as ref from issue where project_id = @0) as _sorted_1_ order by lower(convert(nvarchar(36), ref)) desc"`,
             )
             expect(distinctByValueSource).toEqual([{ ref: REF_F }, { ref: REF1 }])
 
@@ -385,7 +385,7 @@ describe(ctx.label, () => {
                 .orderBy('ref', 'desc')
                 .executeSelectMany()
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select * from (select id as id, external_ref as ref from issue where id = @0 union all select id as id, external_ref as ref from issue where id = @1) as o_1_ order by lower(convert(nvarchar(36), ref)) desc"`,
+                `"select * from (select id as id, external_ref as ref from issue where id = @0 union all select id as id, external_ref as ref from issue where id = @1) as _sorted_1_ order by lower(convert(nvarchar(36), ref)) desc"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -419,7 +419,7 @@ describe(ctx.label, () => {
             ctx.mockNext({ id: 1, refs: '["' + REF1 + '", "' + REF_F + '"]' })
             const aggregated = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, refs }).executeSelectOne()
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select id as id, (select json_arrayagg(a_1_.result null on null) from (select external_ref as result from issue where project_id = project.id order by lower(convert(nvarchar(36), external_ref)) offset 0 rows) as a_1_) as refs from project where id = @0"`,
+                `"select id as id, (select json_arrayagg(_array_1_.result null on null) from (select external_ref as result from issue where project_id = project.id order by lower(convert(nvarchar(36), external_ref)) offset 0 rows) as _array_1_) as refs from project where id = @0"`,
             )
             assertType<Exact<typeof aggregated, { id: number; refs: string[] }>>()
             expect(aggregated).toEqual({ id: 1, refs: [REF1, REF_F] })
@@ -437,7 +437,7 @@ describe(ctx.label, () => {
                 .select({ id: tProject.id, refs: distinctRefs })
                 .executeSelectOne()
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select id as id, (select json_arrayagg(a_1_.result null on null) from (select * from (select distinct external_ref as result from issue where project_id = @0) as o_2_ order by lower(convert(nvarchar(36), result)) desc offset 0 rows) as a_1_) as refs from project where id = @1"`,
+                `"select id as id, (select json_arrayagg(_array_1_.result null on null) from (select * from (select distinct external_ref as result from issue where project_id = @0) as _sorted_2_ order by lower(convert(nvarchar(36), result)) desc offset 0 rows) as _array_1_) as refs from project where id = @1"`,
             )
             assertType<Exact<typeof distinctAggregated, { id: number; refs: string[] }>>()
             expect(distinctAggregated).toEqual({ id: 1, refs: [REF_F, REF1] })

@@ -92,7 +92,7 @@ The executed query is:
 === "MariaDB"
     ```mariadb
     with recursive 
-        recursive_select_1 as ( 
+        _recursive_1_ as ( 
             select 
                 id as id, 
                 name as name, 
@@ -107,18 +107,18 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.parentId = company.id 
+            join _recursive_1_ on _recursive_1_.parentId = company.id 
         ) 
     select 
         id as id, 
         name as name, 
         parentId as parentId 
-    from recursive_select_1
+    from _recursive_1_
     ```
 === "MySQL"
     ```mysql
     with recursive 
-        recursive_select_1 as ( 
+        _recursive_1_ as ( 
             select 
                 id as id, 
                 name as name, 
@@ -133,18 +133,18 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.parentId = company.id 
+            join _recursive_1_ on _recursive_1_.parentId = company.id 
         ) 
     select 
         id as id, 
         name as name, 
         parentId as parentId 
-    from recursive_select_1
+    from _recursive_1_
     ```
 === "Oracle"
     ```oracle
     with 
-        recursive_select_1(id, name, parentId) as ( 
+        "_recursive_1_"(id, name, parentId) as ( 
             select 
                 id as id, 
                 name as name, 
@@ -159,18 +159,18 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.parentId = company.id 
+            join "_recursive_1_" on "_recursive_1_".parentId = company.id 
         ) 
     select 
         id as "id", 
         name as "name", 
         parentId as "parentId" 
-    from recursive_select_1
+    from "_recursive_1_"
     ```
 ===+ "PostgreSQL"
     ```postgresql
     with recursive 
-        recursive_select_1 as ( 
+        _recursive_1_ as ( 
             select 
                 id as id, 
                 name as name, 
@@ -185,18 +185,18 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.parentId = company.id 
+            join _recursive_1_ on _recursive_1_.parentId = company.id 
         ) 
     select 
         id as id, 
         name as name, 
         parentId as "parentId" 
-    from recursive_select_1
+    from _recursive_1_
     ```
 === "SQLite"
     ```sqlite
     with recursive 
-        recursive_select_1 as ( 
+        _recursive_1_ as ( 
             select 
                 id as id, 
                 name as name, 
@@ -211,18 +211,18 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.parentId = company.id 
+            join _recursive_1_ on _recursive_1_.parentId = company.id 
         ) 
     select 
         id as id, 
         name as name, 
         parentId as parentId 
-    from recursive_select_1
+    from _recursive_1_
     ```
 === "SQL Server"
     ```sqlserver
     with 
-        recursive_select_1 as ( 
+        _recursive_1_ as ( 
             select 
                 id as id, 
                 name as name, 
@@ -237,13 +237,13 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.parentId = company.id 
+            join _recursive_1_ on _recursive_1_.parentId = company.id 
         ) 
     select 
         id as id, 
         name as name, 
         parentId as parentId 
-    from recursive_select_1
+    from _recursive_1_
     ```
 
 The parameters are: `[ 10 ]`
@@ -267,7 +267,7 @@ The executed query is:
 === "MariaDB"
     ```mariadb
     with recursive 
-        recursive_select_1 as (
+        _recursive_1_ as (
             select 
                 id as id, 
                 name as name, 
@@ -282,18 +282,18 @@ The executed query is:
                 company.name as name,
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.parentId = company.id
+            join _recursive_1_ on _recursive_1_.parentId = company.id
         ) 
     select 
         id as id, 
         name as name, 
         parentId as parentId 
-    from recursive_select_1
+    from _recursive_1_
     ```
 === "MySQL"
     ```mysql
     with recursive 
-        recursive_select_1 as (
+        _recursive_1_ as (
             select 
                 id as id, 
                 name as name, 
@@ -308,18 +308,18 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.parentId = company.id
+            join _recursive_1_ on _recursive_1_.parentId = company.id
         ) 
     select 
         id as id, 
         name as name, 
         parentId as parentId 
-    from recursive_select_1
+    from _recursive_1_
     ```
 === "Oracle"
     ```oracle
     with 
-        recursive_select_1(id, name, parentId) as (
+        "_recursive_1_"(id, name, parentId) as (
             select 
                 id as id, 
                 name as name, 
@@ -334,18 +334,18 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.parentId = company.id
+            join "_recursive_1_" on "_recursive_1_".parentId = company.id
         ) 
     select 
         id as "id", 
         name as "name", 
         parentId as "parentId" 
-    from recursive_select_1
+    from "_recursive_1_"
     ```
 ===+ "PostgreSQL"
     ```postgresql
     with recursive 
-        recursive_select_1 as (
+        _recursive_1_ as (
             select 
                 id as id, 
                 name as name, 
@@ -360,18 +360,18 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.parentId = company.id
+            join _recursive_1_ on _recursive_1_.parentId = company.id
         ) 
     select 
         id as id, 
         name as name, 
         parentId as "parentId" 
-    from recursive_select_1
+    from _recursive_1_
     ```
 === "SQLite"
     ```sqlite
     with recursive 
-        recursive_select_1 as (
+        _recursive_1_ as (
             select 
                 id as id, 
                 name as name, 
@@ -386,18 +386,18 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.parentId = company.id
+            join _recursive_1_ on _recursive_1_.parentId = company.id
         ) 
     select 
         id as id, 
         name as name, 
         parentId as parentId 
-    from recursive_select_1
+    from _recursive_1_
     ```
 === "SQL Server"
     ```sqlserver
     with 
-        recursive_select_1 as (
+        _recursive_1_ as (
             select 
                 id as id, 
                 name as name, 
@@ -412,13 +412,13 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.parentId = company.id
+            join _recursive_1_ on _recursive_1_.parentId = company.id
         ) 
     select 
         id as id, 
         name as name, 
         parentId as parentId 
-    from recursive_select_1
+    from _recursive_1_
     ```
 
 The parameters are: `[ 10 ]`
@@ -459,7 +459,7 @@ The executed query is:
 === "MariaDB"
     ```mariadb
     with recursive 
-        recursive_select_1 as ( 
+        _recursive_1_ as ( 
             select 
                 id as id, 
                 name as name, 
@@ -474,18 +474,18 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id 
+            join _recursive_1_ on _recursive_1_.id = company.parent_id 
         ) 
     select 
         id as id, 
         name as name, 
         parentId as parentId 
-    from recursive_select_1
+    from _recursive_1_
     ```
 === "MySQL"
     ```mysql
     with recursive 
-        recursive_select_1 as ( 
+        _recursive_1_ as ( 
             select 
                 id as id, 
                 name as name, 
@@ -500,18 +500,18 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id 
+            join _recursive_1_ on _recursive_1_.id = company.parent_id 
         ) 
     select 
         id as id, 
         name as name, 
         parentId as parentId 
-    from recursive_select_1
+    from _recursive_1_
     ```
 === "Oracle"
     ```oracle
     with 
-        recursive_select_1(id, name, parentId) as ( 
+        "_recursive_1_"(id, name, parentId) as ( 
             select 
                 id as id, 
                 name as name, 
@@ -526,18 +526,18 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id 
+            join "_recursive_1_" on "_recursive_1_".id = company.parent_id 
         ) 
     select 
         id as "id", 
         name as "name", 
         parentId as "parentId" 
-    from recursive_select_1
+    from "_recursive_1_"
     ```
 ===+ "PostgreSQL"
     ```postgresql
     with recursive 
-        recursive_select_1 as ( 
+        _recursive_1_ as ( 
             select 
                 id as id, 
                 name as name, 
@@ -552,18 +552,18 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id 
+            join _recursive_1_ on _recursive_1_.id = company.parent_id 
         ) 
     select 
         id as id, 
         name as name, 
         parentId as "parentId" 
-    from recursive_select_1
+    from _recursive_1_
     ```
 === "SQLite"
     ```sqlite
     with recursive 
-        recursive_select_1 as ( 
+        _recursive_1_ as ( 
             select 
                 id as id, 
                 name as name, 
@@ -578,18 +578,18 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id 
+            join _recursive_1_ on _recursive_1_.id = company.parent_id 
         ) 
     select 
         id as id, 
         name as name, 
         parentId as parentId 
-    from recursive_select_1
+    from _recursive_1_
     ```
 === "SQL Server"
     ```sqlserver
     with 
-        recursive_select_1 as ( 
+        _recursive_1_ as ( 
             select 
                 id as id, 
                 name as name, 
@@ -604,13 +604,13 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id 
+            join _recursive_1_ on _recursive_1_.id = company.parent_id 
         ) 
     select 
         id as id, 
         name as name, 
         parentId as parentId 
-    from recursive_select_1
+    from _recursive_1_
     ```
 
 The parameters are: `[ 10 ]`
@@ -634,7 +634,7 @@ The executed query is:
 === "MariaDB"
     ```mariadb
     with recursive 
-        recursive_select_1 as (
+        _recursive_1_ as (
             select 
                 id as id, 
                 name as name, 
@@ -649,18 +649,18 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id
+            join _recursive_1_ on _recursive_1_.id = company.parent_id
         ) 
     select 
         id as id, 
         name as name, 
         parentId as parentId 
-    from recursive_select_1
+    from _recursive_1_
     ```
 === "MySQL"
     ```mysql
     with recursive 
-        recursive_select_1 as (
+        _recursive_1_ as (
             select 
                 id as id, 
                 name as name, 
@@ -675,18 +675,18 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id
+            join _recursive_1_ on _recursive_1_.id = company.parent_id
         ) 
     select 
         id as id, 
         name as name, 
         parentId as parentId 
-    from recursive_select_1
+    from _recursive_1_
     ```
 === "Oracle"
     ```oracle
     with 
-        recursive_select_1(id, name, parentId) as (
+        "_recursive_1_"(id, name, parentId) as (
             select 
                 id as id, 
                 name as name, 
@@ -701,18 +701,18 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id
+            join "_recursive_1_" on "_recursive_1_".id = company.parent_id
         ) 
     select 
         id as "id", 
         name as "name", 
         parentId as "parentId" 
-    from recursive_select_1
+    from "_recursive_1_"
     ```
 ===+ "PostgreSQL"
     ```postgresql
     with recursive 
-        recursive_select_1 as (
+        _recursive_1_ as (
             select 
                 id as id, 
                 name as name, 
@@ -727,18 +727,18 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id
+            join _recursive_1_ on _recursive_1_.id = company.parent_id
         ) 
     select 
         id as id, 
         name as name, 
         parentId as "parentId" 
-    from recursive_select_1
+    from _recursive_1_
     ```
 === "SQLite"
     ```sqlite
     with recursive 
-        recursive_select_1 as (
+        _recursive_1_ as (
             select 
                 id as id, 
                 name as name, 
@@ -753,18 +753,18 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id
+            join _recursive_1_ on _recursive_1_.id = company.parent_id
         ) 
     select 
         id as id, 
         name as name, 
         parentId as parentId 
-    from recursive_select_1
+    from _recursive_1_
     ```
 === "SQL Server"
     ```sqlserver
     with 
-        recursive_select_1 as (
+        _recursive_1_ as (
             select 
                 id as id, 
                 name as name, 
@@ -779,13 +779,13 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id
+            join _recursive_1_ on _recursive_1_.id = company.parent_id
         ) 
     select 
         id as id, 
         name as name, 
         parentId as parentId 
-    from recursive_select_1
+    from _recursive_1_
     ```
 
 The parameters are: `[ 10 ]`
@@ -845,7 +845,7 @@ The executed query is:
 === "MariaDB"
     ```mariadb
     with recursive 
-        recursive_select_1 as ( 
+        _recursive_1_ as ( 
             select 
                 id as id, 
                 name as name, 
@@ -860,19 +860,19 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id 
+            join _recursive_1_ on _recursive_1_.id = company.parent_id 
         ) 
     select 
         id as id, 
         name as name, 
         parentId as parentId 
-    from recursive_select_1 
+    from _recursive_1_ 
     order by id
     ```
 === "MySQL"
     ```mysql
     with recursive 
-        recursive_select_1 as ( 
+        _recursive_1_ as ( 
             select 
                 id as id, 
                 name as name, 
@@ -887,13 +887,13 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id 
+            join _recursive_1_ on _recursive_1_.id = company.parent_id 
         ) 
     select 
         id as id, 
         name as name, 
         parentId as parentId 
-    from recursive_select_1 
+    from _recursive_1_ 
     order by id
     ```
 === "Oracle"
@@ -903,7 +903,7 @@ The executed query is:
 ===+ "PostgreSQL"
     ```postgresql
     with recursive 
-        recursive_select_1 as ( 
+        _recursive_1_ as ( 
             select 
                 id as id, 
                 name as name, 
@@ -918,19 +918,19 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id 
+            join _recursive_1_ on _recursive_1_.id = company.parent_id 
         ) 
     select 
         id as id, 
         name as name, 
         parentId as "parentId" 
-    from recursive_select_1 
+    from _recursive_1_ 
     order by id
     ```
 === "SQLite"
     ```sqlite
     with recursive 
-        recursive_select_1 as ( 
+        _recursive_1_ as ( 
             select 
                 id as id, 
                 name as name, 
@@ -945,13 +945,13 @@ The executed query is:
                 company.name as name, 
                 company.parent_id as parentId 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id 
+            join _recursive_1_ on _recursive_1_.id = company.parent_id 
         ) 
     select 
         id as id, 
         name as name, 
         parentId as parentId 
-    from recursive_select_1 
+    from _recursive_1_ 
     order by id
     ```
 === "SQL Server"
@@ -996,7 +996,7 @@ The executed query is:
 === "MariaDB"
     ```mariadb
     with recursive 
-        recursive_select_1 as ( 
+        _recursive_1_ as ( 
             select 
                 id as id, 
                 name as name, 
@@ -1009,22 +1009,22 @@ The executed query is:
             select 
                 company.id as id, 
                 company.name as name, 
-                recursive_select_1.level + ? as level 
+                _recursive_1_.level + ? as level 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id 
-            where recursive_select_1.level < ? 
+            join _recursive_1_ on _recursive_1_.id = company.parent_id 
+            where _recursive_1_.level < ? 
         ) 
     select 
         id as id, 
         name as name, 
         level as level 
-    from recursive_select_1 
+    from _recursive_1_ 
     order by level
     ```
 === "MySQL"
     ```mysql
     with recursive 
-        recursive_select_1 as ( 
+        _recursive_1_ as ( 
             select 
                 id as id, 
                 name as name, 
@@ -1037,22 +1037,22 @@ The executed query is:
             select 
                 company.id as id, 
                 company.name as name, 
-                recursive_select_1.level + ? as level 
+                _recursive_1_.level + ? as level 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id 
-            where recursive_select_1.level < ? 
+            join _recursive_1_ on _recursive_1_.id = company.parent_id 
+            where _recursive_1_.level < ? 
         ) 
     select 
         id as id, 
         name as name, 
         level as level 
-    from recursive_select_1 
+    from _recursive_1_ 
     order by level
     ```
 === "Oracle"
     ```oracle
     with 
-        recursive_select_1(id, name, "level") as ( 
+        "_recursive_1_"(id, name, "level") as ( 
             select 
                 id as id, 
                 name as name, 
@@ -1065,22 +1065,22 @@ The executed query is:
             select 
                 company.id as id, 
                 company.name as name, 
-                recursive_select_1."level" + :2 as "level" 
+                "_recursive_1_"."level" + :2 as "level" 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id 
-            where recursive_select_1."level" < :3 
+            join "_recursive_1_" on "_recursive_1_".id = company.parent_id 
+            where "_recursive_1_"."level" < :3 
         ) 
     select 
         id as "id", 
         name as "name", 
         "level" as "level" 
-    from recursive_select_1 
+    from "_recursive_1_" 
     order by "level"
     ```
 ===+ "PostgreSQL"
     ```postgresql
     with recursive 
-        recursive_select_1 as ( 
+        _recursive_1_ as ( 
             select 
                 id as id, 
                 name as name, 
@@ -1093,22 +1093,22 @@ The executed query is:
             select 
                 company.id as id, 
                 company.name as name, 
-                recursive_select_1.level + $3 as level 
+                _recursive_1_.level + $3 as level 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id 
-            where recursive_select_1.level < $4 
+            join _recursive_1_ on _recursive_1_.id = company.parent_id 
+            where _recursive_1_.level < $4 
         ) 
     select 
         id as id, 
         name as name, 
         level as level 
-    from recursive_select_1 
+    from _recursive_1_ 
     order by level
     ```
 === "SQLite"
     ```sqlite
     with recursive 
-        recursive_select_1 as ( 
+        _recursive_1_ as ( 
             select 
                 id as id, 
                 name as name, 
@@ -1121,22 +1121,22 @@ The executed query is:
             select 
                 company.id as id, 
                 company.name as name, 
-                recursive_select_1.level + ?3 as level 
+                _recursive_1_.level + ?3 as level 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id 
-            where recursive_select_1.level < ?4 
+            join _recursive_1_ on _recursive_1_.id = company.parent_id 
+            where _recursive_1_.level < ?4 
         ) 
     select 
         id as id, 
         name as name, 
         level as level 
-    from recursive_select_1 
+    from _recursive_1_ 
     order by level
     ```
 === "SQL Server"
     ```sqlserver
     with 
-        recursive_select_1 as ( 
+        _recursive_1_ as ( 
             select 
                 id as id, 
                 name as name, 
@@ -1149,16 +1149,16 @@ The executed query is:
             select 
                 company.id as id, 
                 company.name as name, 
-                recursive_select_1.level + @2 as level 
+                _recursive_1_.level + @2 as level 
             from company 
-            join recursive_select_1 on recursive_select_1.id = company.parent_id 
-            where recursive_select_1.level < @3 
+            join _recursive_1_ on _recursive_1_.id = company.parent_id 
+            where _recursive_1_.level < @3 
         ) 
     select 
         id as id, 
         name as name, 
         level as level 
-    from recursive_select_1 
+    from _recursive_1_ 
     order by level
     ```
 
@@ -1215,7 +1215,7 @@ The executed query is:
     select 
         id as id, 
         name as name, 
-        cast((with recursive recursive_select_1 as (select below.id as result from company as below where below.id = company.id union all select below.id as result from company as below join recursive_select_1 on recursive_select_1.result = below.parent_id) select json_arrayagg(result) from recursive_select_1) as char) as companyAndBelow 
+        cast((with recursive _recursive_1_ as (select below.id as result from company as below where below.id = company.id union all select below.id as result from company as below join _recursive_1_ on _recursive_1_.result = below.parent_id) select json_arrayagg(result) from _recursive_1_) as char) as companyAndBelow 
     from company 
     order by id
     ```
@@ -1228,7 +1228,7 @@ The executed query is:
     select 
         id as id, 
         name as name, 
-        ((with recursive recursive_select_1 as (select below.id as result from company as below where below.id = company.id union all select below.id as result from company as below join recursive_select_1 on recursive_select_1.result = below.parent_id) select json_agg(result) from recursive_select_1))::text as "companyAndBelow" 
+        ((with recursive _recursive_1_ as (select below.id as result from company as below where below.id = company.id union all select below.id as result from company as below join _recursive_1_ on _recursive_1_.result = below.parent_id) select json_agg(result) from _recursive_1_))::text as "companyAndBelow" 
     from company 
     order by id
     ```
@@ -1237,7 +1237,7 @@ The executed query is:
     select 
         id as id, 
         name as name, 
-        (with recursive recursive_select_1 as (select below.id as result from company as below where below.id = company.id union all select below.id as result from company as below join recursive_select_1 on recursive_select_1.result = below.parent_id) select json_group_array(result) from recursive_select_1) as companyAndBelow 
+        (with recursive _recursive_1_ as (select below.id as result from company as below where below.id = company.id union all select below.id as result from company as below join _recursive_1_ on _recursive_1_.result = below.parent_id) select json_group_array(result) from _recursive_1_) as companyAndBelow 
     from company 
     order by id
     ```

@@ -437,7 +437,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         return result
     }
     protected override wrapCompoundArm(arm: string, context: SqlBuildContext): string {
-        return 'select * from (' + arm + ') _t_' + context.generateUnique() + '_'
+        return 'select * from (' + arm + ') ' + this.newGeneratedName('compound', context)
     }
     protected override buildSelectOrderBy(query: SelectData, context: SqlBuildContext): string {
         const result = super.buildSelectOrderBy(query, context)
@@ -2261,7 +2261,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         return super.needsAggregateArrayWrapper(query, context)
     }
-    protected override appendAggregateArrayWrapperBegin(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
+    protected override appendAggregateArrayWrapperBegin(query: SelectData, context: SqlBuildContext, arrayAlias: string): string {
         if (query.type === 'compound' && !query.oneColumn) {
             const columns = query.columns
             let requireComma = false
@@ -2272,7 +2272,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 }
                 // Over the compound, whose arms compare the values: a converted leaf is a text, a string for FOR JSON
                 const column = columns[property]!
-                const leaf = 'a_' + aggregateId + '_.' + this.escape(property, true)
+                const leaf = arrayAlias + '.' + this.escape(property, true)
                 result += isValueSource(column) ? this.appendAggregatedArrayValueProjection(column, leaf, context, true) : leaf
                 if (property) {
                     result += ' as ' + this.appendColumnAlias(property, context)
@@ -2281,9 +2281,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             }
             return 'select ' + result + ' from ('
         }
-        return super.appendAggregateArrayWrapperBegin(query, context, aggregateId)
+        return super.appendAggregateArrayWrapperBegin(query, context, arrayAlias)
     }
-    protected override appendAggregateArrayWrapperEnd(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
+    protected override appendAggregateArrayWrapperEnd(query: SelectData, context: SqlBuildContext, arrayAlias: string): string {
         if (query.type === 'compound' && !query.oneColumn) {
             let result = ')'
             if (this.supportTableAliasWithAs()) {
@@ -2291,7 +2291,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             } else {
                 result += ' '
             }
-            result += 'a_' + aggregateId + '_'
+            result += arrayAlias
             if (query.orderBy && query.orderBy.length > 0) {
                 // The order by of the compound, inside the derived table, chooses the rows of its offset and fetch, but
                 // doesn't order the select that reads it: the JSON is written in the order of this select
@@ -2306,7 +2306,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             result += ' for json path'
             return result
         }
-        return super.appendAggregateArrayWrapperEnd(query, context, aggregateId)
+        return super.appendAggregateArrayWrapperEnd(query, context, arrayAlias)
     }
     private usesJsonAggregatesWhenPossible(): boolean {
         return this.connectionConfiguration.compatibilityVersion >= 17_000_000
@@ -2444,13 +2444,13 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     protected override appendAggregateArrayWrappedColumns(
         aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource,
         context: SqlBuildContext,
-        aggregateId: number,
+        arrayAlias: string,
     ): string {
         if (this.usesJsonAggregatesWhenPossible()) {
             if (isValueSource(aggregatedArrayColumns)) {
                 return (
                     'json_arrayagg(' +
-                    this.appendAggregatedArrayValueProjection(aggregatedArrayColumns, 'a_' + aggregateId + '_.' + this.escape('result', true), context, true) +
+                    this.appendAggregatedArrayValueProjection(aggregatedArrayColumns, arrayAlias + '.' + this.escape('result', true), context, true) +
                     ' null on null)'
                 )
             }
@@ -2464,12 +2464,12 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 jsonObject +=
                     this.appendUnsafeLiteralValue(prop, context) +
                     ':' +
-                    this.appendAggregatedArrayValueProjection(columns[prop]!, 'a_' + aggregateId + '_.' + this.escape(prop, true), context, true)
+                    this.appendAggregatedArrayValueProjection(columns[prop]!, arrayAlias + '.' + this.escape(prop, true), context, true)
             }
             return 'json_arrayagg(json_object(' + jsonObject + '))'
         }
         if (isValueSource(aggregatedArrayColumns)) {
-            return "concat('[', string_agg(" + this.appendJsonValueForWrappedAggregate('result', aggregatedArrayColumns, context, aggregateId) + ", ','), ']')"
+            return "concat('[', string_agg(" + this.appendJsonValueForWrappedAggregate('result', aggregatedArrayColumns, context, arrayAlias) + ", ','), ']')"
         } else {
             const columns: FlatQueryColumns = {}
             flattenQueryColumns(aggregatedArrayColumns, columns, '')
@@ -2481,20 +2481,20 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                         ', ' +
                         this.appendUnsafeLiteralValue(', ' + JSON.stringify(prop) + ': ', context) +
                         ', ' +
-                        this.appendJsonValueForWrappedAggregate(prop, columns[prop]!, context, aggregateId)
+                        this.appendJsonValueForWrappedAggregate(prop, columns[prop]!, context, arrayAlias)
                 } else {
                     result +=
                         this.appendUnsafeLiteralValue(JSON.stringify(prop) + ': ', context) +
                         ', ' +
-                        this.appendJsonValueForWrappedAggregate(prop, columns[prop]!, context, aggregateId)
+                        this.appendJsonValueForWrappedAggregate(prop, columns[prop]!, context, arrayAlias)
                 }
             }
 
             return `concat('[', string_agg(concat('{', ` + result + `, '}'), ','), ']')`
         }
     }
-    private appendJsonValueForWrappedAggregate(prop: string, valueSource: AnyValueSource, context: SqlBuildContext, aggregateId: number): string {
-        return this.appendJsonValue(valueSource, 'a_' + aggregateId + '_.' + this.escape(prop, true), context)
+    private appendJsonValueForWrappedAggregate(prop: string, valueSource: AnyValueSource, context: SqlBuildContext, arrayAlias: string): string {
+        return this.appendJsonValue(valueSource, arrayAlias + '.' + this.escape(prop, true), context)
     }
     protected override appendFragmentParam(value: SqlPart, context: SqlBuildContext): string {
         if (isUuidText(value)) {

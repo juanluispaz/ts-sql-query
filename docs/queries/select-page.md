@@ -878,7 +878,7 @@ The executed query to get the count is:
 === "MariaDB"
     ```mariadb
     with 
-        result_for_count as (
+        _count_ as (
             select 
                 company_id as companyId, 
                 count(*) as customers 
@@ -886,12 +886,12 @@ The executed query to get the count is:
             group by company_id
         ) 
     select count(*) 
-    from result_for_count
+    from _count_
     ```
 === "MySQL"
     ```mysql
     with 
-        result_for_count as (
+        _count_ as (
             select 
                 company_id as companyId, 
                 count(*) as customers 
@@ -899,12 +899,12 @@ The executed query to get the count is:
             group by company_id
         ) 
     select count(*) 
-    from result_for_count
+    from _count_
     ```
 === "Oracle"
     ```oracle
     with 
-        result_for_count as (
+        "_count_" as (
             select 
                 company_id as companyId, 
                 count(*) as customers 
@@ -912,12 +912,12 @@ The executed query to get the count is:
             group by company_id
         ) 
     select count(*) 
-    from result_for_count
+    from "_count_"
     ```
 ===+ "PostgreSQL"
     ```postgresql
     with 
-        result_for_count as (
+        _count_ as (
             select 
                 company_id as companyId, 
                 count(*) as customers 
@@ -925,12 +925,12 @@ The executed query to get the count is:
             group by company_id
         ) 
     select count(*) 
-    from result_for_count
+    from _count_
     ```
 === "SQLite"
     ```sqlite
     with 
-        result_for_count as (
+        _count_ as (
             select 
                 company_id as companyId, 
                 count(*) as customers 
@@ -938,12 +938,12 @@ The executed query to get the count is:
             group by company_id
         ) 
     select count(*) 
-    from result_for_count
+    from _count_
     ```
 === "SQL Server"
     ```sqlserver
     with 
-        result_for_count as (
+        _count_ as (
             select 
                 company_id as companyId, 
                 count(*) as customers 
@@ -951,7 +951,7 @@ The executed query to get the count is:
             group by company_id
         ) 
     select count(*) 
-    from result_for_count
+    from _count_
     ```
 
 And a page of a compound select:
@@ -976,7 +976,7 @@ The executed query to get the count is:
 === "MariaDB"
     ```mariadb
     with 
-        result_for_count as (
+        _count_ as (
             select first_name as name 
             from customer 
             
@@ -986,12 +986,12 @@ The executed query to get the count is:
             from company
         ) 
     select count(*) 
-    from result_for_count
+    from _count_
     ```
 === "MySQL"
     ```mysql
     with 
-        result_for_count as (
+        _count_ as (
             select first_name as name 
             from customer 
             
@@ -1001,12 +1001,12 @@ The executed query to get the count is:
             from company
         ) 
     select count(*) 
-    from result_for_count
+    from _count_
     ```
 === "Oracle"
     ```oracle
     with 
-        result_for_count(name) as (
+        "_count_"(name) as (
             select first_name as name 
             from customer 
             
@@ -1016,12 +1016,12 @@ The executed query to get the count is:
             from company
         ) 
     select count(*) 
-    from result_for_count
+    from "_count_"
     ```
 ===+ "PostgreSQL"
     ```postgresql
     with 
-        result_for_count as (
+        _count_ as (
             select first_name as name 
             from customer 
             
@@ -1031,12 +1031,12 @@ The executed query to get the count is:
             from company
         ) 
     select count(*) 
-    from result_for_count
+    from _count_
     ```
 === "SQLite"
     ```sqlite
     with 
-        result_for_count as (
+        _count_ as (
             select first_name as name 
             from customer 
             
@@ -1046,12 +1046,12 @@ The executed query to get the count is:
             from company
         ) 
     select count(*) 
-    from result_for_count
+    from _count_
     ```
 === "SQL Server"
     ```sqlserver
     with 
-        result_for_count as (
+        _count_ as (
             select first_name as name 
             from customer 
             
@@ -1061,10 +1061,10 @@ The executed query to get the count is:
             from company
         ) 
     select count(*) 
-    from result_for_count
+    from _count_
     ```
 
-When the `compatibilityVersion` of a MySQL connection is below 8.0, which has no `with`, the select is counted as a subquery in the `from`: `select count(*) from (...) as result_for_count`.
+When the `compatibilityVersion` of a MySQL connection is below 8.0, which has no `with`, the select is counted as a subquery in the `from`: `select count(*) from (...) as _count_`.
 
 ## When the rows change between the two queries
 

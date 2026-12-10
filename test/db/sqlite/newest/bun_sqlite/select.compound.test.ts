@@ -116,7 +116,7 @@ describe(ctx.label, () => {
         assertType<Exact<typeof result, Array<{ label: string }>>>()
         expect(result).toEqual(expected)
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by lower(label) asc"`,
+            `"select * from (select name as label from project union select title as label from issue) as _sorted_1_ order by lower(label) asc"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
     })
@@ -450,7 +450,7 @@ describe(ctx.label, () => {
             .orderBy(ctx.conn.random())
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, (random() / 18446744073709551616.0 + 0.5)"`,
+            `"select * from (select name as label from project union select title as label from issue) as _sorted_1_ order by label, (random() / 18446744073709551616.0 + 0.5)"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ label: string }>>>()
@@ -484,7 +484,7 @@ describe(ctx.label, () => {
             .orderBy(ctx.conn.rawFragment`${ctx.conn.const(1, 'int')}`)
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, ?1"`,
+            `"select * from (select name as label from project union select title as label from issue) as _sorted_1_ order by label, ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -577,7 +577,7 @@ describe(ctx.label, () => {
         ctx.mockNext(ascOrder)
         const r1 = await compound().orderBy('label', 'insensitive').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by lower(label)"`,
+            `"select * from (select name as label from project union select title as label from issue) as _sorted_1_ order by lower(label)"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof r1, Array<{ label: string }>>>()
@@ -587,7 +587,7 @@ describe(ctx.label, () => {
         ctx.mockNext(descOrder)
         const r2 = await compound().orderBy('label', 'desc insensitive').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by lower(label) desc"`,
+            `"select * from (select name as label from project union select title as label from issue) as _sorted_1_ order by lower(label) desc"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(r2).toEqual(descOrder)
@@ -596,7 +596,7 @@ describe(ctx.label, () => {
         ctx.mockNext(ascOrder)
         const r3 = await compound().orderBy('label', 'asc nulls first insensitive').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by lower(label) asc nulls first"`,
+            `"select * from (select name as label from project union select title as label from issue) as _sorted_1_ order by lower(label) asc nulls first"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(r3).toEqual(ascOrder)
@@ -605,7 +605,7 @@ describe(ctx.label, () => {
         ctx.mockNext(ascOrder)
         const r4 = await compound().orderBy('label', 'asc nulls last insensitive').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by lower(label) asc nulls last"`,
+            `"select * from (select name as label from project union select title as label from issue) as _sorted_1_ order by lower(label) asc nulls last"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(r4).toEqual(ascOrder)
@@ -614,7 +614,7 @@ describe(ctx.label, () => {
         ctx.mockNext(descOrder)
         const r5 = await compound().orderBy('label', 'desc nulls first insensitive').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by lower(label) desc nulls first"`,
+            `"select * from (select name as label from project union select title as label from issue) as _sorted_1_ order by lower(label) desc nulls first"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(r5).toEqual(descOrder)
@@ -623,7 +623,7 @@ describe(ctx.label, () => {
         ctx.mockNext(descOrder)
         const r6 = await compound().orderBy('label', 'desc nulls last insensitive').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by lower(label) desc nulls last"`,
+            `"select * from (select name as label from project union select title as label from issue) as _sorted_1_ order by lower(label) desc nulls last"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(r6).toEqual(descOrder)
@@ -947,7 +947,7 @@ describe(ctx.label, () => {
             .orderBy(ctx.conn.random(), 'desc')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, (random() / 18446744073709551616.0 + 0.5) desc"`,
+            `"select * from (select name as label from project union select title as label from issue) as _sorted_1_ order by label, (random() / 18446744073709551616.0 + 0.5) desc"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ label: string }>>>()
@@ -996,7 +996,7 @@ describe(ctx.label, () => {
             .offset(2)
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by lower(label) asc limit ?1 offset ?2"`,
+            `"select * from (select name as label from project union select title as label from issue) as _sorted_1_ order by lower(label) asc limit ?1 offset ?2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1024,7 +1024,7 @@ describe(ctx.label, () => {
             .limit(2)
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, (random() / 18446744073709551616.0 + 0.5) limit ?1"`,
+            `"select * from (select name as label from project union select title as label from issue) as _sorted_1_ order by label, (random() / 18446744073709551616.0 + 0.5) limit ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1055,7 +1055,7 @@ describe(ctx.label, () => {
 
         expect(ctx.history.length).toBe(2)
         expect(ctx.history[0]!.sql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by lower(label) asc limit ?1 offset ?2"`,
+            `"select * from (select name as label from project union select title as label from issue) as _sorted_1_ order by lower(label) asc limit ?1 offset ?2"`,
         )
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
           [
@@ -1064,7 +1064,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"with result_for_count as (select name as label from project union select title as label from issue) select count(*) from result_for_count"`,
+            `"with _count_ as (select name as label from project union select title as label from issue) select count(*) from _count_"`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof page, { data: Array<{ label: string }>; count: number }>>()
@@ -1141,7 +1141,7 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, name as name, (select json_group_array(json_object('id', a_1_.id, 'count', a_1_.count)) from (select project.id as id, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = organization.id group by project.id order by id) as a_1_) as projectStats from organization where id = ?1"`,
+            `"select id as id, name as name, (select json_group_array(json_object('id', _array_1_.id, 'count', _array_1_.count)) from (select project.id as id, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = organization.id group by project.id order by id) as _array_1_) as projectStats from organization where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1297,7 +1297,7 @@ describe(ctx.label, () => {
             .orderBy(ctx.conn.rawFragment`${ctx.conn.const(1, 'int')}`)
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select id as iid from issue where id = ?1 union all select id as iid from issue where id = ?2) as o_1_ order by iid, ?3"`,
+            `"select * from (select id as iid from issue where id = ?1 union all select id as iid from issue where id = ?2) as _sorted_1_ order by iid, ?3"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1322,7 +1322,7 @@ describe(ctx.label, () => {
             .orderBy(ctx.conn.rawFragment`${ctx.conn.const(1, 'int')}`)
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select id as iid from issue where id in (?1, ?2) intersect select id as iid from issue where id = ?3) as o_1_ order by iid, ?4"`,
+            `"select * from (select id as iid from issue where id in (?1, ?2) intersect select id as iid from issue where id = ?3) as _sorted_1_ order by iid, ?4"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1365,7 +1365,7 @@ describe(ctx.label, () => {
             .orderBy(ctx.conn.rawFragment`${ctx.conn.const(1, 'int')}`)
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select id as iid from issue where id in (?1, ?2) except select id as iid from issue where id = ?3) as o_1_ order by iid, ?4"`,
+            `"select * from (select id as iid from issue where id in (?1, ?2) except select id as iid from issue where id = ?3) as _sorted_1_ order by iid, ?4"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1408,7 +1408,7 @@ describe(ctx.label, () => {
             .orderBy(ctx.conn.rawFragment`${ctx.conn.const(1, 'int')}`)
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select id as iid from issue where id in (?1, ?2) except select id as iid from issue where id = ?3) as o_1_ order by iid, ?4"`,
+            `"select * from (select id as iid from issue where id in (?1, ?2) except select id as iid from issue where id = ?3) as _sorted_1_ order by iid, ?4"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1470,7 +1470,7 @@ describe(ctx.label, () => {
             .orderBy(ctx.conn.rawFragment`0 + ${ctx.conn.const(1, 'int')} + ${ctx.conn.const(2, 'int')}`)
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, 0 + ?1 + ?2"`,
+            `"select * from (select name as label from project union select title as label from issue) as _sorted_1_ order by label, 0 + ?1 + ?2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1506,7 +1506,7 @@ describe(ctx.label, () => {
             .orderBy(ctx.conn.rawFragment`coalesce(${ctx.conn.const(1, 'int')}, 0)`)
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, coalesce(?1, 0)"`,
+            `"select * from (select name as label from project union select title as label from issue) as _sorted_1_ order by label, coalesce(?1, 0)"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1541,7 +1541,7 @@ describe(ctx.label, () => {
             .orderBy(randomText.collate('BINARY'))
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, (cast((random() / 18446744073709551616.0 + 0.5) as text)) collate BINARY"`,
+            `"select * from (select name as label from project union select title as label from issue) as _sorted_1_ order by label, (cast((random() / 18446744073709551616.0 + 0.5) as text)) collate BINARY"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ label: string }>>>()

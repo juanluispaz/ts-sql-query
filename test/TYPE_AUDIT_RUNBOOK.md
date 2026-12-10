@@ -1176,7 +1176,7 @@ or does the composition remove/replace it?**
   *both* readings (boundary vs render-by-wrapping) rather than asserting either; the maintainer's
   semantic decision picks. (`beforeQuery`/`afterQuery`→inner-body vs ordering→wrapping-select is a
   real, valid dual re-home; `forUseAsInlineAggregatedArrayValue` relocates the `order by` into a
-  `(select … order by …) as a_N_` derived table under `json_agg`, valid on the engine.)
+  `(select … order by …) as _array_N_` derived table under `json_agg`, valid on the engine.)
 
 - **A structurally-reasoned emission DROP that a runtime probe REFUTES — probe > trace, and probe
   the MINIMAL trigger.** A seam critic reported a nested-object RETURNING

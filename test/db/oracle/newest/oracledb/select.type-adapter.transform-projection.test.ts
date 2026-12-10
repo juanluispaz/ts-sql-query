@@ -271,7 +271,7 @@ describe(ctx.label, () => {
         ctx.mockNext(['01/03/2024', '20/02/2024', '15/01/2024'])
         const days = await ctx.conn.selectDistinctFrom(tReleaseDay).selectOneColumn(tReleaseDay.releasedOn).orderBy('result', 'desc').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select to_char(o_1_."result", 'DD/MM/YYYY') as "result" from (select distinct released_on as "result" from project_release) o_1_ order by o_1_."result" desc"`,
+            `"select to_char("_sorted_1_"."result", 'DD/MM/YYYY') as "result" from (select distinct released_on as "result" from project_release) "_sorted_1_" order by "_sorted_1_"."result" desc"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof days, ReleaseDay[]>>()
@@ -297,7 +297,7 @@ describe(ctx.label, () => {
             .orderBy('day')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select o_1_."id" as "id", to_char(o_1_."day", 'DD/MM/YYYY') as "day" from (select id as "id", released_on as "day" from project_release where id = :0 union select id as "id", released_on as "day" from project_release where id in (:1, :2)) o_1_ order by o_1_."day""`,
+            `"select "_sorted_1_"."id" as "id", to_char("_sorted_1_"."day", 'DD/MM/YYYY') as "day" from (select id as "id", released_on as "day" from project_release where id = :0 union select id as "id", released_on as "day" from project_release where id in (:1, :2)) "_sorted_1_" order by "_sorted_1_"."day""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -324,7 +324,7 @@ describe(ctx.label, () => {
             .union(ctx.conn.selectFrom(tWorkMonth).where(tWorkMonth.id.equals(2)).selectOneColumn(tWorkMonth.workDate))
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select to_char(o_1_."result", 'MM/YYYY') as "result" from (select work_date as "result" from issue_worklog where id = :0 union select work_date as "result" from issue_worklog where id = :1) o_1_"`,
+            `"select to_char("_sorted_1_"."result", 'MM/YYYY') as "result" from (select work_date as "result" from issue_worklog where id = :0 union select work_date as "result" from issue_worklog where id = :1) "_sorted_1_""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -597,7 +597,7 @@ describe(ctx.label, () => {
         ctx.mockNext(['03/2024', '03/2024', '03/2024'])
         const months = await ctx.conn.selectDistinctFrom(tWorkMonth).selectOneColumn(tWorkMonth.workDate).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select to_char(o_1_."result", 'MM/YYYY') as "result" from (select distinct work_date as "result" from issue_worklog) o_1_"`,
+            `"select to_char("_sorted_1_"."result", 'MM/YYYY') as "result" from (select distinct work_date as "result" from issue_worklog) "_sorted_1_""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof months, ReleaseDay[]>>()
@@ -632,7 +632,7 @@ describe(ctx.label, () => {
             )
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select o_1_."id" as "id", to_char(o_1_."day", 'DD/MM/YYYY') as "day" from (select id as "id", released_on as "day" from project_release where id = :0 union select id as "id", released_on as "day" from project_release where id in (:1, :2)) o_1_"`,
+            `"select "_sorted_1_"."id" as "id", to_char("_sorted_1_"."day", 'DD/MM/YYYY') as "day" from (select id as "id", released_on as "day" from project_release where id = :0 union select id as "id", released_on as "day" from project_release where id in (:1, :2)) "_sorted_1_""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

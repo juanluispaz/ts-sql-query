@@ -482,10 +482,10 @@ describe('EmptyTextOperand', () => {
                         deleteMatches: "replace(?1, ?2, '')",
                         deleteMatchesInsensitive: libraryFunctions
                             ? "tsq_ci_replace(?1, ?2, '')"
-                            : "(with recursive r_1_(t, f, r, o) as (select ?1, ?2, '', '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_1_ where instr(lower(t), lower(f)) > 0) select o || t from r_1_ where instr(lower(t), lower(f)) = 0)",
+                            : "(with recursive _replaced_1_(_text_, _find_, _replacement_, _result_) as (select ?1, ?2, '', '' union all select substr(_text_, instr(lower(_text_), lower(_find_)) + length(_find_)), _find_, _replacement_, _result_ || substr(_text_, 1, instr(lower(_text_), lower(_find_)) - 1) || _replacement_ from _replaced_1_ where instr(lower(_text_), lower(_find_)) > 0) select _result_ || _text_ from _replaced_1_ where instr(lower(_text_), lower(_find_)) = 0)",
                         emptyFind: libraryFunctions
                             ? "tsq_ci_replace(?1, '', ?2)"
-                            : "(with recursive r_1_(t, r, o) as (select ?1, ?2, '' union all select substr(t, 2), r, o || r || substr(t, 1, 1) from r_1_ where t <> '') select o || r from r_1_ where t = '')",
+                            : "(with recursive _replaced_1_(_text_, _replacement_, _result_) as (select ?1, ?2, '' union all select substr(_text_, 2), _replacement_, _result_ || _replacement_ || substr(_text_, 1, 1) from _replaced_1_ where _text_ <> '') select _result_ || _replacement_ from _replaced_1_ where _text_ = '')",
                         emptyFindParams: ['abc', 'X'],
                     },
                 )

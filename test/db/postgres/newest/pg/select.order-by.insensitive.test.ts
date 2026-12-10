@@ -157,7 +157,7 @@ describe(ctx.label, () => {
             .orderBy('label', 'asc insensitive')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label collate "und-x-icu" asc"`,
+            `"select * from (select name as label from project union select title as label from issue) as _sorted_1_ order by label collate "und-x-icu" asc"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ label: string }>>>()
@@ -203,7 +203,7 @@ describe(ctx.label, () => {
             const expected = [{ title: 'apply fixes' }, { title: 'Document /v2/users' }, { title: 'Migrate to ESM' }, { title: 'Update hero copy' }]
             ctx.mockNext(expected)
             const byName = await ctx.conn.selectDistinctFrom(tIssue).select({ title: tIssue.title }).orderBy('title', 'insensitive').executeSelectMany()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select distinct title as title from issue) as o_1_ order by lower(title)"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select distinct title as title from issue) as _sorted_1_ order by lower(title)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof byName, Array<{ title: string }>>>()
             expect(byName).toEqual(expected)
@@ -215,7 +215,7 @@ describe(ctx.label, () => {
                 .select({ title: tIssue.title })
                 .orderBy(tIssue.title, 'desc insensitive')
                 .executeSelectMany()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select distinct title as title from issue) as o_1_ order by lower(title) desc"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select distinct title as title from issue) as _sorted_1_ order by lower(title) desc"`)
             expect(byValueSource).toEqual(expectedDesc)
 
             const expectedBodies = [{}, { body: 'Use new tokens' }, { body: 'See ADR-014' }]
@@ -225,7 +225,9 @@ describe(ctx.label, () => {
                 .select({ body: tIssue.body })
                 .orderBy('body', 'desc nulls first insensitive')
                 .executeSelectMany()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select distinct body as body from issue) as o_1_ order by lower(body) desc nulls first"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select * from (select distinct body as body from issue) as _sorted_1_ order by lower(body) desc nulls first"`,
+            )
             assertType<Exact<typeof nullsFirst, Array<{ body?: string }>>>()
             expect(nullsFirst).toEqual(expectedBodies)
         })
@@ -247,7 +249,7 @@ describe(ctx.label, () => {
             ctx.mockNext({ id: 1, titles: '["apply fixes", "Update hero copy"]' })
             const aggregated = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, titles }).executeSelectOne()
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select id as id, ((select json_agg(a_1_.result) from (select * from (select distinct title as result from issue where project_id = $1) as o_2_ order by lower(result)) as a_1_))::text as titles from project where id = $2"`,
+                `"select id as id, ((select json_agg(_array_1_.result) from (select * from (select distinct title as result from issue where project_id = $1) as _sorted_2_ order by lower(result)) as _array_1_))::text as titles from project where id = $2"`,
             )
             assertType<Exact<typeof aggregated, { id: number; titles: string[] }>>()
             expect(aggregated).toEqual({ id: 1, titles: ['apply fixes', 'Update hero copy'] })
@@ -272,7 +274,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const insensitive = await ctx.conn.selectDistinctFrom(tCountry).select(tCountry).orderBy(tCountry.name, 'insensitive').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select distinct code as code, name as name, region as region from country) as o_1_ order by lower(name)"`,
+            `"select * from (select distinct code as code, name as name, region as region from country) as _sorted_1_ order by lower(name)"`,
         )
         expect(insensitive).toEqual(expected)
 
@@ -290,7 +292,7 @@ describe(ctx.label, () => {
             .orderBy(tCountry.region, 'desc insensitive')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select distinct code as "country.code", name as "country.name", region as "country.region" from country) as o_1_ order by lower("country.region") desc"`,
+            `"select * from (select distinct code as "country.code", name as "country.name", region as "country.region" from country) as _sorted_1_ order by lower("country.region") desc"`,
         )
         assertType<Exact<typeof inObject, Array<{ country: { code: string; name: string; region: string } }>>>()
         expect(inObject).toEqual(expectedByRegion)
@@ -307,7 +309,9 @@ describe(ctx.label, () => {
             const expected = [{ title: 'apply fixes' }, { title: 'Document /v2/users' }, { title: 'Migrate to ESM' }, { title: 'Update hero copy' }]
             ctx.mockNext(expected)
             const result = await collated.selectDistinctFrom(tIssue).select({ title: tIssue.title }).orderBy('title', 'insensitive').executeSelectMany()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select * from (select distinct title as title from issue) as o_1_ order by title collate "und-x-icu""`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select * from (select distinct title as title from issue) as _sorted_1_ order by title collate "und-x-icu""`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof result, Array<{ title: string }>>>()
             expect(result).toEqual(expected)

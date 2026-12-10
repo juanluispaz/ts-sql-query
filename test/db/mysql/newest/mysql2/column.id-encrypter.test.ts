@@ -357,7 +357,7 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, name as name, cast((select json_arrayagg(json_object('id', a_1_.id, 'name', a_1_.name)) from (select id as id, name as name from project where organization_id = organization.id order by id limit 2147483647) as a_1_) as char) as projects from organization where id = ?"`,
+            `"select id as id, name as name, cast((select json_arrayagg(json_object('id', _array_1_.id, 'name', _array_1_.name)) from (select id as id, name as name from project where organization_id = organization.id order by id limit 2147483647) as _array_1_) as char) as projects from organization where id = ?"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -439,7 +439,7 @@ describe(ctx.label, () => {
                 .where(tEncIssue.id.equals(lowId))
                 .executeSelectOne()
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select id as id, title as title, parent_id as parentId, cast((with recursive recursive_select_1 as (select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue where parentIssue.id = issue.parent_id union all select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue join recursive_select_1 on recursive_select_1.parentId = parentIssue.id) select json_arrayagg(json_object('id', id, 'title', title, 'parentId', parentId)) from recursive_select_1) as char) as parents from issue where id = ?"`,
+                `"select id as id, title as title, parent_id as parentId, cast((with recursive _recursive_1_ as (select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue where parentIssue.id = issue.parent_id union all select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue join _recursive_1_ on _recursive_1_.parentId = parentIssue.id) select json_arrayagg(json_object('id', id, 'title', title, 'parentId', parentId)) from _recursive_1_) as char) as parents from issue where id = ?"`,
             )
             expect(ctx.lastParams).toEqual([dec(lowId)])
             assertType<

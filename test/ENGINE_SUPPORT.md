@@ -859,9 +859,9 @@ A derived table (a select in the `from`) can't refer to a column of the
 query around it: measured on MariaDB 13.0.2 and 10.5.29,
 
 ```sql
-select id, (select json_arrayagg(date_format(a_1_.result, '%m/%Y'))
+select id, (select json_arrayagg(date_format(_array_1_.result, '%m/%Y'))
             from (select distinct work_date as result from issue_worklog
-                  where issue_worklog.issue_id = issue.id) as a_1_) as months
+                  where issue_worklog.issue_id = issue.id) as _array_1_) as months
 from issue where id = 1
 ```
 
@@ -975,7 +975,7 @@ real engine version, not the `newest` label.
 ### MySQL `aggregateAsArray` (JSON array projection) requires MySQL 8.0.14+
 
 `aggregateAsArray` emits `json_arrayagg(...)` over a correlated derived table (e.g.
-`(select json_arrayagg(a_1_.result) from (select … where fk = outer.id …) as a_1_)`).
+`(select json_arrayagg(_array_1_.result) from (select … where fk = outer.id …) as _array_1_)`).
 `json_arrayagg` itself exists on 5.7 (a plain correlated `json_arrayagg` runs on 5.7.44); what
 needs MySQL **8.0.14** is the derived table that references an outer column: "Prior to MySQL
 8.0.14, a derived table cannot contain outer references" (MySQL reference manual, Derived
@@ -1126,8 +1126,8 @@ requiring 23ai on the [update](../docs/queries/update.md) /
 With a `compatibilityVersion` below 23 the library writes the delete as `delete
 from t where rowid in (select t.rowid from t, … where …)` and the update as a
 `merge` of the table with the select of its rows and of the values that read the
-tables (`merge into t using (select t.rowid as rid_, <value> as v_1_ from t, …
-where …) m_1_ on (t.rowid = m_1_.rid_) when matched then update set …`),
+tables (`merge into t using (select t.rowid as _rowid_, <value> as _value_1_ from t, …
+where …) _merge_1_ on (t.rowid = _merge_1_._rowid_) when matched then update set …`),
 verified on 21c and 26ai: two rows for the same one are ORA-30926, as in 23ai.
 
 **What this means for tests** — at the `oracle/oldest` cell
@@ -1424,7 +1424,7 @@ an old engine's behaviour, so their gaps are permanent by construction.
 Oracle 21 has scalar SQL macros (`SQL_MACRO(SCALAR)`), but its server process fails with
 `ORA-07445: exception encountered: core dump [qksptfSubExprContainScalar()+149] [SIGSEGV]` (the driver sees
 `NJS-500`, the connection closed) expanding one whose argument has a scalar subquery, like the one the arithmetic of a
-zoned date and time names its operand with (`(select … from dual where rownum = 1) tsq_z`). Measured on
+zoned date and time names its operand with (`(select … from dual where rownum = 1) _zone_`). Measured on
 `gvenzl/oracle-xe:21-slim-faststart`; Oracle 23 (`gvenzl/oracle-free:23-slim-faststart`) expands it. The library uses
 its SQL macros of the Temporal values (`tsq_text_of_date`, …) from `compatibilityVersion` 23.4, so the `oldest` cell of
 Oracle writes the conversions inline with the functions of the library installed too. Oracle also rejects a scalar SQL

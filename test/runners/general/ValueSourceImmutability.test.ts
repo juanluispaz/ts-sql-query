@@ -57,7 +57,7 @@ describe('value sources', () => {
         await conn.selectFrom(tItem).select({ amount: tItem.amount }).executeSelectPage()
         expect(queries).toEqual([
             'select amount as total from item',
-            'with result_for_count as (select amount as total from item) select count(*) from result_for_count',
+            'with _count_ as (select amount as total from item) select count(*) from _count_',
             'select amount as amount from item',
             'select count(*) from item',
         ])

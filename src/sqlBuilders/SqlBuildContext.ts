@@ -1,3 +1,4 @@
+import { generatedName, type GeneratedNameRole } from '../tables/generatedNames.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
 import { QueryContextImpl } from '../queryRunners/QueryContextImpl.js'
@@ -47,7 +48,7 @@ export interface HavingOverADerivedTable {
     readonly columns: Array<{ readonly property: string; readonly alias: string }>
     /**
      * The values the derived table gives: each value of the order by that isn't a column of the select, and each
-     * aggregate of the select in its having, with their name over it in `valueNames` (a column of its own, `v_N_`, or
+     * aggregate of the select in its having, with their name over it in `valueNames` (a column of its own, `_value_N_`, or
      * the column of the select or of its own of the same aggregate)
      */
     readonly values: ValueSourceNode[]
@@ -59,7 +60,7 @@ export interface HavingOverADerivedTable {
     readonly aggregatesInsideASelect: ValueSourceNode[]
     /** A select of its having (or of a column written over it) is being written */
     writingInsideASelect: boolean
-    /** How many columns of its own (`v_N_`) it gives */
+    /** How many columns of its own (`_value_N_`) it gives */
     valueColumns: number
     /** The one of a select around, whose having is being written too */
     readonly outer: HavingOverADerivedTable | undefined
@@ -170,20 +171,22 @@ export class SqlBuildContext {
         return undefined
     }
 
-    generateUnique(): number {
-        return ++this.unique
+    /** A new name for that role in this query, with a number no other has in it */
+    newGeneratedName(role: GeneratedNameRole): string {
+        return generatedName(role, ++this.unique)
     }
 
-    generatedNameOf(generatedName: string): string {
+    /** The name in this query of the `with` of a recursive select, whose own name is another one in each program */
+    generatedNameOf(name: string): string {
         let names = this.generatedNames
         if (!names) {
             names = new Map()
             this.generatedNames = names
         }
-        let result = names.get(generatedName)
+        let result = names.get(name)
         if (result === undefined) {
-            result = generatedName.replace(/\d+$/, '') + this.generateUnique()
-            names.set(generatedName, result)
+            result = this.newGeneratedName('recursive')
+            names.set(name, result)
         }
         return result
     }

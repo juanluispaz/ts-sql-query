@@ -1,3 +1,4 @@
+import { generatedName } from '../../tables/generatedNames.js'
 import { isRequiredOptionality } from '../../typeSystem/valueSource.js'
 import { durationFieldsOf } from '../../nodes/durationOfFields.js'
 import type { PlainTemporalConstantFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
@@ -176,20 +177,28 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
         if (!this.isCanonicalDecimalText() || this.isCanonicalDecimalSource(value)) {
             return sql
         }
+        const name = this.generatedName('value')
         if (value instanceof FragmentNode || value instanceof TableOrViewRawFragmentNode) {
             return (
-                "(select case when typeof(tsq_v) = 'text' and tsq_v not glob '*[^0-9.-]*' then " +
-                this.decimalNormalForm('tsq_v') +
-                ' else tsq_v end from (select ' +
+                '(select case when typeof(' +
+                name +
+                ") = 'text' and " +
+                name +
+                " not glob '*[^0-9.-]*' then " +
+                this.decimalNormalForm(name) +
+                ' else ' +
+                name +
+                ' end from (select ' +
                 sql +
-                ' as tsq_v))'
+                ' as ' +
+                name +
+                '))'
             )
         }
-        return (
-            "(select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select " +
-            sql +
-            ' as tsq_v))'
-        )
+        const trimmed = 'rtrim(rtrim(' + name + ", '0'), '.')"
+        let result = '(select case when typeof(' + name + ") <> 'text' then " + name + ' when instr(' + name + ", '.') = 0 then (case when "
+        result += name + " = '-0' then '0' else " + name + ' end) when ' + trimmed + " in ('-0', '-', '') then '0' else " + trimmed
+        return result + ' end from (select ' + sql + ' as ' + name + '))'
     }
     /**
      * A text of an exact decimal that is the same for the values equal as numbers: in a canonical text variant, the
@@ -560,17 +569,19 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
                     ')'
                 )
             }
-            const alias = 'q_' + context.generateUnique() + '_'
+            const alias = this.newGeneratedName('list', context)
             if (this.usesDecimalKeyFunctions()) {
                 return (
                     this.decimalKeySql(this.appendSql(valueSource, context, false)) +
                     (not ? ' not in ' : ' in ') +
                     '(with ' +
                     alias +
-                    '(v) as (' +
+                    '(' +
+                    this.generatedName('value') +
+                    ') as (' +
                     this.appendSql(value, context, false) +
                     ') select ' +
-                    this.decimalKeySql(alias + '.v') +
+                    this.decimalKeySql(alias + '.' + this.generatedName('value')) +
                     ' from ' +
                     alias +
                     ')'
@@ -581,10 +592,12 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
                 (not ? ' not in ' : ' in ') +
                 '(with ' +
                 alias +
-                '(v) as (' +
+                '(' +
+                this.generatedName('value') +
+                ') as (' +
                 this.appendSql(value, context, false) +
                 ') select ' +
-                this.decimalNormalForm(alias + '.v') +
+                this.decimalNormalForm(alias + '.' + this.generatedName('value')) +
                 ' from ' +
                 alias +
                 ')'
@@ -854,7 +867,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
         }
         const columns: FlatQueryColumns = {}
         flattenQueryColumns(query.columns, columns, '')
-        const firstAlias = 'c_' + context.generateUnique() + '_'
+        const firstAlias = this.newGeneratedName('compound', context)
         let selectColumns = ''
         let groupBy = ''
         let index = 0
@@ -885,7 +898,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
             )
             return 'select ' + selectColumns + ' from (' + first + ' union all ' + second + ') as ' + firstAlias + ' group by ' + groupBy
         }
-        const secondAlias = 'c_' + context.generateUnique() + '_'
+        const secondAlias = this.newGeneratedName('compound', context)
         const first = this.buildSelectWithColumnsInfo(query.firstQuery, context, columnsForInsert, isOutermostQuery)
         const second = this.buildSelectWithColumnsInfo(query.secondQuery, context, columnsForInsert, isOutermostQuery)
         let sameRow = ''
@@ -1203,7 +1216,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
         )
     }
     protected override aliasOfTheTargetOfAnUpsert(query: InsertData): string | undefined {
-        return isNamedInTheQuery(query.table, 'excluded') ? '_target_' : undefined
+        return isNamedInTheQuery(query.table, 'excluded') ? generatedName('target') : undefined
     }
     protected override buildSelectGroupBy(
         query: PlainSelectData,
@@ -1846,18 +1859,12 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
     }
     override reverse(context: SqlBuildContext, valueSource: SqlPart): string {
         // One character in each step; the text is in a select without a from (README.md, "SQLite: a replace without the functions of the library")
-        const name = 'r_' + context.generateUnique() + '_'
-        return (
-            '(with recursive ' +
-            name +
-            '(t, o) as (select ' +
-            this.appendSql(valueSource, context, false) +
-            ", '' union all select substr(t, 2), substr(t, 1, 1) || o from " +
-            name +
-            " where t <> '') select o from " +
-            name +
-            " where t = '')"
-        )
+        const name = this.newGeneratedName('replaced', context)
+        const text = this.generatedName('text')
+        const result = this.generatedName('result')
+        let sql = '(with recursive ' + name + '(' + text + ', ' + result + ') as (select ' + this.appendSql(valueSource, context, false)
+        sql += ", '' union all select substr(" + text + ', 2), substr(' + text + ', 1, 1) || ' + result + ' from ' + name
+        return sql + ' where ' + text + " <> '') select " + result + ' from ' + name + ' where ' + text + " = '')"
     }
     // See README.md, "SQLite: a replace without the functions of the library"
     protected override replaceTextInsensitive(
@@ -1879,32 +1886,18 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
         // A text of the query can be empty, or null
         const canBeEmpty = this.isValueOfTheQuery(value)
         const canBeNull = this.isValueOfTheQuery(value2) || this.isNullValue(value2)
-        const name = 'r_' + context.generateUnique() + '_'
-        const position = 'instr(lower(t), lower(f))'
-        return (
-            '(with recursive ' +
-            name +
-            '(t, f, r, o) as (select ' +
-            operands +
-            ", '' union all select substr(t, " +
-            position +
-            ' + length(f)), f, r, o || substr(t, 1, ' +
-            position +
-            ' - 1) || r from ' +
-            name +
-            ' where ' +
-            (canBeEmpty ? "f <> '' and " : '') +
-            position +
-            ' > 0) select o || t' +
-            (canBeNull ? ' || substr(r, 1, 0)' : '') +
-            ' from ' +
-            name +
-            ' where ' +
-            position +
-            ' = 0' +
-            (canBeEmpty ? " or f = ''" : '') +
-            ')'
-        )
+        const name = this.newGeneratedName('replaced', context)
+        const text = this.generatedName('text')
+        const find = this.generatedName('find')
+        const replacement = this.generatedName('replacement')
+        const result = this.generatedName('result')
+        const position = 'instr(lower(' + text + '), lower(' + find + '))'
+        let sql = '(with recursive ' + name + '(' + text + ', ' + find + ', ' + replacement + ', ' + result + ') as (select ' + operands
+        sql += ", '' union all select substr(" + text + ', ' + position + ' + length(' + find + ')), ' + find + ', ' + replacement + ', '
+        sql += result + ' || substr(' + text + ', 1, ' + position + ' - 1) || ' + replacement + ' from ' + name
+        sql += ' where ' + (canBeEmpty ? find + " <> '' and " : '') + position + ' > 0) select ' + result + ' || ' + text
+        sql += (canBeNull ? ' || substr(' + replacement + ', 1, 0)' : '') + ' from ' + name
+        return sql + ' where ' + position + ' = 0' + (canBeEmpty ? ' or ' + find + " = ''" : '') + ')'
     }
     protected override supportReplaceAllEmptyFind(): boolean {
         return true
@@ -1919,20 +1912,14 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
         if (this.libraryFunctionsInstalled()) {
             return 'tsq_ci_replace(' + text + ", '', " + replacement + ')'
         }
-        const name = 'r_' + context.generateUnique() + '_'
-        return (
-            '(with recursive ' +
-            name +
-            '(t, r, o) as (select ' +
-            text +
-            ', ' +
-            replacement +
-            ", '' union all select substr(t, 2), r, o || r || substr(t, 1, 1) from " +
-            name +
-            " where t <> '') select o || r from " +
-            name +
-            " where t = '')"
-        )
+        const name = this.newGeneratedName('replaced', context)
+        const textName = this.generatedName('text')
+        const replacementName = this.generatedName('replacement')
+        const result = this.generatedName('result')
+        let sql = '(with recursive ' + name + '(' + textName + ', ' + replacementName + ', ' + result + ') as (select ' + text + ', ' + replacement
+        sql += ", '' union all select substr(" + textName + ', 2), ' + replacementName + ', ' + result + ' || ' + replacementName
+        sql += ' || substr(' + textName + ', 1, 1) from ' + name + ' where ' + textName + " <> '') select " + result + ' || ' + replacementName
+        return sql + ' from ' + name + ' where ' + textName + " = '')"
     }
     /** The date and time with its offset of the text of a zoned date and time, as the date functions take it */
     private sqliteZonedTextDateTime(context: SqlBuildContext, valueSource: SqlPart): string {

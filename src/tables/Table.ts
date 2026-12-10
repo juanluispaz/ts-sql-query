@@ -1,6 +1,7 @@
 import type { HasSource, OfDB } from '../vocabulary/sources.js'
 import type { TableLike, ConnectionLike } from './TableOrViewLike.js'
 import type { NotOnThisDatabase } from '../vocabulary/compileErrors.js'
+import { generatedName } from './generatedNames.js'
 import { TableOrViewRuntime } from './TableOrViewRoot.js'
 import { impl } from '../nodes/impl.js'
 import { newInstanceOf, aliasedCopy, leftJoinCopy, leftJoinCopyWithoutAlias, declaredColumn, virtualColumnOfFragment } from './tableOrViewMembers.js'
@@ -88,7 +89,7 @@ class TableOf<SOURCE extends NTable<any, any>> extends TableOrViewRuntime implem
     oldValues(): unknown {
         const result = newInstanceOf(this)
         const resultImpl = result[impl]
-        resultImpl.as = '_old_'
+        resultImpl.as = generatedName('old')
         resultImpl.oldValues = true
         return result
     }
@@ -122,7 +123,7 @@ class TableOf<SOURCE extends NTable<any, any>> extends TableOrViewRuntime implem
     valuesForInsert(): unknown {
         const result = newInstanceOf(this)
         const resultImpl = result[impl]
-        resultImpl.as = '_values_for_insert_'
+        resultImpl.as = generatedName('values_for_insert')
         resultImpl.valuesForInsert = true
         return result
     }

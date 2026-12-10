@@ -726,62 +726,62 @@ The executed query to get the count is:
 === "MariaDB"
     ```mariadb
     with 
-        result_for_count as ( 
+        _count_ as ( 
             select count(*) as customers  
             from customer 
         ) 
     select count(*) 
-    from result_for_count
+    from _count_
     ```
 === "MySQL"
     ```mysql
     with 
-        result_for_count as ( 
+        _count_ as ( 
             select count(*) as customers  
             from customer 
         ) 
     select count(*) 
-    from result_for_count
+    from _count_
     ```
 === "Oracle"
     ```oracle
     with 
-        result_for_count as ( 
+        "_count_" as ( 
             select count(*) as customers  
             from customer 
         ) 
     select count(*) 
-    from result_for_count
+    from "_count_"
     ```
 ===+ "PostgreSQL"
     ```postgresql
     with 
-        result_for_count as ( 
+        _count_ as ( 
             select count(*) as customers  
             from customer 
         ) 
     select count(*) 
-    from result_for_count
+    from _count_
     ```
 === "SQLite"
     ```sqlite
     with 
-        result_for_count as ( 
+        _count_ as ( 
             select count(*) as customers  
             from customer 
         ) 
     select count(*) 
-    from result_for_count
+    from _count_
     ```
 === "SQL Server"
     ```sqlserver
     with 
-        result_for_count as ( 
+        _count_ as ( 
             select count(*) as customers  
             from customer 
         ) 
     select count(*) 
-    from result_for_count
+    from _count_
     ```
 
 And its parameters are: `[]`

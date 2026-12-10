@@ -32,6 +32,7 @@ import { AggregatedArrayProjectableAsNullableType } from '../typeSystem/aggregat
 import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { asNodeValueSource, asPublicValueSource, nodeOf, type NodeValueSource, type ValueSourceNode } from '../nodes/ValueSourceNode.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
+import { generatedName } from '../tables/generatedNames.js'
 import { WithViewImpl } from '../tables/WithViewImpl.js'
 import { View } from '../tables/View.js'
 import {
@@ -881,7 +882,7 @@ export class PlainSelectData extends AbstractSelectData {
             data.requiredTablesOrViews = this.requiredTablesOrViews
             this.dropPaginationForCount(data)
 
-            const withView = new WithViewImpl(this.sqlBuilder, 'result_for_count', data, 'flatWith')
+            const withView = new WithViewImpl(this.sqlBuilder, generatedName('count'), data, 'flatWith')
             const withs: Array<AnyTableOrView> = []
             withView[impl].addWiths(this.sqlBuilder, withs)
 
@@ -971,7 +972,7 @@ export class PlainSelectData extends AbstractSelectData {
             anchor = anchor.derive()
             anchor.customization = undefined
         }
-        const name = 'recursive_select_' + ++lastRecursiveSelect
+        const name = generatedName('recursive', ++lastRecursiveSelect)
         const internalView = new WithViewImpl(sqlBuilder, name, anchor, 'flatWith')
         const internalViewImpl = internalView[impl]
         internalViewImpl.generatedName = true
@@ -1620,7 +1621,7 @@ export class CompoundSelectData extends AbstractSelectData {
         data.withsGenerated = true
         this.dropPaginationForCount(data)
 
-        const withView = new WithViewImpl(this.sqlBuilder, 'result_for_count', data, 'flatWith')
+        const withView = new WithViewImpl(this.sqlBuilder, generatedName('count'), data, 'flatWith')
         const withs: Array<AnyTableOrView> = []
         withView[impl].addWiths(this.sqlBuilder, withs)
 

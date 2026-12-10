@@ -267,7 +267,7 @@ The executed query is:
     select 
         id as id, 
         amount as amount, 
-        (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select case when amount is null then null else decimal_add(amount, ?1) end as tsq_v)) as next 
+        (select case when typeof(_value_) <> 'text' then _value_ when instr(_value_, '.') = 0 then (case when _value_ = '-0' then '0' else _value_ end) when rtrim(rtrim(_value_, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(_value_, '0'), '.') end from (select case when amount is null then null else decimal_add(amount, ?1) end as _value_)) as next 
     from exact_amount 
     where decimal_cmp(price, ?2) > 0 
     order by id
@@ -358,7 +358,7 @@ The executed query is:
     select 
         id as id, 
         price as price, 
-        (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select decimal_mul(price, ?1) as tsq_v)) as twice 
+        (select case when typeof(_value_) <> 'text' then _value_ when instr(_value_, '.') = 0 then (case when _value_ = '-0' then '0' else _value_ end) when rtrim(rtrim(_value_, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(_value_, '0'), '.') end from (select decimal_mul(price, ?1) as _value_)) as twice 
     from exact_amount 
     where decimal_cmp(price, ?2) >= 0 
     order by id
@@ -476,7 +476,7 @@ The executed query is:
     select 
         id as id, 
         price as price, 
-        (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select case when price is null then null else decimal_add(price, ?1) end as tsq_v)) as next 
+        (select case when typeof(_value_) <> 'text' then _value_ when instr(_value_, '.') = 0 then (case when _value_ = '-0' then '0' else _value_ end) when rtrim(rtrim(_value_, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(_value_, '0'), '.') end from (select case when price is null then null else decimal_add(price, ?1) end as _value_)) as next 
     from exact_amount 
     where decimal_cmp(price, ?2) >= 0 
     order by id
@@ -513,10 +513,10 @@ In every database, an exact decimal of yours in an [array aggregate](../queries/
 On SQL Server the conversion to text goes only in the select that returns the rows, so the database compares, groups and orders the numbers, not their text. An order by of a converted column is written with its expression, and a compound query, or a `selectDistinctFrom` ordered by a converted column, is wrapped in a select that converts the columns:
 
 ```sql
-select o_1_.id as id, convert(nvarchar(41), o_1_.shifted) as shifted from (select id as id, price + cast(@0 as decimal(1, 0)) as shifted from exact_amount where id in (@1, @2) union select id as id, price + cast(@3 as decimal(1, 0)) as shifted from exact_amount where id in (@4, @5)) as o_1_ order by o_1_.shifted
+select _sorted_1_.id as id, convert(nvarchar(41), _sorted_1_.shifted) as shifted from (select id as id, price + cast(@0 as decimal(1, 0)) as shifted from exact_amount where id in (@1, @2) union select id as id, price + cast(@3 as decimal(1, 0)) as shifted from exact_amount where id in (@4, @5)) as _sorted_1_ order by _sorted_1_.shifted
 ```
 
-If a select adds columns of its own with `customizeQuery({ beforeColumns })`, the wrapping select passes them on too: it selects the converted columns and every column of the wrapped select, where the converted ones have another alias (`price_tsq_raw`).
+If a select adds columns of its own with `customizeQuery({ beforeColumns })`, the wrapping select passes them on too: it selects the converted columns and every column of the wrapped select, where the converted ones have another alias (`_raw_price_`).
 
 On MariaDB and MySQL, a text parameter would be computed as a floating point number, and compared as one in an `in` or a `between`; the cast keeps it exact. The widest decimal of these databases has 65 digits, 30 of them decimals: the cast of a value with more gives `999…9` without an error, and no column can hold it, so it's rejected with `INVALID_VALUE_TO_SEND_TO_DATABASE` before the query is sent.
 

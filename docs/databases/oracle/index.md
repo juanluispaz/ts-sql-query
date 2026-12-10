@@ -265,8 +265,8 @@ const departures = connection.selectDistinctFrom(tFlight)
 ```
 
 ```oracle
-select to_char(o_1_."result", 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM') as "result"
-from (select distinct departs_at as "result" from flight where id in (:0, :1)) o_1_
+select to_char("_sorted_1_"."result", 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM') as "result"
+from (select distinct departs_at as "result" from flight where id in (:0, :1)) "_sorted_1_"
 ```
 
 And its parameters are: `[ 1, 2 ]`

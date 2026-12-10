@@ -1,3 +1,4 @@
+import { generatedColumnName, generatedName, generatedRawColumnName, type GeneratedNameRole } from '../tables/generatedNames.js'
 import type { SqlBuildContext } from './SqlBuildContext.js'
 import { TypeAdapterContextImpl } from './TypeAdapterContextImpl.js'
 import type { QueryResultColumnImpl, QueryValueImpl } from '../queryRunners/QueryContextImpl.js'
@@ -137,9 +138,15 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     protected setSafeTableOrView(context: SqlBuildContext, tableOrView: AnyTableOrView | undefined): void {
         context.safeTableOrView = tableOrView
     }
+    generatedName(role: GeneratedNameRole): string {
+        return this.escape(generatedName(role), true)
+    }
+    newGeneratedName(role: GeneratedNameRole, context: SqlBuildContext): string {
+        return this.escape(context.newGeneratedName(role), true)
+    }
     /** The alias, in the wrapped select, of a column the wrapper converts when it passes on every column */
     protected resultConversionInnerAlias(property: string): string {
-        return property + '_tsq_raw'
+        return generatedRawColumnName(property)
     }
     /** The column is converted in the outermost query (`appendResultColumnProjection` changes it) */
     protected isConvertedResultColumn(value: AnyValueSource, context: SqlBuildContext): boolean {
@@ -446,7 +453,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         }
 
         if (fakeNamesOf && fakeNamesOf.has(tableOrView)) {
-            return this.escape(this.fakeNamesAlias(tableOrView, context), true) + '.' + this.fakeColumnName(column, context)
+            return this.fakeNamesAlias(tableOrView, context) + '.' + this.fakeColumnName(column, context)
         }
 
         if (tableOrViewImpl.as) {
@@ -459,18 +466,16 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     }
     /**
      * The name of a column of a table as a column of the subquery that gives it with the columns of other tables (the
-     * `_old_` of an update, the derived table of a having): `<alias or name of the table>__<column>`
+     * `_old_` of an update, the derived table of a having): `_<alias or name of the table>__<column>_`
      */
     protected fakeColumnName(column: DBColumn, context: SqlBuildContext): string {
         const nodeColumn = asDBColumnValueSource(column)
         const tableOrViewImpl = tableOrViewImplOf(nodeColumn[impl].tableOrView)
         const tableName = tableOrViewImpl.as || this.tableOrViewName(tableOrViewImpl, context)
         const columnName = nodeColumn[impl].name
-        let name = tableName + '__' + columnName
-        if (ambiguousWithTwoUnderscores.test(tableName + ' ' + columnName)) {
-            // `a.b__c` and `a__b.c` would be the same name
-            name += '__' + tableName.length
-        }
+        // `a.b__c` and `a__b.c` would be the same name
+        const ambiguous = ambiguousWithTwoUnderscores.test(tableName + ' ' + columnName)
+        const name = generatedColumnName(tableName, ambiguous ? columnName + '__' + tableName.length : columnName)
         return this.escape(this.identifierWithoutQuotes(name), true)
     }
     /** The alias of the subquery that gives the columns of a table of `fakeNamesOf`: the derived table of a having, or `_old_` */
@@ -480,7 +485,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
                 return derivedTable.alias
             }
         }
-        return '_old_'
+        return this.generatedName('old')
     }
     protected appendRawColumnNameForValuesForInsert(column: DBColumn, _context: SqlBuildContext): string {
         const nodeColumn = asDBColumnValueSource(column)
@@ -873,8 +878,8 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * the SQL of a value of any type the JSON function takes, whose text transformValueFromDB receives (as a string in
      * the JSON SQL Server's library writes). The leaf of an aggregated array is written
      * outside the select whose distinct, order by and limit compare and order the value: in the aggregate over the
-     * wrapped select (`a_N_.<prop>`), or in an aggregate without them (MariaDB orders inside the aggregate by the
-     * expression of the column, not by the leaf). `ofWrapper` says the value is read from the select it wraps (`a_N_`).
+     * wrapped select (`_array_N_.<prop>`), or in an aggregate without them (MariaDB orders inside the aggregate by the
+     * expression of the column, not by the leaf). `ofWrapper` says the value is read from the select it wraps (`_array_N_`).
      */
     protected appendAggregatedArrayValueProjection(value: AnyValueSource, sql: string, context?: SqlBuildContext, _ofWrapper?: boolean): string {
         return this.appendValueProjection(value, sql, 'aggregatedArrayValue', context)
@@ -1021,7 +1026,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
      * like the value (`needsTheValueOfAggregatedArrayValueToCompare`) would be compared as its converted SQL. When the
      * aggregate is the only column of a select that isn't grouped (one row, over every row of the from), the select is
      * written as the aggregate, without the distinct, over a select of the distinct values
-     * (`select json_agg(<converted a_N_.result>) from (select distinct <value> as result from ...) a_N_`). Undefined
+     * (`select json_agg(<converted _array_N_.result>) from (select distinct <value> as result from ...) _array_N_`). Undefined
      * when that isn't the case, and the distinct stays inside the aggregate.
      */
     protected getDistinctAggregatedArrayToWrap(

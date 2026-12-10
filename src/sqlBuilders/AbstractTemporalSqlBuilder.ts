@@ -1,3 +1,4 @@
+import type { GeneratedNameRole } from '../tables/generatedNames.js'
 import { instantRoundingOf } from '../typeSystem/temporalOptions/instantOptions.js'
 import type { SqlBuildContext } from './SqlBuildContext.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
@@ -392,21 +393,36 @@ export abstract class AbstractTemporalSqlBuilder<
         return operand instanceof ValueSourceNode && !(operand instanceof ColumnNode) && durationFieldsOf(operand) === undefined
     }
     /** The SQL of an operand of a computation of zones where it is used: the operand, or its name in the scalar subquery that computes it */
-    protected zonedOperandSql(context: SqlBuildContext, operand: SqlPart, name: string): string {
-        return this.isComputedZonedOperand(operand) ? 'tsq_z.' + name : this.appendSqlParenthesis(operand, context, false)
+    protected zonedOperandSql(context: SqlBuildContext, operand: SqlPart, name: GeneratedNameRole): string {
+        return this.isComputedZonedOperand(operand) ? this.zonedOperandColumn(name) : this.appendSqlParenthesis(operand, context, false)
+    }
+    /** The column of the subquery of zonedComputedOnce that gives an operand */
+    protected zonedOperandColumn(name: GeneratedNameRole): string {
+        return this.generatedName('zone') + '.' + this.generatedName(name)
     }
     /**
      * The SQL of a computation of zones, with its computed operands (see isComputedZonedOperand) computed once in
      * a scalar subquery that names them: without variables, a computed value written in each place it is used would be
      * written again in each use of a computation of it, so the text would grow exponentially with each one
      */
-    protected zonedComputedOnce(context: SqlBuildContext, sql: string, operand: unknown, name: string, other?: unknown, otherName?: string): string {
+    protected zonedComputedOnce(
+        context: SqlBuildContext,
+        sql: string,
+        operand: unknown,
+        name: GeneratedNameRole,
+        other?: unknown,
+        otherName?: GeneratedNameRole,
+    ): string {
         // A const is written with its type: a column of the subquery has the type of what it selects
-        let columns = this.isComputedZonedOperand(operand) ? this.appendSql(operand, context, this.typesTemporalConsts()) + ' as ' + name : ''
-        if (other !== undefined && this.isComputedZonedOperand(other)) {
-            columns += (columns === '' ? '' : ', ') + this.appendSql(other, context, this.typesTemporalConsts()) + ' as ' + otherName
+        let columns = this.isComputedZonedOperand(operand)
+            ? this.appendSql(operand, context, this.typesTemporalConsts()) + ' as ' + this.generatedName(name)
+            : ''
+        if (otherName !== undefined && this.isComputedZonedOperand(other)) {
+            columns += (columns === '' ? '' : ', ') + this.appendSql(other, context, this.typesTemporalConsts()) + ' as ' + this.generatedName(otherName)
         }
-        return columns === '' ? sql : '(select ' + sql + ' from (select ' + columns + this.fromNoTable() + this.zonedComputedOnceFence() + ') tsq_z)'
+        return columns === ''
+            ? sql
+            : '(select ' + sql + ' from (select ' + columns + this.fromNoTable() + this.zonedComputedOnceFence() + ') ' + this.generatedName('zone') + ')'
     }
     /** What keeps the database from computing a value named in a scalar subquery again in each place it is used (see zonedComputedOnce) */
     protected zonedComputedOnceFence(): string {
@@ -522,7 +538,7 @@ export abstract class AbstractTemporalSqlBuilder<
         if (!this.supportZonedDateTimes()) {
             return this.zonedDateTimeUnsupported()
         }
-        return this.zonedOperandSql(context, valueSource, 'x')
+        return this.zonedOperandSql(context, valueSource, 'zoned')
     }
     /** The hours from the start of its day to the start of the next one, in its zone: Temporal's `hoursInDay` */
     zonedHoursInDay(_context: SqlBuildContext, _valueSource: SqlPart): string {
@@ -545,7 +561,7 @@ export abstract class AbstractTemporalSqlBuilder<
         if (!this.supportZonedDateTimes() || (interpretation.offset !== 'use' && interpretation.offset !== 'reject')) {
             return this.zonedDateTimeUnsupported()
         }
-        const zoned = this.zonedOperandSql(context, value, 'x')
+        const zoned = this.zonedOperandSql(context, value, 'zoned')
         const zone = this.zonedZoneOf(context, value, zoned)
         const wall = this.zonedWallClockOfPlain(this.appendSql(valueSource, context, false))
         const offset =
@@ -557,7 +573,7 @@ export abstract class AbstractTemporalSqlBuilder<
             interpretation.offset === 'use'
                 ? withOffset
                 : this.zonedOrError(context, withOffset, 'case when ' + this.zonedIsWallClockOf(withOffset, zone, wall) + ' then 28 else 29 end')
-        return this.zonedComputedOnce(context, this.zonedOfUtc(utc, zone), value, 'x')
+        return this.zonedComputedOnce(context, this.zonedOfUtc(utc, zone), value, 'zoned')
     }
     zonedAddDuration(context: SqlBuildContext, valueSource: SqlPart, value: unknown, _typeClass: DataTypeClass): string {
         return this.withSignOfDurationFieldsChecked(context, this.appendZonedWithDuration(context, valueSource, value, 1, false), value, 'timestamp')
@@ -2303,7 +2319,7 @@ export abstract class AbstractTemporalSqlBuilder<
                 // plus two (half way to an odd multiple); with the sign of the value
                 if (this.differenceHalfEvenOverTotalOnce()) {
                     // The total is written once, named in a scalar subquery, where it is long (see differenceHalfEvenOverTotalOnce)
-                    const t = 'tsq_r.t'
+                    const t = this.generatedName('ticks') + '.' + this.generatedName('value')
                     const formula =
                         this.signOf(t) +
                         ' * (' +
@@ -2314,7 +2330,18 @@ export abstract class AbstractTemporalSqlBuilder<
                         twoSteps +
                         ' then 1 else 0 end) * ' +
                         step
-                    return '(select ' + formula + ' from (select ' + this.differenceTotalInTicks(context, d) + ' as t' + this.fromNoTable() + ') tsq_r)'
+                    return (
+                        '(select ' +
+                        formula +
+                        ' from (select ' +
+                        this.differenceTotalInTicks(context, d) +
+                        ' as ' +
+                        this.generatedName('value') +
+                        this.fromNoTable() +
+                        ') ' +
+                        this.generatedName('ticks') +
+                        ')'
+                    )
                 }
                 const sign = this.signOf(this.differenceTotalInTicks(context, d))
                 const moved = '(2 * abs(' + this.differenceTotalInTicks(context, d) + ') + ' + step + ')'

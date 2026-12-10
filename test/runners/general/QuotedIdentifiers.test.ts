@@ -144,7 +144,7 @@ describe('Identifiers declared quoted', () => {
     test('a-name-composed-with-a-quoted-one-takes-it-without-its-quotes', () => {
         const conn = new PostgreSql17DB(ofDatabase(new MockQueryRunner(() => 1), 'postgreSql'))
         expect(updateWithOldValues(conn).query()).toBe(
-            'update "Organization" as _new_ set "Plan" = _old_.Other__Label from (select _old_.*, "Other"."Label" as Other__Label from "Organization" as _old_, "Other" where _old_.other_id = "Other".id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _old_."Plan" as "oldPlan", _new_."Plan" as plan, _old_.Other__Label as label',
+            'update "Organization" as _new_ set "Plan" = _old_._Other__Label_ from (select _old_.*, "Other"."Label" as _Other__Label_ from "Organization" as _old_, "Other" where _old_.other_id = "Other".id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _old_."Plan" as "oldPlan", _new_."Plan" as plan, _old_._Other__Label_ as label',
         )
     })
 })

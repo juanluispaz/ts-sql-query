@@ -493,7 +493,7 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
         const rows = await ctx.conn.selectFromNoTable().select({ statuses: statusArray }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select json_group_array(a_1_.result) from (select status as result from issue where status = ?1 union select status as result from issue where status = ?2) as a_1_) as statuses"`,
+            `"select (select json_group_array(_array_1_.result) from (select status as result from issue where status = ?1 union select status as result from issue where status = ?2) as _array_1_) as statuses"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -614,7 +614,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select issue.id as id, (select json_group_array(a_1_.result) from (select other.title as result from issue as other where other.assignee_id = app_user.id union select other.title as result from issue as other where other.status = ?1) as a_1_) as related from issue left join app_user on app_user.id = issue.assignee_id order by id"`,
+            `"select issue.id as id, (select json_group_array(_array_1_.result) from (select other.title as result from issue as other where other.assignee_id = app_user.id union select other.title as result from issue as other where other.status = ?1) as _array_1_) as related from issue left join app_user on app_user.id = issue.assignee_id order by id"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

@@ -210,7 +210,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select json_arrayagg(json_object('iid' value a_1_.iid, 'body' value a_1_.body)) from (select id as iid, "body" as body from issue where id = :0 union select id as iid, "body" as body from issue where id = :1 union select id as iid, "body" as body from issue where id = :2) a_1_) as "arr" from dual"`,
+            `"select (select json_arrayagg(json_object('iid' value "_array_1_".iid, 'body' value "_array_1_".body)) from (select id as iid, "body" as body from issue where id = :0 union select id as iid, "body" as body from issue where id = :1 union select id as iid, "body" as body from issue where id = :2) "_array_1_") as "arr" from dual"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -286,7 +286,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select json_arrayagg(json_object('iid' value a_1_.iid, 'body' value a_1_.body)) from (select id as iid, "body" as body from issue where id = :0 union all select id as iid, "body" as body from issue where id = :1) a_1_) as "arr" from dual"`,
+            `"select (select json_arrayagg(json_object('iid' value "_array_1_".iid, 'body' value "_array_1_".body)) from (select id as iid, "body" as body from issue where id = :0 union all select id as iid, "body" as body from issue where id = :1) "_array_1_") as "arr" from dual"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -357,7 +357,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select json_arrayagg(json_object('iid' value a_1_.iid, 'body' value a_1_.body)) from (select id as iid, "body" as body from issue where id in (:0, :1) intersect select id as iid, "body" as body from issue where id = :2) a_1_) as "arr" from dual"`,
+            `"select (select json_arrayagg(json_object('iid' value "_array_1_".iid, 'body' value "_array_1_".body)) from (select id as iid, "body" as body from issue where id in (:0, :1) intersect select id as iid, "body" as body from issue where id = :2) "_array_1_") as "arr" from dual"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -424,7 +424,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select json_arrayagg(json_object('iid' value a_1_.iid, 'body' value a_1_.body)) from (select id as iid, "body" as body from issue where id in (:0, :1) intersect all select id as iid, "body" as body from issue where id = :2) a_1_) as "arr" from dual"`,
+            `"select (select json_arrayagg(json_object('iid' value "_array_1_".iid, 'body' value "_array_1_".body)) from (select id as iid, "body" as body from issue where id in (:0, :1) intersect all select id as iid, "body" as body from issue where id = :2) "_array_1_") as "arr" from dual"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -487,7 +487,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select json_arrayagg(json_object('iid' value a_1_.iid, 'body' value a_1_.body)) from (select id as iid, "body" as body from issue where id in (:0, :1) minus select id as iid, "body" as body from issue where id = :2) a_1_) as "arr" from dual"`,
+            `"select (select json_arrayagg(json_object('iid' value "_array_1_".iid, 'body' value "_array_1_".body)) from (select id as iid, "body" as body from issue where id in (:0, :1) minus select id as iid, "body" as body from issue where id = :2) "_array_1_") as "arr" from dual"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -554,7 +554,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select json_arrayagg(json_object('iid' value a_1_.iid, 'body' value a_1_.body)) from (select id as iid, "body" as body from issue where id in (:0, :1) minus all select id as iid, "body" as body from issue where id = :2) a_1_) as "arr" from dual"`,
+            `"select (select json_arrayagg(json_object('iid' value "_array_1_".iid, 'body' value "_array_1_".body)) from (select id as iid, "body" as body from issue where id in (:0, :1) minus all select id as iid, "body" as body from issue where id = :2) "_array_1_") as "arr" from dual"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -617,7 +617,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select json_arrayagg(json_object('iid' value a_1_.iid, 'body' value a_1_.body)) from (select id as iid, "body" as body from issue where id in (:0, :1) minus select id as iid, "body" as body from issue where id = :2) a_1_) as "arr" from dual"`,
+            `"select (select json_arrayagg(json_object('iid' value "_array_1_".iid, 'body' value "_array_1_".body)) from (select id as iid, "body" as body from issue where id in (:0, :1) minus select id as iid, "body" as body from issue where id = :2) "_array_1_") as "arr" from dual"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -680,7 +680,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select json_arrayagg(json_object('iid' value a_1_.iid, 'body' value a_1_.body)) from (select id as iid, "body" as body from issue where id in (:0, :1) minus all select id as iid, "body" as body from issue where id = :2) a_1_) as "arr" from dual"`,
+            `"select (select json_arrayagg(json_object('iid' value "_array_1_".iid, 'body' value "_array_1_".body)) from (select id as iid, "body" as body from issue where id in (:0, :1) minus all select id as iid, "body" as body from issue where id = :2) "_array_1_") as "arr" from dual"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -955,7 +955,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select json_arrayagg(json_object('ref' value a_1_.ref, 'assigneeId' value a_1_.assigneeId)) from (select "body" as ref, assignee_id as assigneeId from issue where id = :0 union select "body" as ref, assignee_id as assigneeId from issue where id = :1) a_1_) as "arr" from dual"`,
+            `"select (select json_arrayagg(json_object('ref' value "_array_1_".ref, 'assigneeId' value "_array_1_".assigneeId)) from (select "body" as ref, assignee_id as assigneeId from issue where id = :0 union select "body" as ref, assignee_id as assigneeId from issue where id = :1) "_array_1_") as "arr" from dual"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1003,7 +1003,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select json_arrayagg(json_object('name' value a_1_.name)) from (select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = :0 union select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = :1) a_1_) as "arr" from dual"`,
+            `"select (select json_arrayagg(json_object('name' value "_array_1_".name)) from (select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = :0 union select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = :1) "_array_1_") as "arr" from dual"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

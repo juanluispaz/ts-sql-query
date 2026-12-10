@@ -573,7 +573,7 @@ The executed query is:
     select 
         id as id,
         name as name,
-        cast((select json_arrayagg(a_1_.result) from (select distinct last_name as result from customer where company_id = company.id) as a_1_) as char) as lastNames
+        cast((select json_arrayagg(_array_1_.result) from (select distinct last_name as result from customer where company_id = company.id) as _array_1_) as char) as lastNames
     from company
     ```
 === "Oracle"
@@ -581,7 +581,7 @@ The executed query is:
     select 
         id as "id",
         name as "name",
-        (select json_arrayagg(a_1_.result null on null) from (select distinct last_name as result from customer where company_id = company.id) a_1_) as "lastNames"
+        (select json_arrayagg("_array_1_".result null on null) from (select distinct last_name as result from customer where company_id = company.id) "_array_1_") as "lastNames"
     from company
     ```
 ===+ "PostgreSQL"
@@ -589,7 +589,7 @@ The executed query is:
     select 
         id as id,
         name as name,
-        ((select json_agg(a_1_.result) from (select distinct last_name as result from customer where company_id = company.id) as a_1_))::text as "lastNames"
+        ((select json_agg(_array_1_.result) from (select distinct last_name as result from customer where company_id = company.id) as _array_1_))::text as "lastNames"
     from company
     ```
 === "SQLite"
@@ -597,7 +597,7 @@ The executed query is:
     select 
         id as id,
         name as name,
-        (select json_group_array(a_1_.result) from (select distinct last_name as result from customer where company_id = company.id) as a_1_) as lastNames
+        (select json_group_array(_array_1_.result) from (select distinct last_name as result from customer where company_id = company.id) as _array_1_) as lastNames
     from company
     ```
 === "SQL Server"
@@ -605,7 +605,7 @@ The executed query is:
     select 
         id as id,
         name as name,
-        (select json_arrayagg(a_1_.result null on null) from (select distinct last_name as result from customer where company_id = company.id) as a_1_) as lastNames
+        (select json_arrayagg(_array_1_.result null on null) from (select distinct last_name as result from customer where company_id = company.id) as _array_1_) as lastNames
     from company
     ```
 

@@ -383,7 +383,7 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (select id as id, name as name from project where organization_id = "organization".id order by id offset 0 rows) a_1_) as "projects" from "organization" where id = :0"`,
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value "_array_1_".id, 'name' value "_array_1_".name)) from (select id as id, name as name from project where organization_id = "organization".id order by id offset 0 rows) "_array_1_") as "projects" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

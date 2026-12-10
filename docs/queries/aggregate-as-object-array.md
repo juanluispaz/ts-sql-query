@@ -414,9 +414,9 @@ The executed query is:
         name as name, 
         cast((
             select json_arrayagg(json_object(
-                'id', a_1_.id, 
-                'firstName', a_1_.firstName, 
-                'lastName', a_1_.lastName
+                'id', _array_1_.id, 
+                'firstName', _array_1_.firstName, 
+                'lastName', _array_1_.lastName
             )) 
             from (
                 select 
@@ -427,7 +427,7 @@ The executed query is:
                 where company_id = company.id 
                 order by id 
                 limit 2147483647
-            ) as a_1_
+            ) as _array_1_
         ) as char) as customers 
     from company 
     where id = ?
@@ -439,9 +439,9 @@ The executed query is:
         name as "name", 
         (
             select json_arrayagg(json_object(
-                'id' value a_1_.id, 
-                'firstName' value a_1_.firstName, 
-                'lastName' value a_1_.lastName
+                'id' value "_array_1_".id, 
+                'firstName' value "_array_1_".firstName, 
+                'lastName' value "_array_1_".lastName
             )) 
             from (
                 select 
@@ -452,7 +452,7 @@ The executed query is:
                 where company_id = company.id 
                 order by id 
                 offset 0 rows
-            ) a_1_
+            ) "_array_1_"
         ) as "customers" 
         from company 
         where id = :0
@@ -464,9 +464,9 @@ The executed query is:
         name as name, 
         ((
             select json_agg(json_build_object(
-                'id', a_1_.id, 
-                'firstName', a_1_.firstName,
-                'lastName', a_1_.lastName
+                'id', _array_1_.id, 
+                'firstName', _array_1_.firstName,
+                'lastName', _array_1_.lastName
             )) 
             from (
                 select 
@@ -476,7 +476,7 @@ The executed query is:
                 from customer 
                 where company_id = company.id 
                 order by id
-            ) as a_1_
+            ) as _array_1_
         ))::text as customers 
     from company 
     where id = $1
@@ -488,9 +488,9 @@ The executed query is:
         name as name, 
         (
             select json_group_array(json_object(
-                'id', a_1_.id, 
-                'firstName', a_1_.firstName, 
-                'lastName', a_1_.lastName
+                'id', _array_1_.id, 
+                'firstName', _array_1_.firstName, 
+                'lastName', _array_1_.lastName
             )) 
             from (
                 select 
@@ -500,7 +500,7 @@ The executed query is:
                 from customer 
                 where company_id = company.id 
                 order by id
-            ) as a_1_
+            ) as _array_1_
         ) as customers 
     from company 
     where id = ?1
@@ -587,14 +587,14 @@ The executed query is:
         id as id, 
         name as name, 
         cast((
-            select json_arrayagg(a_1_.result) 
+            select json_arrayagg(_array_1_.result) 
             from (
                 select concat(first_name, ?, last_name) as result 
                 from customer 
                 where company_id = company.id 
                 order by result 
                 limit 2147483647
-            ) as a_1_
+            ) as _array_1_
         ) as char) as customers 
         from company 
         where id = ?
@@ -605,13 +605,13 @@ The executed query is:
         id as "id", 
         name as "name", 
         (
-            select json_arrayagg(a_1_.result null on null) 
+            select json_arrayagg("_array_1_".result null on null) 
             from (
                 select first_name || :0 || last_name as result 
                 from customer 
                 where company_id = company.id 
                 order by result offset 0 rows
-            ) a_1_
+            ) "_array_1_"
         ) as "customers" 
     from company 
     where id = :1
@@ -622,13 +622,13 @@ The executed query is:
         id as id, 
         name as name, 
         ((
-            select json_agg(a_1_.result) 
+            select json_agg(_array_1_.result) 
             from (
                 select first_name || $1 || last_name as result 
                 from customer 
                 where company_id = company.id 
                 order by result
-            ) as a_1_
+            ) as _array_1_
         ))::text as customers 
         from company 
         where id = $2
@@ -639,13 +639,13 @@ The executed query is:
         id as id, 
         name as name, 
         (
-            select json_group_array(a_1_.result) 
+            select json_group_array(_array_1_.result) 
             from (
                 select first_name || ?1 || last_name as result 
                 from customer 
                 where company_id = company.id 
                 order by result
-            ) as a_1_
+            ) as _array_1_
         ) as customers 
     from company 
     where id = ?2
@@ -656,14 +656,14 @@ The executed query is:
         id as id, 
         name as name, 
         (
-            select json_arrayagg(a_1_.result null on null) 
+            select json_arrayagg(_array_1_.result null on null) 
             from (
                 select first_name + @0 + last_name as result 
                 from customer 
                 where company_id = company.id 
                 order by result 
                 offset 0 rows
-            ) as a_1_
+            ) as _array_1_
         ) as customers 
         from company 
         where id = @1
@@ -727,7 +727,7 @@ The executed query is:
     select 
         id as id, 
         name as name, 
-        cast((select json_arrayagg(json_object('id', a_1_.id, 'firstName', a_1_.firstName)) from (select id as id, first_name as firstName from customer where company_id = company.id order by id desc limit ?) as a_1_) as char) as lastCustomers 
+        cast((select json_arrayagg(json_object('id', _array_1_.id, 'firstName', _array_1_.firstName)) from (select id as id, first_name as firstName from customer where company_id = company.id order by id desc limit ?) as _array_1_) as char) as lastCustomers 
     from company
     ```
 === "Oracle"
@@ -735,7 +735,7 @@ The executed query is:
     select 
         id as "id", 
         name as "name", 
-        (select json_arrayagg(json_object('id' value a_1_.id, 'firstName' value a_1_.firstName)) from (select id as id, first_name as firstName from customer where company_id = company.id order by id desc fetch next :0 rows only) a_1_) as "lastCustomers" 
+        (select json_arrayagg(json_object('id' value "_array_1_".id, 'firstName' value "_array_1_".firstName)) from (select id as id, first_name as firstName from customer where company_id = company.id order by id desc fetch next :0 rows only) "_array_1_") as "lastCustomers" 
     from company
     ```
 ===+ "PostgreSQL"
@@ -743,7 +743,7 @@ The executed query is:
     select 
         id as id, 
         name as name, 
-        ((select json_agg(json_build_object('id', a_1_.id, 'firstName', a_1_.firstName)) from (select id as id, first_name as firstName from customer where company_id = company.id order by id desc limit $1) as a_1_))::text as "lastCustomers" 
+        ((select json_agg(json_build_object('id', _array_1_.id, 'firstName', _array_1_.firstName)) from (select id as id, first_name as firstName from customer where company_id = company.id order by id desc limit $1) as _array_1_))::text as "lastCustomers" 
     from company
     ```
 === "SQLite"
@@ -751,7 +751,7 @@ The executed query is:
     select 
         id as id, 
         name as name, 
-        (select json_group_array(json_object('id', a_1_.id, 'firstName', a_1_.firstName)) from (select id as id, first_name as firstName from customer where company_id = company.id order by id desc limit ?1) as a_1_) as lastCustomers 
+        (select json_group_array(json_object('id', _array_1_.id, 'firstName', _array_1_.firstName)) from (select id as id, first_name as firstName from customer where company_id = company.id order by id desc limit ?1) as _array_1_) as lastCustomers 
     from company
     ```
 === "SQL Server"
@@ -902,7 +902,7 @@ The executed query is:
         parent_id as parentId, 
         cast((
             with recursive 
-                recursive_select_1 as (
+                _recursive_1_ as (
                     select 
                         parentCompany.id as id, 
                         parentCompany.name as name, 
@@ -917,14 +917,14 @@ The executed query is:
                         parentCompany.name as name, 
                         parentCompany.parent_id as parentId 
                     from company as parentCompany 
-                    join recursive_select_1 on recursive_select_1.parentId = parentCompany.id
+                    join _recursive_1_ on _recursive_1_.parentId = parentCompany.id
                 ) 
             select json_arrayagg(json_object(
                 'id', id, 
                 'name', name, 
                 'parentId', parentId
             )) 
-            from recursive_select_1
+            from _recursive_1_
         ) as char) as parents 
     from company 
     where id = ?
@@ -947,7 +947,7 @@ The executed query is:
         parent_id as "parentId", 
         ((
             with recursive 
-                recursive_select_1 as (
+                _recursive_1_ as (
                     select 
                         parentCompany.id as id, 
                         parentCompany.name as name, 
@@ -962,14 +962,14 @@ The executed query is:
                         parentCompany.name as name, 
                         parentCompany.parent_id as parentId 
                     from company as parentCompany 
-                    join recursive_select_1 on recursive_select_1.parentId = parentCompany.id
+                    join _recursive_1_ on _recursive_1_.parentId = parentCompany.id
                 ) 
             select json_agg(json_build_object(
                 'id', id, 
                 'name', name, 
                 'parentId', parentId
             )) 
-            from recursive_select_1
+            from _recursive_1_
         ))::text as parents 
     from company 
     where id = $1
@@ -982,7 +982,7 @@ The executed query is:
         parent_id as parentId, 
         (
             with recursive 
-                recursive_select_1 as (
+                _recursive_1_ as (
                     select 
                         parentCompany.id as id, 
                         parentCompany.name as name, 
@@ -997,14 +997,14 @@ The executed query is:
                         parentCompany.name as name, 
                         parentCompany.parent_id as parentId 
                     from company as parentCompany 
-                    join recursive_select_1 on recursive_select_1.parentId = parentCompany.id
+                    join _recursive_1_ on _recursive_1_.parentId = parentCompany.id
                 ) 
             select json_group_array(json_object(
                 'id', id, 
                 'name', name, 
                 'parentId', parentId
             )) 
-            from recursive_select_1
+            from _recursive_1_
         ) as parents 
     from company 
     where id = ?1
@@ -1270,7 +1270,7 @@ The executed query is:
     ```mysql
     select 
         id as id, 
-        cast((select json_arrayagg(json_object('id', a_1_.id, 'birthday', a_1_.birthday)) from (select id as id, birthday as birthday from customer where company_id = company.id order by id limit 2147483647) as a_1_) as char) as customers 
+        cast((select json_arrayagg(json_object('id', _array_1_.id, 'birthday', _array_1_.birthday)) from (select id as id, birthday as birthday from customer where company_id = company.id order by id limit 2147483647) as _array_1_) as char) as customers 
     from company 
     where id = ?
     ```
@@ -1278,7 +1278,7 @@ The executed query is:
     ```oracle
     select 
         id as "id", 
-        (select json_arrayagg(json_object('id' value a_1_.id, 'birthday' value a_1_.birthday)) from (select id as id, birthday as birthday from customer where company_id = company.id order by id offset 0 rows) a_1_) as "customers" 
+        (select json_arrayagg(json_object('id' value "_array_1_".id, 'birthday' value "_array_1_".birthday)) from (select id as id, birthday as birthday from customer where company_id = company.id order by id offset 0 rows) "_array_1_") as "customers" 
     from company 
     where id = :0
     ```
@@ -1286,7 +1286,7 @@ The executed query is:
     ```postgresql
     select 
         id as id, 
-        ((select json_agg(json_build_object('id', a_1_.id, 'birthday', a_1_.birthday)) from (select id as id, birthday as birthday from customer where company_id = company.id order by id) as a_1_))::text as customers 
+        ((select json_agg(json_build_object('id', _array_1_.id, 'birthday', _array_1_.birthday)) from (select id as id, birthday as birthday from customer where company_id = company.id order by id) as _array_1_))::text as customers 
     from company 
     where id = $1
     ```
@@ -1294,7 +1294,7 @@ The executed query is:
     ```sqlite
     select 
         id as id, 
-        (select json_group_array(json_object('id', a_1_.id, 'birthday', a_1_.birthday)) from (select id as id, birthday as birthday from customer where company_id = company.id order by id) as a_1_) as customers 
+        (select json_group_array(json_object('id', _array_1_.id, 'birthday', _array_1_.birthday)) from (select id as id, birthday as birthday from customer where company_id = company.id order by id) as _array_1_) as customers 
     from company 
     where id = ?1
     ```

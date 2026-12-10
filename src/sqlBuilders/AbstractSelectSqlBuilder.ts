@@ -1,3 +1,4 @@
+import { generatedName } from '../tables/generatedNames.js'
 import { isRequiredOptionality } from '../typeSystem/valueSource.js'
 import type { HavingOverADerivedTable, SelectColumnSql, SqlBuildContext } from './SqlBuildContext.js'
 import { RawFragmentImpl } from '../nodes/RawFragmentImpl.js'
@@ -522,7 +523,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         context: SqlBuildContext,
     ): HavingOverADerivedTable {
         return {
-            alias: 'h_' + context.generateUnique() + '_',
+            alias: this.newGeneratedName('grouped', context),
             query,
             having,
             columnsOverIt,
@@ -812,14 +813,14 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             foundInsideASelect.length = 0
         }
     }
-    /** A value the derived table gives as a column of its own, `v_N_` */
+    /** A value the derived table gives as a column of its own, `_value_N_` */
     private appendValueOfTheDerivedTable(value: ValueSourceNode, derivedTable: HavingOverADerivedTable, context: SqlBuildContext): string {
         const alias = this.newValueOfTheDerivedTable(value, derivedTable, context)
         return ', ' + this.appendSelectColumn(value.valueSource, context, undefined, false) + ' as ' + alias
     }
-    /** The name of a value the derived table gives as a column of its own, `v_N_`, to be written in it */
+    /** The name of a value the derived table gives as a column of its own, `_value_N_`, to be written in it */
     private newValueOfTheDerivedTable(value: ValueSourceNode, derivedTable: HavingOverADerivedTable, context: SqlBuildContext): string {
-        const alias = this.appendColumnAlias('v_' + (derivedTable.valueColumns + 1) + '_', context)
+        const alias = this.appendColumnAlias(generatedName('value', derivedTable.valueColumns + 1), context)
         derivedTable.valueColumns++
         derivedTable.values.push(value)
         derivedTable.valueNames.push(derivedTable.alias + '.' + alias)
@@ -1067,7 +1068,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
 
         const customization = query.customization
         const needAggregateArrayWrapper = this.needsAggregateArrayWrapper(query, context)
-        const aggregateId = needAggregateArrayWrapper ? context.generateUnique() : 0
+        const arrayAlias = needAggregateArrayWrapper ? this.newGeneratedName('array', context) : ''
 
         if (query.type === 'compound') {
             this.setSafeTableOrView(context, undefined)
@@ -1075,7 +1076,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             let selectQuery = ''
 
             if (needAggregateArrayWrapper) {
-                selectQuery += this.appendAggregateArrayWrapperBegin(query, context, aggregateId)
+                selectQuery += this.appendAggregateArrayWrapperBegin(query, context, arrayAlias)
                 context.aggregateArrayWrapped = true
             }
 
@@ -1100,7 +1101,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             context.resultConversionDeferred = oldResultConversionDeferred
 
             if (wrapCompoundOrderBy) {
-                const wrapperAlias = 'o_' + context.generateUnique() + '_'
+                const wrapperAlias = this.newGeneratedName('sorted', context)
                 selectQuery +=
                     'select ' +
                     (conversionWrap ? this.appendResultConversionWrapperColumns(query, context, wrapperAlias) : '*') +
@@ -1141,7 +1142,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             }
 
             if (needAggregateArrayWrapper) {
-                selectQuery += this.appendAggregateArrayWrapperEnd(query, context, aggregateId)
+                selectQuery += this.appendAggregateArrayWrapperEnd(query, context, arrayAlias)
             }
 
             this.setSafeTableOrView(context, oldSafeTableOrView)
@@ -1204,7 +1205,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         let selectQuery = ''
 
         if (needAggregateArrayWrapper) {
-            selectQuery += this.appendAggregateArrayWrapperBegin(query, context, aggregateId)
+            selectQuery += this.appendAggregateArrayWrapperBegin(query, context, arrayAlias)
             context.aggregateArrayWrapped = true
         }
 
@@ -1456,10 +1457,9 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
 
         if (distinctAggregatedArray) {
             // The aggregate over the distinct values, which it converts
-            const aggregateId = context.generateUnique()
-            const wrapperAlias = 'a_' + aggregateId + '_'
+            const wrapperAlias = this.newGeneratedName('array', context)
             const property = distinctAggregatedArray.property
-            let aggregate = this.appendAggregateArrayWrappedColumns(distinctAggregatedArray.aggregatedArrayColumns, context, aggregateId)
+            let aggregate = this.appendAggregateArrayWrappedColumns(distinctAggregatedArray.aggregatedArrayColumns, context, wrapperAlias)
             if (isOutermostQuery) {
                 aggregate = this.finalizeAggregatedArrayResult(aggregate)
                 if (convertColumns) {
@@ -1498,7 +1498,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 // The order by can't be written over the select, or the distinct must compare the values: the select is
                 // wrapped, and the order by is written over the query that wraps it, where the columns of the select are
                 // the columns of the from
-                const wrapperAlias = 'o_' + context.generateUnique() + '_'
+                const wrapperAlias = this.newGeneratedName('sorted', context)
                 selectQuery =
                     selectQuery.substring(0, selectStart) +
                     'select ' +
@@ -1539,7 +1539,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         }
 
         if (needAggregateArrayWrapper) {
-            selectQuery += this.appendAggregateArrayWrapperEnd(query, context, aggregateId)
+            selectQuery += this.appendAggregateArrayWrapperEnd(query, context, arrayAlias)
         }
 
         this.setSafeTableOrView(context, oldSafeTableOrView)
@@ -2504,7 +2504,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
     protected buildSelectAsAggregatedArray(_query: SelectData, _context: SqlBuildContext): string {
         return ''
     }
-    protected appendAggregateArrayWrapperBegin(query: SelectData, context: SqlBuildContext, aggregateId: number): string {
+    protected appendAggregateArrayWrapperBegin(query: SelectData, context: SqlBuildContext, arrayAlias: string): string {
         let aggregatedArrayColumns
         if (query.oneColumn) {
             aggregatedArrayColumns = query.columns['result']
@@ -2517,16 +2517,16 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         } else {
             aggregatedArrayColumns = query.columns
         }
-        return 'select ' + this.appendAggregateArrayWrappedColumns(aggregatedArrayColumns, context, aggregateId) + ' from ('
+        return 'select ' + this.appendAggregateArrayWrappedColumns(aggregatedArrayColumns, context, arrayAlias) + ' from ('
     }
-    protected appendAggregateArrayWrapperEnd(_query: SelectData, _context: SqlBuildContext, aggregateId: number): string {
+    protected appendAggregateArrayWrapperEnd(_query: SelectData, _context: SqlBuildContext, arrayAlias: string): string {
         let result = ')'
         if (this.supportTableAliasWithAs()) {
             result += ' as '
         } else {
             result += ' '
         }
-        result += 'a_' + aggregateId + '_'
+        result += arrayAlias
         return result
     }
     protected appendAggregateArrayColumns(
@@ -2568,7 +2568,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
     protected appendAggregateArrayWrappedColumns(
         aggregatedArrayColumns: AggregatedArrayColumnsObject | AnyValueSource,
         context: SqlBuildContext,
-        aggregateId: number,
+        arrayAlias: string,
     ): string {
         if (isValueSource(aggregatedArrayColumns)) {
             return (
@@ -2576,7 +2576,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                 '(' +
                 this.appendAggregatedArrayValueProjection(
                     aggregatedArrayColumns,
-                    this.aggregateArrayWrappedValue(aggregatedArrayColumns, 'a_' + aggregateId + '_.result'),
+                    this.aggregateArrayWrappedValue(aggregatedArrayColumns, arrayAlias + '.result'),
                     context,
                     true,
                 ) +
@@ -2599,7 +2599,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
                     separator +
                     this.appendAggregatedArrayValueProjection(
                         column,
-                        this.aggregateArrayWrappedValue(column, 'a_' + aggregateId + '_.' + this.escape(prop, true)),
+                        this.aggregateArrayWrappedValue(column, arrayAlias + '.' + this.escape(prop, true)),
                         context,
                         true,
                     )

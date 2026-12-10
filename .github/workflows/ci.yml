@@ -8,7 +8,8 @@ name: CI
 jobs:
   build:
     name: build library
-    runs-on: ubuntu-latest
+    # Prisma 4.5.0 does not support OpenSSL 3.5, included in newer Ubuntu versions
+    runs-on: ubuntu-24.04
     strategy:
         matrix:
             node-version: [22.x]

@@ -21,6 +21,7 @@ import {
     type TypeAdapterValueToDBContext,
     type TypeAdapterProjectionContext,
     Table,
+    TsSqlError,
 } from '#ts-sql-query'
 
 // The data types of the values of the user, each one a class of the family of its values
@@ -549,6 +550,95 @@ describe(ctx.label, () => {
         assertType<Exact<typeof rows, { projectId: number; releases: { id: number; day: ReleaseDay }[] }[]>>()
         expect(plain).toEqual([{ projectId: 2, releases: [{ id: 3, day: dayOf(2024, 3, 1) }] }])
         expect(rows).toEqual([{ projectId: 2, releases: [{ id: 3, day: dayOf(2024, 3, 1) }] }])
+    })
+
+    test('transform-projection-aggregated-array/a-double-given-as-a-text-that-isnt-a-number', async () => {
+        // An adapter gives the rating of a release inside the JSON as the text `rating <the rating>`, which isn't a
+        // number, without requesting another type, and reads it back without its prefix. Before SQL Server 2025 the
+        // library writes the JSON, and a float the connection gives as the text of its digits goes in it as a number
+        // while the type requested is still the double: that text isn't a number, the JSON isn't valid, and the query
+        // is rejected when it is read. An adapter that gives another text requests the type it gives
+        // (`setRequestedType('string')`), and its text goes as a JSON string
+        const ratingText: TypeAdapter = {
+            transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown {
+                return next.transformValueFromDB(typeof value === 'string' && value.startsWith('rating ') ? value.slice('rating '.length) : value, context)
+            },
+            transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown {
+                return next.transformValueToDB(value, context)
+            },
+            transformProjection(sql: string, context: TypeAdapterProjectionContext, next: DefaultTypeAdapter): string {
+                const projected = next.transformProjection(sql, context)
+                return context.output === 'aggregatedArrayValue' ? "'rating ' + " + projected : projected
+            },
+        }
+        const tRating = new (class TRating extends Table<DBConnection, 'TRating'> {
+            id = this.primaryKey('id', 'int')
+            avgRating = this.column('avg_rating', 'double', ratingText)
+            constructor() {
+                super('project_release')
+            }
+        })()
+        ctx.mockNext('[rating 4.5E+000]')
+        const query = ctx.conn.selectFrom(tRating).where(tRating.id.equals(1)).selectOneColumn(ctx.conn.aggregateAsArrayOfOneColumn(tRating.avgRating))
+        assertType<Exact<Awaited<ReturnType<typeof query.executeSelectOne>>, number[]>>()
+        let caught: unknown
+        try {
+            await query.executeSelectOne()
+        } catch (e) {
+            caught = e
+        }
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select concat('[', string_agg('rating ' + convert(nvarchar(41), avg_rating, 3), ','), ']') as result from project_release where id = @0"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+        expect(caught instanceof TsSqlError ? caught.errorReason.reason : caught).toBe('INVALID_JSON_RECEIVED_FROM_DATABASE')
+
+        // The same adapter requesting the type it gives, a string, after calling next: the text goes as a JSON string,
+        // and it reads that text back as the double, the original type
+        const ratingString: TypeAdapter = {
+            transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown {
+                context.resetRequestedType()
+                return next.transformValueFromDB(typeof value === 'string' && value.startsWith('rating ') ? value.slice('rating '.length) : value, context)
+            },
+            transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown {
+                return next.transformValueToDB(value, context)
+            },
+            transformProjection(sql: string, context: TypeAdapterProjectionContext, next: DefaultTypeAdapter): string {
+                const projected = next.transformProjection(sql, context)
+                if (context.output !== 'aggregatedArrayValue') {
+                    return projected
+                }
+                context.setRequestedType('string')
+                return "'rating ' + " + projected
+            },
+        }
+        const tRatingString = new (class TRatingString extends Table<DBConnection, 'TRatingString'> {
+            id = this.primaryKey('id', 'int')
+            avgRating = this.column('avg_rating', 'double', ratingString)
+            constructor() {
+                super('project_release')
+            }
+        })()
+        ctx.mockNext(JSON.stringify(['rating 4.5E+000']))
+        const ratings = await ctx.conn
+            .selectFrom(tRatingString)
+            .where(tRatingString.id.equals(1))
+            .selectOneColumn(ctx.conn.aggregateAsArrayOfOneColumn(tRatingString.avgRating))
+            .executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), 'rating ' + convert(nvarchar(41), avg_rating, 3)), 'json') + '"', ','), ']') as result from project_release where id = @0"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+        assertType<Exact<typeof ratings, number[]>>()
+        expect(ratings).toEqual([4.5])
     })
 
     test('transform-projection-aggregated-array/a-connection-converts-every-value-of-a-type', async () => {

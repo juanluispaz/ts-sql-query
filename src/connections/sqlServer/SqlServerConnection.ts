@@ -65,7 +65,7 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractC
             if (!(context instanceof TypeAdapterContextImpl)) {
                 throw contextNotOfTheLibrary(context, 'typeAdapterContext')
             }
-            context.jsonNumberProjection = result
+            context.projectsAJsonNumber = true
             return result
         }
         return super.transformProjection(sql, context)

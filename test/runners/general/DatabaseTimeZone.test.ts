@@ -48,6 +48,15 @@ class TOracleMoment extends Table<OracleOfZone, 'TOracleMoment'> {
         super('moment')
     }
 }
+class TPostgreSqlMoment extends Table<PostgreSqlMadrid, 'TPostgreSqlMoment'> {
+    id = this.primaryKey('id', 'int')
+    ts = this.optionalColumn('ts', 'localDateTime')
+    tstz = this.optionalColumn('tstz', 'localDateTime')
+    t = this.optionalColumn('t', 'localTime')
+    constructor() {
+        super('moment')
+    }
+}
 class PostgreSqlBadReferenceDate extends PostgreSqlConnection<'PostgreSqlBadReferenceDate'> {
     protected override databaseTimeZone = 'Europe/Madrid'
     protected override dateToConvertTimesBetweenZones = 'yesterday'
@@ -104,6 +113,33 @@ describe('The databaseTimeZone of the connection', () => {
     test('a-date-to-convert-times-between-zones-that-is-neither-a-date-nor-today-is-rejected', async () => {
         const conn = new PostgreSqlBadReferenceDate(ofDatabase(new MockQueryRunner(() => 1), 'postgreSql'))
         expect(await outcomeOf(() => conn.selectFromNoTable().selectOneColumn(conn.const(1, 'int')).executeSelectOne())).toBe('rejected: INVALID_CONFIGURATION')
+    })
+
+    test('postgresql-outside-utc-reads-the-instant-of-a-value-with-parentheses-only-where-its-node-needs-them', () => {
+        // A column and a call need none, an operation does; a parameter is already sent as a timestamptz and is read
+        // back as it is sent, without a second cast
+        const value = new Date('2024-01-14T09:15:30.123Z')
+        const conn = new PostgreSqlMadrid(ofDatabase(new MockQueryRunner(() => []), 'postgreSql'))
+        const tMoment = new TPostgreSqlMoment()
+        const query = conn
+            .selectFrom(tMoment)
+            .select({
+                ts: tMoment.ts,
+                t: tMoment.t,
+                sent: conn.const(value, 'localDateTime'),
+                either: tMoment.tstz.valueWhenNull(tMoment.ts),
+                later: conn.fragmentWithType('localDateTime', 'optional').sql`${tMoment.ts} + interval '1 hour'`,
+                arr: conn.aggregateAsArrayOfOneColumn(tMoment.ts),
+                sentArr: conn.aggregateAsArrayOfOneColumn(conn.const(value, 'localDateTime')),
+            })
+            .groupBy('ts', 't', 'sent', 'either')
+            .query()
+        expect(query).toBe(
+            "select ts::timestamptz as ts, (date '1972-01-01' + t)::timestamptz as t, $1::timestamptz as sent, " +
+                "coalesce(tstz, ts)::timestamptz as either, (ts + interval '1 hour')::timestamptz as later, " +
+                '(json_agg(ts::timestamptz::text))::text as arr, (json_agg($2::timestamptz::text))::text as "sentArr" ' +
+                'from moment group by ts, t, $1::timestamptz, coalesce(tstz, ts)',
+        )
     })
 
     test('oracle-outside-utc-casts-a-compared-value-to-the-type-of-the-column-and-reads-the-instant', () => {

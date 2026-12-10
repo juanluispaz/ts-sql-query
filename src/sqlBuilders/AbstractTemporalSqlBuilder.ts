@@ -45,6 +45,7 @@ import {
     withChangesOnlyWholeTime,
     durationOfFieldsHasPart,
     groupedSql,
+    durationOfFieldsPartIsAnOperation,
     isFieldGivenBefore,
     largestFieldOf,
     nanosecondsOfNumberFields,
@@ -947,8 +948,9 @@ export abstract class AbstractTemporalSqlBuilder<
             }
         }
         const duration = value
-        if (durationFieldsOf(duration)) {
-            return this.durationOfFieldsPartsSql(context, duration, fields, sign, timeInMicroseconds)
+        const given = durationFieldsOf(duration)
+        if (given) {
+            return this.durationOfFieldsPartsSql(context, duration, given, fields, sign, timeInMicroseconds)
         }
         if (fields === 'date') {
             const months = this.signedDurationTextPart(context, duration, 'M', sign)
@@ -986,15 +988,19 @@ export abstract class AbstractTemporalSqlBuilder<
     private durationOfFieldsPartsSql(
         context: SqlBuildContext,
         duration: SqlPart,
+        given: DurationFieldsGiven,
         fields: 'date' | 'time' | 'timestamp',
         sign: 1 | -1,
         timeInMicroseconds: boolean,
     ): DurationPartsSql {
+        // Each part that is an operation is grouped: it is written inside another expression (as `interval <part> day`
+        // of MySQL); a field of the query, a number or a sum is delimited, and so is its negation
         const months = fields !== 'time' && this.durationHasPart(duration, 'M') ? this.signedDurationTextPart(context, duration, 'M', sign) : undefined
         if (fields === 'date') {
+            const wholeDays = this.signedDurationOfFieldsWholeDays(context, duration, sign)
             return {
-                months: groupedSql(months),
-                days: groupedSql(this.signedDurationOfFieldsWholeDays(context, duration, sign)),
+                months,
+                days: durationOfFieldsPartIsAnOperation(given, 'wholeDays') ? groupedSql(wholeDays) : wholeDays,
                 seconds: undefined,
                 nanoseconds: undefined,
                 constant: undefined,
@@ -1009,14 +1015,19 @@ export abstract class AbstractTemporalSqlBuilder<
             const microseconds = nanoseconds === undefined ? undefined : this.truncatedDivision(nanoseconds, '1000')
             seconds =
                 seconds === undefined
-                    ? microseconds
+                    ? groupedSql(microseconds)
                     : microseconds === undefined
-                      ? seconds + ' * 1000000'
+                      ? '(' + seconds + ' * 1000000)'
                       : '(' + seconds + ' * 1000000 + ' + microseconds + ')'
-            nanoseconds = undefined
+            return { months, days, seconds, nanoseconds: undefined, constant: undefined }
         }
-        // Each part grouped: it is written inside another expression (as `interval <part> day` of MySQL)
-        return { months: groupedSql(months), days: groupedSql(days), seconds: groupedSql(seconds), nanoseconds: groupedSql(nanoseconds), constant: undefined }
+        if (durationOfFieldsPartIsAnOperation(given, 'S')) {
+            seconds = groupedSql(seconds)
+        }
+        if (durationOfFieldsPartIsAnOperation(given, 'N')) {
+            nanoseconds = groupedSql(nanoseconds)
+        }
+        return { months, days, seconds, nanoseconds, constant: undefined }
     }
     /** A part of the ISO 8601 text of a duration (see durationTextPart), negated when sign is -1 */
     protected signedDurationTextPart(context: SqlBuildContext, valueSource: SqlPart, part: 'M' | 'D' | 'S' | 'N', sign: 1 | -1): string {
@@ -1181,6 +1192,10 @@ export abstract class AbstractTemporalSqlBuilder<
             terms++
         }
         if (constant !== 0) {
+            if (terms === 0 && constant < 0) {
+                // A part never starts with a minus (see negatedSql)
+                return '(' + constant + ')'
+            }
             sql += (terms > 0 ? ' + ' : '') + constant
             terms++
         }
@@ -1258,7 +1273,8 @@ export abstract class AbstractTemporalSqlBuilder<
                 return Math.trunc(constant / 1_000_000_000)
             }
             const rest = constant % 1_000_000_000
-            return rest === 0 ? undefined : String(rest)
+            // A part never starts with a minus (see negatedSql)
+            return rest === 0 ? undefined : rest < 0 ? '(' + rest + ')' : String(rest)
         }
         if (field !== undefined && ofTheQuery === 1 && constant === 0) {
             // Its whole seconds, and the rest in nanoseconds
@@ -2501,7 +2517,7 @@ export abstract class AbstractTemporalSqlBuilder<
     durationNegated(context: SqlBuildContext, operand: SqlPart): string {
         const valueSource = this.temporalOperand(operand)
         if (!this.isDurationKeptAsText(valueSource)) {
-            return negatedSql(this.appendSqlParenthesis(valueSource, context, false))
+            return this.negatedIntervalSql(valueSource, this.appendSqlParenthesis(valueSource, context, false))
         }
         if (this.libraryFunctionsInstalled()) {
             return this.durationNegatedFunctionName() + '(' + this.appendSql(valueSource, context, false) + ')'
@@ -2520,11 +2536,22 @@ export abstract class AbstractTemporalSqlBuilder<
             this.textWithMinus(this.textFromSecondCharacter(this.appendSql(valueSource, context, false)))
         return result + ' else ' + this.textWithMinus(this.appendSql(valueSource, context, false)) + ' end'
     }
+    /**
+     * An interval negated with a minus, of the SQL of the operand written as an operand: between parentheses when the
+     * operand is itself a negation not between them already (durationNegated, also under a node that writes its SQL),
+     * which would make `--`, a comment
+     */
+    private negatedIntervalSql(operand: SqlPart, sql: string): string {
+        if (operand.operationName() === 'durationNegated' && !this.operandNeedsParenthesis(operand)) {
+            return '-(' + sql + ')'
+        }
+        return negatedSql(sql)
+    }
     durationAbs(context: SqlBuildContext, operand: SqlPart): string {
         const valueSource = this.temporalOperand(operand)
         if (!this.isDurationKeptAsText(valueSource)) {
             const interval = this.appendSqlParenthesis(valueSource, context, false)
-            return 'case when ' + interval + " < interval '0' then " + negatedSql(interval) + ' else ' + interval + ' end'
+            return 'case when ' + interval + " < interval '0' then " + this.negatedIntervalSql(valueSource, interval) + ' else ' + interval + ' end'
         }
         const result =
             'case when ' +

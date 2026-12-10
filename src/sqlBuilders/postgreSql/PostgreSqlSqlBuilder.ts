@@ -1,6 +1,7 @@
 import { durationFieldsOf } from '../../nodes/durationOfFields.js'
 import { isPlainTemporalClass } from '../../queryRunners/plainTemporalValues.js'
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
+import type { ProjectedSqlForm } from '../TypeAdapterContextImpl.js'
 import type { SelectData, SqlOperation, WithValuesData } from '../SqlBuilder.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { AbstractSqlBuilder } from '../AbstractSqlBuilder.js'
@@ -19,14 +20,14 @@ import { asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
 import { asNodeValueSource, ReceiverNode, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 import { isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { NoopNode, SqlOperation1BaseNode, SqlOperation2BaseNode, SqlOperationOfPart2Node } from '../../nodes/operations.js'
-import { typedConstOf, ConstNode, isConstNode } from '../../nodes/constants.js'
+import { typedConstOf, ConstNode, isConstNode, isConstOfAValue } from '../../nodes/constants.js'
 import { isZonedDateTimeValue } from '../../values/temporal/instantValues.js'
 import { zonedDateTimeText } from '../../values/temporal/plainDateTimeText.js'
 import { temporalFor } from '../../values/temporal/temporal.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import { durationOfParts, isZeroDuration } from '../../values/temporal/durationValues.js'
 import { plainTemporalDifferenceOf } from '../../typeSystem/temporalOptions/plainTemporalDifference.js'
-import { classOf } from '../../nodes/adaptedTypeClass.js'
+import { classOf, typeAdapterOf } from '../../nodes/adaptedTypeClass.js'
 import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
 import { arithmeticOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
@@ -819,9 +820,16 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     /**
      * The instant of a wall clock in a zone (see zonedTimeZoneSql), with Temporal's disambiguation, or PostgreSQL's
      * without the functions of the library; with a preferred offset, the wall clock with it when the zone gives it back
-     * with it ('prefer' of Temporal's option offset)
+     * with it ('prefer' of Temporal's option offset); wallOperand is the operand whose SQL is the wall clock, when it is
+     * one
      */
-    private pgInstantOfWall(wall: string, zone: string, disambiguation: ZonedDisambiguation, preferredOffset: string | undefined): string {
+    private pgInstantOfWall(
+        wall: string,
+        zone: string,
+        disambiguation: ZonedDisambiguation,
+        preferredOffset: string | undefined,
+        wallOperand?: SqlPart,
+    ): string {
         if (this.pgTemporalFunctions()) {
             return (
                 'tsq_zoned_of_wall(' +
@@ -846,8 +854,8 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         if (preferredOffset === undefined) {
             return this.pgWallAt(wall, zone)
         }
-        // The wall clock is used three times: computed once unless it is a name
-        const simple = /^[\w."]+$/.test(wall)
+        // The wall clock is used three times: computed once unless it is a column (see isComputedZonedOperand)
+        const simple = wallOperand !== undefined && !this.isComputedZonedOperand(wallOperand)
         const w = simple ? wall : 'tsq_w.w'
         const withOffset = '((' + w + ' - ' + preferredOffset + ") at time zone 'UTC')"
         const sql = 'case when ' + this.pgWallAt(withOffset, zone) + ' = ' + w + ' then ' + withOffset + ' else ' + this.pgWallAt(w, zone) + ' end'
@@ -885,7 +893,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
                     ? '(' + this.pgWallAt(zoned, zone) + ' - ' + this.zonedUtcOf(zoned) + ')'
                     : this.zonedSecondsInterval(secondsOfNanosecondsText(interpretation.offsetNanoseconds))
         }
-        return this.zonedComputedOnce(context, this.pgInstantOfWall(wall, zone, interpretation.disambiguation, offset), value, 'x')
+        return this.zonedComputedOnce(context, this.pgInstantOfWall(wall, zone, interpretation.disambiguation, offset, valueSource), value, 'x')
     }
     /**
      * A zoned date and time plus a duration (multiplied by sign), as Temporal adds it: its years, months, weeks and days
@@ -1198,12 +1206,13 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     }
     /** The instant in a zone: the instant itself, a timestamptz; the zone is the one of the query (see pgZoneOf) */
     override instantToZoned(context: SqlBuildContext, valueSource: SqlPart, _value: unknown, _typeClass: DataTypeClass): string {
-        const sql = this.appendSql(valueSource, context, this.isConstOperand(valueSource))
-        // A parameter with its type, and the instant of a zoned date and time, are already a timestamptz
-        if (/^\$\d+::timestamptz$/.test(sql) || (valueSource instanceof ValueSourceNode && valueSource.operationName() === 'zonedToInstant')) {
-            return sql
+        if (valueSource instanceof ValueSourceNode && valueSource.operationName() === 'zonedToInstant') {
+            // The instant of a zoned date and time is already a timestamptz
+            return this.appendSql(valueSource, context, false)
         }
-        return (/^(?:[\w."]+|\$\d+)$/.test(sql) ? sql : '(' + sql + ')') + '::timestamptz'
+        // A parameter goes without the type its position would force (it gets it here): $1::timestamptz
+        const sql = this.appendSql(valueSource, context, false)
+        return (this.operandNeedsParenthesis(valueSource) ? '(' + sql + ')' : sql) + '::timestamptz'
     }
     override zonedInUtc(context: SqlBuildContext, valueSource: SqlPart): string {
         return this.zonedUtcOf(this.pgZonedSql(context, valueSource))
@@ -1255,7 +1264,30 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             }
             return this.pgZonedText(value, sql, this.pgZoneText(this.pgZoneOf(context, nodeOf(value))))
         }
-        return super.appendResultColumnProjectionOfValueSource(value, sql, context)
+        if (sql === '' || !this.isDatabaseOutsideUtc()) {
+            return super.appendResultColumnProjectionOfValueSource(value, sql, context)
+        }
+        const adapterContext = this.typeAdapterContextOf(undefined)
+        adapterContext.setProjectedSqlForm(this.pgProjectedSqlForm(value))
+        const result = super.appendResultColumnProjectionOfValueSource(value, sql, context)
+        adapterContext.setProjectedSqlForm(undefined)
+        return result
+    }
+    /**
+     * What the projection of the connection needs of the SQL of a value, with a database outside UTC, to complete it with
+     * the zone of the session (see PostgreSqlConnection.transformProjection): a parameter of a date and time is already a
+     * timestamptz ($1::timestamptz); otherwise whether it needs parentheses as an operand, by its node (the SQL is its
+     * own, or its name in a select that wraps it, where an extra pair never changes the meaning)
+     */
+    private pgProjectedSqlForm(value: AnyValueSource): ProjectedSqlForm {
+        const node = nodeOf(value)
+        if (isConstOfAValue(node)) {
+            const typeClass = classOf(asNodeValueSource(value))
+            if (typeAdapterOf(typeClass) === undefined && temporalFieldsOf(typeClass) === 'timestamp') {
+                return 'timestamptz'
+            }
+        }
+        return this.operandNeedsParenthesis(node) ? 'needsParenthesis' : 'operand'
     }
     /**
      * The parts of an interval for tsq_duration_add: the function of PostgreSQL returns an interval, so of the largest
@@ -1297,8 +1329,13 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             ')) as bigint), '
         return result + 'cast(extract(microseconds from ' + interval + ') as bigint) % 1000000 * 1000'
     }
-    private pgZonedText(_value: AnyValueSource, sql: string, zone: string): string {
-        const instant = /^(?:[\w."]+|\$\d+(?:::timestamptz)?)$/.test(sql) || isWholeBetweenParentheses(sql) ? sql : '(' + sql + ')'
+    /**
+     * The text of a zoned date and time of its instant and its zone: the instant between parentheses where its node needs
+     * them as an operand (at time zone binds tighter than any operator), also when its SQL is a name read from another
+     * select (an extra pair of parentheses never changes the meaning)
+     */
+    private pgZonedText(value: AnyValueSource, sql: string, zone: string): string {
+        const instant = this.operandNeedsParenthesis(nodeOf(value)) ? '(' + sql + ')' : sql
         const bracketed = zone.startsWith("'") ? "'[" + zone.slice(1, -1) + "]'" : "'[' || " + zone + " || ']'"
         return 'to_char(' + instant + ' at time zone \'UTC\', \'YYYY-MM-DD"T"HH24:MI:SS.US"Z" BC\') || ' + bracketed
     }
@@ -1310,7 +1347,14 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
      */
     protected override appendAggregatedArrayValueProjection(value: AnyValueSource, sql: string, context?: SqlBuildContext, ofWrapper?: boolean): string {
         if (!isValueSource(value) || !isZonedDateTimeClass(classOf(asNodeValueSource(value)))) {
-            return super.appendAggregatedArrayValueProjection(value, sql, context, ofWrapper)
+            if (sql === '' || !this.isDatabaseOutsideUtc() || !isValueSource(value)) {
+                return super.appendAggregatedArrayValueProjection(value, sql, context, ofWrapper)
+            }
+            const adapterContext = this.typeAdapterContextOf(undefined)
+            adapterContext.setProjectedSqlForm(this.pgProjectedSqlForm(value))
+            const result = super.appendAggregatedArrayValueProjection(value, sql, context, ofWrapper)
+            adapterContext.setProjectedSqlForm(undefined)
+            return result
         }
         if (sql === '' || !context) {
             // Only whether the value is converted is asked
@@ -1348,30 +1392,36 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             return sql
         }
         const nodeValueSource = valueSource.valueSource
-        const zoned = postgreSqlZonedValueSql(sql, classOf(nodeValueSource), this.connectionConfiguration.dateToConvertTimesBetweenZones)
+        const zoned = postgreSqlZonedValueSql(
+            sql,
+            this.operandNeedsParenthesis(valueSource),
+            classOf(nodeValueSource),
+            this.connectionConfiguration.dateToConvertTimesBetweenZones,
+        )
         return zoned ? '(' + zoned + " at time zone 'UTC')" : sql
     }
 }
 
 /**
  * The instant of a localDateTime, a localTime or an instant of a database outside UTC, as a timestamptz the database completes with
- * the zone of its session (the zone of the database): `<sql>::timestamptz`, a no-op on a timestamptz; a localTime on
- * the day of the dateToConvertTimesBetweenZones, `(date '1972-01-01' + <sql>)::timestamptz` or `(current_date + <sql>)…`.
- * Undefined for any other type.
+ * the zone of its session (the zone of the database): `<sql>::timestamptz`, a no-op on a timestamptz, with `<sql>`
+ * between parentheses when it needs them as an operand (whoever writes it knows, by its node; true when nobody does); a
+ * localTime on the day of the dateToConvertTimesBetweenZones, `(date '1972-01-01' + <sql>)::timestamptz` or
+ * `(current_date + <sql>)…`. Undefined for any other type.
  */
-export function postgreSqlZonedValueSql(sql: string, typeClass: DataTypeClass, dateToConvertTimesBetweenZones: string | undefined): string | undefined {
+export function postgreSqlZonedValueSql(
+    sql: string,
+    needsParenthesis: boolean,
+    typeClass: DataTypeClass,
+    dateToConvertTimesBetweenZones: string | undefined,
+): string | undefined {
     if (isPlainTemporalClass(typeClass) || isZonedDateTimeClass(typeClass)) {
         // A Temporal value without zone is a wall clock: nothing completes it; a zoned date and time is a timestamptz
         return undefined
     }
     const fields = temporalFieldsOf(typeClass)
     if (fields === 'timestamp') {
-        // A parameter of a database outside UTC is already a timestamptz
-        if (/^\$\d+::timestamptz$/.test(sql)) {
-            return sql
-        }
-        // A column, a qualified one, or a parameter, needs no parenthesis
-        return (/^(?:[\w."]+|\$\d+)$/.test(sql) ? sql : '(' + sql + ')') + '::timestamptz'
+        return (needsParenthesis ? '(' + sql + ')' : sql) + '::timestamptz'
     }
     if (fields === 'time') {
         const day = dateToConvertTimesBetweenZones === 'today' ? 'current_date' : "date '" + (dateToConvertTimesBetweenZones ?? '1972-01-01') + "'"
@@ -1403,33 +1453,6 @@ function pgIntervalOfMicroseconds(microseconds: bigint): string {
 /** The bin of the stride from the origin of a timestamp moved forward by a number of microseconds */
 function pgBin(stride: string, timestamp: string, moved: string, origin: string): string {
     return 'date_bin(' + stride + ', ' + timestamp + (moved === '' ? '' : ' + ' + moved) + ', ' + origin + ')'
-}
-
-/** Whether the SQL is all between one pair of parentheses, the first and the last characters (outside quotes) */
-function isWholeBetweenParentheses(sql: string): boolean {
-    if (sql[0] !== '(' || sql[sql.length - 1] !== ')') {
-        return false
-    }
-    let depth = 0
-    let quote = ''
-    for (let i = 0; i < sql.length; i++) {
-        const character = sql[i]!
-        if (quote !== '') {
-            if (character === quote) {
-                quote = ''
-            }
-        } else if (character === "'" || character === '"') {
-            quote = character
-        } else if (character === '(') {
-            depth++
-        } else if (character === ')') {
-            depth--
-            if (depth === 0) {
-                return i === sql.length - 1
-            }
-        }
-    }
-    return false
 }
 
 /**

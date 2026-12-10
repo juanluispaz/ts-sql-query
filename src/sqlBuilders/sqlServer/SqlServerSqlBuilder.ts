@@ -2265,8 +2265,10 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         let result: string
 
         const converted = this.isConvertedAggregatedArrayValue(valueSource) ? this.appendAggregatedArrayValueProjection(valueSource, sql, context) : undefined
-        if (converted !== undefined && converted === this.typeAdapterContextOf(undefined).jsonNumberProjection) {
-            // The text of every digit of a float the connection gives (style 3) is a JSON number: written as it is
+        const adapterContext = this.typeAdapterContextOf(undefined)
+        if (converted !== undefined && adapterContext.projectsAJsonNumber && sqlFamilyOf(adapterContext.requestedType) === 'approximate numeric') {
+            // The text of every digit of a float the connection gives (style 3) is a JSON number: written as it is. A type
+            // adapter that converts it to another type says so with the type it requests, and its text goes as a string
             result = converted
         } else if (converted !== undefined) {
             // The text of the type adapter (or of the connection), as a JSON string

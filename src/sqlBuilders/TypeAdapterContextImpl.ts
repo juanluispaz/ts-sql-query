@@ -24,6 +24,13 @@ import type { DataTypeName } from '../typeSystem/dataTypeNames.js'
 import { dataTypeClassFrom } from '../typeSystem/dataTypeClasses.js'
 import { typeAdapterOf, unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
 
+/**
+ * What the SQL a projection receives is, as an operand: `'timestamptz'`, the value of a timestamptz that needs no
+ * parentheses (a parameter of a date and time of PostgreSQL with a database outside UTC, `$1::timestamptz`);
+ * `'operand'`, SQL that needs no parentheses (a column); `'needsParenthesis'`, SQL that needs them (an operation)
+ */
+export type ProjectedSqlForm = 'timestamptz' | 'operand' | 'needsParenthesis'
+
 /** Who gives the type a `transformProjection` requests for a value (the SQL builder) */
 interface RequestedTypeOfProjection {
     /** Writes in `into` the requested type of the value that leaves the database in `output` */
@@ -71,11 +78,15 @@ export class TypeAdapterContextImpl
     output: ProjectionOutput = 'resultColumn'
     comparison: ProjectionComparison = 'value'
     /**
-     * The SQL the connection's transformProjection returned as the text of a JSON number, which the JSON written by
-     * the library takes as it is (a float inside an aggregated array on SQL Server); the SQL of the projection is that
-     * text only when it is the same SQL (a type adapter can wrap it)
+     * The connection's transformProjection wrote the value as the text of a JSON number, which the JSON written by the
+     * library takes as it is (a float inside an aggregated array on SQL Server): set by the connection when it writes it
      */
-    jsonNumberProjection: string | undefined = undefined
+    projectsAJsonNumber: boolean = false
+    /**
+     * What the SQL builder knows of the SQL a projection receives, given only where a connection needs it (see
+     * README.md, "The context of the type adapters"); undefined when nothing is known
+     */
+    private projectedSql: ProjectedSqlForm | undefined = undefined
 
     constructor(connectionConfiguration: ConnectionConfiguration, builtQueryContext?: QueryContextImpl) {
         this.connectionConfiguration = connectionConfiguration
@@ -138,7 +149,7 @@ export class TypeAdapterContextImpl
         this.startConversion(originalType)
         this.output = output
         this.comparison = 'value'
-        this.jsonNumberProjection = undefined
+        this.projectsAJsonNumber = false
     }
     /**
      * Prepares the context for the transformValueFromDB of a value of that original type; its requested type is the one
@@ -237,6 +248,15 @@ export class TypeAdapterContextImpl
         this.resolvePendingProjection()
         into.requestedType = this.state.requestedType
         into.requestedSqlDataType = this.state.requestedSqlDataType
+    }
+
+    /** Gives what the SQL builder knows of the SQL the next projections receive, until it is given again */
+    setProjectedSqlForm(form: ProjectedSqlForm | undefined): void {
+        this.projectedSql = form
+    }
+    /** What the SQL builder knows of the SQL the projection receives (setProjectedSqlForm), or undefined */
+    projectedSqlForm(): ProjectedSqlForm | undefined {
+        return this.projectedSql
     }
 
     get index(): number | undefined {

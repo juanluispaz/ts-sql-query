@@ -990,13 +990,15 @@ arithmetic. With UTC the SQL doesn't change.
   day, and `::timestamptz::time` on pg and Bun SQL, `$1::time` on postgres.js and PGlite). A type `driverTypeOf`
   gives doesn't apply to them (postgres.js, PGlite): the declared type would store the `…+00` text as UTC digits
   instead of converting it to the zone of the database.
-  A parameter read back as it is (a constant selected) needs no conversion: `$1::timestamptz`; a column is read as `<sql>::timestamptz` (a no-op on a `timestamptz`), and as its text in the JSON of an
+  A value is read as `<sql>::timestamptz` (a no-op on a `timestamptz`), with `<sql>` between parentheses where its node
+  needs them as an operand (`ts::timestamptz`, `(coalesce(tstz, ts) + …)::timestamptz`); a parameter read back as it
+  is is already a `timestamptz` and stays as it is sent (`$1::timestamptz`), and as its text in the JSON of an
   aggregated array; the date functions take `(<sql>::timestamptz at time zone 'UTC')`, so they keep giving the parts
   in UTC. A `localTime` is completed with the `dateToConvertTimesBetweenZones` (`'1972-01-01'` by default, a date, or
   `'today'`, `current_date`), and the connection keeps that day in the `Date` it reads. A wall clock the zone skips is
   moved forward by PostgreSQL, one it repeats is taken in winter time. A `timetz` is read as its instant, and its
   `getHours` gives the hour in UTC. An `instant` is sent and read as a `localDateTime`, as its text with every digit:
-  `$1::timestamptz` in every position, and a column read as `<sql>::timestamptz`. A parameter of SQL written by hand
+  `$1::timestamptz` in every position, and read as `<sql>::timestamptz`. A parameter of SQL written by hand
   with the context of the connection is sent the same way (`test/runners/postgres/DriverConfiguration.test.ts`, pg and
   postgres.js). `test/environments/postgres/DatabaseOutsideUtc.test.ts`: pg, the pg pool,
   postgres.js and Bun SQL with the session in Madrid, on every version, and PGlite created in Madrid, each with the

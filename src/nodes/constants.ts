@@ -235,6 +235,11 @@ export function isConstNode(part: unknown): boolean {
     return part instanceof ConstBaseNode
 }
 
+/** Whether a part is the node of a const of a value of JavaScript, written as its parameter (not of a part of a query) */
+export function isConstOfAValue(part: unknown): boolean {
+    return part instanceof ConstBaseNode && part.valuePart === undefined
+}
+
 /** The node of a const its caller made or recognised with isConstNode; another node is an error of the library */
 function constNodeOf(valueSource: NodeValueSource): ConstBaseNode {
     const node = valueSource[impl]

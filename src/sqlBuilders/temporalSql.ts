@@ -66,40 +66,45 @@ export function secondsWithFraction(seconds: string, nanoseconds: string): strin
 }
 
 /**
- * The SQL in parentheses, unless it is a name, a number or a parameter (with its sign), or it is in parentheses already.
- * It reads the SQL because the parts of a duration of fields of the query reach it as text, composed by the temporal
- * SQL builder from the SQL of each field; the parentheses inside a quoted text or name don't count
+ * Whether the SQL AbstractTemporalSqlBuilder writes for a part of a duration of fields of the query is an operation
+ * that isn't between parentheses, known from the fields: the whole days of a date that come only from its time (a
+ * truncatedDivision, `a div b` on MySQL), the seconds that come only from a fraction of the query (one), or the
+ * nanoseconds of one millisecond or microsecond of the query (`(x % 1000) * 1000000`). Any other part is a field of the
+ * query written as an operand, a number (a negative one between parentheses), or a sum between parentheses
  */
+export function durationOfFieldsPartIsAnOperation(fields: DurationFieldsGiven, part: 'wholeDays' | 'S' | 'N'): boolean {
+    const ms = fields.milliseconds
+    const us = fields.microseconds
+    const ns = fields.nanoseconds
+    const fractionsOfTheQuery = (isFieldOfTheQuery(ms) ? 1 : 0) + (isFieldOfTheQuery(us) ? 1 : 0) + (isFieldOfTheQuery(ns) ? 1 : 0)
+    switch (part) {
+        case 'wholeDays':
+            return timeOfDurationFieldsIsOfTheQuery(fields) && !durationOfFieldsHasPart(fields, 'D')
+        case 'S':
+            return (
+                fractionsOfTheQuery > 0 &&
+                !isFieldOfTheQuery(fields.hours) &&
+                !isFieldOfTheQuery(fields.minutes) &&
+                !isFieldOfTheQuery(fields.seconds) &&
+                numberField(fields.hours, 3600) + numberField(fields.minutes, 60) + numberField(fields.seconds, 1) === 0
+            )
+        default:
+            return (
+                fractionsOfTheQuery === 1 &&
+                numberField(ms, 1_000_000) + numberField(us, 1000) + numberField(ns, 1) === 0 &&
+                (isFieldOfTheQuery(ms) || isFieldOfTheQuery(us))
+            )
+    }
+}
+
+/** Whether a field of a duration is of the query (not a number) */
+function isFieldOfTheQuery(field: unknown): boolean {
+    return field !== undefined && typeof field !== 'number'
+}
+
+/** A part of a duration of fields of the query that is an operation (see durationOfFieldsPartIsAnOperation), between parentheses */
 export function groupedSql(sql: string | undefined): string | undefined {
-    if (sql === undefined || /^-?[\w.$?@:"`]+$/.test(sql)) {
-        return sql
-    }
-    if (sql.startsWith('(') && sql.endsWith(')')) {
-        // In parentheses already when the first one closes at the end
-        let depth = 0
-        let quote: string | undefined = undefined
-        for (let i = 0, length = sql.length; i < length; i++) {
-            const char = sql[i]
-            if (quote !== undefined) {
-                if (char === quote) {
-                    quote = undefined
-                }
-            } else if (char === "'" || char === '"' || char === '`') {
-                quote = char
-            } else if (char === '(') {
-                depth++
-            } else if (char === ')') {
-                depth--
-                if (depth === 0) {
-                    if (i === length - 1) {
-                        return sql
-                    }
-                    break
-                }
-            }
-        }
-    }
-    return '(' + sql + ')'
+    return sql === undefined ? undefined : '(' + sql + ')'
 }
 
 /** Whether the field of the query is given too in a field before the one in the position given */
@@ -236,9 +241,13 @@ export function withChangesOnlyWholeTime(given: PlainTemporalFields): boolean {
     )
 }
 
-/** The SQL negated with a minus; between parentheses when it starts with one, since `--` starts a comment */
+/**
+ * The SQL negated with a minus. The SQL given never starts with a minus, which would make `--`, a comment: a part of a
+ * duration writes a negative number between parentheses, and the operand of durationNegated or durationAbs that is a
+ * negation is written between parentheses (see AbstractTemporalSqlBuilder.negatedIntervalSql)
+ */
 export function negatedSql(sql: string): string {
-    return sql.startsWith('-') ? '-(' + sql + ')' : '-' + sql
+    return '-' + sql
 }
 
 /**

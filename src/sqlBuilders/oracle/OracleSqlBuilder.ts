@@ -1433,12 +1433,11 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         if (preferredOffset === undefined) {
             return 'from_tz(' + wall + ', ' + zone + ')'
         }
-        // The wall clock is used three times: computed once unless it is a name
-        const simple = /^[\w."]+$/.test(wall)
-        const w = simple ? wall : 'tsq_w.w'
+        // The wall clock is used three times: computed once (it is the cast of zonedWallClockOfPlain)
+        const w = 'tsq_w.w'
         const withOffset = '(from_tz(' + w + ', ' + preferredOffset + ') at time zone ' + zone + ')'
         const sql = 'case when cast(' + withOffset + ' as timestamp(9)) = ' + w + ' then ' + withOffset + ' else from_tz(' + w + ', ' + zone + ') end'
-        return simple ? sql : '(select ' + sql + ' from (select ' + wall + ' as w from dual' + this.zonedComputedOnceFence() + ') tsq_w)'
+        return '(select ' + sql + ' from (select ' + wall + ' as w from dual' + this.zonedComputedOnceFence() + ') tsq_w)'
     }
     /** The instant of the start of the day of a zoned date and time in its zone, or of the next day: its midnight, as 'compatible' takes it */
     private oracleStartOfDay(zoned: string, zone: string, nextDay: boolean): string {

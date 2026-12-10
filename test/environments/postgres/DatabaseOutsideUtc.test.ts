@@ -43,6 +43,12 @@ function checkScenario(out: ScenarioResult): void {
         { id: 3, ts: winter, tstz: winter, t: '1972-01-01T17:00:00.000Z', ...parts, time: Date.parse(winter), tHours: 17, same: true },
         { id: 5, ts: old, ...parts, month: 6, year: 1960, time: Date.parse(old) },
     ])
+    // A value computed by a function of the database, converted to its instant: a call needs no parentheses
+    expect(out.computed.sql).toMatch(/^select id as id, coalesce\(tstz, ts\)::timestamptz as ts from rt_madrid_\w+ where id in \(\$1, \$2\) order by id$/)
+    expect(out.computed.read).toEqual([
+        { id: 1, ts: winter },
+        { id: 5, ts: old },
+    ])
     // Compared: with the wall clock of Madrid of the instant
     expect(out.whereTs).toEqual([1, 3])
     expect(out.whereOld).toEqual([5])
@@ -119,7 +125,7 @@ function checkScenario(out: ScenarioResult): void {
 
 // A localDateTime and a localTime with a type driverTypeOf gives them (a timestamp and a time; postgres.js and PGlite,
 // which send the parameter with its type): the type given doesn't change the zone they are stored with, the one of the
-// database (they go as a timestamptz, the type given isn't used)
+// database (they go as a timestamptz, the type given isn't used, and a parameter is read back as it is sent)
 interface DeclaredTypesResult {
     sql: string[]
     stored: unknown[]
@@ -129,7 +135,7 @@ interface DeclaredTypesResult {
 function checkDeclaredTypes(out: DeclaredTypesResult, table: string): void {
     expect(out.sql).toEqual([
         `insert into ${table} (id, ts, t) values ($1, $2, $3::time)`,
-        `select ts::timestamptz as ts, (date '1972-01-01' + t)::timestamptz as t, $1::timestamptz as "constTs" from ${table}`,
+        `select ts::timestamptz as ts, (date '1972-01-01' + t)::timestamptz as t, $1 as "constTs" from ${table}`,
     ])
     expect(out.stored).toEqual([{ ts: '2024-01-14 10:15:30.123', t: '18:00:00' }])
     expect(out.where).toEqual([1])

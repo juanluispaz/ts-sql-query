@@ -508,10 +508,14 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     abstract appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
     protected abstract appendConditionSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
     protected appendSqlParenthesis(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
-        if (this.valueNeedsParenthesis(value) && !this.writesAConditionAsACase(value)) {
+        if (this.operandNeedsParenthesis(value)) {
             return '(' + this.appendSql(value, context, forceTypeCast) + ')'
         }
         return this.appendSql(value, context, forceTypeCast)
+    }
+    /** Whether appendSqlParenthesis writes the value between parentheses: its node says it, never its SQL */
+    protected operandNeedsParenthesis(value: SqlPart): boolean {
+        return this.valueNeedsParenthesis(value) && !this.writesAConditionAsACase(value)
     }
     protected appendSqlParenthesisExcluding(value: SqlPart, context: SqlBuildContext, excluding: keyof SqlOperation, forceTypeCast: boolean): string {
         if ((this.needsParenthesisExcluding(value, excluding) || value.writesAComparison(this)) && !this.writesAConditionAsACase(value)) {

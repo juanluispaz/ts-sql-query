@@ -551,6 +551,44 @@ describe(ctx.label, () => {
         expect(rows).toEqual([{ projectId: 2, releases: [{ id: 3, day: dayOf(2024, 3, 1) }] }])
     })
 
+    test('transform-projection-aggregated-array/a-double-given-as-a-text-that-isnt-a-number', async () => {
+        // An adapter gives the rating of a release inside the JSON as the text `rating <the rating>`, which isn't a
+        // number, without requesting another type, and reads it back without its prefix: the rating of release 1, 4.5
+        const ratingText: TypeAdapter = {
+            transformValueFromDB(value: unknown, context: TypeAdapterValueFromDBContext, next: DefaultTypeAdapter): unknown {
+                return next.transformValueFromDB(typeof value === 'string' && value.startsWith('rating ') ? value.slice('rating '.length) : value, context)
+            },
+            transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown {
+                return next.transformValueToDB(value, context)
+            },
+            transformProjection(sql: string, context: TypeAdapterProjectionContext, next: DefaultTypeAdapter): string {
+                const projected = next.transformProjection(sql, context)
+                return context.output === 'aggregatedArrayValue' ? "'rating ' || " + projected : projected
+            },
+        }
+        const tRating = new (class TRating extends Table<DBConnection, 'TRating'> {
+            id = this.primaryKey('id', 'int')
+            avgRating = this.column('avg_rating', 'double', ratingText)
+            constructor() {
+                super('project_release')
+            }
+        })()
+        ctx.mockNext(JSON.stringify(['rating 4.5']))
+        const ratings = await ctx.conn
+            .selectFrom(tRating)
+            .where(tRating.id.equals(1))
+            .selectOneColumn(ctx.conn.aggregateAsArrayOfOneColumn(tRating.avgRating))
+            .executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select json_arrayagg('rating ' || avg_rating) as "result" from project_release where id = :0"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            1,
+          ]
+        `)
+        assertType<Exact<typeof ratings, number[]>>()
+        expect(ratings).toEqual([4.5])
+    })
+
     test('transform-projection-aggregated-array/a-connection-converts-every-value-of-a-type', async () => {
         const connection = ctx.withConnection(DayAsTextConnection)
         ctx.mockNext([{ projectId: 2, days: JSON.stringify(['01/03/2024']) }])

@@ -353,7 +353,7 @@ describe(ctx.label, () => {
             .select({ day: tColMatrixPlain.mDate.subtract({ days: negated, hours: -1 }) })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select date_add(date_add(m_date, interval (-(? - m_int)) day), interval case when (? - m_int) > 0 then (select 1 union all select 1) else 0 end day) as day from col_matrix where id = ?"`,
+            `"select date_add(date_add(m_date, interval -(? - m_int) day), interval case when (? - m_int) > 0 then (select 1 union all select 1) else 0 end day) as day from col_matrix where id = ?"`,
         )
         expect(rows.map((row) => row.day.toString())).toEqual([expected.toString()])
     })

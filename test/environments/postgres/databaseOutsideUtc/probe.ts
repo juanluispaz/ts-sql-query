@@ -160,6 +160,7 @@ export interface ScenarioResult {
     session: string
     stored: unknown[]
     read: Record<string, unknown>[]
+    computed: { sql: string; read: Record<string, unknown>[] }
     whereTs: number[]
     whereOld: number[]
     whereT: number[]
@@ -228,6 +229,14 @@ async function scenario(): Promise<ScenarioResult> {
                     .orderBy('id')
                     .executeSelectMany()
             ).map(isoRow)
+            // A value computed by a function of the database, read as its instant: the coalesce of the column with zone
+            // and the one without it, which the session completes (row 5 has no tstz)
+            const computedQuery = conn
+                .selectFrom(tMoment)
+                .where(tMoment.id.in([1, 5]))
+                .select({ id: tMoment.id, ts: tMoment.tstz.valueWhenNull(tMoment.ts) })
+                .orderBy('id')
+            const computed = { sql: computedQuery.query(), read: (await computedQuery.executeSelectMany()).map(isoRow) }
             // Compared: with the wall clock of Madrid of the instant
             const idsWhere = async (query: { executeSelectMany(): Promise<{ id: number }[]> }) => (await query.executeSelectMany()).map((row) => row.id)
             const whereTs = await idsWhere(conn.selectFrom(tMoment).where(tMoment.ts.equals(winter)).select({ id: tMoment.id }).orderBy('id'))
@@ -406,6 +415,7 @@ async function scenario(): Promise<ScenarioResult> {
                 session,
                 stored,
                 read,
+                computed,
                 whereTs,
                 whereOld,
                 whereT,

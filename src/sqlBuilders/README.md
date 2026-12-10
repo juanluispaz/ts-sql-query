@@ -202,6 +202,13 @@ uses the other.
   only to learn what it says, writes nothing. A value read (`prepareRead`) takes the requested types of its column,
   resolved when the query was built, and reads its metadata (`getMetadata`); a value without a column (inside an
   aggregated array) resolves its requested type with its projection when an adapter asks for it.
+- **What a connection's projection learns beyond the SQL.** A projection receives the SQL, not the node. Where a
+  connection needs to know what the SQL is, the SQL builder of its database says it by the node, and only where it is
+  needed: PostgreSQL with a database outside UTC gives the form of the SQL (`setProjectedSqlForm`: a parameter already
+  a timestamptz, an operand, an operand that needs parentheses), a field of the context, `undefined` in every other
+  query (created with it, so every context has one shape: measured, no cost on the bench). The other way, the projection of a float in the JSON of an aggregated array on SQL Server
+  says it wrote the text of a JSON number (`projectsAJsonNumber`), and the JSON takes it as a number while the type
+  requested is still a float: a type adapter that converts it says the type it gives, and its text goes as a string.
 
 ### The chain of a conversion: `NextTypeAdapter`
 
@@ -655,7 +662,10 @@ MySQL `using <table>, …`), the where and the returning (or SQL Server's `outpu
 ## The other files
 
 **[`temporalSql.ts`](./temporalSql.ts)**: functions without state and types for the SQL of the temporal operations,
-imported by the base and the dialects: `groupedSql` and `negatedSql` (parentheses only where needed; never `--`), the
+imported by the base and the dialects: `groupedSql` (a part of a duration of fields of the query between parentheses,
+where it is an operation, which the fields say, `durationOfFieldsPartIsAnOperation`: the library doesn't read the SQL
+of the part) and `negatedSql` (a minus before SQL that never starts with one, so never `--`: a part writes a negative
+number between parentheses, and `negatedIntervalSql` wraps an operand that is a negation, by its node), the
 nanoseconds of the fields of a duration (their names, in order, are `durationFieldNames` of
 `nodes/durationOfFields.ts`), the operand `ZonedTextInstantOperand` (a `SqlPart`) (the instant of a zoned date and time
 kept as text), the shapes of a difference, `constOperandOf` (the node of an operand that is a const), and
@@ -837,6 +847,23 @@ gives the operation of that one (`operationName`), so it is wrapped as that one 
   precedence: it reads well, and it keeps the meaning on MySQL and MariaDB with `sql_mode=HIGH_NOT_PRECEDENCE`, where
   `not a = b` is `(not a) = b`.
 
+The library never reads the SQL already written to decide (its own or a fragment's): where the node knows, it says;
+where nothing knows, the safe form is written. On PostgreSQL an instant, the one of a zoned date and time and, on a
+database outside UTC, the one of a date and time without zone or of an instant is followed by `::timestamptz` (its type)
+or by `at time zone`, which bind tighter than any operator (`instantToZoned`, the operand of a zoned operation, the text
+of a zoned value, `postgreSqlZonedValueSql` for the argument of the parts of a date). The operand is wrapped as for any
+operator, by its node (`operandNeedsParenthesis`): a column, a parameter, a call or a `case` isn't; an operation of the
+list is, and so is a fragment, whatever its text; a name read from another select (a derived table, the select a
+wrapper reads) is wrapped as the value it reads, an extra pair that changes nothing. `instantToZoned` writes a parameter
+without the type its position would force and casts it itself (`$1::timestamptz` with every query runner). The
+projection of the connection with a database outside UTC (`PostgreSqlConnection.transformProjection`) receives the SQL,
+and what the node says of it in the context of the type adapters (`setProjectedSqlForm`, given by the SQL builder
+of PostgreSQL only with a database outside UTC, `pgProjectedSqlForm`): a parameter of a date and time is already a
+timestamptz and stays as it is (`$1::timestamptz`), any other value is cast and wrapped as an operand by its node
+(`ts::timestamptz`, `(ts + …)::timestamptz`); a projection without it (a context that isn't the library's) writes the
+safe form, `(<sql>)::timestamptz`. The wall clock that the offset `'prefer'` uses three times is computed once in a subquery unless it is a
+column (`isComputedZonedOperand`), on PostgreSQL; on Oracle it is always a cast (`zonedWallClockOfPlain`), computed once.
+
 ### The parentheses of a value of a fragment
 
 The text of a fragment (`fragment.sql`, `rawFragment`) is the user's, and the library doesn't read it: a value written
@@ -930,6 +957,10 @@ itself, `writesAConditionAsACase`).
   `insert.on-conflict-set-reads-the-row-before`, `update.with-old-values*`, `update.from-with-old-values*`,
   `sequence.next-current-value`, `customize-query.*`.
 - **The version folders** test each `compatibilityVersion` branch (see above).
+- **No reading of SQL text**: `test/runners/general/SqlTextReading.test.ts` finds in `src/` a regular expression
+  tested on a variable of SQL, a look at its characters or a comparison with a piece of SQL; each one that stays is
+  listed there with its reason (the structure of the template of a fragment, and the readings a later round removes),
+  and the test fails on a new one and on a listed one that is gone.
 - **[`test/runners/general/`](../../test/runners/general/)**: focused tests of the builder over a `MockQueryRunner`,
   such as `OrderByOfWrapper` (a select inside the order by of a wrapper), `RecursiveSelectNames`
   (`generatedNameOf`), `WithNames`, `QuotedIdentifiers`, `ProjectionPropertyNames`, `UpdateDeleteJoins`,

@@ -27,7 +27,8 @@ import type { AnyValueSource, TypedValueSource } from '../../typeSystem/valueSou
 import type { AggregatedArrayProjectableAsNullableType, AggregatedArrayType } from '../../typeSystem/aggregatedArrays.js'
 import type { ValueSourceLike, RemapValueSourceTypeWithOptionalType, ValueSource, AnyTypeClass, TypeClass } from '../../typeSystem/base.js'
 import type { StringType } from '../../typeSystem/strings.js'
-import { sqlDataTypeDescribes } from '../../typeSystem/sqlFamilyQuestions.js'
+import { sqlDataTypeDescribes, temporalFieldsOf } from '../../typeSystem/sqlFamilyQuestions.js'
+import { TypeAdapterContextImpl } from '../../sqlBuilders/TypeAdapterContextImpl.js'
 import type { Sequence } from '../../expressions/sequence.js'
 import type { DataTypeName, DataTypeValueSourceOfName } from '../../typeSystem/dataTypeNames.js'
 import type { AnyNullableType } from '../../typeSystem/nullable.js'
@@ -95,7 +96,12 @@ export abstract class PostgreSqlConnection<NAME extends string> extends Abstract
             return sql
         }
         if (connectionImplOf(this).sqlBuilder.isDatabaseOutsideUtc()) {
-            const zoned = postgreSqlZonedValueSql(sql, context.requestedType, this.dateToConvertTimesBetweenZones)
+            // What the SQL is the SQL builder says, by the node that wrote it; when it doesn't, between parentheses
+            const form = context instanceof TypeAdapterContextImpl ? context.projectedSqlForm() : undefined
+            const zoned =
+                form === 'timestamptz' && temporalFieldsOf(context.requestedType) === 'timestamp'
+                    ? sql
+                    : postgreSqlZonedValueSql(sql, form !== 'operand' && form !== 'timestamptz', context.requestedType, this.dateToConvertTimesBetweenZones)
             if (zoned) {
                 return context.output === 'aggregatedArrayValue' ? zoned + '::text' : zoned
             }

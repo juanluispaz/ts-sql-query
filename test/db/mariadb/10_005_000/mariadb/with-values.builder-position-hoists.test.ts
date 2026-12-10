@@ -137,8 +137,6 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — a WITH clause prefixing an UPDATE/DELETE (CTE-on-DML) is only accepted on MariaDB 12.3+; every earlier release rejects it with ER_PARSE_ERROR (1064).
-    /*
     test('values-as-delete-using-source', async () => {
         // A `Values` fed as the USING source of DELETE … USING. The values
         // view's WITH clause hoists to the top of the DELETE, so the statement
@@ -146,18 +144,15 @@ describe(ctx.label, () => {
         // using countryCodes where country.code = countryCodes.code`. Country
         // 'JP' is the single matched row, so the affected count is 1 and the
         // read-back inside the rollback confirms 'JP' is gone.
-        ctx.mockNext(1)   // affected rows from the DELETE
-        ctx.mockNext([])  // read-back SELECT: no 'JP' row remains
+        ctx.mockNext(1) // affected rows from the DELETE
+        ctx.mockNext([]) // read-back SELECT: no 'JP' row remains
         await ctx.withRollback(async () => {
-            const targets = Values.create(VCountryCodes, 'countryCodes', [
-                { code: 'JP' },
-            ])
-            const affected = await ctx.conn.deleteFrom(tCountry)
-                .using(targets)
-                .where(tCountry.code.equals(targets.code))
-                .executeDelete()
+            const targets = Values.create(VCountryCodes, 'countryCodes', [{ code: 'JP' }])
+            const affected = await ctx.conn.deleteFrom(tCountry).using(targets).where(tCountry.code.equals(targets.code)).executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"with countryCodes(code) as (values (?)) delete from country using country, countryCodes where country.code = countryCodes.code"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from country using country, (select ? as code) as countryCodes where country.code = countryCodes.code"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "JP",
@@ -166,13 +161,9 @@ describe(ctx.label, () => {
             assertType<Exact<typeof affected, number>>()
             expect(affected).toBe(1)
 
-            const remaining = await ctx.conn.selectFrom(tCountry)
-                .where(tCountry.code.equals('JP'))
-                .select({ code: tCountry.code })
-                .executeSelectMany()
+            const remaining = await ctx.conn.selectFrom(tCountry).where(tCountry.code.equals('JP')).select({ code: tCountry.code }).executeSelectMany()
             assertType<Exact<typeof remaining, Array<{ code: string }>>>()
             expect(remaining).toEqual([])
         })
     })
-    */
 })

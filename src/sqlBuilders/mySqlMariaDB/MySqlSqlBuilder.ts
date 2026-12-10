@@ -3,7 +3,6 @@ import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import type { AnyTableOrView } from '../../tables/TableOrViewLike.js'
 import { AbstractMySqlMariaDBSqlBuilder } from './AbstractMySqlMariaDBSqlBuilder.js'
 import type { InsertData, PlainSelectData, SelectData, WithQueryData } from '../SqlBuilder.js'
-import { withDataOf, isWithValuesData } from '../queryData.js'
 import { getQueryColumn } from '../../tables/queryColumns.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { DBColumn } from '../../tables/Column.js'
@@ -252,18 +251,21 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
     override writesRecursiveWithsNearTheQueryTheyReferTo(): boolean {
         return this.connectionConfiguration.compatibilityVersion >= 8_000_000
     }
-    protected override buildWith(withData: WithQueryData, context: SqlBuildContext): string {
-        if (this.connectionConfiguration.compatibilityVersion < 8_000_000) {
-            // Before 8.0 MySQL has no with: each one is written inline where it is used
-            return ''
-        }
+    // Before 8.0 MySQL has no with
+    protected override writesWithsInline(): boolean {
+        return this.connectionConfiguration.compatibilityVersion < 8_000_000
+    }
+    protected override appendValuesAsSelects(): never {
+        throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'Values are not supported in MySql compatibility mode')
+    }
+    protected override buildWithsBeforeTheQuery(withData: WithQueryData, context: SqlBuildContext): string {
         const withs = withData.withs
         for (let i = 0, length = withs.length; i < length; i++) {
             if (tableOrViewImplOf(withs[i]!).hasExternalDependencies) {
                 return this.buildWithThatRefersToTheOuterQuery(withData, context)
             }
         }
-        return super.buildWith(withData, context)
+        return super.buildWithsBeforeTheQuery(withData, context)
     }
     /**
      * A with that refers to the outer query is written by a select whose outer tables are all the ones it refers to,
@@ -290,7 +292,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
             withs.push(withView)
         }
         const writesTheOnesOfTheOuterQuery = context.withGenerated && context.generateExternalWith
-        const result = super.buildWith({ withs }, context)
+        const result = super.buildWithsBeforeTheQuery({ withs }, context)
         if (recursive && written && writesTheOnesOfTheOuterQuery) {
             this.withsWrittenAbove = writtenAbove ? writtenAbove.concat(written) : written
         }
@@ -318,32 +320,6 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
             }
         }
         return super.appendAggregateArrayWrapperBegin(query, context, aggregateId)
-    }
-    protected override appendTableOrViewNameForFrom(table: AnyTableOrView, context: SqlBuildContext): string {
-        if (this.connectionConfiguration.compatibilityVersion < 8_000_000) {
-            const withData = withDataOf(table)
-            if (withData) {
-                if (!isWithValuesData(withData)) {
-                    if (withData.recursive) {
-                        throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'Recursive queries are not supported in MySql compatibility mode')
-                    }
-                    return '(' + this.buildSelect(withData.selectData, context) + ')'
-                } else {
-                    throw new TsSqlProcessingError({ reason: 'UNSUPPORTED_QUERY' }, 'Values are not supported in MySql compatibility mode')
-                }
-            }
-        }
-        return super.appendTableOrViewNameForFrom(table, context)
-    }
-    protected override appendTableOrViewNoAliasForFrom(table: AnyTableOrView, context: SqlBuildContext): string {
-        if (this.connectionConfiguration.compatibilityVersion < 8_000_000) {
-            // The with name must be used as alias
-            if (withDataOf(table)) {
-                return this.tableOrViewName(tableOrViewImplOf(table), context)
-            }
-        }
-
-        return super.appendTableOrViewNoAliasForFrom(table, context)
     }
     protected override needsSelectOrderByWrap(query: SelectData, context: SqlBuildContext): boolean {
         // A column of the select the query is grouped by, used inside an expression of the order by (the emulation of
@@ -429,16 +405,6 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
             }
         }
         return false
-    }
-    protected override setSafeTableOrView(context: SqlBuildContext, tableOrView: AnyTableOrView | undefined): void {
-        if (this.connectionConfiguration.compatibilityVersion < 8_000_000) {
-            // The inline query alias (from the with) always requires explicit name
-            if (withDataOf(tableOrView)) {
-                super.setSafeTableOrView(context, undefined)
-                return
-            }
-        }
-        super.setSafeTableOrView(context, tableOrView)
     }
     /**
      * From MySQL 8.0.19 a text with an offset is converted from it to the zone of the session, the zone of the database

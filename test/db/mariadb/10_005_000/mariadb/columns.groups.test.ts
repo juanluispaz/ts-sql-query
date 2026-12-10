@@ -707,21 +707,22 @@ describe(ctx.label, () => {
     })
 
     //     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — a WITH clause prefixing an UPDATE/DELETE (CTE-on-DML) is only accepted on MariaDB 12.3+; every earlier release rejects it with ER_PARSE_ERROR (1064).
-    /*
     test('update-from-values-with-groups', async () => {
         const values = Values.create(ValuesGrouped, 'valuesGrouped', [{ id: 1, location: { projectId: 2, number: 50 }, after: 'Changed' }])
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tGrouped)
+            const affected = await ctx.conn
+                .update(tGrouped)
                 .from(values)
                 .set({ location: { number: values.location.number }, text: { title: values.after } })
                 .where(tGrouped.id.equals(values.id))
                 .executeUpdate()
             expect(affected).toBe(1)
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"with valuesGrouped(id, \`location.projectId\`, \`location.number\`, after) as (values (?, ?, ?, ?)) update issue, valuesGrouped set issue.number = valuesGrouped.\`location.number\`, issue.title = valuesGrouped.after where issue.id = valuesGrouped.id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"update issue, (select ? as id, ? as \`location.projectId\`, ? as \`location.number\`, ? as after) as valuesGrouped set issue.number = valuesGrouped.\`location.number\`, issue.title = valuesGrouped.after where issue.id = valuesGrouped.id"`,
+            )
         })
     })
-    */
 
     test('from-ref-with-values', async () => {
         const aliased = Values.create(ValuesGrouped, 'valuesGrouped', [{ id: 1, location: { projectId: 1, number: 7 }, after: 'x' }]).as('v')

@@ -734,10 +734,12 @@ The other databases and the queries without such a `with` write as before: the c
 `hasExternalDependencies` of each `with` a select writes. A `with` is written `name [(columns)] as (<select>)`, with
 `recursive` where the database wants it (not on Oracle nor SQL Server); values are `name(columns) as (values (...),
 ...)`: MySQL needs `row(...)` for each row, PostgreSQL types each value, Oracle before 23.4 writes
-`select ... from dual union all ...`, SQL Server `name as (select * from (values ...) as name(columns))`. MySQL before
+`select ... from dual union all ...`, MariaDB with Bun SQL, which loses the parameters inside `values`
+(`losesTheParamsOfValues` of the query runner), `select ... union all ...`, SQL Server `name as (select * from (values ...) as name(columns))`. MySQL before
 8.0 has no `with`: each one is written inline as a derived table where it is used, with the name of the `with` as its
 alias (`appendTableOrViewNoAliasForFrom`, which `rawFragmentTableAlias` also gives to a customized `with`), and a
-recursive one or `values` is `UNSUPPORTED_QUERY`.
+recursive one or `values` is `UNSUPPORTED_QUERY`. MariaDB before 12.3 has no `with` before an update or a delete, and
+writes it inline there too (`writesWithsInline`, with the `values` as a select of each row).
 
 MariaDB, MySQL and Oracle answer `usesInsertSupportWith()` with `false` (on MariaDB and MySQL a leading
 `with … insert into` is a syntax error): the `with` is written by the select of the insert.

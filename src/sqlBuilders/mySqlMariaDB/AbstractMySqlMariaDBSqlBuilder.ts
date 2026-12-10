@@ -1,7 +1,20 @@
 import { withFieldsOf } from '../../nodes/durationOfFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
 import { mySqlMariaDBOperationsThatNeedParenthesis } from './mySqlMariaDBOperationsThatNeedParenthesis.js'
-import type { AggregateFunctions1, SqlOperation, SelectData, InsertData, UpdateData, DeleteData, OrderByEntry, PlainSelectData } from '../SqlBuilder.js'
+import type {
+    AggregateFunctions1,
+    SqlOperation,
+    SelectData,
+    InsertData,
+    UpdateData,
+    DeleteData,
+    OrderByEntry,
+    PlainSelectData,
+    WithQueryData,
+    WithValuesData,
+} from '../SqlBuilder.js'
+import { isWithValuesData, withDataOf } from '../queryData.js'
+import { propertyOf } from '../../objects/plainObjects.js'
 import { getQueryColumn } from '../../tables/queryColumns.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { AbstractSqlBuilder } from '../AbstractSqlBuilder.js'
@@ -98,6 +111,66 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
     }
     protected override parenthesisedOperations() {
         return mySqlMariaDBOperationsThatNeedParenthesis
+    }
+    /** Whether each with of the query being written is a derived table where it is used, because the database has none there */
+    protected writesWithsInline(): boolean {
+        return false
+    }
+    protected override buildWith(withData: WithQueryData, context: SqlBuildContext): string {
+        return this.writesWithsInline() ? '' : this.buildWithsBeforeTheQuery(withData, context)
+    }
+    protected buildWithsBeforeTheQuery(withData: WithQueryData, context: SqlBuildContext): string {
+        return super.buildWith(withData, context)
+    }
+    protected override appendTableOrViewNameForFrom(table: AnyTableOrView, context: SqlBuildContext): string {
+        const withData = this.writesWithsInline() ? withDataOf(table) : undefined
+        if (withData === undefined) {
+            return super.appendTableOrViewNameForFrom(table, context)
+        }
+        if (isWithValuesData(withData)) {
+            return '(' + this.appendValuesAsSelects(withData, context) + ')'
+        }
+        if (withData.recursive) {
+            throw new TsSqlProcessingError(
+                { reason: 'UNSUPPORTED_QUERY' },
+                'A recursive query needs a with, which this version of the database has not here (MySQL before 8.0; MariaDB before 12.3, in an update or a delete)',
+            )
+        }
+        return '(' + this.buildSelect(withData.selectData, context) + ')'
+    }
+    protected override appendTableOrViewNoAliasForFrom(table: AnyTableOrView, context: SqlBuildContext): string {
+        if (this.writesWithsInline() && withDataOf(table)) {
+            // The name of the with is the alias of its derived table
+            return this.tableOrViewName(tableOrViewImplOf(table), context)
+        }
+        return super.appendTableOrViewNoAliasForFrom(table, context)
+    }
+    protected override setSafeTableOrView(context: SqlBuildContext, tableOrView: AnyTableOrView | undefined): void {
+        // The columns of a derived table go with its alias
+        super.setSafeTableOrView(context, tableOrView && this.writesWithsInline() && withDataOf(tableOrView) ? undefined : tableOrView)
+    }
+    /** The rows of a `Values` as a select of each one, the first one with the names of the columns */
+    protected appendValuesAsSelects(withValues: WithValuesData, context: SqlBuildContext): string {
+        const tableOrView = withValues.tableOrView
+        const columnNames = columnPathsOf(tableOrView)
+        const values = withValues.values
+        let result = ''
+        for (let i = 0, length = values.length; i < length; i++) {
+            let row = ''
+            for (let j = 0, length = columnNames.length; j < length; j++) {
+                const columnName = columnNames[j]!
+                const column = getColumnOfObject(tableOrView, columnName)
+                if (!column) {
+                    continue
+                }
+                row += (row ? ', ' : '') + this.appendSetValue(columnName, i, column, propertyOf(values[i]!, columnName), context)
+                if (i === 0) {
+                    row += ' as ' + this.appendColumnAlias(asDBColumnValueSource(column)[impl].name, context)
+                }
+            }
+            result += (i > 0 ? ' union all ' : '') + 'select ' + row
+        }
+        return result
     }
     protected override usesInsertSupportWith(): boolean {
         // A leading `with ... insert into` is a parse error (ER_PARSE_ERROR); the with goes inside the select of the insert

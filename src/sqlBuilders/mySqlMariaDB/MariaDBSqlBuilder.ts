@@ -263,6 +263,17 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBSql
         }
         return false
     }
+    // Before 10.5 there is no insert returning, and the last inserted id is the one of an auto_increment, not the value of
+    // a sequence: last_insert_id(<value>) makes it that value. A row an on conflict may leave out would give one too
+    protected override idColumnReadFromTheDriver(query: InsertData): DBColumn | undefined {
+        if (this.connectionConfiguration.compatibilityVersion >= 10_005_000 || query.onConflictDoNothing || query.onConflictUpdateSets) {
+            return undefined
+        }
+        return query.idColumn
+    }
+    protected override sequenceValueOfInsertedId(nextValue: string): string {
+        return 'last_insert_id(' + nextValue + ')'
+    }
     override nextSequenceValue(_context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass): string {
         // The function form, not NEXT VALUE FOR: it takes an escaped identifier
         return 'nextval(' + this.escape(sequenceName, false) + ')'

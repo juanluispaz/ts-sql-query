@@ -196,7 +196,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         }
         insertQuery += this.buildInsertOutput(query, context)
 
-        const values = this.appendInsertSequenceColumns(table, undefined, true, context)
+        const values = this.appendInsertSequenceColumns(table, undefined, true, context, this.idColumnReadFromTheDriver(query))
         if (values) {
             insertQuery += ' values (' + values + ')'
         } else {
@@ -280,15 +280,25 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         }
         return columnsInShape
     }
+    /** The column of the id an insert gives back, when the database can't give it with a returning but the driver does */
+    protected idColumnReadFromTheDriver(_query: InsertData): DBColumn | undefined {
+        return undefined
+    }
+    /** The next value of a sequence for that column, written so the driver gives it as the last inserted id */
+    protected sequenceValueOfInsertedId(nextValue: string): string {
+        return nextValue
+    }
     /**
      * The columns with a sequence that an insert doesn't set (it sets the ones in setColumns), separated by commas:
-     * their names, or the next values of their sequences when nextValues is true
+     * their names, or the next values of their sequences when nextValues is true (idColumn, the one whose value the
+     * insert gives back, when it isn't with a returning)
      */
     private appendInsertSequenceColumns(
         table: TableLike<NSource>,
         setColumns: { [columnName: string]: unknown } | undefined,
         nextValues: boolean,
         context: SqlBuildContext,
+        idColumn?: DBColumn | undefined,
     ): string {
         let result = ''
         const columnPaths = columnPathsOf(table)
@@ -311,7 +321,8 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
                 result += ', '
             }
             if (nextValues) {
-                result += this.nextSequenceValue(context, sequenceName, classOf(nodeColumn))
+                const nextValue = this.nextSequenceValue(context, sequenceName, classOf(nodeColumn))
+                result += column === idColumn ? this.sequenceValueOfInsertedId(nextValue) : nextValue
             } else {
                 result += this.appendRawColumnName(column, context)
             }
@@ -350,7 +361,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         let result = ' (' + columns + ')'
         result += this.buildInsertOutput(query, context)
 
-        let values = this.appendInsertSequenceColumns(table, setColumns, true, context)
+        let values = this.appendInsertSequenceColumns(table, setColumns, true, context, this.idColumnReadFromTheDriver(query))
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
             const column = getColumnOfObject(table, shape ? shape[property]! : property)

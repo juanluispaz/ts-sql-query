@@ -593,7 +593,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
     }
     override inList(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         if (isExactDecimalSql(typeClass)) {
-            const result = this.decimalIn(false, context, valueSource, value, typeClass)
+            const result = this.decimalIn(false, context, valueSource, this.operandOfIn(value, typeClass), typeClass)
             if (result !== undefined) {
                 return result
             }
@@ -602,7 +602,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
     }
     override notInList(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         if (isExactDecimalSql(typeClass)) {
-            const result = this.decimalIn(true, context, valueSource, value, typeClass)
+            const result = this.decimalIn(true, context, valueSource, this.operandOfIn(value, typeClass), typeClass)
             if (result !== undefined) {
                 return result
             }

@@ -250,11 +250,15 @@ export interface SqlBuilderForNodes {
 export interface SqlBuilderForWalks {
     /** Whether a value counts as given, which the `*IfValue` operations and the `set…IfValue` of a statement ask */
     isValue(value: unknown): boolean
+    /** Whether the operand of an `inIfValue` counts as given: a list, when one of its elements does */
+    isValueForIn(value: unknown): boolean
     /**
      * Where the walks of a having written over a derived table register the aggregates of the select they find; whoever
      * walks reads them and empties it (README.md, "The having over a derived table")
      */
     aggregatesOfTheSelectFound(): ValueSourceNode[]
+    /** The ones of `aggregatesOfTheSelectFound` found inside a select of the having, emptied by whoever walks too */
+    aggregatesOfTheSelectFoundInsideASelect(): ValueSourceNode[]
 }
 
 /** What the connection asks of the dialect: the calls of procedures and functions, its names and its time zones */

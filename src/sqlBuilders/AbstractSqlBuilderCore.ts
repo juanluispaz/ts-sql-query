@@ -203,6 +203,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
             context.rootQuery = undefined
         }
     }
+    abstract isValueForIn(value: unknown): boolean
     isValue(value: unknown): boolean {
         if (value === null || value === undefined) {
             return false

@@ -8,7 +8,7 @@ import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { isIntegerSql, sqlFamilyOf, isBooleanValueSource } from '../typeSystem/sqlFamilyQuestions.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { UuidTextAsTextOperand, hasUuidText, isUuidOperand, isUuidText, uuidTextAsTextValue } from './uuidTextSql.js'
-import { classOf, sqlDataTypeOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
+import { classOf, sqlDataTypeOf, typeAdapterOf, typeAdapterOfValueSource } from '../nodes/adaptedTypeClass.js'
 import { isZonedDateTimeClass } from '../typeSystem/familyQuestions.js'
 import { registeredDataType } from '../typeSystem/dataTypeRegistry.js'
 import { arithmeticOperandClassOf, valueOperandClassOf } from '../typeSystem/dataTypeClasses.js'
@@ -354,11 +354,12 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         if (this.uuidTextComparedAsText(valueSource, value, false)) {
             return this.inList(context, this.uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
         }
+        const operand = this.operandOfIn(value, typeClass)
         // `<x> in ()` is invalid SQL on every engine: an empty list never matches
-        if (Array.isArray(value) && value.length <= 0) {
+        if (Array.isArray(operand) && operand.length <= 0) {
             return this.falseValueForCondition()
         }
-        return this.appendSqlParenthesis(valueSource, context, false) + ' in ' + this.appendSpreadValueOperand(value, context, typeClass)
+        return this.appendSqlParenthesis(valueSource, context, false) + ' in ' + this.appendSpreadValueOperand(operand, context, typeClass)
     }
     notInList(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         if (this.isZonedTextComparison(typeClass)) {
@@ -367,11 +368,59 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         if (this.uuidTextComparedAsText(valueSource, value, false)) {
             return this.notInList(context, this.uuidTextAsTextReceiver(valueSource), uuidTextAsTextValue(value), typeClass)
         }
+        const operand = this.operandOfIn(value, typeClass)
         // `<x> not in ()` is invalid SQL on every engine: an empty list excludes nothing
-        if (Array.isArray(value) && value.length <= 0) {
+        if (Array.isArray(operand) && operand.length <= 0) {
             return this.trueValueForCondition()
         }
-        return this.appendSqlParenthesis(valueSource, context, false) + ' not in ' + this.appendSpreadValueOperand(value, context, typeClass)
+        return this.appendSqlParenthesis(valueSource, context, false) + ' not in ' + this.appendSpreadValueOperand(operand, context, typeClass)
+    }
+    /**
+     * The operand of an `in` or a `not in`: a list without its elements that would be sent as null, when it has any (a
+     * null in a `not in` makes it true for no row)
+     */
+    protected operandOfIn(value: unknown, typeClass: DataTypeClass): unknown {
+        if (!Array.isArray(value)) {
+            return value
+        }
+        const adapted = typeAdapterOf(typeClass) !== undefined
+        for (let i = 0, length = value.length; i < length; i++) {
+            if (!this.isElementWithoutValue(value[i], typeClass, adapted)) {
+                continue
+            }
+            const result: unknown[] = value.slice(0, i)
+            for (let j = i + 1; j < length; j++) {
+                const element: unknown = value[j]
+                if (!this.isElementWithoutValue(element, typeClass, adapted)) {
+                    result.push(element)
+                }
+            }
+            return result
+        }
+        return value
+    }
+    /** Whether an element of a list is sent as null; a type adapter (one that trims a text) can make it so of any value */
+    private isElementWithoutValue(element: unknown, typeClass: DataTypeClass, adapted: boolean): boolean {
+        if (this.isNullWhenSent(element, typeClass)) {
+            return true
+        }
+        return adapted && !(element instanceof SqlPart) && this.isNullSent(this.transformParamToDB(element, typeClass))
+    }
+    isValueForIn(value: unknown): boolean {
+        if (!this.isValue(value)) {
+            return false
+        }
+        if (!Array.isArray(value)) {
+            return true
+        }
+        const emptyTextIsAbsent = !this.connectionConfiguration.allowEmptyString || this.isEmptyTextNullInTheDatabase()
+        for (let i = 0, length = value.length; i < length; i++) {
+            const element: unknown = value[i]
+            if (element !== null && element !== undefined && !(element === '' && emptyTextIsAbsent)) {
+                return true
+            }
+        }
+        return false
     }
     // The escape clause of the like predicates: `escapeLikeWildcard` escapes with `\`, which is already the escape of
     // like on PostgreSQL, MySQL and MariaDB; SQLite and Oracle must declare it. SQL Server overrides the predicates instead

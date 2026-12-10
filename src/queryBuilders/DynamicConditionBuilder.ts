@@ -164,7 +164,8 @@ export class DynamicConditionBuilder implements DynamicConditionExpression<Filte
                 )
             }
 
-            if (!this.sqlBuilder.isValue(value)) {
+            const hasValue = operation === 'in' || operation === 'notIn' ? this.sqlBuilder.isValueForIn(value) : this.sqlBuilder.isValue(value)
+            if (!hasValue) {
                 if (operation !== 'is' && operation !== 'isNot' && !operation.endsWith('IfValue')) {
                     continue
                 }

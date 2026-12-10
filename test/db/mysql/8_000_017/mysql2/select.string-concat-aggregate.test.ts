@@ -20,7 +20,7 @@ describe(ctx.label, () => {
         // Three seeded users; no explicit separator → the default ','.
         ctx.mockNext('Ada Lovelace,Grace Hopper,Alan Turing')
         const row = await ctx.conn.selectFrom(tAppUser).selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName)).executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select group_concat(full_name) as result from app_user"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select /*+ SET_VAR(group_concat_max_len=4294967295) */ group_concat(full_name) as result from app_user"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(row).not.toBeNull()
         const parts = row!.split(',').sort()
@@ -30,7 +30,9 @@ describe(ctx.label, () => {
     test('string-concat-empty-separator', async () => {
         ctx.mockNext('Ada LovelaceGrace HopperAlan Turing')
         const row = await ctx.conn.selectFrom(tAppUser).selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName, '')).executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select group_concat(full_name separator '') as result from app_user"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select /*+ SET_VAR(group_concat_max_len=4294967295) */ group_concat(full_name separator '') as result from app_user"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         if (ctx.realDbEnabled) {
             expect(typeof row).toBe('string')
@@ -40,7 +42,9 @@ describe(ctx.label, () => {
     test('string-concat-string-separator', async () => {
         ctx.mockNext('Ada Lovelace | Grace Hopper | Alan Turing')
         const row = await ctx.conn.selectFrom(tAppUser).selectOneColumn(ctx.conn.stringConcat(tAppUser.fullName, ' | ')).executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select group_concat(full_name separator ' | ') as result from app_user"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select /*+ SET_VAR(group_concat_max_len=4294967295) */ group_concat(full_name separator ' | ') as result from app_user"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(row).not.toBeNull()
         const parts = row!.split(' | ').sort()
@@ -52,7 +56,7 @@ describe(ctx.label, () => {
         // three distinct values.
         ctx.mockNext('open,in_progress,closed')
         const row = await ctx.conn.selectFrom(tIssue).selectOneColumn(ctx.conn.stringConcatDistinct(tIssue.status)).executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select group_concat(distinct status) as result from issue"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select /*+ SET_VAR(group_concat_max_len=4294967295) */ group_concat(distinct status) as result from issue"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(row).not.toBeNull()
         const parts = row!.split(',').sort()
@@ -62,7 +66,9 @@ describe(ctx.label, () => {
     test('string-concat-distinct-string-separator', async () => {
         ctx.mockNext('open|in_progress|closed')
         const row = await ctx.conn.selectFrom(tIssue).selectOneColumn(ctx.conn.stringConcatDistinct(tIssue.status, '|')).executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select group_concat(distinct status separator '|') as result from issue"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select /*+ SET_VAR(group_concat_max_len=4294967295) */ group_concat(distinct status separator '|') as result from issue"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         expect(row).not.toBeNull()
         const parts = row!.split('|').sort()
@@ -73,7 +79,9 @@ describe(ctx.label, () => {
         // Edge case: the empty-separator branch with distinct.
         ctx.mockNext('openin_progressclosed')
         const row = await ctx.conn.selectFrom(tIssue).selectOneColumn(ctx.conn.stringConcatDistinct(tIssue.status, '')).executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select group_concat(distinct status separator '') as result from issue"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select /*+ SET_VAR(group_concat_max_len=4294967295) */ group_concat(distinct status separator '') as result from issue"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         if (ctx.realDbEnabled) {
             expect(typeof row).toBe('string')

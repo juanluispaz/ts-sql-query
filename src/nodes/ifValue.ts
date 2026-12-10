@@ -80,7 +80,7 @@ export function newSqlOperation1ValueSourceIfValueOrIgnore(
 /** `inIfValue` / `notInIfValue`: the neutral without a value */
 class SqlOperationInIfValueNode extends SqlOperationInBaseNode {
     private hasValue(sqlBuilder: SqlBuilderForWalks): boolean {
-        return sqlBuilder.isValue(this.value)
+        return sqlBuilder.isValueForIn(this.value)
     }
     override toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, forceTypeCast: boolean): string {
         if (this.hasValue(sqlBuilder)) {

@@ -9,20 +9,12 @@ import { acquireRunnerTestDatabase } from '../../db/mysql/runners.js'
 import { describeLocalTemporalValuesInAnyZone } from '../lib/localTemporalValues.js'
 import { mysqlTemporalDialect } from '../lib/localTemporalValuesProbe.js'
 import { environmentVersions } from '../lib/versions.js'
-import { closestImage } from '../../lib/dockerImages.js'
 
 const isBun = typeof globalThis.Bun !== 'undefined'
 // The cells of MySQL connect with mysql2: the other driver's runners run with the same selection. Each version of the
 // engine mapped for --docker-version closest runs too, with the compatibilityVersion of its cells
 for (const { version, compatibilityVersion, label } of await environmentVersions('mysql', 'mysql2')) {
     const enabled = isRealDbEnabled('mysql', 'docker', version, 'mysql2')
-    // MySQL 8.0 doesn't find a TIME in a prepared statement with an in list of several values sent as text (Bun SQL
-    // prepares every statement; mysql2 and mariadb don't): test/ENGINE_SUPPORT.md
-    const bunSqlLimitOf =
-        closestImage('mysql', version) === 'mysql:8.0'
-            ? (_zone: string, caseName: string) =>
-                  caseName.startsWith('send in | t TIME') ? 'MySQL 8.0 does not find a TIME in a prepared in list of several values' : undefined
-            : undefined
     describeLocalTemporalValuesInAnyZone({
         database: 'MySQL' + label,
         compatibilityVersion,
@@ -41,7 +33,6 @@ for (const { version, compatibilityVersion, label } of await environmentVersions
                 runner: 'BunSqlMySqlQueryRunner',
                 enabled: isBun && isRealDbEnabled('mysql', 'docker', version, 'bun_sql_mysql'),
                 needsConnection: true,
-                limitOf: bunSqlLimitOf,
             },
         ],
     })

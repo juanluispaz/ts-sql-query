@@ -3913,7 +3913,7 @@ describe(ctx.label, () => {
         expect(ctx.lastSql).toBe(refSql)
         expect(ctx.lastParams).toEqual(refParams)
         expect(refSql).toMatchInlineSnapshot(
-            `"select id as id from issue_worklog where started_at = ? and started_at <> ? and started_at <=> ? and not (started_at <=> ?) and started_at in (?, ?) and started_at not in (?) and started_at <= ? and started_at > ? and started_at is null and started_at is not null order by id"`,
+            `"select id as id from issue_worklog where started_at = ? and started_at <> ? and started_at <=> ? and not (started_at <=> ?) and (started_at = ? or started_at = ?) and started_at not in (?) and started_at <= ? and started_at > ? and started_at is null and started_at is not null order by id"`,
         )
         expect(refParams).toMatchInlineSnapshot(`
           [
@@ -3982,7 +3982,7 @@ describe(ctx.label, () => {
         expect(ctx.lastSql).toBe(refSql)
         expect(ctx.lastParams).toEqual(refParams)
         expect(refSql).toMatchInlineSnapshot(
-            `"select id as id from issue_worklog where started_at = ? and started_at <> ? and started_at <=> ? and not (started_at <=> ?) and started_at in (?, ?) and started_at not in (?) and started_at <= ? and started_at > ? and started_at is null and started_at is not null order by id"`,
+            `"select id as id from issue_worklog where started_at = ? and started_at <> ? and started_at <=> ? and not (started_at <=> ?) and (started_at = ? or started_at = ?) and started_at not in (?) and started_at <= ? and started_at > ? and started_at is null and started_at is not null order by id"`,
         )
         expect(refParams).toMatchInlineSnapshot(`
           [
@@ -4047,7 +4047,7 @@ describe(ctx.label, () => {
         expect(ctx.lastSql).toBe(refSql)
         expect(ctx.lastParams).toEqual(refParams)
         expect(refSql).toMatchInlineSnapshot(
-            `"select id as id from issue_worklog where started_at = ? and started_at <> ? and started_at <=> ? and not (started_at <=> ?) and started_at in (?, ?) and started_at not in (?) and started_at <= ? and started_at > ? order by id"`,
+            `"select id as id from issue_worklog where started_at = ? and started_at <> ? and started_at <=> ? and not (started_at <=> ?) and (started_at = ? or started_at = ?) and started_at not in (?) and started_at <= ? and started_at > ? order by id"`,
         )
         expect(refParams).toMatchInlineSnapshot(`
           [
@@ -4112,7 +4112,7 @@ describe(ctx.label, () => {
         expect(ctx.lastSql).toBe(refSql)
         expect(ctx.lastParams).toEqual(refParams)
         expect(refSql).toMatchInlineSnapshot(
-            `"select id as id from issue_worklog where started_at = ? and started_at <> ? and started_at <=> ? and not (started_at <=> ?) and started_at in (?, ?) and started_at not in (?) and started_at <= ? and started_at > ? order by id"`,
+            `"select id as id from issue_worklog where started_at = ? and started_at <> ? and started_at <=> ? and not (started_at <=> ?) and (started_at = ? or started_at = ?) and started_at not in (?) and started_at <= ? and started_at > ? order by id"`,
         )
         expect(refParams).toMatchInlineSnapshot(`
           [
@@ -5852,7 +5852,7 @@ describe(ctx.label, () => {
         expect(ctx.lastSql).toBe(refSql)
         expect(ctx.lastParams).toEqual(refParams)
         expect(refSql).toMatchInlineSnapshot(
-            `"select id as id from project_release where cutoff_time = ? and cutoff_time <> ? and cutoff_time <=> ? and not (cutoff_time <=> ?) and cutoff_time in (?, ?) and cutoff_time not in (?) and cutoff_time <= ? and cutoff_time > ? and cutoff_time is null and cutoff_time is not null order by id"`,
+            `"select id as id from project_release where cutoff_time = ? and cutoff_time <> ? and cutoff_time <=> ? and not (cutoff_time <=> ?) and (cutoff_time = ? or cutoff_time = ?) and cutoff_time not in (?) and cutoff_time <= ? and cutoff_time > ? and cutoff_time is null and cutoff_time is not null order by id"`,
         )
         expect(refParams).toMatchInlineSnapshot(`
           [
@@ -5921,7 +5921,7 @@ describe(ctx.label, () => {
         expect(ctx.lastSql).toBe(refSql)
         expect(ctx.lastParams).toEqual(refParams)
         expect(refSql).toMatchInlineSnapshot(
-            `"select id as id from project_release where cutoff_time = ? and cutoff_time <> ? and cutoff_time <=> ? and not (cutoff_time <=> ?) and cutoff_time in (?, ?) and cutoff_time not in (?) and cutoff_time <= ? and cutoff_time > ? and cutoff_time is null and cutoff_time is not null order by id"`,
+            `"select id as id from project_release where cutoff_time = ? and cutoff_time <> ? and cutoff_time <=> ? and not (cutoff_time <=> ?) and (cutoff_time = ? or cutoff_time = ?) and cutoff_time not in (?) and cutoff_time <= ? and cutoff_time > ? and cutoff_time is null and cutoff_time is not null order by id"`,
         )
         expect(refParams).toMatchInlineSnapshot(`
           [
@@ -5986,7 +5986,7 @@ describe(ctx.label, () => {
         expect(ctx.lastSql).toBe(refSql)
         expect(ctx.lastParams).toEqual(refParams)
         expect(refSql).toMatchInlineSnapshot(
-            `"select id as id from project_release where cutoff_time = ? and cutoff_time <> ? and cutoff_time <=> ? and not (cutoff_time <=> ?) and cutoff_time in (?, ?) and cutoff_time not in (?) and cutoff_time <= ? and cutoff_time > ? order by id"`,
+            `"select id as id from project_release where cutoff_time = ? and cutoff_time <> ? and cutoff_time <=> ? and not (cutoff_time <=> ?) and (cutoff_time = ? or cutoff_time = ?) and cutoff_time not in (?) and cutoff_time <= ? and cutoff_time > ? order by id"`,
         )
         expect(refParams).toMatchInlineSnapshot(`
           [
@@ -6051,7 +6051,7 @@ describe(ctx.label, () => {
         expect(ctx.lastSql).toBe(refSql)
         expect(ctx.lastParams).toEqual(refParams)
         expect(refSql).toMatchInlineSnapshot(
-            `"select id as id from project_release where cutoff_time = ? and cutoff_time <> ? and cutoff_time <=> ? and not (cutoff_time <=> ?) and cutoff_time in (?, ?) and cutoff_time not in (?) and cutoff_time <= ? and cutoff_time > ? order by id"`,
+            `"select id as id from project_release where cutoff_time = ? and cutoff_time <> ? and cutoff_time <=> ? and not (cutoff_time <=> ?) and (cutoff_time = ? or cutoff_time = ?) and cutoff_time not in (?) and cutoff_time <= ? and cutoff_time > ? order by id"`,
         )
         expect(refParams).toMatchInlineSnapshot(`
           [

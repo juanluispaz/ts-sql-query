@@ -471,7 +471,7 @@ describe(ctx.label, () => {
             .select({ id: tProjectRelease.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project_release where cutoff_time in (?, ?) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project_release where (cutoff_time = ? or cutoff_time = ?) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1970-01-01T17:00:00.000Z,

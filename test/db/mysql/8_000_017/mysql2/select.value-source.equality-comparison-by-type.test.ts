@@ -9907,7 +9907,7 @@ describe(ctx.label, () => {
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where started_at in (?, ?) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where (started_at = ? or started_at = ?) order by id"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1970-01-01T09:15:00.000Z,
@@ -10519,37 +10519,32 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
-    // NOT-SUPPORTED: MySQL 8.0 evaluates `col IN (<const>, <subquery>)` for a
-    // TIME column by dropping the constant operand when the list contains a
-    // subquery, so the row matching the constant is excluded (fixed in MySQL 9).
-    /*
     test('localTime-in-n-mixed-const-and-value-source', async () => {
         // started_at (optional localTime): worklog 1 -> 09:15:00, 2 -> 14:00:00,
         // 3 -> 10:30:00. sub selects worklog 3's started_at. `.inN(09:15:00, sub)`
         // matches worklogs 1 and 3.
-        const sub = ctx.conn.selectFrom(tIssueWorklog)
-            .where(tIssueWorklog.id.equals(3))
-            .selectOneColumn(tIssueWorklog.startedAt)
-            .forUseAsInlineQueryValue()
+        const sub = ctx.conn.selectFrom(tIssueWorklog).where(tIssueWorklog.id.equals(3)).selectOneColumn(tIssueWorklog.startedAt).forUseAsInlineQueryValue()
 
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tIssueWorklog)
+        const rows = await ctx.conn
+            .selectFrom(tIssueWorklog)
             .where(tIssueWorklog.startedAt.inN(new Date(Date.UTC(1970, 0, 1, 9, 15, 0)), sub))
             .select({ id: tIssueWorklog.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue_worklog where started_at in (?, (select started_at as result from issue_worklog where id = ?)) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from issue_worklog where (started_at = ? or started_at = (select started_at as result from issue_worklog where id = ?)) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
-            "09:15:00",
+            1970-01-01T09:15:00.000Z,
             3,
           ]
         `)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
         expect(rows).toEqual(expected)
     })
-    */
 
     test('localDateTime-in-n-mixed-const-and-value-source', async () => {
         // created_at (plain localDateTime, seeded distinct): org 1 -> 2023-06-15
@@ -10777,37 +10772,36 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
-    // NOT-SUPPORTED: MySQL 8.0 evaluates `col IN (<const>, <subquery>)` for a
-    // TIME column by dropping the constant operand when the list contains a
-    // subquery, so the row matching the constant is excluded (fixed in MySQL 9).
-    /*
     test('ownLocalTime-in-n-mixed-const-and-value-source', async () => {
         // cutoff_time ('CutoffClock' LocalTimesType): release 1 -> 17:00:00,
         // 2 -> 18:30:00, 3 -> 16:00:00. sub selects release 3's cutoff_time.
         // `.inN(17:00:00, sub)` matches releases 1 and 3.
-        const sub = ctx.conn.selectFrom(tProjectRelease)
+        const sub = ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.id.equals(3))
             .selectOneColumn(tProjectRelease.cutoffTime)
             .forUseAsInlineQueryValue()
 
         const expected = [{ id: 1 }, { id: 3 }]
         ctx.mockNext(expected)
-        const rows = await ctx.conn.selectFrom(tProjectRelease)
+        const rows = await ctx.conn
+            .selectFrom(tProjectRelease)
             .where(tProjectRelease.cutoffTime.inN(new Date(Date.UTC(1970, 0, 1, 17, 0, 0)), sub))
             .select({ id: tProjectRelease.id })
             .orderBy('id')
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from project_release where cutoff_time in (?, (select cutoff_time as result from project_release where id = ?)) order by id"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id from project_release where (cutoff_time = ? or cutoff_time = (select cutoff_time as result from project_release where id = ?)) order by id"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
-            "17:00:00",
+            1970-01-01T17:00:00.000Z,
             3,
           ]
         `)
         assertType<Exact<typeof rows, Array<{ id: number }>>>()
         expect(rows).toEqual(expected)
     })
-    */
 
     test('ownLocalDateTime-in-n-mixed-const-and-value-source', async () => {
         // signed_off_at ('SignOffStamp' LocalDateTimesType, optional): release 1 ->

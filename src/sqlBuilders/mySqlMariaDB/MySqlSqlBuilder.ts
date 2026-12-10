@@ -15,6 +15,7 @@ import { asNodeValueSource, nodeOf, ValueSourceNode } from '../../nodes/ValueSou
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import { aggregatesOrSelects, registerRequiredColumnOf, type SqlPart } from '../../nodes/queryPart.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
+import { isLocalTimeClass, isPlainTimeClass } from '../../typeSystem/familyQuestions.js'
 import { isColumn } from '../../nodes/nodeQuestions.js'
 import type { database } from '../../vocabulary/marks.js'
 import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
@@ -43,6 +44,49 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
     // `true` alone in a group by or an order by is the first column before 8.0 (measured on 5.7.44; not on 8.0.46 nor 9)
     protected override booleanLiteralIsAPosition(): boolean {
         return this.connectionConfiguration.compatibilityVersion < 8_000_000
+    }
+    override inList(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
+        if (this.losesTheTimesOfAnIn(value, typeClass)) {
+            return this.timesOfAnIn(context, valueSource, value, typeClass, ' = ', ' or ') ?? this.falseValueForCondition()
+        }
+        return super.inList(context, valueSource, value, typeClass)
+    }
+    override notInList(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
+        if (this.losesTheTimesOfAnIn(value, typeClass)) {
+            return this.timesOfAnIn(context, valueSource, value, typeClass, ' <> ', ' and ') ?? this.trueValueForCondition()
+        }
+        return super.notInList(context, valueSource, value, typeClass)
+    }
+    /** MySQL 8.0 doesn't find a time in a list of a prepared statement, nor a value in a list with a select */
+    private losesTheTimesOfAnIn(value: unknown, typeClass: DataTypeClass): boolean {
+        if (!Array.isArray(value) || value.length < 2 || !(isLocalTimeClass(typeClass) || isPlainTimeClass(typeClass))) {
+            return false
+        }
+        const compatibilityVersion = this.connectionConfiguration.compatibilityVersion
+        return compatibilityVersion >= 8_000_000 && compatibilityVersion < 9_000_000
+    }
+    /** The list of an `in` compared element by element; undefined when it is empty */
+    private timesOfAnIn(
+        context: SqlBuildContext,
+        valueSource: SqlPart,
+        value: unknown,
+        typeClass: DataTypeClass,
+        comparison: string,
+        operator: string,
+    ): string | undefined {
+        const elements = this.operandOfIn(value, typeClass)
+        if (!Array.isArray(elements) || elements.length <= 0) {
+            return undefined
+        }
+        let result = ''
+        for (let i = 0, length = elements.length; i < length; i++) {
+            result +=
+                (i > 0 ? operator : '') +
+                this.appendSqlParenthesis(valueSource, context, false) +
+                comparison +
+                this.appendValueOperandParenthesis(elements[i], context, typeClass)
+        }
+        return '(' + result + ')'
     }
     protected getUuidStrategy(): 'string' | 'binary' {
         // 'string as sent' stores a uuid as 'string' does; only the connection reads it otherwise

@@ -137,6 +137,129 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
+    test('allow-empty-string: default connection leaves an empty text out of a list', async () => {
+        // Without the flag an empty text has no value, so it isn't an element of the list: sent as null it would make
+        // the not in true for no row. Issues 1 and 3 have no body
+        const tokens = 'Use new tokens'
+        const select = ctx.conn.selectFrom(tIssue).select({ id: tIssue.id }).orderBy('id')
+
+        ctx.mockNext([{ id: 4 }])
+        const notIn = await select.where(tIssue.body.notIn(['', tokens])).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where body not in ($1) order by id"`)
+        expect(ctx.lastParams).toEqual([tokens])
+        assertType<Exact<typeof notIn, Array<{ id: number }>>>()
+        expect(notIn).toEqual([{ id: 4 }])
+
+        ctx.mockNext([{ id: 2 }])
+        const within = await select.where(tIssue.body.in([tokens, ''])).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where body in ($1) order by id"`)
+        expect(ctx.lastParams).toEqual([tokens])
+        expect(within).toEqual([{ id: 2 }])
+
+        ctx.mockNext([{ id: 4 }])
+        const notInN = await select.where(tIssue.body.notInN(tokens, '', ctx.conn.const('', 'string'))).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where body not in ($1) order by id"`)
+        expect(ctx.lastParams).toEqual([tokens])
+        expect(notInN).toEqual([{ id: 4 }])
+
+        ctx.mockNext([{ id: 4 }])
+        const notInIfValue = await select.where(tIssue.body.notInIfValue(['', tokens])).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where body not in ($1) order by id"`)
+        expect(ctx.lastParams).toEqual([tokens])
+        expect(notInIfValue).toEqual([{ id: 4 }])
+    })
+
+    test('allow-empty-string: default connection leaves out of a list a text its type adapter empties', async () => {
+        // The adapter trims, so a blank text is sent as an empty one, which has no value: it isn't an element either
+        const trimmed: TypeAdapter = {
+            transformValueToDB(value: unknown, context: TypeAdapterValueToDBContext, next: DefaultTypeAdapter): unknown {
+                return next.transformValueToDB(typeof value === 'string' ? value.trim() : value, context)
+            },
+        }
+        const tIssueTrimmed = new (class extends Table<DBConnection, 'TIssueTrimmed'> {
+            id = this.primaryKey('id', 'int')
+            body = this.optionalColumn('body', 'string', trimmed)
+            constructor() {
+                super('issue')
+            }
+        })()
+        const select = ctx.conn.selectFrom(tIssueTrimmed).select({ id: tIssueTrimmed.id }).orderBy('id')
+
+        ctx.mockNext([{ id: 4 }])
+        const notIn = await select.where(tIssueTrimmed.body.notIn(['  ', ' Use new tokens'])).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where body not in ($1) order by id"`)
+        expect(ctx.lastParams).toEqual(['Use new tokens'])
+        expect(notIn).toEqual([{ id: 4 }])
+
+        ctx.mockNext([])
+        const within = await select.where(tIssueTrimmed.body.in(['  '])).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where false order by id"`)
+        expect(within).toEqual([])
+    })
+
+    test('allow-empty-string: default connection reads a list of only empty texts as an empty list', async () => {
+        const all = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
+        const select = ctx.conn.selectFrom(tIssue).select({ id: tIssue.id }).orderBy('id')
+
+        ctx.mockNext([])
+        const within = await select.where(tIssue.body.in([''])).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where false order by id"`)
+        expect(ctx.lastParams).toEqual([])
+        assertType<Exact<typeof within, Array<{ id: number }>>>()
+        expect(within).toEqual([])
+
+        ctx.mockNext(all)
+        const notIn = await select.where(tIssue.body.notIn(['', ''])).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where true order by id"`)
+        expect(ctx.lastParams).toEqual([])
+        expect(notIn).toEqual(all)
+
+        // An IfValue list without any value leaves out its condition
+        ctx.mockNext(all)
+        const ifValue = await select
+            .where(tIssue.body.inIfValue(['']))
+            .where(tIssue.body.notInIfValue(['']))
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id"`)
+        expect(ctx.lastParams).toEqual([])
+        expect(ifValue).toEqual(all)
+    })
+
+    test('allow-empty-string: default connection leaves an empty text out of a list of a dynamic filter', async () => {
+        const fields = { body: tIssue.body }
+        const select = ctx.conn.selectFrom(tIssue).select({ id: tIssue.id }).orderBy('id')
+
+        ctx.mockNext([{ id: 4 }])
+        const notIn = await select.where(ctx.conn.dynamicConditionFor(fields).withValues({ body: { notIn: ['', 'Use new tokens'] } })).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where body not in ($1) order by id"`)
+        expect(ctx.lastParams).toEqual(['Use new tokens'])
+        assertType<Exact<typeof notIn, Array<{ id: number }>>>()
+        expect(notIn).toEqual([{ id: 4 }])
+
+        // A list without any value adds no condition, as an empty one
+        const all = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
+        ctx.mockNext(all)
+        const onlyEmpty = await select.where(ctx.conn.dynamicConditionFor(fields).withValues({ body: { in: [''] } })).executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by id"`)
+        expect(ctx.lastParams).toEqual([])
+        expect(onlyEmpty).toEqual(all)
+    })
+
+    test('allow-empty-string: an empty text is an element of a list', async () => {
+        const conn = ctx.withAllowEmptyString()
+        ctx.mockNext([{ id: 4 }])
+        const result = await conn
+            .selectFrom(tIssue)
+            .where(tIssue.body.notIn(['', 'Use new tokens']))
+            .select({ id: tIssue.id })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue where body not in ($1, $2) order by id"`)
+        expect(ctx.lastParams).toEqual(['', 'Use new tokens'])
+        assertType<Exact<typeof result, Array<{ id: number }>>>()
+        expect(result).toEqual([{ id: 4 }])
+    })
+
     test('allow-empty-string: an empty text is a value in a comparison', async () => {
         // With the flag an empty text is sent as it is: no body is an empty text, and the constant isn't null
         const conn = ctx.withAllowEmptyString()

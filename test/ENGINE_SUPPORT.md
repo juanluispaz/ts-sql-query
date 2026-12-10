@@ -1039,10 +1039,10 @@ which MySQL turns into `=`), `t in (cast(? as time(3)))`, the same list as liter
 same query through the text protocol find it. 26.10.0 and 5.7.44 find it. Measured
 2026-11-14 with mysql2's `execute` against `query`, and with Bun SQL.
 
-**What this means** — of the runners of MySQL only `BunSqlMySqlQueryRunner` prepares its
-statements (mysql2 and mariadb send the query through the text protocol), so on MySQL 8.0
-`localTime.in([...])` with more than one value finds nothing through it. Declared as a limit
-in `test/environments/mysql/LocalTemporalValuesInAnyZone.test.ts` (`send in | t TIME`).
+**What the library does** — of the runners of MySQL only `BunSqlMySqlQueryRunner`
+prepares its statements. With a `compatibilityVersion` of MySQL 8 (from 8.0 and
+below 9) a list of several times is written as `(t = ? or t = ?)`, and a `notIn`
+as `(t <> ? and t <> ?)`, with every runner: it solves the next section too.
 
 ### MySQL `EXCEPT` / `INTERSECT` compound operators require MySQL 8.0.31+
 
@@ -1082,19 +1082,11 @@ Only the `TIME` type is affected (the `int` / `string` / `localDate` /
 `localDateTime` / `custom*` variants of the same `inN(const, subquery)` test all
 pass); it is a server-side type-aggregation quirk in MySQL 8.0's evaluation of
 `IN(...)` when the list mixes a constant with a subquery. **MySQL 9 evaluates it
-correctly** (the `newest` cell — `mysql:9` when verified, `mysql:26.10` today — returns both rows). The library emits
-correct, standard SQL identical to `newest` — this is purely the older server.
+correctly** (the `newest` cell — `mysql:9` when verified, `mysql:26.10` today — returns both rows).
 
-**What this means for tests** — per the engine-support policy at the top of this
-file, "the lib emits SQL the older server evaluates differently" belongs here, not in
-`BUGS.md`. The `localTime-in-n-mixed-const-and-value-source` and
-`ownLocalTime-in-n-mixed-const-and-value-source` tests in
-`select.value-source.equality-comparison-by-type.test.ts` are commented with
-`NOT-SUPPORTED` (full canonical body preserved) on the MySQL cells whose engine
-is below MySQL 9 (today `8_000_017`, `8_000_000`, `oldest` — `mysql:8.0` / `5.7`
-under `--docker-version closest`) and run live on MySQL 9+ (today only `newest`),
-keyed to the engine version rather than the `newest` label. The SQL these tests
-assert is version-independent and fully covered by any live cell.
+The library writes such a list comparing element by element, as in the section
+above, with a `compatibilityVersion` of MySQL 8.
+
 
 
 ### MySQL 8.0 evaluates `time IN (?, ?)` wrongly in a prepared statement (Bun SQL)

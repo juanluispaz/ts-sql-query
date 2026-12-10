@@ -536,7 +536,7 @@ A property left in your connection class still compiles and does nothing, unless
 - `params` is `readonly unknown[]`: an annotation `params: any[]` doesn't compile, and neither does `params[0].toFixed()`. Remove the annotation, and check the value first (`typeof params[0] === 'number'`).
 - To accept an error as one of the database, override the method [`isSqlError`](../../configuration/query-runners/general-purpose/MockQueryRunner.md#errors-of-the-database) in a subclass: it is no longer an option.
 
-`NoopQueryRunner` is now a mock: `isMocked` is `true`, and an error your code throws in a transaction reaches you as it is, and out parameters are only accepted on Oracle.
+`NoopQueryRunner` is now a mock: `isMocked` is `true`, an error your code throws in a transaction reaches you as it is, and out parameters are only accepted on Oracle.
 
 ## If you extended the library
 

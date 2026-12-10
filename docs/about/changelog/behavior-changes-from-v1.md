@@ -110,6 +110,7 @@ These gave a wrong value in v1. There is no way back.
 **Other:**
 
 - SQL Server, Oracle: a `between` selected as a value is `NULL`, not `false`, when its upper bound is `NULL`.
+- The [type adapter](../../advanced/data-types/type-adapters.md) of a column no longer converts a value of another data type computed from it, like its `length()`. It still converts the ones of its own, like a `sum`.
 - [`dynamicPickPaths`](../../dynamic/helper-types/picks.md) dropped a path of 3 or more levels.
 - SQL Server: an update or a delete gives the rows it changed, not the ones its trigger changed.
 - Oracle: [an aggregated array](../../queries/aggregate-as-object-array.md) lost an element that was an empty array or a required empty text. The empty array is now there, and the empty text rejects the query, as in a column.

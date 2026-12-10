@@ -2,9 +2,10 @@ import { durationFieldsOf } from '../../nodes/durationOfFields.js'
 import { isPlainTemporalClass } from '../../queryRunners/plainTemporalValues.js'
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
 import type { ProjectedSqlForm } from '../TypeAdapterContextImpl.js'
-import type { SelectData, SqlOperation, WithValuesData } from '../SqlBuilder.js'
+import type { InsertData, SelectData, SqlOperation, UpdateData, WithValuesData } from '../SqlBuilder.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { AbstractSqlBuilder } from '../AbstractSqlBuilder.js'
+import { isNamedInTheQuery } from '../namedInTheQuery.js'
 import { endOfQuotedNamePart } from '../AbstractSqlBuilderCore.js'
 import { operationOptionOf, secondsOfNanosecondsText, type PlainTemporalDifferenceSql, type ZonedDurationPartsSql } from '../temporalSql.js'
 import type { ZonedDisambiguation } from '../../typeSystem/temporalOptions/zonedOptions.js'
@@ -46,6 +47,29 @@ const unquotedNameRun = /(?:(?![Uu]&)[\p{L}\p{M}\p{N}_][\p{L}\p{M}\p{N}_$]*|\.)+
 // The `UESCAPE '<character>'` after a `U&"..."`: not a backslash, which escapes the quote of the text when
 // standard_conforming_strings is off
 const unicodeEscapeClause = /[ \t\n\r\f]+uescape[ \t\n\r\f]+'[^0-9a-f+'"\\ \t\n\r\f]'/iuy
+
+function readsATableNamedOld(query: UpdateData): boolean {
+    if (isNamedInTheQuery(query.table, 'old')) {
+        return true
+    }
+    const froms = query.froms
+    if (froms) {
+        for (let i = 0, length = froms.length; i < length; i++) {
+            if (isNamedInTheQuery(froms[i]!, 'old')) {
+                return true
+            }
+        }
+    }
+    const joins = query.joins
+    if (joins) {
+        for (let i = 0, length = joins.length; i < length; i++) {
+            if (isNamedInTheQuery(joins[i]!.tableOrView, 'old')) {
+                return true
+            }
+        }
+    }
+    return false
+}
 
 export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     declare [database]: 'postgreSql'
@@ -90,10 +114,36 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
             const nodeColumn = asDBColumnValueSource(column)
             const tableOrView = nodeColumn[impl].tableOrView
             if (tableOrViewImplOf(tableOrView).oldValues) {
-                return 'old.' + this.escapedColumnName(nodeColumn)
+                const alias = context.forceAliasFor === tableOrView && context.forceAliasAs ? context.forceAliasAs : 'old'
+                return alias + '.' + this.escapedColumnName(nodeColumn)
             }
         }
         return super.appendRawColumnName(column, context)
+    }
+    protected override buildUpdateReturning(query: UpdateData, context: SqlBuildContext): string {
+        const oldValues = query.oldValues
+        if (!oldValues || this.usesUpdateOldValueInFrom() || !readsATableNamedOld(query)) {
+            return super.buildUpdateReturning(query, context)
+        }
+        // `old.` would be that table: the row before the update is named with an alias
+        const oldForceAliasFor = context.forceAliasFor
+        const oldForceAliasAs = context.forceAliasAs
+        context.forceAliasFor = oldValues
+        context.forceAliasAs = '_old_'
+        const result = super.buildUpdateReturning(query, context)
+        context.forceAliasFor = oldForceAliasFor
+        context.forceAliasAs = oldForceAliasAs
+        return result
+    }
+    protected override returningKeyword(context: SqlBuildContext): string {
+        const oldValues = context.forceAliasFor
+        if (oldValues && tableOrViewImplOf(oldValues).oldValues && !this.usesUpdateOldValueInFrom()) {
+            return ' returning with (old as ' + context.forceAliasAs + ') '
+        }
+        return super.returningKeyword(context)
+    }
+    protected override aliasOfTheTargetOfAnUpsert(query: InsertData): string | undefined {
+        return isNamedInTheQuery(query.table, 'excluded') ? '_target_' : undefined
     }
     protected override quoteColumnAliasToKeepItsCase(): boolean {
         return true

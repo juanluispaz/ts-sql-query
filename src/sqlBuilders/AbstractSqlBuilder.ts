@@ -247,7 +247,15 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         insertQuery += this.buildInsertOnConflictBeforeInto(query, context)
         insertQuery += 'into '
         insertQuery += this.appendTableOrViewName(query.table, context)
-        return insertQuery
+        const alias = query.valuesForInsert && this.aliasOfTheTargetOfAnUpsert(query)
+        return alias ? insertQuery + ' as ' + alias : insertQuery
+    }
+    /**
+     * The alias of the target of an insert whose on conflict reads the row proposed, when its name is the one of that row
+     * (`excluded`)
+     */
+    protected aliasOfTheTargetOfAnUpsert(_query: InsertData): string | undefined {
+        return undefined
     }
     protected buildInsertEnd(query: InsertData, context: SqlBuildContext): string {
         const customization = query.customization
@@ -465,6 +473,9 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         this.setContainsInsertReturningClause(context, !!result)
         return result
     }
+    protected returningKeyword(_context: SqlBuildContext): string {
+        return ' returning '
+    }
     protected buildQueryReturning(queryColumns: QueryColumns | undefined, context: SqlBuildContext, isOutermostQuery: boolean): string {
         if (!queryColumns) {
             if (isOutermostQuery) {
@@ -496,7 +507,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         if (!result) {
             return ''
         }
-        return ' returning ' + result
+        return this.returningKeyword(context) + result
     }
     protected buildInsertSelectSource(
         _query: InsertData,
@@ -587,7 +598,14 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         }
 
         const oldSafeTableOrView = context.safeTableOrView
+        const oldForceAliasFor = context.forceAliasFor
+        const oldForceAliasAs = context.forceAliasAs
         this.setSafeTableOrView(context, undefined)
+        const alias = query.valuesForInsert && this.aliasOfTheTargetOfAnUpsert(query)
+        if (alias) {
+            context.forceAliasFor = query.table
+            context.forceAliasAs = alias
+        }
         const columns = this.buildInsertOnConflictUpdateSetColumns(query, context)
         if (query.onConflictUpdateSets) {
             if (!columns) {
@@ -603,6 +621,8 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
             }
         }
 
+        context.forceAliasFor = oldForceAliasFor
+        context.forceAliasAs = oldForceAliasAs
         this.setSafeTableOrView(context, oldSafeTableOrView)
         return result
     }

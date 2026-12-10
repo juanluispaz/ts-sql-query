@@ -6,6 +6,7 @@ import type { SelectData, InsertData, UpdateData, FlatQueryColumns, QueryColumns
 import { flattenQueryColumns, getQueryColumn, isUsableValue } from '../../tables/queryColumns.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { AbstractSqlBuilder } from '../AbstractSqlBuilder.js'
+import { isNamedInTheQuery } from '../namedInTheQuery.js'
 import { endOfQuotedNamePart } from '../AbstractSqlBuilderCore.js'
 import { ZonedTextInstantOperand, zonedTextInstantValue, type PlainTemporalDifferenceSql } from '../temporalSql.js'
 import type { DBColumn } from '../../tables/Column.js'
@@ -1152,6 +1153,9 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
                 this.getDecimalStrategy() +
                 "': use its canonical text variant, like 'decimal-extension and tsq-functions with canonical text', remove the distinct, or group by the columns instead",
         )
+    }
+    protected override aliasOfTheTargetOfAnUpsert(query: InsertData): string | undefined {
+        return isNamedInTheQuery(query.table, 'excluded') ? '_target_' : undefined
     }
     protected override buildSelectGroupBy(
         query: PlainSelectData,

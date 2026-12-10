@@ -59,6 +59,9 @@ function customBooleanTypeAdapterOf(column: DBColumn): CustomBooleanTypeAdapter 
     return typeAdapter instanceof CustomBooleanTypeAdapter ? typeAdapter : undefined
 }
 
+/** The name of a table and the one of a column, joined with two underscores, can be the ones of another column */
+const ambiguousWithTwoUnderscores = /__|_ | _/
+
 export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfiguration = ConnectionConfiguration> {
     defaultTypeAdapter!: DefaultTypeAdapter
     /** The next a type adapter receives: the type adapter of the requested type, if any, and then the connection */
@@ -462,7 +465,13 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         const nodeColumn = asDBColumnValueSource(column)
         const tableOrViewImpl = tableOrViewImplOf(nodeColumn[impl].tableOrView)
         const tableName = tableOrViewImpl.as || this.tableOrViewName(tableOrViewImpl, context)
-        return this.escape(this.identifierWithoutQuotes(tableName + '__' + nodeColumn[impl].name), true)
+        const columnName = nodeColumn[impl].name
+        let name = tableName + '__' + columnName
+        if (ambiguousWithTwoUnderscores.test(tableName + ' ' + columnName)) {
+            // `a.b__c` and `a__b.c` would be the same name
+            name += '__' + tableName.length
+        }
+        return this.escape(this.identifierWithoutQuotes(name), true)
     }
     /** The alias of the subquery that gives the columns of a table of `fakeNamesOf`: the derived table of a having, or `_old_` */
     private fakeNamesAlias(tableOrView: AnyTableOrView, context: SqlBuildContext): string {

@@ -1342,7 +1342,7 @@ A [type adapter](../configuration/data-types.md) runs for each value of the arra
 | PostgreSQL | `json_agg` | Yes | Yes | Yes | |
 | SQLite | `json_group_array` | Yes | Yes | Yes | |
 | MariaDB | `json_arrayagg` | Yes | Not offered | Not offered | MariaDB 10.5 |
-| MySQL | `json_arrayagg` | Not offered | Yes | Yes | MySQL 8.0.14 |
+| MySQL | `json_arrayagg` | Not offered | Yes | Yes | MySQL 8.0.14, only for an inline query that refers to the outer query and has an order, a limit, a `distinct`, a group by or a compound |
 | Oracle | `json_arrayagg` | Not offered | Yes | Not offered | |
 | SQL Server | `json_arrayagg`, `for json path` in the inline queries of objects | Not offered | Yes | Not offered | |
 

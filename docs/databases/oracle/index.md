@@ -38,11 +38,7 @@ What isn't offered doesn't compile on this connection. On a version older than t
 
 The `compatibilityVersion` property says which Oracle Database version the SQL must work on, encoded as the integer `major * 1_000_000 + minor * 1_000 + patch` — e.g. `23_009_000` for Oracle Database 23.9. The default is `Number.POSITIVE_INFINITY` (latest).
 
-Recognized breakpoints:
-
-- `compatibilityVersion >= 23_004_000` (Oracle Database 23ai): the [`Values`](../../configuration/mapping.md#mapping-constant-values-as-view) feature emits the SQL-standard `WITH name(cols) AS (VALUES (…), …)` table constructor introduced in 23ai. On earlier Oracle versions ts-sql-query emulates it as `WITH name(cols) AS (SELECT … FROM dual UNION ALL SELECT … FROM dual)` so the feature still works.
-
-On older Oracle versions, set `compatibilityVersion` to your actual version so the right emulation is chosen automatically. It is recommended to keep this value in sync with your real database version so future ts-sql-query releases that gate additional features on it pick the right behavior automatically.
+It changes something on Oracle older than 23ai: [What `compatibilityVersion` changes](versions.md#what-compatibilityversion-changes). You can set it to your real version even where nothing changes today: a later version of ts-sql-query may use it. The versions ts-sql-query is tested on, and the limits of each one, are in [Versions and limitations](versions.md).
 
 ```ts
 import { OracleConnection } from "ts-sql-query/oracle";
@@ -51,10 +47,6 @@ class DBConnection extends OracleConnection<'DBConnection'> {
     protected override compatibilityVersion = 23_009_000
 }
 ```
-
-!!! info "Minimum Oracle version for `stringConcatDistinct`"
-
-    Independent of `compatibilityVersion`, `stringConcatDistinct` emits `LISTAGG(DISTINCT …)`, which requires Oracle Database 19c or later (the `DISTINCT` keyword inside `LISTAGG` was added in 19c). Targeting an older Oracle release means avoiding this aggregate.
 
 ## How a boolean is stored
 

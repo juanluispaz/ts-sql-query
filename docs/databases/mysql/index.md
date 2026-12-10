@@ -27,7 +27,7 @@ What isn't offered doesn't compile on this connection. On a version older than t
 | Other tables in an [update](../../queries/update.md#availability-in-each-database) or a [delete](../../queries/delete.md#availability-in-each-database) | `from`, `using`, and a join right after `update` or `deleteFrom` |
 | [Compound queries](../../queries/compound-select.md#availability-in-each-database) | `union`, `unionAll`; the others from MySQL 8.0.31 |
 | [Recursive queries](../../queries/recursive-select.md#availability-in-each-database) | From MySQL 8.0.1; `startWith` and `connectBy` aren't offered |
-| [Arrays of objects from an aggregate](../../queries/aggregate-as-object-array.md#availability-in-each-database) | From MySQL 8.0.14. The `Distinct` versions aren't offered |
+| [Arrays of objects from an aggregate](../../queries/aggregate-as-object-array.md#availability-in-each-database) | Yes; from MySQL 8.0.14, an [inline array that refers to the outer query and has an order, a limit, a `distinct`, a group by or a compound](versions.md#what-needs-a-newer-version). The `Distinct` versions aren't offered |
 | [`stringConcatDistinct`, `anyValue`](../../queries/aggregate-and-group-by.md#how-each-function-is-written-in-each-database) | Yes |
 | [Sequences](../../configuration/mapping.md#using-a-sequence) | Not offered: MySQL doesn't have them |
 | [Stored procedures](../../configuration/mapping.md#calling-a-stored-procedure) and [functions](../../configuration/mapping.md#calling-a-function-of-the-database) | Yes |
@@ -37,18 +37,9 @@ What isn't offered doesn't compile on this connection. On a version older than t
 
 ## Compatibility version
 
-The `compatibilityVersion` property says which MySQL version the SQL must work on, encoded as the integer `major * 1_000_000 + minor * 1_000 + patch` — e.g. `8_000_019` for MySQL 8.0.19, `5_007_000` for MySQL 5.7. The numeric separator `_` is for readability only (`8_000_019 === 8000019`). The default is `Number.POSITIVE_INFINITY` (latest), so every supported feature is emitted.
+The `compatibilityVersion` property says which MySQL version the SQL must work on, encoded as the integer `major * 1_000_000 + minor * 1_000 + patch` — e.g. `8_000_019` for MySQL 8.0.19, `5_007_000` for MySQL 5.7. The numeric separator `_` is for readability only (`8_000_019 === 8000019`). The default is `Number.POSITIVE_INFINITY` (latest).
 
-Patch precision matters here because MySQL 8.0 has a continuous-delivery history: from 8.0.0 (April 2018) through 8.0.34 (July 2023), patch releases added new dialect features (CTE, `LATERAL`, the row alias for `ON DUPLICATE KEY UPDATE`, `INTERSECT`/`EXCEPT`, etc.). The Innovation Release model that started with 8.1.0 is cumulative with these features.
-
-You can set this to your real database version (whatever it is) regardless of whether ts-sql-query currently uses it — extra granularity is harmless and future-proof.
-
-Recognised breakpoints (with the default `Number.POSITIVE_INFINITY` every breakpoint below is enabled — the list reads as the bar you need to clear to keep each feature):
-
-- `>= 8_000_019`: target MySQL 8.0.19+. The row alias syntax `INSERT ... AS _new_ ON DUPLICATE KEY UPDATE col = _new_.col` is emitted to reference values being inserted (added in 8.0.19; the legacy `VALUES(col)` function reference was deprecated in 8.0.20).
-- `>= 8_000_017`: target MySQL 8.0.17+. `DOUBLE` is used as a cast target (added in 8.0.17) whenever a value must be turned into a floating point number — `.asDouble()`, both operands of `.divide(...)`. Below this breakpoint the value is multiplied by the approximate literal `1.0e0` instead, which promotes it to `DOUBLE` on any version.
-- `>= 8_000_000`: target MySQL 8.0+. The `WITH` clause is used and recursive queries are supported.
-- `< 8_000_000`: target MySQL 5. The `WITH` clause is not emitted — the inner query is inlined in the `FROM` instead — and the legacy `VALUES(col)` reference is used inside `ON DUPLICATE KEY UPDATE`. A recursive query, or one with a [`Values`](../../configuration/mapping.md#mapping-constant-values-as-view) source, can't be written for that version: its promise is rejected with the error `UNSUPPORTED_QUERY`, and nothing is sent to the database.
+It changes something on MySQL older than 9: [What `compatibilityVersion` changes](versions.md#what-compatibilityversion-changes). You can set it to your real version even where nothing changes today: a later version of ts-sql-query may use it. The versions ts-sql-query is tested on, and the limits of each one, are in [Versions and limitations](versions.md).
 
 ```ts
 import { MySqlConnection } from "ts-sql-query/mysql";

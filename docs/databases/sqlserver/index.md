@@ -43,15 +43,7 @@ What isn't offered doesn't compile on this connection. On a version older than t
 
 The `compatibilityVersion` property says which SQL Server version the SQL must work on, encoded as the integer `major * 1_000_000 + minor * 1_000 + patch` — e.g. `16_000_000` for SQL Server 2022 (whose internal version is 16.0). The default is `Number.POSITIVE_INFINITY` (latest).
 
-Recognized breakpoints:
-
-- `compatibilityVersion >= 16_000_000` (SQL Server 2022): `minValue(...)` / `maxValue(...)` emit the native `LEAST(a, b)` / `GREATEST(a, b)` functions added in SQL Server 2022, instead of a `IIF(a < b, a, b)` emulation that evaluates each argument twice.
-- `compatibilityVersion >= 17_000_000` (SQL Server 2025):
-    - [`aggregateAsArray`](../../queries/aggregate-as-object-array.md) and `aggregateAsArrayOfOneColumn` emit the native `JSON_ARRAYAGG` / `JSON_OBJECT` aggregates instead of a `string_agg`/`string_escape`-based emulation. The `aggregateAsArrayDistinct` / `aggregateAsArrayOfOneColumnDistinct` variants always use the emulation regardless of `compatibilityVersion`, because `JSON_ARRAYAGG` does not accept `DISTINCT`.
-    - `substringToEnd(...)` / `substrToEnd(...)` emit `substring(x, start + 1)` (relying on the now-optional `length` argument) instead of `substring(x, start + 1, 2147483647)`, which is how earlier versions spell "to the end of the string". Both forms return the same value.
-    - `currentDate()` emits the native `CURRENT_DATE` keyword introduced in SQL Server 2025, which returns a `date` value. On earlier versions it emits `cast(getdate() as date)` — also a proper `date`, matching what [`currentDate()`](../../api/connection.md) promises.
-
-On older SQL Server versions, set `compatibilityVersion` to your actual version so the right emulation is chosen automatically. It is recommended to keep this value in sync with your real database version so future ts-sql-query releases that gate additional features on it pick the right behavior automatically.
+It changes something on SQL Server older than 2025: [What `compatibilityVersion` changes](versions.md#what-compatibilityversion-changes). You can set it to your real version even where nothing changes today: a later version of ts-sql-query may use it. The versions ts-sql-query is tested on, and the limits of each one, are in [Versions and limitations](versions.md).
 
 ```ts
 import { SqlServerConnection } from "ts-sql-query/sqlserver";

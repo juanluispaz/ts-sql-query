@@ -256,6 +256,7 @@ nav:
     - Introduction: databases/index.md
     - MariaDB:
       - Configuration: databases/mariadb/index.md
+      - Versions and limitations: databases/mariadb/versions.md
       - Functions: databases/mariadb/functions.md
       - Query runners:
         - mariadb: databases/mariadb/query-runners/mariadb.md
@@ -264,6 +265,7 @@ nav:
       - Errors: databases/mariadb/errors.md
     - MySQL:
       - Configuration: databases/mysql/index.md
+      - Versions and limitations: databases/mysql/versions.md
       - Functions: databases/mysql/functions.md
       - Query runners:
         - mysql2: databases/mysql/query-runners/mysql2.md
@@ -272,12 +274,14 @@ nav:
       - Errors: databases/mysql/errors.md
     - Oracle:
       - Configuration: databases/oracle/index.md
+      - Versions and limitations: databases/oracle/versions.md
       - Functions: databases/oracle/functions.md
       - Query runners:
         - oracledb: databases/oracle/query-runners/oracledb.md
       - Errors: databases/oracle/errors.md
     - PostgreSQL:
       - Configuration: databases/postgresql/index.md
+      - Versions and limitations: databases/postgresql/versions.md
       - Functions: databases/postgresql/functions.md
       - Query runners:
         - pg: databases/postgresql/query-runners/pg.md
@@ -287,6 +291,7 @@ nav:
       - Errors: databases/postgresql/errors.md
     - SQLite:
       - Configuration: databases/sqlite/index.md
+      - Versions and limitations: databases/sqlite/versions.md
       - Functions and extensions: databases/sqlite/functions.md
       - Query runners:
         - better-sqlite3: databases/sqlite/query-runners/better-sqlite3.md
@@ -297,6 +302,7 @@ nav:
       - Errors: databases/sqlite/errors.md
     - SQL Server:
       - Configuration: databases/sqlserver/index.md
+      - Versions and limitations: databases/sqlserver/versions.md
       - Functions: databases/sqlserver/functions.md
       - Query runners:
         - mssql: databases/sqlserver/query-runners/mssql.md

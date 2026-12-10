@@ -30,11 +30,12 @@ Each database has the same pages:
 
 | Page | What it has |
 |---|---|
-| Configuration | How to declare the connection; a table of what it offers and what it doesn't, with a link to the page of each feature; its compatibility version, to write the SQL of an older version; and what behaves in its own way on that database, like its collations, its uuids, its rounding, its dates and its time zones |
+| Configuration | How to declare the connection; a table of what it offers and what it doesn't, with a link to the page of each feature; its compatibility version, to write the SQL of an older one; and what behaves in its own way on that database, like its collations, its uuids, its rounding, its dates and its time zones |
+| Versions and limitations | The versions ts-sql-query is tested on, what needs a newer one, and what a query that compiles can meet when it runs |
 | Functions | The functions of the library to create in the database for the operations it doesn't have, and the optional ones that make some queries shorter (`libraryFunctions`); on SQLite, the ones registered in the connection of the driver, and its extensions |
 | Query runners | One page per driver: how to create its query runner, and what is particular to that driver |
 | Errors | How each error of the database maps to the reason the library gives it, to look up the code or the message of an error |
 
 ## What changes from one database to another
 
-The pages of [Queries](../queries/basic-query-structure.md) and [Configuration](../configuration/connection.md) say, where a feature varies, what each database offers, side by side. The table *What it offers and what it doesn't* of each database has the same features from the point of view of that database, and its version: on a version older than the one a feature needs, the database rejects the query. Declaring that version in the compatibility version of the connection makes the library write, where it can, the SQL that version has.
+The pages of [Queries](../queries/basic-query-structure.md) and [Configuration](../configuration/connection.md) say, where a feature varies, what each database offers, side by side. The table *What it offers and what it doesn't* of each database has the same features from the point of view of that database, and its version: on a version older than the one a feature needs, the database rejects the query. Declaring that version in the compatibility version of the connection makes the library write, where it can, the SQL that version has. The page *Versions and limitations* of each database has the versions and their limits.

@@ -320,10 +320,12 @@ class DBConnection extends SqlServerConnection<'DBConnection'> {
 | If your database is older than | Value for that version | What the default emits and it doesn't accept |
 |---|---|---|
 | [PostgreSQL](../../databases/postgresql/index.md#compatibility-version) 18 | `17_000_000` | `oldValues()` as `returning old.column` |
-| [MySQL](../../databases/mysql/index.md#compatibility-version) 8.0.19 | `8_000_018` | `insert ... as _new_ on duplicate key update` |
+| [MySQL](../../databases/mysql/index.md#compatibility-version) 9 | `8_004_000` | An `in` of several times, for which MySQL 8 gives other rows with Bun SQL or with a subquery among them |
+| MySQL 8.0.19 | `8_000_018` | `insert ... as _new_ on duplicate key update` |
 | MySQL 8.0.17 | `8_000_016` | `cast(x as double)` in `.asDouble()`, `.divide(...)` and `average(...)` |
 | MySQL 8.0 | `5_007_000` | `with`, which is then written inline in the `from` |
-| [MariaDB](../../databases/mariadb/index.md#compatibility-version) 10.5 | `10_004_000` | `insert ... returning` to read the last inserted id |
+| [MariaDB](../../databases/mariadb/index.md#compatibility-version) 12.3 | `12_002_000` | `with` in an update or a delete that reads a select used as a view or a `Values` |
+| MariaDB 10.5 | `10_004_000` | `insert ... returning` to read the last inserted id |
 | MariaDB 10.4 | `10_003_000` | `cast(x as double)` in `.asDouble()`, `.divide(...)` and `average(...)` |
 | MariaDB 10.3.3 | `10_003_002` | `value(column)` in `on duplicate key update` |
 | [SQLite](../../databases/sqlite/index.md#compatibility-version) 3.42 | `3_041_000` | `unixepoch(x, 'subsec')` |
@@ -332,7 +334,7 @@ class DBConnection extends SqlServerConnection<'DBConnection'> {
 | SQLite 3.30 | `3_029_000` | `nulls first`, `nulls last` |
 | [SQL Server](../../databases/sqlserver/index.md#compatibility-version) 2025 | `16_000_000` | `current_date`, `json_arrayagg`, `json_object`, `substring` without a length |
 | SQL Server 2022 | `15_000_000` | `greatest`, `least` |
-| [Oracle](../../databases/oracle/index.md#compatibility-version) 23ai | `19_000_000` | `Values` written with the `values` table constructor |
+| [Oracle](../../databases/oracle/index.md#compatibility-version) 23ai | `19_000_000` | `Values` written with the `values` table constructor, `from` in an update, `using` in a delete |
 
 This only chooses the syntax. The changes in values and transactions apply whatever the version.
 

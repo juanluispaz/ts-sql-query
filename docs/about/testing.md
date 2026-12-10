@@ -60,4 +60,4 @@ These are some of the behaviours that the tests check on the real engines. The p
 
 ## What isn't supported
 
-What a database or a version can't do is not hidden: the page of each database, like [PostgreSQL](../databases/postgresql/index.md), and [Limitations](limitations.md) say it. What a database doesn't offer doesn't compile on its connection; on a version older than the one that offers it, the database rejects the query. In the tests, each of those cases is marked with its reason.
+What a database or a version can't do is not hidden: the page of each database, like [PostgreSQL](../databases/postgresql/index.md), its *Versions and limitations*, like [the one of PostgreSQL](../databases/postgresql/versions.md), and [Limitations](limitations.md) say it. What a database doesn't offer doesn't compile on its connection; on a version older than the one that offers it, the database rejects the query. In the tests, each of those cases is marked with its reason.

@@ -120,9 +120,9 @@ Keep the name of the file: SQLite finds the function that starts the extension (
 
 The commands of macOS and Linux were run on arm64: on macOS 26 with Apple's `cc`, on Linux in Debian 12 (glibc) and Alpine 3.24 (musl) with `gcc`; the extensions built from 3.53.0 loaded in node:sqlite of Node 24.22, whose SQLite is 3.53.4, and gave `decimal_add('0.1', '0.2')` = `0.3` and a `uuid()` of 36 characters.
 
-!!! note "Errors of the decimal extension fixed after 3.54.1"
+!!! note "Errors of the decimal extension before 3.55.0"
 
-    SQLite fixed errors of `decimal.c` after its version 3.54.1, so no released version has the fixes yet: `decimal_add(null, '1')` fails with `out of memory` ([4e512bf1](https://github.com/sqlite/sqlite/commit/4e512bf10d4f6a1bc613c4c0679b003d4570c0de)), and `decimal_cmp('.5', '2.5E-2')` gives `-1` ([a315fb49](https://github.com/sqlite/sqlite/commit/a315fb49a257cb372612da7f01838770e5adf406), completed by [42f8689b](https://github.com/sqlite/sqlite/commit/42f8689b2c65fa68f336e39888a864f6c1cc706a)). The queries of the library never hit them: it never passes a `null` to `decimal_add` or `decimal_sub`, and it never sends a number with an exponent. To build an extension with the fixes, take `decimal.c` from the commit `42f8689b` instead of the tag.
+    The `decimal.c` of SQLite 3.54.1 and earlier has errors that 3.55.0 fixes: `decimal_add(null, '1')` fails with `out of memory` ([4e512bf1](https://github.com/sqlite/sqlite/commit/4e512bf10d4f6a1bc613c4c0679b003d4570c0de)), and `decimal_cmp('.5', '2.5E-2')` gives `-1` ([a315fb49](https://github.com/sqlite/sqlite/commit/a315fb49a257cb372612da7f01838770e5adf406), completed by [42f8689b](https://github.com/sqlite/sqlite/commit/42f8689b2c65fa68f336e39888a864f6c1cc706a)). The queries of the library never hit them: it never passes a `null` to `decimal_add` or `decimal_sub`, and it never sends a number with an exponent. To build an extension with the fixes, take `decimal.c` from the tag `version-3.55.0`.
 
 ## Loading the extension
 
@@ -185,7 +185,7 @@ What was checked of `sqlite-extensions` 1.0.0:
 
 - Its registry signature and its provenance verify with `npm audit signatures`: it was built by GitHub Actions from the tag `1.0.0` of its repository, from the sources of SQLite 3.53.4. It has builds for macOS, Linux (glibc and musl) and Windows, on x64 and arm64, and no install script.
 - `uuid` and `decimal` loaded and gave the results of SQLite's extensions on Linux arm64 with better-sqlite3 and node:sqlite of Node 24.22 and with bun:sqlite of Bun 1.3.14, and on macOS arm64 with better-sqlite3 (SQLite 3.53.4) and node:sqlite (SQLite 3.53.0).
-- It is built from 3.53.4, so it has the [errors of the decimal extension](#compiling-an-extension-written-in-c) fixed after 3.54.1.
+- It is built from 3.53.4, so it has the [errors of the decimal extension](#compiling-an-extension-written-in-c) fixed in 3.55.0.
 
 Its function `extensionPath` gives the path of each file, to load it as above:
 
@@ -196,4 +196,4 @@ db.loadExtension(extensionPath(SQLITE_EXTENSIONS.DECIMAL));
 db.loadExtension(extensionPath(SQLITE_EXTENSIONS.UUID));
 ```
 
-The issues found in that review (zlib linked into every extension, the build path in the macOS `install_name`, and the `decimal.c` fixes not yet in a SQLite release) are reported in [sqlite-extensions#1](https://github.com/canislupaster/sqlite-extensions/issues/1): check there whether they are resolved in the version you install.
+The issues found in that review (zlib linked into every extension, the build path in the macOS `install_name`, and the `decimal.c` fixes, which SQLite released in 3.55.0) are reported in [sqlite-extensions#1](https://github.com/canislupaster/sqlite-extensions/issues/1): check there whether they are resolved in the version you install.

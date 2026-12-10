@@ -384,7 +384,7 @@ const updatedLastNames: Promise<{
 
 An old value is a value like any other, so you can use it inside an expression. There are two limits set by the database:
 
-- On MariaDB, as of 13.0.2, an old value only works as a property on its own: inside a function the database returns the new value, and as the operand of an operator it rejects the query ([MDEV-40126](https://jira.mariadb.org/browse/MDEV-40126)).
+- On MariaDB, as of 13.0.2, the old value of a column the update changes only works as a property on its own, because inside an expression the database would give the new one: the query is rejected with `UNSUPPORTED_QUERY`, and nothing is sent ([MDEV-40126](https://jira.mariadb.org/browse/MDEV-40126)).
 - On SQL Server, `output` doesn't accept subqueries.
 
 ## Manipulating values to update

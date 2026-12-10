@@ -620,7 +620,7 @@ Compared with a view:
 Every database can use it in a select. What changes between them:
 
 - **PostgreSQL**: the values are written with a cast, so [your own types need a valid one](../advanced/data-types/own-data-types.md#the-class).
-- **MySQL**: it needs MySQL 8.0.19. With a `compatibilityVersion` below `8_000_000`, [the query is rejected](../databases/mysql/index.md#compatibility-version).
+- **MySQL**: it needs MySQL 8.0.19. With a `compatibilityVersion` below `8_000_000`, [the query is rejected](../databases/mysql/versions.md#what-needs-a-newer-version).
 - **Oracle**: below `compatibilityVersion` `23_004_000`, it's written with `select ... from dual union all` instead of `values`. In the `using` of a delete, and from Oracle 23ai in the `from` of an update, the database rejects it.
 - **MariaDB and MySQL**: in an update or a delete, they use their multi-table forms. Before MariaDB 12.3, with its `compatibilityVersion`, the rows are written as a derived table, and [with Bun SQL](../databases/mysql/query-runners/bun_sql_mysql.md#mariadb-values) on MariaDB with a select for each row.
 

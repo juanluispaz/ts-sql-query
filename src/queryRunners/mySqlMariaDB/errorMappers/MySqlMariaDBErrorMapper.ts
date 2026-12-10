@@ -2,37 +2,23 @@ import type { TsSqlDatabaseErrorCode, TsSqlDatabaseErrorNumber } from '../../../
 import type { DatabaseType } from '../../QueryRunner.js'
 import { withDatabaseErrorNumber, type TsSqlErrorReasonWithNumber } from '../../errorMappers/errorReasonUtils.js'
 import * as ErrorCodes from './MySqlMariaDBErrorCodes.js'
-
-// MySQL and MariaDB reuse numeric ranges with different meanings. Keep these
-// engine-specific numeric sets gated by the selected database, but still honor an
-// explicit driver-provided symbol when the driver is known to emit one.
-const MYSQL_EXTERNAL_DATA_SOURCE_ERROR_NUMBERS = new Set([2022, 2023])
-const MYSQL_DATA_TRUNCATED_ERROR_NUMBERS = new Set([2032])
-const MYSQL_COLLATION_NOT_FOUND_ERROR_NUMBERS = new Set([28, 1273])
-const MYSQL_OBJECT_NOT_FOUND_EXTRA_ERROR_NUMBERS = new Set([3548, 3902])
-const MYSQL_OBJECT_ALREADY_EXISTS_EXTRA_ERROR_NUMBERS = new Set([3712])
-const MYSQL_DEPENDENT_OBJECTS_STILL_EXIST_ERROR_NUMBERS = new Set([3716])
-// Numbers both engines name differently that still mean the same error: a spelling
-// MySQL kept (ER_KEY_DOES_NOT_EXITS) or a name one of them revised.
-const MYSQL_MARIADB_RENAMED_ERROR_NUMBERS = new Set([1072, 1176, 1252, 1506, 1507, 1796, 1826])
-// ER_QUERY_TIMEOUT: MAX_EXECUTION_TIME / max_execution_time exceeded (MariaDB has its own, in MARIADB_STATEMENT_TIMEOUT_ERROR_NUMBERS).
-const MYSQL_STATEMENT_TIMEOUT_ERROR_NUMBERS = new Set([3024])
-// The ICU regular-expression errors that mean the pattern itself is invalid
-// (the others are engine limits: buffer, stack, time, pattern size).
-const MYSQL_INVALID_REGULAR_EXPRESSION_ERROR_NUMBERS = new Set([3688, 3689, 3691, 3692, 3693, 3694, 3695, 3696, 3697, 3887, 3900])
-// SIGNAL / RESIGNAL without an own MYSQL_ERRNO: an exception user code raised.
-const MYSQL_SIGNAL_ERROR_NUMBERS = new Set([1643, 1644])
+import { MARIADB_ERROR_NUMBER_MEANINGS } from './MariaDBErrorNumbers.js'
+import { MYSQL_ERROR_NUMBER_MEANINGS } from './MySqlErrorNumbers.js'
+import type { MySqlMariaDBErrorNumberMeaning } from './MySqlMariaDBErrorNumbers.js'
 
 /** An error raised by MySQL or MariaDB, as the mapper of a driver hands it to `getMySqlMariaDBEngineErrorReason`. */
 interface MySqlMariaDBEngineError {
     /**
-     * The engine of the connection, MySQL or MariaDB; it decides which catalog of errors names the number. When absent,
-     * a number or a name is read only where the catalogs of both engines don't disagree.
+     * The engine of the connection, MySQL or MariaDB; it decides what the number means and which catalog of errors names
+     * it.
      */
-    database?: DatabaseType | undefined
+    database: DatabaseType
     /** The error number; when absent or not positive, it is looked up from `code`. */
     errno?: number | undefined
-    /** The name of the error (`ER_DUP_ENTRY`), or its number as text, as the driver gives it. */
+    /**
+     * The name of the error (`ER_DUP_ENTRY`), or its number as text; for an error of the engine with a number, the name
+     * the catalog of the engine of the connection gives it.
+     */
     code?: string | undefined
     /** The SQLSTATE of the error; it decides the reason when the number doesn't. */
     sqlState?: string | undefined
@@ -64,7 +50,7 @@ export function getMySqlMariaDBEngineErrorReason(error: MySqlMariaDBEngineError)
     const databaseErrorNumber = error.databaseErrorNumber ?? getMySqlMariaDBDatabaseErrorNumber(error, errorNumber)
     const reasonCode = code || (typeof databaseErrorCode === 'string' ? databaseErrorCode : '')
 
-    const reason = getMySqlMariaDBErrorReasonFromNumber(errorNumber, reasonCode, error.database, databaseErrorCode, databaseErrorMessage, message) ||
+    const reason = getMySqlMariaDBErrorReasonFromNumber(errorNumber, error.database, databaseErrorCode, databaseErrorMessage, message) ||
         getMySqlMariaDBErrorReasonFromSqlState(sqlState, databaseErrorCode, databaseErrorMessage, message) ||
         getMySqlMariaDBErrorReasonFromSymbol(reasonCode, databaseErrorCode, databaseErrorMessage, message) ||
         getMySqlMariaDBErrorReasonFromMessage(message, databaseErrorCode, databaseErrorMessage) ||
@@ -78,14 +64,14 @@ export function getMySqlMariaDBEngineErrorReason(error: MySqlMariaDBEngineError)
 }
 
 /**
- * Gives the reason of the error number, or `undefined` when there is no number or it isn't one handled. A number in a
- * group of `MySqlMariaDBErrorCodes` counts only when it means that on the engine of the connection (see
- * `hasMySqlSemanticErrorNumber` and `hasMariaDBSemanticErrorNumber`).
+ * Gives the reason of the error number, or `undefined` when there is no number or it means nothing handled on the
+ * engine of the connection. The number is read only with the table of that engine (`MYSQL_ERROR_NUMBER_MEANINGS`,
+ * `MARIADB_ERROR_NUMBER_MEANINGS`): the name the driver gives comes from the catalog of the driver, which can be the
+ * one of the other engine.
  */
 function getMySqlMariaDBErrorReasonFromNumber(
     errorNumber: number | undefined,
-    code: string,
-    database: DatabaseType | undefined,
+    database: DatabaseType,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
     message: string,
@@ -94,833 +80,31 @@ function getMySqlMariaDBErrorReasonFromNumber(
         return undefined
     }
 
-    const upperCode = code.toUpperCase()
-    const mariaDBSymbolReason = getMariaDBSpecificSymbolReasonFromNumber(upperCode, databaseErrorCode, databaseErrorMessage, message)
-    if (mariaDBSymbolReason) {
-        return mariaDBSymbolReason
-    }
-
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_DUPLICATE_CONSTRAINT_ERROR_NUMBERS, database, code, 'unique')) {
-        return { reason: 'SQL_CONSTRAINT_VIOLATED', databaseErrorCode, databaseErrorMessage, constraintType: 'unique', ...extractUniqueKeyNames(message) }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_NOT_NULL_CONSTRAINT_ERROR_NUMBERS, database, code, 'not_null')) {
-        return {
-            reason: 'SQL_CONSTRAINT_VIOLATED',
-            databaseErrorCode,
-            databaseErrorMessage,
-            constraintType: 'not null',
-            columnName: extractQuotedName(message),
-            tableName: extractMessageTableName(message),
-        }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_FOREIGN_KEY_CONSTRAINT_ERROR_NUMBERS, database, code, 'foreign_key')) {
-        return {
-            reason: 'SQL_CONSTRAINT_VIOLATED',
-            databaseErrorCode,
-            databaseErrorMessage,
-            constraintType: 'foreign key',
-            constraintName: extractKeyName(message),
-            tableName: extractConstraintTableName(message),
-            columnName: extractForeignKeyColumnName(message),
-        }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_CHECK_CONSTRAINT_ERROR_NUMBERS, database, code, 'check')) {
-        return {
-            reason: 'SQL_CONSTRAINT_VIOLATED',
-            databaseErrorCode,
-            databaseErrorMessage,
-            constraintType: 'check',
-            constraintName: extractKeyName(message),
-            tableName: extractCheckTableName(message),
-        }
-    }
-    if (errorNumber === 1215) {
-        return { reason: 'SQL_INVALID_SQL_STATEMENT', databaseErrorCode, databaseErrorMessage, statementErrorType: 'invalid definition' }
-    }
-
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_INVALID_VALUE_TOO_LONG_ERROR_NUMBERS, database, code, 'too_long')) {
-        return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'too long', columnName: extractValueColumnName(message) }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_INVALID_VALUE_OUT_OF_RANGE_ERROR_NUMBERS, database, code, 'out_of_range')) {
-        return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'out of range', columnName: extractValueColumnName(message) }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_INVALID_JSON_ERROR_NUMBERS, database, code, 'invalid_json')) {
-        return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'invalid json', columnName: extractQuotedName(message) }
-    }
-    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_INVALID_ENCODING_ERROR_NUMBERS, database, code, 'invalid_encoding')) {
-        return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'invalid encoding', columnName: extractQuotedName(message) }
-    }
-    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_INVALID_FORMAT_ERROR_NUMBERS, database, code, 'invalid_format')) {
-        return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'invalid format', columnName: extractQuotedName(message) }
-    }
-    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_INVALID_VALUE_ERROR_NUMBERS, database, code, 'invalid_value')) {
-        return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'invalid value', columnName: extractQuotedName(message) }
-    }
-    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_SEQUENCE_LIMIT_ERROR_NUMBERS, database, code, 'sequence_limit')) {
-        return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'sequence limit' }
-    }
-    if (errorNumber === 1138 || errorNumber === 1263) {
-        return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'null not allowed', columnName: extractQuotedName(message) }
-    }
-    if (
-        errorNumber === 1265 ||
-        errorNumber === 1292 ||
-        errorNumber === 1366 ||
-        errorNumber === 1367 ||
-        errorNumber === 1411 ||
-        errorNumber === 1416 ||
-        hasMySqlSemanticErrorNumber(errorNumber, MYSQL_DATA_TRUNCATED_ERROR_NUMBERS, database, code, 'invalid_value')
-    ) {
-        return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'invalid value', columnName: extractValueColumnName(message) }
-    }
-    if (
-        errorNumber === 1139 ||
-        hasMySqlSemanticErrorNumber(errorNumber, MYSQL_INVALID_REGULAR_EXPRESSION_ERROR_NUMBERS, database, code, 'invalid_regular_expression')
-    ) {
-        return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'invalid regular expression' }
-    }
-
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_DATABASE_NOT_FOUND_ERROR_NUMBERS, database, code, 'object_not_found')) {
-        return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'database', objectName: extractQuotedName(message) }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_TABLE_NOT_FOUND_ERROR_NUMBERS, database, code, 'object_not_found')) {
-        return {
-            reason: 'SQL_OBJECT_NOT_FOUND',
-            databaseErrorCode,
-            databaseErrorMessage,
-            objectType: 'table or view',
-            objectName: extractQuotedName(message),
-            tableName: extractQuotedName(message),
-        }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_COLUMN_NOT_FOUND_ERROR_NUMBERS, database, code, 'object_not_found')) {
-        return {
-            reason: 'SQL_OBJECT_NOT_FOUND',
-            databaseErrorCode,
-            databaseErrorMessage,
-            objectType: 'column',
-            columnName: extractQuotedName(message),
-            objectName: extractQuotedName(message),
-        }
-    }
-    if (errorNumber === 1305 && /^SAVEPOINT /i.test(message)) {
-        // ER_SP_DOES_NOT_EXIST also reports a missing savepoint
-        return { reason: 'TRANSACTION_ERROR', databaseErrorCode, databaseErrorMessage, transactionErrorType: 'invalid savepoint' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_ROUTINE_NOT_FOUND_ERROR_NUMBERS, database, code, 'object_not_found')) {
-        return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'routine', objectName: extractQuotedName(message) }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_INDEX_NOT_FOUND_ERROR_NUMBERS, database, code, 'object_not_found')) {
-        return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'index', objectName: extractQuotedName(message) }
-    }
-    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_ROLE_NOT_FOUND_ERROR_NUMBERS, database, code, 'object_not_found')) {
-        return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'role', objectName: extractQuotedName(message) }
-    }
-    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_SEQUENCE_NOT_FOUND_ERROR_NUMBERS, database, code, 'object_not_found')) {
-        return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'sequence', objectName: extractQuotedName(message) }
-    }
-    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_TRIGGER_NOT_FOUND_ERROR_NUMBERS, database, code, 'object_not_found')) {
-        return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'trigger', objectName: extractQuotedName(message) }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, MYSQL_COLLATION_NOT_FOUND_ERROR_NUMBERS, database, code, 'object_not_found')) {
-        return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'collation', objectName: extractQuotedName(message) }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, MYSQL_OBJECT_NOT_FOUND_EXTRA_ERROR_NUMBERS, database, code, 'object_not_found')) {
-        return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectName: extractQuotedName(message) }
-    }
-
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_DATABASE_ALREADY_EXISTS_ERROR_NUMBERS, database, code, 'object_already_exists')) {
-        return { reason: 'SQL_OBJECT_ALREADY_EXISTS', databaseErrorCode, databaseErrorMessage, objectType: 'database', objectName: extractQuotedName(message) }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_TABLE_ALREADY_EXISTS_ERROR_NUMBERS, database, code, 'object_already_exists')) {
-        return {
-            reason: 'SQL_OBJECT_ALREADY_EXISTS',
-            databaseErrorCode,
-            databaseErrorMessage,
-            objectType: 'table or view',
-            objectName: extractQuotedName(message),
-            tableName: extractQuotedName(message),
-        }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_COLUMN_ALREADY_EXISTS_ERROR_NUMBERS, database, code, 'object_already_exists')) {
-        return {
-            reason: 'SQL_OBJECT_ALREADY_EXISTS',
-            databaseErrorCode,
-            databaseErrorMessage,
-            objectType: 'column',
-            columnName: extractQuotedName(message),
-            objectName: extractQuotedName(message),
-        }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_ROUTINE_ALREADY_EXISTS_ERROR_NUMBERS, database, code, 'object_already_exists')) {
-        return { reason: 'SQL_OBJECT_ALREADY_EXISTS', databaseErrorCode, databaseErrorMessage, objectType: 'routine', objectName: extractQuotedName(message) }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_INDEX_ALREADY_EXISTS_ERROR_NUMBERS, database, code, 'object_already_exists')) {
-        return { reason: 'SQL_OBJECT_ALREADY_EXISTS', databaseErrorCode, databaseErrorMessage, objectType: 'index', objectName: extractQuotedName(message) }
-    }
-    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_OBJECT_ALREADY_EXISTS_ERROR_NUMBERS, database, code, 'object_already_exists')) {
-        return { reason: 'SQL_OBJECT_ALREADY_EXISTS', databaseErrorCode, databaseErrorMessage, objectName: extractQuotedName(message) }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, MYSQL_OBJECT_ALREADY_EXISTS_EXTRA_ERROR_NUMBERS, database, code, 'object_already_exists')) {
-        return { reason: 'SQL_OBJECT_ALREADY_EXISTS', databaseErrorCode, databaseErrorMessage, objectName: extractQuotedName(message) }
-    }
-
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_AMBIGUOUS_IDENTIFIER_ERROR_NUMBERS, database, code, 'ambiguous_identifier')) {
-        return {
-            reason: 'SQL_AMBIGUOUS_IDENTIFIER',
-            databaseErrorCode,
-            databaseErrorMessage,
-            identifier: extractQuotedName(message),
-            identifierType: errorNumber === 1066 ? 'alias' : 'column',
-            identifierErrorType: errorNumber === 1066 ? 'duplicate' : 'ambiguous',
-        }
-    }
-    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_DUPLICATE_IDENTIFIER_ERROR_NUMBERS, database, code, 'ambiguous_identifier')) {
-        return {
-            reason: 'SQL_AMBIGUOUS_IDENTIFIER',
-            databaseErrorCode,
-            databaseErrorMessage,
-            identifier: extractQuotedName(message),
-            identifierErrorType: 'duplicate',
-        }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_SYNTAX_ERROR_NUMBERS, database, code, 'syntax')) {
-        return { reason: 'SQL_SYNTAX_ERROR', databaseErrorCode, databaseErrorMessage }
-    }
-    if (errorNumber === 1365) {
-        return { reason: 'SQL_DIVISION_BY_ZERO', databaseErrorCode, databaseErrorMessage }
-    }
-    if (
-        errorNumber === 1172 ||
-        errorNumber === 1222 ||
-        errorNumber === 1241 ||
-        errorNumber === 1242 ||
-        errorNumber === 1058 ||
-        errorNumber === 1136 ||
-        hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_CARDINALITY_ERROR_NUMBERS, database, code, 'cardinality')
-    ) {
-        return { reason: 'SQL_CARDINALITY_VIOLATION', databaseErrorCode, databaseErrorMessage }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_INVALID_PARAMETER_ERROR_NUMBERS, database, code, 'invalid_parameter')) {
-        return { reason: 'SQL_INVALID_PARAMETER', databaseErrorCode, databaseErrorMessage, ...getInvalidParameterDetailsFromMessage(message) }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, MYSQL_SIGNAL_ERROR_NUMBERS, database, code, 'routine')) {
-        return { reason: 'SQL_USER_DEFINED_ERROR', databaseErrorCode, databaseErrorMessage }
-    }
-    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_ROUTINE_ERROR_NUMBERS, database, code, 'routine')) {
-        return { reason: 'SQL_ROUTINE_ERROR', databaseErrorCode, databaseErrorMessage }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_PERMISSION_DENIED_ERROR_NUMBERS, database, code, 'permission')) {
-        return { reason: 'SQL_PERMISSION_DENIED', databaseErrorCode, databaseErrorMessage }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_AUTHENTICATION_ERROR_NUMBERS, database, code, 'authentication')) {
-        return { reason: 'SQL_AUTHENTICATION_ERROR', databaseErrorCode, databaseErrorMessage }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_AUTHORIZATION_ERROR_NUMBERS, database, code, 'authorization')) {
-        return { reason: 'SQL_AUTHORIZATION_ERROR', databaseErrorCode, databaseErrorMessage }
-    }
-    if (
-        hasMySqlSemanticErrorNumber(errorNumber, MYSQL_EXTERNAL_DATA_SOURCE_ERROR_NUMBERS, database, code, 'external_data_source') ||
-        hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_EXTERNAL_DATA_SOURCE_ERROR_NUMBERS, database, code, 'external_data_source')
-    ) {
-        return { reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR', databaseErrorCode, databaseErrorMessage }
-    }
-    if (
-        hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_STATEMENT_TIMEOUT_ERROR_NUMBERS, database, code, 'timeout') ||
-        hasMySqlSemanticErrorNumber(errorNumber, MYSQL_STATEMENT_TIMEOUT_ERROR_NUMBERS, database, code, 'timeout')
-    ) {
-        return { reason: 'SQL_TIMEOUT', databaseErrorCode, databaseErrorMessage, timeoutType: 'statement' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_CONNECTION_TIMEOUT_ERROR_NUMBERS, database, code, 'timeout')) {
-        return { reason: 'SQL_TIMEOUT', databaseErrorCode, databaseErrorMessage, timeoutType: 'connection' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_CONNECTION_ERROR_NUMBERS, database, code, 'connection')) {
-        return { reason: 'SQL_CONNECTION_ERROR', databaseErrorCode, databaseErrorMessage, errorType: getConnectionErrorTypeFromNumber(errorNumber) }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_RESOURCE_CONNECTION_ERROR_NUMBERS, database, code, 'resource_connections')) {
-        return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'connections' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_RESOURCE_MEMORY_ERROR_NUMBERS, database, code, 'resource_memory')) {
-        return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'memory' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_RESOURCE_DISK_ERROR_NUMBERS, database, code, 'resource_disk')) {
-        return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'disk' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_RESOURCE_LIMIT_ERROR_NUMBERS, database, code, 'resource_limit')) {
-        return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_RESOURCE_PARAMETERS_ERROR_NUMBERS, database, code, 'resource_parameters')) {
-        return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'parameters' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_RESOURCE_STATEMENT_ELEMENTS_ERROR_NUMBERS, database, code, 'resource_statement_elements')) {
-        return {
-            reason: 'SQL_RESOURCE_LIMIT_REACHED',
-            databaseErrorCode,
-            databaseErrorMessage,
-            resourceType: 'statement elements',
-            limit: extractMySqlLimit(message),
-        }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_RESOURCE_STATEMENT_LENGTH_ERROR_NUMBERS, database, code, 'resource_statement_length')) {
-        return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'statement length' }
-    }
-    if (
-        hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_RESOURCE_STATEMENT_COMPLEXITY_ERROR_NUMBERS, database, code, 'resource_statement_complexity')
-    ) {
-        return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'statement complexity' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_IO_READ_ERROR_NUMBERS, database, code, 'io_read')) {
-        return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'read' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_IO_WRITE_ERROR_NUMBERS, database, code, 'io_write')) {
-        return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'write' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_IO_CLOSE_ERROR_NUMBERS, database, code, 'io_close')) {
-        return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'close' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_IO_DELETE_ERROR_NUMBERS, database, code, 'io_delete')) {
-        return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'delete' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_IO_LOCK_ERROR_NUMBERS, database, code, 'io_lock')) {
-        return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'lock' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_IO_UNLOCK_ERROR_NUMBERS, database, code, 'io_unlock')) {
-        return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'unlock' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_IO_FILE_STAT_ERROR_NUMBERS, database, code, 'io_file_stat')) {
-        return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'file stat' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_IO_FILE_NOT_FOUND_ERROR_NUMBERS, database, code, 'io_file_not_found')) {
-        return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'file not found' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_IO_ACCESS_ERROR_NUMBERS, database, code, 'io_access')) {
-        return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'access' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_IO_FSYNC_ERROR_NUMBERS, database, code, 'io_fsync')) {
-        return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'fsync' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_IO_SEEK_ERROR_NUMBERS, database, code, 'io_seek')) {
-        return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'seek' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_IO_PATH_ERROR_NUMBERS, database, code, 'io_path')) {
-        return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'path' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_CONFIGURATION_ERROR_NUMBERS, database, code, 'configuration')) {
-        return { reason: 'SQL_CONFIGURATION_ERROR', databaseErrorCode, databaseErrorMessage, configurationErrorType: 'runtime parameter' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_DATABASE_CORRUPTED_ERROR_NUMBERS, database, code, 'database_corrupted')) {
-        return { reason: 'SQL_DATABASE_CORRUPTED', databaseErrorCode, databaseErrorMessage, corruptionType: getCorruptionTypeFromNumber(errorNumber) }
-    }
-    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_SEQUENCE_CORRUPTED_ERROR_NUMBERS, database, code, 'sequence_corrupted')) {
-        return { reason: 'SQL_DATABASE_CORRUPTED', databaseErrorCode, databaseErrorMessage, corruptionType: 'sequence' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_READ_ONLY_ERROR_NUMBERS, database, code, 'read_only')) {
-        return { reason: 'SQL_READ_ONLY_VIOLATION', databaseErrorCode, databaseErrorMessage }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_FEATURE_NOT_SUPPORTED_ERROR_NUMBERS, database, code, 'feature_not_supported')) {
-        return { reason: 'SQL_FEATURE_NOT_SUPPORTED', databaseErrorCode, databaseErrorMessage }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_INVALID_DEFINITION_ERROR_NUMBERS, database, code, 'invalid_definition')) {
-        return { reason: 'SQL_INVALID_SQL_STATEMENT', databaseErrorCode, databaseErrorMessage, statementErrorType: 'invalid definition' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_INVALID_REFERENCE_ERROR_NUMBERS, database, code, 'invalid_reference')) {
-        return { reason: 'SQL_INVALID_SQL_STATEMENT', databaseErrorCode, databaseErrorMessage, statementErrorType: 'invalid reference' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_INVALID_GROUPING_ERROR_NUMBERS, database, code, 'invalid_grouping')) {
-        return { reason: 'SQL_INVALID_SQL_STATEMENT', databaseErrorCode, databaseErrorMessage, statementErrorType: 'invalid grouping' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_INVALID_IDENTIFIER_ERROR_NUMBERS, database, code, 'invalid_identifier')) {
-        return { reason: 'SQL_INVALID_SQL_STATEMENT', databaseErrorCode, databaseErrorMessage, statementErrorType: 'invalid identifier' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_INVALID_STATEMENT_CONTEXT_ERROR_NUMBERS, database, code, 'invalid_statement_context')) {
-        return { reason: 'SQL_INVALID_SQL_STATEMENT', databaseErrorCode, databaseErrorMessage, statementErrorType: 'invalid statement context' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_TRANSACTION_DEADLOCK_ERROR_NUMBERS, database, code, 'transaction_deadlock')) {
-        return { reason: 'TRANSACTION_ERROR', databaseErrorCode, databaseErrorMessage, transactionErrorType: 'deadlock' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_TRANSACTION_TIMEOUT_ERROR_NUMBERS, database, code, 'transaction_timeout')) {
-        return { reason: 'SQL_TIMEOUT', databaseErrorCode, databaseErrorMessage, timeoutType: 'lock' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_TRANSACTION_ACTIVE_ERROR_NUMBERS, database, code, 'transaction_active')) {
-        return { reason: 'TRANSACTION_ERROR', databaseErrorCode, databaseErrorMessage, transactionErrorType: 'active transaction' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_TRANSACTION_ROLLBACK_ERROR_NUMBERS, database, code, 'transaction_rollback')) {
-        return { reason: 'TRANSACTION_ERROR', databaseErrorCode, databaseErrorMessage, transactionErrorType: 'transaction rolled back' }
-    }
-    if (
-        hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_TRANSACTION_OUTCOME_UNKNOWN_ERROR_NUMBERS, database, code, 'transaction_outcome_unknown')
-    ) {
-        return { reason: 'TRANSACTION_ERROR', databaseErrorCode, databaseErrorMessage, transactionErrorType: 'outcome unknown' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_CURSOR_INVALID_STATE_ERROR_NUMBERS, database, code, 'cursor_invalid_state')) {
-        return { reason: 'SQL_OBJECT_STATE_ERROR', databaseErrorCode, databaseErrorMessage, objectType: 'cursor', objectStateErrorType: 'invalid state' }
-    }
-    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_WRONG_OBJECT_TYPE_ERROR_NUMBERS, database, code, 'wrong_object_type')) {
-        return {
-            reason: 'SQL_OBJECT_STATE_ERROR',
-            databaseErrorCode,
-            databaseErrorMessage,
-            objectType: getWrongObjectTypeFromNumber(errorNumber),
-            objectName: extractQuotedName(message),
-            objectStateErrorType: 'wrong object type',
-        }
-    }
-    if (hasMariaDBSemanticErrorNumber(errorNumber, ErrorCodes.MARIADB_OBJECT_INVALID_STATE_ERROR_NUMBERS, database, code, 'object_invalid_state')) {
-        return {
-            reason: 'SQL_OBJECT_STATE_ERROR',
-            databaseErrorCode,
-            databaseErrorMessage,
-            objectName: extractQuotedName(message),
-            objectStateErrorType: 'invalid state',
-        }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, ErrorCodes.MYSQL_API_MISUSE_ERROR_NUMBERS, database, code, 'api_misuse')) {
-        return { reason: 'SQL_INTERNAL_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'api misuse' }
-    }
-    if (errorNumber === 1317) {
-        return { reason: 'SQL_TIMEOUT', databaseErrorCode, databaseErrorMessage, timeoutType: 'cancelled' }
-    }
-    if (hasMySqlSemanticErrorNumber(errorNumber, MYSQL_DEPENDENT_OBJECTS_STILL_EXIST_ERROR_NUMBERS, database, code, 'object_invalid_state')) {
-        return { reason: 'SQL_OBJECT_STATE_ERROR', databaseErrorCode, databaseErrorMessage, objectStateErrorType: 'dependent objects still exist' }
-    }
-
-    return undefined
-}
-
-/** The meaning of a group of error numbers, used to check that the name of an error fits the group it is found in. */
-type SemanticErrorCategory =
-    | 'ambiguous_identifier'
-    | 'api_misuse'
-    | 'authentication'
-    | 'authorization'
-    | 'cardinality'
-    | 'check'
-    | 'configuration'
-    | 'connection'
-    | 'cursor_invalid_state'
-    | 'database_corrupted'
-    | 'external_data_source'
-    | 'feature_not_supported'
-    | 'foreign_key'
-    | 'invalid_definition'
-    | 'invalid_encoding'
-    | 'invalid_format'
-    | 'invalid_grouping'
-    | 'invalid_identifier'
-    | 'invalid_json'
-    | 'invalid_parameter'
-    | 'invalid_regular_expression'
-    | 'invalid_reference'
-    | 'invalid_statement_context'
-    | 'invalid_value'
-    | 'io_access'
-    | 'io_close'
-    | 'io_delete'
-    | 'io_file_not_found'
-    | 'io_file_stat'
-    | 'io_fsync'
-    | 'io_lock'
-    | 'io_path'
-    | 'io_read'
-    | 'io_seek'
-    | 'io_unlock'
-    | 'io_write'
-    | 'not_null'
-    | 'object_already_exists'
-    | 'object_invalid_state'
-    | 'object_not_found'
-    | 'out_of_range'
-    | 'permission'
-    | 'read_only'
-    | 'resource_connections'
-    | 'resource_disk'
-    | 'resource_limit'
-    | 'resource_parameters'
-    | 'resource_statement_elements'
-    | 'resource_statement_length'
-    | 'resource_statement_complexity'
-    | 'resource_memory'
-    | 'routine'
-    | 'sequence_corrupted'
-    | 'sequence_limit'
-    | 'syntax'
-    | 'timeout'
-    | 'too_long'
-    | 'transaction_active'
-    | 'transaction_deadlock'
-    | 'transaction_outcome_unknown'
-    | 'transaction_rollback'
-    | 'transaction_timeout'
-    | 'unique'
-    | 'wrong_object_type'
-
-/**
- * Whether the error number belongs to the group of numbers given with the meaning of the group. It does when the name
- * of the error given fits the category; otherwise, without the engine, when the number has a single name among the
- * catalogs of both engines; with the engine, when the number has a name on that engine and, if both engines use the
- * number for different errors, that name fits the category.
- */
-function hasMySqlSemanticErrorNumber(
-    errorNumber: number,
-    errorNumbers: Set<number>,
-    database: DatabaseType | undefined,
-    code: string,
-    category: SemanticErrorCategory,
-): boolean {
-    if (!errorNumbers.has(errorNumber)) {
-        return false
-    }
-    if (isCodeCompatibleWithSemanticCategory(code, category)) {
-        return true
-    }
-    if (!database) {
-        return getMySqlMariaDBErrorCodeName(errorNumber) !== undefined
-    }
-
-    const activeCode = getMySqlMariaDBErrorCodeName(errorNumber, database)
-    if (!activeCode) {
-        return false
-    }
-    if (!isCollidingErrorNumber(errorNumber)) {
-        return true
-    }
-    return isCodeCompatibleWithSemanticCategory(activeCode, category)
-}
-
-/**
- * Whether the error number belongs to a group of numbers of MariaDB with the meaning of the group. On MariaDB it does
- * when MariaDB names the number or the name of the error given fits the category; on MySQL, only when both engines give
- * the number the same name; without the engine, when the name given fits the category or the number has a single name
- * among the catalogs of both engines.
- */
-function hasMariaDBSemanticErrorNumber(
-    errorNumber: number,
-    errorNumbers: Set<number>,
-    database: DatabaseType | undefined,
-    code: string,
-    category: SemanticErrorCategory,
-): boolean {
-    if (!errorNumbers.has(errorNumber)) {
-        return false
-    }
-    if (database === 'mariaDB') {
-        return getMySqlMariaDBErrorCodeName(errorNumber, 'mariaDB') !== undefined || isCodeCompatibleWithSemanticCategory(code, category)
-    }
-    if (database === 'mySql') {
-        const mySqlCode = getMySqlMariaDBErrorCodeName(errorNumber, 'mySql')
-        const mariaDBCode = getMySqlMariaDBErrorCodeName(errorNumber, 'mariaDB')
-        return !!mySqlCode && mySqlCode === mariaDBCode
-    }
-    if (isCodeCompatibleWithSemanticCategory(code, category)) {
-        return true
-    }
-    return getMySqlMariaDBErrorCodeName(errorNumber) !== undefined
-}
-
-/**
- * Whether MySQL and MariaDB give the number different names, so it may be a different error on each; the numbers in
- * `MYSQL_MARIADB_RENAMED_ERROR_NUMBERS`, renamed but with the same meaning, don't count.
- */
-function isCollidingErrorNumber(errorNumber: number): boolean {
-    if (MYSQL_MARIADB_RENAMED_ERROR_NUMBERS.has(errorNumber)) {
-        return false
-    }
-    const mySqlCode = getMySqlMariaDBErrorCodeName(errorNumber, 'mySql')
-    const mariaDBCode = getMySqlMariaDBErrorCodeName(errorNumber, 'mariaDB')
-    return !!mySqlCode && !!mariaDBCode && mySqlCode !== mariaDBCode
-}
-
-/**
- * Whether the name of an error has a word that fits the category (`DUP` or `UNIQUE` for `unique`); `false` for an empty
- * name.
- */
-function isCodeCompatibleWithSemanticCategory(code: string, category: SemanticErrorCategory): boolean {
-    const upperCode = code.toUpperCase()
-    if (!upperCode) {
-        return false
-    }
-
-    switch (category) {
-        case 'ambiguous_identifier':
-            return upperCode.includes('AMBIGUOUS') || upperCode.includes('DUP') || upperCode.includes('DUPLICATE')
-        case 'api_misuse':
-            return upperCode.startsWith('CR_') || upperCode.includes('COMMAND') || upperCode.includes('PACKET') || upperCode.includes('SYNC')
-        case 'authentication':
-            return upperCode.includes('AUTH') || upperCode.includes('PASSWORD') || upperCode.includes('USER_IS_BLOCKED')
-        case 'authorization':
-        case 'permission':
-            return (
-                upperCode.includes('ACCESS_DENIED') ||
-                upperCode.includes('PRIVILEGE') ||
-                upperCode.includes('PERMISSION') ||
-                upperCode.includes('ACCOUNT_HAS_BEEN_LOCKED') ||
-                upperCode.includes('LOAD_INFILE_CAPABILITY_DISABLED')
-            )
-        case 'cardinality':
-            return (
-                upperCode.includes('CARDINALITY') ||
-                upperCode.includes('WRONG_NUMBER') ||
-                upperCode.includes('WRONG_LIST') ||
-                upperCode.includes('COL_WRONG_LIST')
-            )
-        case 'check':
-            return upperCode.includes('CHECK_CONSTRAINT') || upperCode.includes('CONSTRAINT_FAILED')
-        case 'configuration':
-            return (
-                upperCode.includes('CONFIG') ||
-                upperCode.includes('VARIABLE') ||
-                upperCode.includes('OPTION') ||
-                upperCode.includes('PERSIST') ||
-                upperCode.includes('CF_') ||
-                upperCode.includes('TRANSPORT')
-            )
-        case 'connection':
-            return (
-                upperCode.includes('CONNECTION') ||
-                upperCode.includes('CONNECT') ||
-                upperCode.includes('SOCKET') ||
-                upperCode.includes('HANDSHAKE') ||
-                upperCode.includes('SERVER_LOST') ||
-                upperCode.includes('SERVER_GONE') ||
-                upperCode.includes('NET_READ') ||
-                upperCode.includes('NET_WRITE')
-            )
-        case 'cursor_invalid_state':
-            return upperCode.includes('CURSOR')
-        case 'database_corrupted':
-            return upperCode.includes('CORRUPT') || upperCode.includes('INCONSISTENCY') || upperCode.includes('METADATA')
-        case 'external_data_source':
-            return (
-                upperCode.includes('REPLICA') ||
-                upperCode.includes('SOURCE') ||
-                upperCode.includes('SLAVE') ||
-                upperCode.includes('MASTER') ||
-                upperCode.includes('GTID') ||
-                upperCode.includes('RPL') ||
-                upperCode.includes('BINLOG') ||
-                upperCode.includes('GROUP_REPLICATION') ||
-                upperCode.startsWith('CR_PROBE_')
-            )
-        case 'feature_not_supported':
-            return (
-                upperCode.includes('NOT_SUPPORTED') ||
-                upperCode.includes('UNSUPPORTED') ||
-                upperCode.includes('NOT_IMPLEMENTED') ||
-                upperCode.includes('DISABLED') ||
-                upperCode.includes('PROHIBITED')
-            )
-        case 'foreign_key':
-            return upperCode.includes('FOREIGN') || upperCode.includes('REFERENCED')
-        case 'invalid_definition':
-            return (
-                upperCode.includes('DEFAULT') ||
-                upperCode.includes('DEFINITION') ||
-                upperCode.includes('WINDOW') ||
-                upperCode.includes('FRAME') ||
-                upperCode.includes('PARTITION') ||
-                upperCode.includes('PERIOD') ||
-                upperCode.includes('VERS') ||
-                upperCode.includes('PRIMARY_KEY') ||
-                upperCode.includes('RECURSIVE') ||
-                upperCode.includes('NTILE') ||
-                upperCode.includes('TABLE_NO_PRIMARY_KEY')
-            )
-        case 'invalid_encoding':
-            return upperCode.includes('ENCODING') || upperCode.includes('CHARSET') || upperCode.includes('COLLATION')
-        case 'invalid_format':
-            return (
-                upperCode.includes('FORMAT') ||
-                upperCode.includes('SFORMAT') ||
-                upperCode.includes('COMPRESSION_METHOD') ||
-                upperCode.includes('TIMESTAMP_FORMAT')
-            )
-        case 'invalid_grouping':
-            return upperCode.includes('GROUP') || upperCode.includes('SUM_FUNC') || upperCode.includes('WINDOW_FUNC')
-        case 'invalid_identifier':
-            return (
-                upperCode.includes('IDENT') ||
-                upperCode.includes('VARIABLE') ||
-                upperCode.includes('STRUCTURED') ||
-                upperCode.includes('FIELD') ||
-                upperCode.includes('COLUMN')
-            )
-        case 'invalid_json':
-            return upperCode.includes('JSON') || upperCode.includes('GEOJSON')
-        case 'invalid_regular_expression':
-            return upperCode.includes('REGEXP')
-        case 'invalid_parameter':
-            return (
-                upperCode.includes('PARAM') ||
-                upperCode.includes('ARGUMENT') ||
-                upperCode.includes('PLACEHOLDER') ||
-                upperCode.includes('BIND') ||
-                upperCode.includes('COUNT') ||
-                upperCode.includes('BAD_REPLICA_UNTIL_COND') ||
-                upperCode.includes('BAD_SLAVE_UNTIL_COND')
-            )
-        case 'invalid_reference':
-            return (
-                upperCode.includes('REF') ||
-                upperCode.includes('REFERENCE') ||
-                upperCode.includes('RECURSIVE') ||
-                upperCode.includes('UNINIT') ||
-                upperCode.includes('NOT_EMPTY')
-            )
-        case 'invalid_statement_context':
-            return (
-                upperCode.includes('CONTEXT') ||
-                upperCode.includes('COMMAND') ||
-                upperCode.includes('PLACEMENT') ||
-                upperCode.includes('NOT_ALLOWED') ||
-                upperCode.includes('ONLY_ONCE') ||
-                upperCode.includes('NEED_REBUILD')
-            )
-        case 'invalid_value':
-            return (
-                upperCode.includes('VALUE') ||
-                upperCode.includes('WRONG') ||
-                upperCode.includes('ILLEGAL') ||
-                upperCode.includes('ARGUMENT') ||
-                upperCode.includes('TYPE') ||
-                upperCode.includes('TRUNCATED') ||
-                upperCode.includes('PARAMETER_DATA') ||
-                upperCode.includes('KEYS_OUT_OF_ORDER') ||
-                upperCode.includes('OVERLAPPING_KEYS') ||
-                upperCode.includes('TTL') ||
-                upperCode.includes('GIS') ||
-                upperCode.includes('GEOMETRY')
-            )
-        case 'io_access':
-            return upperCode.includes('ACCESS')
-        case 'io_close':
-            return upperCode.includes('CLOSE')
-        case 'io_delete':
-            return upperCode.includes('DELETE') || upperCode.includes('REMOVE')
-        case 'io_file_not_found':
-            return upperCode.includes('FILE') && (upperCode.includes('NOT_FOUND') || upperCode.includes('MISSING') || upperCode.includes('NO_SUCH'))
-        case 'io_file_stat':
-            return upperCode.includes('STAT')
-        case 'io_fsync':
-            return upperCode.includes('FSYNC')
-        case 'io_lock':
-            return upperCode.includes('LOCK')
-        case 'io_path':
-            return upperCode.includes('PATH') || upperCode.includes('DIR')
-        case 'io_read':
-            return hasSymbolWord(upperCode, 'READ')
-        case 'io_seek':
-            return upperCode.includes('SEEK')
-        case 'io_unlock':
-            return upperCode.includes('UNLOCK')
-        case 'io_write':
-            return hasSymbolWord(upperCode, 'WRITE')
-        case 'not_null':
-            return upperCode.includes('NOT_NULL') || upperCode.includes('NULL_TO_NOTNULL')
-        case 'object_already_exists':
-            return (
-                upperCode.includes('ALREADY_EXISTS') ||
-                upperCode.includes('CREATE_EXISTS') ||
-                upperCode.includes('TABLE_EXISTS') ||
-                upperCode.includes('PLUGIN_INSTALLED')
-            )
-        case 'object_invalid_state':
-            return (
-                upperCode.includes('ALREADY') ||
-                upperCode.includes('ACTIVE') ||
-                upperCode.includes('NOT_RUNNING') ||
-                upperCode.includes('WRONG_STAGE') ||
-                upperCode.includes('SEQUENCE_ACCESS') ||
-                upperCode.includes('CANT_MODIFY')
-            )
-        case 'object_not_found':
-            return isObjectNotFoundSymbol(upperCode)
-        case 'out_of_range':
-            return (
-                upperCode.includes('OUT_OF_RANGE') ||
-                upperCode.includes('OVERFLOW') ||
-                upperCode.includes('TOO_BIG') ||
-                upperCode.includes('INVALID_LATITUDE') ||
-                upperCode.includes('INVALID_LONGITUDE') ||
-                upperCode.includes('INVALID_HEIGHT') ||
-                upperCode.includes('INVALID_SCALING') ||
-                upperCode.includes('INVALID_ZONE') ||
-                upperCode.includes('PART_WRONG_VALUE')
-            )
-        case 'read_only':
-            return upperCode.includes('READ_ONLY') || upperCode.includes('READONLY')
-        case 'resource_connections':
-            return upperCode.includes('CONNECTION') || upperCode.includes('TOO_MANY_USER_CONNECTIONS')
-        case 'resource_disk':
-            return upperCode.includes('DISK') || upperCode.includes('FILE_FULL') || upperCode.includes('INDEX_FILE_FULL')
-        case 'resource_limit':
-            return (
-                upperCode.includes('TOO_MANY') ||
-                upperCode.includes('LIMIT') ||
-                upperCode.includes('EXCEEDS') ||
-                upperCode.includes('TOO_BIG') ||
-                upperCode.includes('TOO_LARGE')
-            )
-        case 'resource_parameters':
-            return upperCode.includes('MANY_PARAM')
-        case 'resource_statement_elements':
-            return upperCode.includes('TOO_MANY')
-        case 'resource_statement_length':
-            return upperCode.includes('TOO_LONG') || upperCode.includes('TOO_LARGE') || upperCode.includes('TOO_BIG')
-        case 'resource_statement_complexity':
-            return upperCode.includes('NESTING') || upperCode.includes('STACK_OVERRUN')
-        case 'resource_memory':
-            return upperCode.includes('MEMORY') || upperCode.includes('OUT_OF_MEMORY')
-        case 'routine':
-            return (
-                upperCode.includes('ROUTINE') ||
-                upperCode.includes('FUNCTION') ||
-                upperCode.includes('STD_LOGIC') ||
-                upperCode.includes('STD_RUNTIME') ||
-                upperCode.includes('EVALUATING_EXPRESSION') ||
-                upperCode.includes('CALCULATING_DEFAULT_VALUE') ||
-                upperCode.includes('SFORMAT')
-            )
-        case 'sequence_corrupted':
-            return upperCode.includes('SEQUENCE_INVALID')
-        case 'sequence_limit':
-            return upperCode.includes('SEQUENCE_RUN_OUT')
-        case 'syntax':
-            return upperCode.includes('SYNTAX') || upperCode.includes('PARSE')
-        case 'timeout':
-        case 'transaction_timeout':
-            return upperCode.includes('TIMEOUT') || upperCode.includes('TIMEDOUT') || upperCode.includes('INTERRUPTED')
-        case 'too_long':
-            return upperCode.includes('TOO_LONG') || upperCode.includes('LENGTH') || upperCode.includes('OVERLONG') || upperCode.includes('MAX_SIZE')
-        case 'transaction_active':
-            return upperCode.includes('TRANSACTION') || upperCode.includes('CONSISTENT_SNAPSHOT') || upperCode.includes('SKIP_REPLICATION')
-        case 'transaction_deadlock':
-            return upperCode.includes('DEADLOCK')
-        case 'transaction_outcome_unknown':
-            return upperCode.includes('OUTCOME') || upperCode.includes('UNKNOWN')
-        case 'transaction_rollback':
-            return upperCode.includes('ROLLBACK') || upperCode.includes('ROLLED_BACK')
+    switch (getErrorNumberMeanings(database).get(errorNumber)) {
+        case undefined:
+            return undefined
         case 'unique':
-            return upperCode.includes('DUP') || upperCode.includes('UNIQUE')
-        case 'wrong_object_type':
-            return upperCode.includes('NOT_SEQUENCE') || upperCode.includes('IT_IS_A_VIEW') || upperCode.includes('VERS_NOT_VERSIONED')
-    }
-}
-
-/**
- * Gives the reason of the names of errors of MariaDB handled one by one, before the groups of numbers, or `undefined`
- * for the others.
- */
-function getMariaDBSpecificSymbolReasonFromNumber(
-    upperCode: string,
-    databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
-    databaseErrorMessage: string | undefined,
-    message: string,
-): TsSqlErrorReasonWithNumber | undefined {
-    switch (upperCode) {
-        case 'ER_CHECKREAD':
-            // The row changed since the snapshot of the transaction was taken (innodb_snapshot_isolation)
-            return { reason: 'TRANSACTION_ERROR', databaseErrorCode, databaseErrorMessage, transactionErrorType: 'serialization failure' }
-        case 'ER_CONSTRAINT_FAILED':
+            return { reason: 'SQL_CONSTRAINT_VIOLATED', databaseErrorCode, databaseErrorMessage, constraintType: 'unique', ...extractUniqueKeyNames(message) }
+        case 'not null':
+            return {
+                reason: 'SQL_CONSTRAINT_VIOLATED',
+                databaseErrorCode,
+                databaseErrorMessage,
+                constraintType: 'not null',
+                columnName: extractQuotedName(message),
+                tableName: extractMessageTableName(message),
+            }
+        case 'foreign key':
+            return {
+                reason: 'SQL_CONSTRAINT_VIOLATED',
+                databaseErrorCode,
+                databaseErrorMessage,
+                constraintType: 'foreign key',
+                constraintName: extractKeyName(message),
+                tableName: extractConstraintTableName(message),
+                columnName: extractForeignKeyColumnName(message),
+            }
+        case 'check':
             return {
                 reason: 'SQL_CONSTRAINT_VIOLATED',
                 databaseErrorCode,
@@ -929,27 +113,317 @@ function getMariaDBSpecificSymbolReasonFromNumber(
                 constraintName: extractKeyName(message),
                 tableName: extractCheckTableName(message),
             }
-        case 'ER_INNODB_AUTOEXTEND_SIZE_OUT_OF_RANGE':
-            return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'out of range' }
-        case 'ER_NOT_AGGREGATE_FUNCTION':
-        case 'ER_INVALID_AGGREGATE_FUNCTION':
+        case 'too long':
+            return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'too long', columnName: extractValueColumnName(message) }
+        case 'out of range':
+            return {
+                reason: 'SQL_INVALID_VALUE',
+                databaseErrorCode,
+                databaseErrorMessage,
+                errorType: 'out of range',
+                columnName: extractValueColumnName(message),
+            }
+        case 'invalid json':
+            return {
+                reason: 'SQL_INVALID_VALUE',
+                databaseErrorCode,
+                databaseErrorMessage,
+                errorType: 'invalid json',
+                columnName: extractValueColumnName(message),
+            }
+        case 'invalid encoding':
+            return {
+                reason: 'SQL_INVALID_VALUE',
+                databaseErrorCode,
+                databaseErrorMessage,
+                errorType: 'invalid encoding',
+                columnName: extractValueColumnName(message),
+            }
+        case 'invalid format':
+            return {
+                reason: 'SQL_INVALID_VALUE',
+                databaseErrorCode,
+                databaseErrorMessage,
+                errorType: 'invalid format',
+                columnName: extractValueColumnName(message),
+            }
+        case 'invalid file format':
+            return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'invalid format' }
+        case 'invalid value':
+            return {
+                reason: 'SQL_INVALID_VALUE',
+                databaseErrorCode,
+                databaseErrorMessage,
+                errorType: 'invalid value',
+                columnName: extractValueColumnName(message),
+            }
+        case 'invalid value for column':
+            return {
+                reason: 'SQL_INVALID_VALUE',
+                databaseErrorCode,
+                databaseErrorMessage,
+                errorType: 'invalid value',
+                columnName: extractValueColumnName(message),
+            }
+        case 'invalid regular expression':
+            return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'invalid regular expression' }
+        case 'null not allowed':
+            return {
+                reason: 'SQL_INVALID_VALUE',
+                databaseErrorCode,
+                databaseErrorMessage,
+                errorType: 'null not allowed',
+                columnName: extractValueColumnName(message),
+            }
+        case 'sequence limit':
+            return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'sequence limit' }
+        case 'database not found':
+            return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'database', objectName: extractQuotedName(message) }
+        case 'table not found':
+            return {
+                reason: 'SQL_OBJECT_NOT_FOUND',
+                databaseErrorCode,
+                databaseErrorMessage,
+                objectType: 'table or view',
+                objectName: extractQuotedName(message),
+                tableName: extractQuotedName(message),
+            }
+        case 'column not found':
+            return {
+                reason: 'SQL_OBJECT_NOT_FOUND',
+                databaseErrorCode,
+                databaseErrorMessage,
+                objectType: 'column',
+                columnName: extractColumnName(message),
+                objectName: extractColumnName(message),
+            }
+        case 'routine not found':
+            if (errorNumber === 1305 && /^SAVEPOINT /i.test(message)) {
+                // ER_SP_DOES_NOT_EXIST also reports a missing savepoint
+                return { reason: 'TRANSACTION_ERROR', databaseErrorCode, databaseErrorMessage, transactionErrorType: 'invalid savepoint' }
+            }
+            return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'routine', objectName: extractQuotedName(message) }
+        case 'index not found':
+            return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'index', objectName: extractQuotedName(message) }
+        case 'role not found':
+            return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'role', objectName: extractQuotedName(message) }
+        case 'sequence not found':
+            return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'sequence', objectName: extractQuotedName(message) }
+        case 'trigger not found':
+            return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'trigger', objectName: extractQuotedName(message) }
+        case 'collation not found':
+            return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'collation', objectName: extractQuotedName(message) }
+        case 'object not found':
+            return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectName: extractQuotedName(message) }
+        case 'database already exists':
+            return {
+                reason: 'SQL_OBJECT_ALREADY_EXISTS',
+                databaseErrorCode,
+                databaseErrorMessage,
+                objectType: 'database',
+                objectName: extractQuotedName(message),
+            }
+        case 'table already exists':
+            return {
+                reason: 'SQL_OBJECT_ALREADY_EXISTS',
+                databaseErrorCode,
+                databaseErrorMessage,
+                objectType: 'table or view',
+                objectName: extractQuotedName(message),
+                tableName: extractQuotedName(message),
+            }
+        case 'column already exists':
+            return {
+                reason: 'SQL_OBJECT_ALREADY_EXISTS',
+                databaseErrorCode,
+                databaseErrorMessage,
+                objectType: 'column',
+                columnName: extractQuotedName(message),
+                objectName: extractQuotedName(message),
+            }
+        case 'routine already exists':
+            return {
+                reason: 'SQL_OBJECT_ALREADY_EXISTS',
+                databaseErrorCode,
+                databaseErrorMessage,
+                objectType: 'routine',
+                objectName: extractQuotedName(message),
+            }
+        case 'trigger already exists':
+            return {
+                reason: 'SQL_OBJECT_ALREADY_EXISTS',
+                databaseErrorCode,
+                databaseErrorMessage,
+                objectType: 'trigger',
+                objectName: extractUnqualifiedName(message),
+            }
+        case 'index already exists':
+            return { reason: 'SQL_OBJECT_ALREADY_EXISTS', databaseErrorCode, databaseErrorMessage, objectType: 'index', objectName: extractQuotedName(message) }
+        case 'object already exists':
+            return { reason: 'SQL_OBJECT_ALREADY_EXISTS', databaseErrorCode, databaseErrorMessage, objectName: extractQuotedName(message) }
+        case 'ambiguous identifier':
+            return {
+                reason: 'SQL_AMBIGUOUS_IDENTIFIER',
+                databaseErrorCode,
+                databaseErrorMessage,
+                identifier: extractQuotedName(message),
+                identifierType: errorNumber === 1066 ? 'alias' : 'column',
+                identifierErrorType: errorNumber === 1066 ? 'duplicate' : 'ambiguous',
+            }
+        case 'duplicate identifier':
+            return {
+                reason: 'SQL_AMBIGUOUS_IDENTIFIER',
+                databaseErrorCode,
+                databaseErrorMessage,
+                identifier: extractQuotedName(message),
+                identifierErrorType: 'duplicate',
+            }
+        case 'syntax':
+            return { reason: 'SQL_SYNTAX_ERROR', databaseErrorCode, databaseErrorMessage }
+        case 'division by zero':
+            return { reason: 'SQL_DIVISION_BY_ZERO', databaseErrorCode, databaseErrorMessage }
+        case 'cardinality':
+            return { reason: 'SQL_CARDINALITY_VIOLATION', databaseErrorCode, databaseErrorMessage }
+        case 'invalid parameter':
+            return { reason: 'SQL_INVALID_PARAMETER', databaseErrorCode, databaseErrorMessage, ...getInvalidParameterDetailsFromMessage(message) }
+        case 'missing parameter':
+            return { reason: 'SQL_INVALID_PARAMETER', databaseErrorCode, databaseErrorMessage, parameterErrorType: 'missing' }
+        case 'user defined':
+            return { reason: 'SQL_USER_DEFINED_ERROR', databaseErrorCode, databaseErrorMessage }
+        case 'routine':
+            return { reason: 'SQL_ROUTINE_ERROR', databaseErrorCode, databaseErrorMessage }
+        case 'permission denied':
+            return { reason: 'SQL_PERMISSION_DENIED', databaseErrorCode, databaseErrorMessage }
+        case 'authentication':
+            return { reason: 'SQL_AUTHENTICATION_ERROR', databaseErrorCode, databaseErrorMessage }
+        case 'account locked':
+            return { reason: 'SQL_AUTHENTICATION_ERROR', databaseErrorCode, databaseErrorMessage, authenticationErrorType: 'account locked' }
+        case 'authorization':
+            return { reason: 'SQL_AUTHORIZATION_ERROR', databaseErrorCode, databaseErrorMessage }
+        case 'external data source':
+            return { reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR', databaseErrorCode, databaseErrorMessage }
+        case 'statement timeout':
+            return { reason: 'SQL_TIMEOUT', databaseErrorCode, databaseErrorMessage, timeoutType: 'statement' }
+        case 'connection timeout':
+            return { reason: 'SQL_TIMEOUT', databaseErrorCode, databaseErrorMessage, timeoutType: 'connection' }
+        case 'cancelled':
+            return { reason: 'SQL_TIMEOUT', databaseErrorCode, databaseErrorMessage, timeoutType: 'cancelled' }
+        case 'connection':
+            return { reason: 'SQL_CONNECTION_ERROR', databaseErrorCode, databaseErrorMessage, errorType: getConnectionErrorTypeFromNumber(errorNumber) }
+        case 'too many connections':
+            return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'connections' }
+        case 'out of memory':
+            return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'memory' }
+        case 'disk full':
+            return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'disk' }
+        case 'resource limit':
+            return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage }
+        case 'too many parameters':
+            return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'parameters' }
+        case 'too many statement elements':
+            return {
+                reason: 'SQL_RESOURCE_LIMIT_REACHED',
+                databaseErrorCode,
+                databaseErrorMessage,
+                resourceType: 'statement elements',
+                limit: extractMySqlLimit(message),
+            }
+        case 'statement too long':
+            return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'statement length' }
+        case 'statement too complex':
+            return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'statement complexity' }
+        case 'io read':
+            return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'read' }
+        case 'io write':
+            return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'write' }
+        case 'io close':
+            return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'close' }
+        case 'io delete':
+            return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'delete' }
+        case 'io lock':
+            return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'lock' }
+        case 'io unlock':
+            return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'unlock' }
+        case 'io file stat':
+            return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'file stat' }
+        case 'io file not found':
+            return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'file not found' }
+        case 'io access':
+            return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'access' }
+        case 'io fsync':
+            return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'fsync' }
+        case 'io seek':
+            return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'seek' }
+        case 'io path':
+            return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'path' }
+        case 'configuration':
+            return { reason: 'SQL_CONFIGURATION_ERROR', databaseErrorCode, databaseErrorMessage, configurationErrorType: 'runtime parameter' }
+        case 'database corrupted':
+            return { reason: 'SQL_DATABASE_CORRUPTED', databaseErrorCode, databaseErrorMessage, corruptionType: getCorruptionTypeFromNumber(errorNumber) }
+        case 'sequence corrupted':
+            return { reason: 'SQL_DATABASE_CORRUPTED', databaseErrorCode, databaseErrorMessage, corruptionType: 'sequence' }
+        case 'read only':
+            return { reason: 'SQL_READ_ONLY_VIOLATION', databaseErrorCode, databaseErrorMessage }
+        case 'feature not supported':
+            return { reason: 'SQL_FEATURE_NOT_SUPPORTED', databaseErrorCode, databaseErrorMessage }
+        case 'invalid definition':
+            return { reason: 'SQL_INVALID_SQL_STATEMENT', databaseErrorCode, databaseErrorMessage, statementErrorType: 'invalid definition' }
+        case 'invalid reference':
+            return { reason: 'SQL_INVALID_SQL_STATEMENT', databaseErrorCode, databaseErrorMessage, statementErrorType: 'invalid reference' }
+        case 'invalid grouping':
+            return { reason: 'SQL_INVALID_SQL_STATEMENT', databaseErrorCode, databaseErrorMessage, statementErrorType: 'invalid grouping' }
+        case 'invalid identifier':
+            return { reason: 'SQL_INVALID_SQL_STATEMENT', databaseErrorCode, databaseErrorMessage, statementErrorType: 'invalid identifier' }
+        case 'invalid statement context':
             return { reason: 'SQL_INVALID_SQL_STATEMENT', databaseErrorCode, databaseErrorMessage, statementErrorType: 'invalid statement context' }
-        case 'ER_VERS_NOT_VERSIONED':
+        case 'deadlock':
+            return { reason: 'TRANSACTION_ERROR', databaseErrorCode, databaseErrorMessage, transactionErrorType: 'deadlock' }
+        case 'lock timeout':
+            return { reason: 'SQL_TIMEOUT', databaseErrorCode, databaseErrorMessage, timeoutType: 'lock' }
+        case 'serialization failure':
+            // The row changed since the snapshot of the transaction was taken (innodb_snapshot_isolation of MariaDB)
+            return { reason: 'TRANSACTION_ERROR', databaseErrorCode, databaseErrorMessage, transactionErrorType: 'serialization failure' }
+        case 'active transaction':
+            return { reason: 'TRANSACTION_ERROR', databaseErrorCode, databaseErrorMessage, transactionErrorType: 'active transaction' }
+        case 'transaction rolled back':
+            return { reason: 'TRANSACTION_ERROR', databaseErrorCode, databaseErrorMessage, transactionErrorType: 'transaction rolled back' }
+        case 'transaction outcome unknown':
+            return { reason: 'TRANSACTION_ERROR', databaseErrorCode, databaseErrorMessage, transactionErrorType: 'outcome unknown' }
+        case 'unsupported transaction operation':
+            return { reason: 'TRANSACTION_ERROR', databaseErrorCode, databaseErrorMessage, transactionErrorType: 'unsupported operation' }
+        case 'cursor invalid state':
+            return { reason: 'SQL_OBJECT_STATE_ERROR', databaseErrorCode, databaseErrorMessage, objectType: 'cursor', objectStateErrorType: 'invalid state' }
+        case 'wrong object type':
             return {
                 reason: 'SQL_OBJECT_STATE_ERROR',
                 databaseErrorCode,
                 databaseErrorMessage,
-                objectType: 'table',
+                objectType: getWrongObjectTypeFromNumber(errorNumber),
                 objectName: extractQuotedName(message),
                 objectStateErrorType: 'wrong object type',
             }
-        case 'ER_MISSING':
-            return { reason: 'SQL_INVALID_PARAMETER', databaseErrorCode, databaseErrorMessage, parameterErrorType: 'missing' }
-        case 'ER_VERS_PERIOD_COLUMNS':
-            return { reason: 'SQL_INVALID_SQL_STATEMENT', databaseErrorCode, databaseErrorMessage, statementErrorType: 'invalid definition' }
+        case 'object invalid state':
+            return {
+                reason: 'SQL_OBJECT_STATE_ERROR',
+                databaseErrorCode,
+                databaseErrorMessage,
+                objectName: extractQuotedName(message),
+                objectStateErrorType: 'invalid state',
+            }
+        case 'object in use':
+            return { reason: 'SQL_OBJECT_STATE_ERROR', databaseErrorCode, databaseErrorMessage, objectStateErrorType: 'object in use' }
+        case 'dependent objects still exist':
+            return { reason: 'SQL_OBJECT_STATE_ERROR', databaseErrorCode, databaseErrorMessage, objectStateErrorType: 'dependent objects still exist' }
+        case 'engine internal':
+            return { reason: 'SQL_INTERNAL_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'engine internal' }
+        case 'api misuse':
+            return { reason: 'SQL_INTERNAL_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'api misuse' }
     }
+}
 
-    return undefined
+/** Gives the table from the error numbers to their meaning on the engine: MariaDB's on MariaDB, otherwise MySQL's. */
+function getErrorNumberMeanings(database: DatabaseType): Map<number, MySqlMariaDBErrorNumberMeaning> {
+    return database === 'mariaDB' ? MARIADB_ERROR_NUMBER_MEANINGS : MYSQL_ERROR_NUMBER_MEANINGS
 }
 
 /**
@@ -983,7 +457,7 @@ function getMySqlMariaDBErrorReasonFromSqlState(
         case '20000':
             return { reason: 'SQL_INVALID_SQL_STATEMENT', databaseErrorCode, databaseErrorMessage, statementErrorType: 'case not found' }
         case '22001':
-            return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'too long', columnName: extractQuotedName(message) }
+            return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'too long', columnName: extractValueColumnName(message) }
         case '22003':
         case '22008':
         case '2201E':
@@ -1004,7 +478,13 @@ function getMySqlMariaDBErrorReasonFromSqlState(
             return { reason: 'SQL_DIVISION_BY_ZERO', databaseErrorCode, databaseErrorMessage }
         case '22018':
         case '22032':
-            return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'invalid json', columnName: extractQuotedName(message) }
+            return {
+                reason: 'SQL_INVALID_VALUE',
+                databaseErrorCode,
+                databaseErrorMessage,
+                errorType: 'invalid json',
+                columnName: extractValueColumnName(message),
+            }
         case '22023':
         case '22034':
         case '22035':
@@ -1149,10 +629,10 @@ function getMySqlMariaDBErrorReasonFromSymbol(
         return undefined
     }
 
-    if (upperCode.includes('DUP') || upperCode.includes('UNIQUE')) {
+    if (hasSymbolWord(upperCode, 'DUP') || hasSymbolWord(upperCode, 'DUPLICATE_KEY') || hasSymbolWord(upperCode, 'UNIQUE')) {
         return { reason: 'SQL_CONSTRAINT_VIOLATED', databaseErrorCode, databaseErrorMessage, constraintType: 'unique', ...extractUniqueKeyNames(message) }
     }
-    if (upperCode.includes('FOREIGN') || upperCode.includes('REFERENCED')) {
+    if (hasSymbolWord(upperCode, 'FOREIGN') || hasSymbolWord(upperCode, 'REFERENCED')) {
         return {
             reason: 'SQL_CONSTRAINT_VIOLATED',
             databaseErrorCode,
@@ -1163,7 +643,7 @@ function getMySqlMariaDBErrorReasonFromSymbol(
             columnName: extractForeignKeyColumnName(message),
         }
     }
-    if (upperCode.includes('CHECK_CONSTRAINT') || upperCode.includes('CONSTRAINT_FAILED')) {
+    if (hasSymbolWord(upperCode, 'CHECK_CONSTRAINT') || hasSymbolWord(upperCode, 'CONSTRAINT_FAILED')) {
         return {
             reason: 'SQL_CONSTRAINT_VIOLATED',
             databaseErrorCode,
@@ -1173,10 +653,10 @@ function getMySqlMariaDBErrorReasonFromSymbol(
             tableName: extractCheckTableName(message),
         }
     }
-    if (upperCode.includes('SEQUENCE_RUN_OUT')) {
+    if (hasSymbolWord(upperCode, 'SEQUENCE_RUN_OUT')) {
         return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'sequence limit' }
     }
-    if (upperCode.includes('NOT_SEQUENCE') || upperCode.includes('IT_IS_A_VIEW')) {
+    if (hasSymbolWord(upperCode, 'NOT_SEQUENCE') || hasSymbolWord(upperCode, 'NOT_SEQUENCE2') || hasSymbolWord(upperCode, 'IT_IS_A_VIEW')) {
         return {
             reason: 'SQL_OBJECT_STATE_ERROR',
             databaseErrorCode,
@@ -1188,39 +668,44 @@ function getMySqlMariaDBErrorReasonFromSymbol(
     if (isObjectNotFoundSymbol(upperCode)) {
         return getObjectNotFoundFromSymbol(upperCode, databaseErrorCode, databaseErrorMessage, message)
     }
-    if (upperCode.includes('ALREADY_EXISTS') || upperCode.includes('CREATE_EXISTS') || upperCode.includes('TABLE_EXISTS')) {
+    if (hasSymbolWord(upperCode, 'ALREADY_EXISTS') || hasSymbolWord(upperCode, 'CREATE_EXISTS') || hasSymbolWord(upperCode, 'TABLE_EXISTS')) {
         return getObjectAlreadyExistsFromSymbol(upperCode, databaseErrorCode, databaseErrorMessage, message)
     }
-    if (upperCode.includes('ACCESS_DENIED') || upperCode.includes('AUTH')) {
-        return upperCode.includes('AUTH')
+    if (hasSymbolWord(upperCode, 'ACCESS_DENIED') || hasSymbolWord(upperCode, 'AUTH') || hasSymbolWord(upperCode, 'AUTHENTICATION')) {
+        return hasSymbolWord(upperCode, 'AUTH') || hasSymbolWord(upperCode, 'AUTHENTICATION')
             ? { reason: 'SQL_AUTHENTICATION_ERROR', databaseErrorCode, databaseErrorMessage }
             : { reason: 'SQL_PERMISSION_DENIED', databaseErrorCode, databaseErrorMessage }
     }
-    if (upperCode.includes('TIMEOUT') || upperCode.includes('INTERRUPTED') || upperCode.includes('CANCELED')) {
-        return { reason: 'SQL_TIMEOUT', databaseErrorCode, databaseErrorMessage, timeoutType: upperCode.includes('LOCK') ? 'lock' : 'connection' }
+    if (hasSymbolWord(upperCode, 'TIMEOUT') || hasSymbolWord(upperCode, 'INTERRUPTED') || hasSymbolWord(upperCode, 'CANCELED')) {
+        return {
+            reason: 'SQL_TIMEOUT',
+            databaseErrorCode,
+            databaseErrorMessage,
+            timeoutType: hasSymbolWord(upperCode, 'LOCK') || hasSymbolWord(upperCode, 'LOCKING') ? 'lock' : 'connection',
+        }
     }
-    if (upperCode.includes('READ_ONLY') || upperCode.includes('READONLY')) {
+    if (hasSymbolWord(upperCode, 'READ_ONLY') || hasSymbolWord(upperCode, 'READONLY')) {
         return { reason: 'SQL_READ_ONLY_VIOLATION', databaseErrorCode, databaseErrorMessage }
     }
-    if (upperCode.includes('OUT_OF_MEMORY') || upperCode.includes('OUTOFMEMORY')) {
+    if (hasSymbolWord(upperCode, 'OUT_OF_MEMORY') || hasSymbolWord(upperCode, 'OUTOFMEMORY')) {
         return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'memory' }
     }
-    if (upperCode.includes('DISK_FULL') || upperCode.includes('FILE_FULL')) {
+    if (hasSymbolWord(upperCode, 'DISK_FULL') || hasSymbolWord(upperCode, 'FILE_FULL')) {
         return { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode, databaseErrorMessage, resourceType: 'disk' }
     }
     if (
-        upperCode.includes('CONNECTION') ||
-        upperCode.includes('SOCKET') ||
-        upperCode.includes('HANDSHAKE') ||
-        upperCode.includes('SERVER_LOST') ||
-        upperCode.includes('SERVER_GONE')
+        hasSymbolWord(upperCode, 'CONNECTION') ||
+        hasSymbolWord(upperCode, 'SOCKET') ||
+        hasSymbolWord(upperCode, 'HANDSHAKE') ||
+        hasSymbolWord(upperCode, 'SERVER_LOST') ||
+        hasSymbolWord(upperCode, 'SERVER_GONE')
     ) {
         return { reason: 'SQL_CONNECTION_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'connection lost' }
     }
-    if (upperCode.includes('SYNTAX') || upperCode.includes('PARSE')) {
+    if (hasSymbolWord(upperCode, 'SYNTAX') || hasSymbolWord(upperCode, 'PARSE')) {
         return { reason: 'SQL_SYNTAX_ERROR', databaseErrorCode, databaseErrorMessage }
     }
-    if (upperCode.includes('NOT_SUPPORTED') || upperCode.includes('NOT_IMPLEMENTED')) {
+    if (hasSymbolWord(upperCode, 'NOT_SUPPORTED') || hasSymbolWord(upperCode, 'NOT_IMPLEMENTED')) {
         return { reason: 'SQL_FEATURE_NOT_SUPPORTED', databaseErrorCode, databaseErrorMessage }
     }
 
@@ -1317,10 +802,10 @@ function getMySqlMariaDBErrorReasonFromMessage(
         return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'out of range' }
     }
     if (lower.includes('data too long') || lower.includes('too long')) {
-        return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'too long', columnName: extractQuotedName(message) }
+        return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'too long', columnName: extractValueColumnName(message) }
     }
     if (lower.includes('invalid json')) {
-        return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'invalid json', columnName: extractQuotedName(message) }
+        return { reason: 'SQL_INVALID_VALUE', databaseErrorCode, databaseErrorMessage, errorType: 'invalid json', columnName: extractValueColumnName(message) }
     }
     if (lower.includes('access denied')) {
         return lower.includes('using password')
@@ -1366,7 +851,7 @@ function getMySqlMariaDBErrorReasonFromMessage(
 function getMySqlMariaDBKnownErrorFallbackReason(
     errorNumber: number | undefined,
     code: string,
-    database: DatabaseType | undefined,
+    database: DatabaseType,
     databaseErrorCode: TsSqlDatabaseErrorCode | undefined,
     databaseErrorMessage: string | undefined,
 ): TsSqlErrorReasonWithNumber | undefined {
@@ -1375,7 +860,7 @@ function getMySqlMariaDBKnownErrorFallbackReason(
     // A naked errno that does not exist in the active catalog is just an
     // unknown native number for this database, not a reason to borrow semantics
     // from the other MySQL-family engine.
-    if (!upperCode && database && typeof errorNumber === 'number' && !getMySqlMariaDBErrorCodeName(errorNumber, database)) {
+    if (!upperCode && typeof errorNumber === 'number' && !getMySqlMariaDBErrorCodeName(errorNumber, database)) {
         return undefined
     }
 
@@ -1392,27 +877,32 @@ function getMySqlMariaDBKnownErrorFallbackReason(
         return { reason: 'SQL_INTERNAL_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'engine internal' }
     }
     if (upperCode.startsWith('ER_') || upperCode.startsWith('MY-') || isInRange(errorNumber, 1000, 5999)) {
-        if (upperCode.includes('WARN') || upperCode.includes('NOTE') || upperCode.includes('INFO')) {
+        if (hasSymbolWord(upperCode, 'WARN') || hasSymbolWord(upperCode, 'NOTE') || hasSymbolWord(upperCode, 'INFO')) {
             return { reason: 'SQL_INTERNAL_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'engine internal' }
         }
         if (
-            upperCode.includes('REPLICA') ||
-            upperCode.includes('SOURCE') ||
-            upperCode.includes('SLAVE') ||
-            upperCode.includes('MASTER') ||
-            upperCode.includes('GTID') ||
-            upperCode.includes('RPL') ||
-            upperCode.includes('BINLOG') ||
-            upperCode.includes('GROUP_REPLICATION')
+            hasSymbolWord(upperCode, 'REPLICA') ||
+            hasSymbolWord(upperCode, 'REPLICATION') ||
+            hasSymbolWord(upperCode, 'REPLICATE') ||
+            hasSymbolWord(upperCode, 'SOURCE') ||
+            hasSymbolWord(upperCode, 'SLAVE') ||
+            hasSymbolWord(upperCode, 'MASTER') ||
+            hasSymbolWord(upperCode, 'GTID') ||
+            hasSymbolWord(upperCode, 'GTIDS') ||
+            hasSymbolWord(upperCode, 'RPL') ||
+            hasSymbolWord(upperCode, 'BINLOG') ||
+            hasSymbolWord(upperCode, 'GROUP_REPLICATION')
         ) {
             return { reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR', databaseErrorCode, databaseErrorMessage }
         }
-        if (upperCode.includes('LOCK')) {
+        if (hasSymbolWord(upperCode, 'LOCK')) {
             return { reason: 'SQL_TIMEOUT', databaseErrorCode, databaseErrorMessage, timeoutType: 'lock' }
         }
         if (
-            upperCode.includes('FILE') ||
-            upperCode.includes('DIR') ||
+            hasSymbolWord(upperCode, 'FILE') ||
+            hasSymbolWord(upperCode, 'FILES') ||
+            hasSymbolWord(upperCode, 'DIR') ||
+            hasSymbolWord(upperCode, 'DIRECTORY') ||
             hasSymbolWord(upperCode, 'READ') ||
             hasSymbolWord(upperCode, 'WRITE') ||
             hasSymbolWord(upperCode, 'OPEN')
@@ -1420,12 +910,12 @@ function getMySqlMariaDBKnownErrorFallbackReason(
             return { reason: 'SQL_IO_ERROR', databaseErrorCode, databaseErrorMessage, ioErrorType: 'unknown' }
         }
         if (
-            upperCode.includes('WRONG') ||
-            upperCode.includes('BAD') ||
-            upperCode.includes('INVALID') ||
-            upperCode.includes('ILLEGAL') ||
-            upperCode.includes('CANT') ||
-            upperCode.includes('MISSING')
+            hasSymbolWord(upperCode, 'WRONG') ||
+            hasSymbolWord(upperCode, 'BAD') ||
+            hasSymbolWord(upperCode, 'INVALID') ||
+            hasSymbolWord(upperCode, 'ILLEGAL') ||
+            hasSymbolWord(upperCode, 'CANT') ||
+            hasSymbolWord(upperCode, 'MISSING')
         ) {
             return { reason: 'SQL_INVALID_SQL_STATEMENT', databaseErrorCode, databaseErrorMessage }
         }
@@ -1439,7 +929,7 @@ function getMySqlMariaDBKnownErrorFallbackReason(
  * Whether the value is an `Error` raised by MySQL or MariaDB: it has a positive error number, a SQLSTATE, or a code
  * with the shape of an error of these engines.
  */
-export function isMySqlMariaDBEngineError(error: unknown): error is MySqlMariaDBEngineError & Error {
+export function isMySqlMariaDBEngineError(error: unknown): error is Omit<MySqlMariaDBEngineError, 'database'> & Error {
     if (!(error instanceof Error)) {
         return false
     }
@@ -1470,10 +960,10 @@ export function isMySqlMariaDBEngineErrorCode(code: unknown): code is string {
 }
 
 /**
- * Gives the name of the error with that number on the engine given or, without one, its name when the number has a
- * single name among the catalogs of both engines; `undefined` when there is no number or no such name.
+ * Gives the name of the error with that number on the engine given; `undefined` when there is no number or the catalog
+ * of the engine has no single name for it.
  */
-export function getMySqlMariaDBErrorCodeName(errorNumber: number | undefined, database?: DatabaseType): string | undefined {
+export function getMySqlMariaDBErrorCodeName(errorNumber: number | undefined, database: DatabaseType): string | undefined {
     if (typeof errorNumber !== 'number') {
         return undefined
     }
@@ -1484,7 +974,7 @@ export function getMySqlMariaDBErrorCodeName(errorNumber: number | undefined, da
  * Gives the number of the error with that name on the engine given, from a `MY-` identifier, or from a number as text;
  * `undefined` when it can't tell.
  */
-export function getMySqlMariaDBErrorNumberFromCode(code: string | undefined, database?: DatabaseType): number | undefined {
+export function getMySqlMariaDBErrorNumberFromCode(code: string | undefined, database: DatabaseType): number | undefined {
     return getMySqlMariaDBErrorNumber(undefined, code || '', database)
 }
 
@@ -1492,7 +982,7 @@ export function getMySqlMariaDBErrorNumberFromCode(code: string | undefined, dat
  * Gives the error number: the positive number given or, without it, the number of the name in the catalog of the
  * engine, the number of a `MY-` identifier, or the code itself when it is a number as text.
  */
-function getMySqlMariaDBErrorNumber(errno: number | undefined, code: string, database?: DatabaseType): number | undefined {
+function getMySqlMariaDBErrorNumber(errno: number | undefined, code: string, database: DatabaseType): number | undefined {
     if (typeof errno === 'number' && errno > 0) {
         return errno
     }
@@ -1514,34 +1004,14 @@ function getMySqlMariaDBErrorNumber(errno: number | undefined, code: string, dat
     return undefined
 }
 
-/**
- * Gives the catalog from names to numbers of the engine or, when the engine isn't known, the one of the names with a
- * single number among both engines.
- */
-function getErrorCodeNumbers(database?: DatabaseType): Map<string, number> {
-    switch (database) {
-        case 'mySql':
-            return ErrorCodes.MYSQL_ERROR_CODE_NUMBERS
-        case 'mariaDB':
-            return ErrorCodes.MARIADB_ERROR_CODE_NUMBERS
-        default:
-            return ErrorCodes.MYSQL_MARIADB_UNAMBIGUOUS_ERROR_CODE_NUMBERS
-    }
+/** Gives the catalog from names to numbers of the engine: MariaDB's on MariaDB, otherwise MySQL's. */
+function getErrorCodeNumbers(database: DatabaseType): Map<string, number> {
+    return database === 'mariaDB' ? ErrorCodes.MARIADB_ERROR_CODE_NUMBERS : ErrorCodes.MYSQL_ERROR_CODE_NUMBERS
 }
 
-/**
- * Gives the catalog from numbers to names of the engine or, when the engine isn't known, the one of the numbers with a
- * single name among both engines.
- */
-function getErrorNumberCodes(database?: DatabaseType): Map<number, string> {
-    switch (database) {
-        case 'mySql':
-            return ErrorCodes.MYSQL_ERROR_NUMBER_CODES
-        case 'mariaDB':
-            return ErrorCodes.MARIADB_ERROR_NUMBER_CODES
-        default:
-            return ErrorCodes.MYSQL_MARIADB_ERROR_NUMBER_CODES
-    }
+/** Gives the catalog from numbers to names of the engine: MariaDB's on MariaDB, otherwise MySQL's. */
+function getErrorNumberCodes(database: DatabaseType): Map<number, string> {
+    return database === 'mariaDB' ? ErrorCodes.MARIADB_ERROR_NUMBER_CODES : ErrorCodes.MYSQL_ERROR_NUMBER_CODES
 }
 
 /**
@@ -1558,9 +1028,24 @@ function isInRange(value: number | undefined, min: number, max: number): boolean
     return typeof value === 'number' && value >= min && value <= max
 }
 
-/** Whether the word is one of the words of the name of the error, separated by underscores. */
+/** The character code of `_`, which separates the words of the name of an error. */
+const UNDERSCORE = 95
+
+/**
+ * Whether the word, or the words joined by underscores, are whole words of the name of the error, which separates its
+ * words by underscores: `LOCK` is a word of `ER_LOCK_WAIT_TIMEOUT`, not of `ER_BLOCK_SIZE`.
+ */
 function hasSymbolWord(code: string, word: string): boolean {
-    return code === word || code.includes('_' + word + '_') || code.endsWith('_' + word) || code.startsWith(word + '_')
+    const wordLength = word.length
+    let index = code.indexOf(word)
+    while (index >= 0) {
+        const end = index + wordLength
+        if ((index === 0 || code.charCodeAt(index - 1) === UNDERSCORE) && (end === code.length || code.charCodeAt(end) === UNDERSCORE)) {
+            return true
+        }
+        index = code.indexOf(word, index + 1)
+    }
+    return false
 }
 
 /**
@@ -1568,30 +1053,37 @@ function hasSymbolWord(code: string, word: string): boolean {
  * or it says unknown together with a type of object.
  */
 function isObjectNotFoundSymbol(code: string): boolean {
-    if (code.includes('NO_SUCH') || code.includes('NOT_FOUND') || code.includes('DOES_NOT_EXIST') || code.includes('DROP_EXISTS')) {
+    if (
+        hasSymbolWord(code, 'NO_SUCH') ||
+        hasSymbolWord(code, 'NOT_FOUND') ||
+        hasSymbolWord(code, 'DOES_NOT_EXIST') ||
+        hasSymbolWord(code, 'DOES_NOT_EXISTS') ||
+        hasSymbolWord(code, 'DROP_EXISTS')
+    ) {
         return true
     }
-    if (!code.includes('UNKNOWN')) {
+    if (!hasSymbolWord(code, 'UNKNOWN')) {
         return false
     }
     return (
-        code.includes('DB') ||
-        code.includes('DATABASE') ||
-        code.includes('TABLE') ||
-        code.includes('ROLE') ||
-        code.includes('SEQUENCE') ||
-        code.includes('TRG') ||
-        code.includes('TRIGGER') ||
-        code.includes('FIELD') ||
-        code.includes('COLUMN') ||
-        code.includes('PROC') ||
-        code.includes('ROUTINE') ||
-        code.includes('SP_') ||
-        code.includes('FUNCTION') ||
-        code.includes('UDF') ||
-        code.includes('KEY') ||
-        code.includes('INDEX') ||
-        code.includes('COLLATION')
+        hasSymbolWord(code, 'DB') ||
+        hasSymbolWord(code, 'DATABASE') ||
+        hasSymbolWord(code, 'TABLE') ||
+        hasSymbolWord(code, 'ROLE') ||
+        hasSymbolWord(code, 'SEQUENCE') ||
+        hasSymbolWord(code, 'SEQUENCES') ||
+        hasSymbolWord(code, 'TRG') ||
+        hasSymbolWord(code, 'TRIGGER') ||
+        hasSymbolWord(code, 'FIELD') ||
+        hasSymbolWord(code, 'COLUMN') ||
+        hasSymbolWord(code, 'PROC') ||
+        hasSymbolWord(code, 'ROUTINE') ||
+        hasSymbolWord(code, 'SP') ||
+        hasSymbolWord(code, 'FUNCTION') ||
+        hasSymbolWord(code, 'UDF') ||
+        hasSymbolWord(code, 'KEY') ||
+        hasSymbolWord(code, 'INDEX') ||
+        hasSymbolWord(code, 'COLLATION')
     )
 }
 
@@ -1632,6 +1124,11 @@ function getCorruptionTypeFromNumber(errorNumber: number): 'database file' | 'in
         case 1194:
         case 1195:
         case 1244:
+        case 1340:
+        case 1341:
+        case 1342:
+        case 1343:
+        case 1344:
             return 'database file'
         default:
             return 'checksum'
@@ -1639,14 +1136,16 @@ function getCorruptionTypeFromNumber(errorNumber: number): 'database file' | 'in
 }
 
 /**
- * Gives the type of object an error of the wrong type of object is about: a sequence for 4089 and 4090, a table or view
- * for the others.
+ * Gives the type of object an error of the wrong type of object is about: a sequence for 4089 and 4090, a table for
+ * 4124 (not system-versioned), a table or view for the others.
  */
-function getWrongObjectTypeFromNumber(errorNumber: number): 'table or view' | 'sequence' {
+function getWrongObjectTypeFromNumber(errorNumber: number): 'table or view' | 'table' | 'sequence' {
     switch (errorNumber) {
         case 4089:
         case 4090:
             return 'sequence'
+        case 4124:
+            return 'table'
         default:
             return 'table or view'
     }
@@ -1762,10 +1261,10 @@ function getObjectNotFoundFromSymbol(
     databaseErrorMessage: string | undefined,
     message: string,
 ): TsSqlErrorReasonWithNumber {
-    if (code.includes('DB') || code.includes('DATABASE')) {
+    if (hasSymbolWord(code, 'DB') || hasSymbolWord(code, 'DATABASE')) {
         return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'database', objectName: extractQuotedName(message) }
     }
-    if (code.includes('TABLE')) {
+    if (hasSymbolWord(code, 'TABLE')) {
         return {
             reason: 'SQL_OBJECT_NOT_FOUND',
             databaseErrorCode,
@@ -1775,16 +1274,16 @@ function getObjectNotFoundFromSymbol(
             tableName: extractQuotedName(message),
         }
     }
-    if (code.includes('ROLE')) {
+    if (hasSymbolWord(code, 'ROLE')) {
         return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'role', objectName: extractQuotedName(message) }
     }
-    if (code.includes('SEQUENCE')) {
+    if (hasSymbolWord(code, 'SEQUENCE') || hasSymbolWord(code, 'SEQUENCES')) {
         return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'sequence', objectName: extractQuotedName(message) }
     }
-    if (code.includes('TRG') || code.includes('TRIGGER')) {
+    if (hasSymbolWord(code, 'TRG') || hasSymbolWord(code, 'TRIGGER')) {
         return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'trigger', objectName: extractQuotedName(message) }
     }
-    if (code.includes('FIELD') || code.includes('COLUMN')) {
+    if (hasSymbolWord(code, 'FIELD') || hasSymbolWord(code, 'COLUMN')) {
         return {
             reason: 'SQL_OBJECT_NOT_FOUND',
             databaseErrorCode,
@@ -1794,10 +1293,16 @@ function getObjectNotFoundFromSymbol(
             objectName: extractQuotedName(message),
         }
     }
-    if (code.includes('PROC') || code.includes('ROUTINE') || code.includes('SP_') || code.includes('FUNCTION') || code.includes('UDF')) {
+    if (
+        hasSymbolWord(code, 'PROC') ||
+        hasSymbolWord(code, 'ROUTINE') ||
+        hasSymbolWord(code, 'SP') ||
+        hasSymbolWord(code, 'FUNCTION') ||
+        hasSymbolWord(code, 'UDF')
+    ) {
         return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'routine', objectName: extractQuotedName(message) }
     }
-    if (code.includes('KEY') || code.includes('INDEX')) {
+    if (hasSymbolWord(code, 'KEY') || hasSymbolWord(code, 'INDEX')) {
         return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectType: 'index', objectName: extractQuotedName(message) }
     }
     return { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode, databaseErrorMessage, objectName: extractQuotedName(message) }
@@ -1813,10 +1318,10 @@ function getObjectAlreadyExistsFromSymbol(
     databaseErrorMessage: string | undefined,
     message: string,
 ): TsSqlErrorReasonWithNumber {
-    if (code.includes('DB') || code.includes('DATABASE')) {
+    if (hasSymbolWord(code, 'DB') || hasSymbolWord(code, 'DATABASE')) {
         return { reason: 'SQL_OBJECT_ALREADY_EXISTS', databaseErrorCode, databaseErrorMessage, objectType: 'database', objectName: extractQuotedName(message) }
     }
-    if (code.includes('TABLE')) {
+    if (hasSymbolWord(code, 'TABLE')) {
         return {
             reason: 'SQL_OBJECT_ALREADY_EXISTS',
             databaseErrorCode,
@@ -1826,13 +1331,13 @@ function getObjectAlreadyExistsFromSymbol(
             tableName: extractQuotedName(message),
         }
     }
-    if (code.includes('SEQUENCE')) {
+    if (hasSymbolWord(code, 'SEQUENCE')) {
         return { reason: 'SQL_OBJECT_ALREADY_EXISTS', databaseErrorCode, databaseErrorMessage, objectType: 'sequence', objectName: extractQuotedName(message) }
     }
-    if (code.includes('TRG') || code.includes('TRIGGER')) {
+    if (hasSymbolWord(code, 'TRG') || hasSymbolWord(code, 'TRIGGER')) {
         return { reason: 'SQL_OBJECT_ALREADY_EXISTS', databaseErrorCode, databaseErrorMessage, objectType: 'trigger', objectName: extractQuotedName(message) }
     }
-    if (code.includes('FIELD') || code.includes('COLUMN')) {
+    if (hasSymbolWord(code, 'FIELD') || hasSymbolWord(code, 'COLUMN')) {
         return {
             reason: 'SQL_OBJECT_ALREADY_EXISTS',
             databaseErrorCode,
@@ -1842,10 +1347,16 @@ function getObjectAlreadyExistsFromSymbol(
             objectName: extractQuotedName(message),
         }
     }
-    if (code.includes('PROC') || code.includes('ROUTINE') || code.includes('SP_') || code.includes('FUNCTION') || code.includes('UDF')) {
+    if (
+        hasSymbolWord(code, 'PROC') ||
+        hasSymbolWord(code, 'ROUTINE') ||
+        hasSymbolWord(code, 'SP') ||
+        hasSymbolWord(code, 'FUNCTION') ||
+        hasSymbolWord(code, 'UDF')
+    ) {
         return { reason: 'SQL_OBJECT_ALREADY_EXISTS', databaseErrorCode, databaseErrorMessage, objectType: 'routine', objectName: extractQuotedName(message) }
     }
-    if (code.includes('KEY') || code.includes('INDEX')) {
+    if (hasSymbolWord(code, 'KEY') || hasSymbolWord(code, 'INDEX')) {
         return { reason: 'SQL_OBJECT_ALREADY_EXISTS', databaseErrorCode, databaseErrorMessage, objectType: 'index', objectName: extractQuotedName(message) }
     }
     return { reason: 'SQL_OBJECT_ALREADY_EXISTS', databaseErrorCode, databaseErrorMessage, objectName: extractQuotedName(message) }
@@ -1892,15 +1403,35 @@ function extractQuotedName(message: string): string | undefined {
 }
 
 /**
- * The column of a value error: "... for column 'amount' at row 1" (MySQL) or
- * "... for column `db`.`table`.`amount` at row 1" (MariaDB).
+ * Gives the name quoted after `column` in the message, or the first quoted name when there is none: "Unknown column 'x'
+ * in 'field list'", "Check constraint 'c' refers to non-existing column 'x'.".
  */
-function extractValueColumnName(message: string): string | undefined {
-    const match = /for column (?:[`'"][^`'"]+[`'"]\.)*[`'"]([^`'"]+)[`'"]/i.exec(message)
+function extractColumnName(message: string): string | undefined {
+    const match = /column [`'"]([^`'"]+)[`'"]/i.exec(message)
     if (match) {
         return match[1]
     }
     return extractQuotedName(message)
+}
+
+/**
+ * Gives the last part of the first quoted name of the message qualified by another, `'schema'.'trigger'`, or the first
+ * quoted name when it isn't qualified.
+ */
+function extractUnqualifiedName(message: string): string | undefined {
+    const qualified = /'[^']+'\.'([^']+)'/.exec(message)
+    if (qualified) {
+        return qualified[1]
+    }
+    return extractQuotedName(message)
+}
+
+/**
+ * The column of a value error, when the message says it: "... for column 'amount' at row 1" (MySQL), "... for column
+ * `db`.`table`.`amount` at row 1" (MariaDB). Another quoted name is of something else (a function, a variable, a value).
+ */
+function extractValueColumnName(message: string): string | undefined {
+    return /\bcolumn (?:[`'"][^`'"]+[`'"]\.)*[`'"]([^`'"]+)[`'"]/i.exec(message)?.[1]
 }
 
 /**

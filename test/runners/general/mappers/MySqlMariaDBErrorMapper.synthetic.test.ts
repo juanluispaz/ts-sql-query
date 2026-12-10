@@ -3,7 +3,7 @@
 // (the SQLSTATE, the symbol, the message), and the numbers both engines reuse.
 
 import type { DatabaseType } from '#ts-sql-query'
-import { describeSyntheticErrors, driverError, type SyntheticErrorMapper } from './syntheticErrors.js'
+import { describeSyntheticErrors, driverError, type SyntheticErrorCase, type SyntheticErrorMapper } from './syntheticErrors.js'
 import { getMySql2ErrorReason, isMySql2Error } from '#testing'
 
 // SIGNAL SQLSTATE '...' SET MYSQL_ERRNO = 9999: a number outside both catalogs
@@ -14,7 +14,7 @@ const codeOnly = 'mysql2/lib/base/connection.js (protocolError)'
 const mysqlMessages = 'MySQL share/messages_to_clients.txt'
 const mariadbMessages = 'MariaDB sql/share/errmsg-utf8.txt'
 
-function engineMapper(database: DatabaseType | undefined): SyntheticErrorMapper {
+function engineMapper(database: DatabaseType): SyntheticErrorMapper {
     return {
         getErrorReason: (error) => getMySql2ErrorReason(error, database),
         isError: (error) => isMySql2Error(error),
@@ -551,9 +551,70 @@ describeSyntheticErrors('MySqlMariaDBErrorMapper (mySql)', () => engineMapper('m
         error: generalError('This command is not supported in the prepared statement protocol yet'),
         expected: { reason: 'SQL_FEATURE_NOT_SUPPORTED' },
     },
+    // The words of a name are whole words, between its underscores
+    {
+        name: 'symbol-word-locking',
+        source: mysqlMessages + ' (3133 ER_LOCKING_SERVICE_TIMEOUT: LOCKING, a form of LOCK)',
+        error: () => driverError('Service lock wait timeout exceeded.', { errno: 3133, sqlState: 'HY000' }),
+        expected: { reason: 'SQL_TIMEOUT', timeoutType: 'lock', databaseErrorCode: 'ER_LOCKING_SERVICE_TIMEOUT' },
+    },
+    {
+        name: 'symbol-word-resource-is-not-source',
+        source: mysqlMessages + ' (3650 ER_RESOURCE_GROUP_EXISTS: RESOURCE has no word SOURCE)',
+        error: () => driverError("Resource Group 'rg_batch' exists", { errno: 3650, sqlState: 'HY000' }),
+        expected: { reason: 'SQL_INTERNAL_ERROR', errorType: 'engine internal', databaseErrorCode: 'ER_RESOURCE_GROUP_EXISTS' },
+    },
+    {
+        name: 'symbol-word-filegroup-is-not-file',
+        source: mysqlMessages + ' (1527 ER_FILEGROUP_OPTION_ONLY_ONCE: FILEGROUP has no word FILE)',
+        error: () => driverError('It is not allowed to specify ENGINE more than once', { errno: 1527, sqlState: 'HY000' }),
+        expected: { reason: 'SQL_INTERNAL_ERROR', errorType: 'engine internal', databaseErrorCode: 'ER_FILEGROUP_OPTION_ONLY_ONCE' },
+    },
+    {
+        name: 'symbol-word-locking-is-not-lock',
+        source: mysqlMessages + ' (3131 ER_LOCKING_SERVICE_WRONG_NAME without its SQLSTATE: the word WRONG, not LOCK)',
+        error: () => driverError("Incorrect locking service lock name 'orders'.", { errno: 3131 }),
+        expected: { reason: 'SQL_INVALID_SQL_STATEMENT', databaseErrorCode: 'ER_LOCKING_SERVICE_WRONG_NAME' },
+    },
+    {
+        name: 'symbol-word-duplicate-is-not-dup',
+        source: mysqlMessages + ' (3564 ER_DUPLICATE_OPTION_KEY without its SQLSTATE: DUPLICATE has no word DUP)',
+        error: () => driverError("Duplicate option key 'path' in funtion 'json_table'.", { errno: 3564 }),
+        expected: { reason: 'SQL_INTERNAL_ERROR', errorType: 'engine internal', databaseErrorCode: 'ER_DUPLICATE_OPTION_KEY' },
+    },
+    {
+        name: 'symbol-word-authentication',
+        source: mysqlMessages + ' (4058 ER_AUTHENTICATION_POLICY_MISMATCH: AUTHENTICATION, a form of AUTH)',
+        error: () => driverError('2 factor authentication method does not match against authentication policy.', { errno: 4058, sqlState: 'HY000' }),
+        expected: { reason: 'SQL_AUTHENTICATION_ERROR', databaseErrorCode: 'ER_AUTHENTICATION_POLICY_MISMATCH' },
+    },
+    {
+        name: 'symbol-word-files',
+        source: mysqlMessages + ' (3608 ER_IMP_NO_FILES_MATCHED: FILES, a form of FILE)',
+        error: () => driverError("No SDI files matched the pattern '/backup/*.sdi'", { errno: 3608, sqlState: 'HY000' }),
+        expected: { reason: 'SQL_IO_ERROR', ioErrorType: 'unknown', databaseErrorCode: 'ER_IMP_NO_FILES_MATCHED' },
+    },
+    {
+        name: 'symbol-word-replication',
+        source: mysqlMessages + ' (1625 ER_NDB_REPLICATION_SCHEMA_ERROR: REPLICATION, a form of REPLICA)',
+        error: () => driverError('Bad schema for mysql.ndb_replication table. Message: x', { errno: 1625, sqlState: 'HY000' }),
+        expected: { reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR', databaseErrorCode: 'ER_NDB_REPLICATION_SCHEMA_ERROR' },
+    },
+    {
+        name: 'symbol-word-sequence2',
+        source: codeOnly + ' (a MariaDB server symbol MySQL has no number for)',
+        error: () => driverError("'order_seq' is not a SEQUENCE", { code: 'ER_NOT_SEQUENCE2' }),
+        expected: { reason: 'SQL_OBJECT_STATE_ERROR', objectStateErrorType: 'wrong object type', objectName: 'order_seq' },
+    },
 ])
 
 describeSyntheticErrors('MySqlMariaDBErrorMapper (mariaDB)', () => engineMapper('mariaDB'), [
+    {
+        name: 'number-as-string-code',
+        source: 'an error number reported as a string code',
+        error: () => driverError("Operation DROP ROLE failed for 'reporting'", { code: '1976', sqlState: 'HY000' }),
+        expected: { reason: 'SQL_OBJECT_NOT_FOUND', objectType: 'role', databaseErrorCode: 'ER_ROLE_DROP_EXISTS', databaseErrorNumber: 1976 },
+    },
     {
         name: 'number-reused-by-mysql',
         source: mariadbMessages + ' (4025 ER_CONSTRAINT_FAILED)',
@@ -615,19 +676,1201 @@ describeSyntheticErrors('MySqlMariaDBErrorMapper (mariaDB)', () => engineMapper(
         error: () => driverError("Trigger 'orders_audit' for table 'orders' already exists.", { code: 'ER_WARN_TRG_ALREADY_EXISTS' }),
         expected: { reason: 'SQL_OBJECT_ALREADY_EXISTS', objectType: 'trigger', objectName: 'orders_audit' },
     },
+    {
+        name: 'symbol-word-duplicate-key',
+        source: codeOnly + ' (a MySQL server symbol MariaDB has no number for)',
+        error: () =>
+            driverError("Upholding foreign key constraints for table 'orders', entry '7', key 2 would lead to a duplicate entry", {
+                code: 'ER_FOREIGN_DUPLICATE_KEY_OLD_UNUSED',
+            }),
+        expected: { reason: 'SQL_CONSTRAINT_VIOLATED', constraintType: 'unique' },
+    },
+    {
+        name: 'symbol-word-block-is-not-lock',
+        source: codeOnly + ' (a MySQL server symbol MariaDB has no number for)',
+        error: () => driverError('File orders.avro: Invalid avro block size.', { code: 'ER_LH_AVRO_INVALID_BLOCK_SIZE' }),
+        expected: { reason: 'SQL_INVALID_SQL_STATEMENT' },
+    },
+    {
+        name: 'symbol-word-innodb-is-not-db',
+        source: codeOnly + ' (a MySQL server symbol MariaDB has no number for)',
+        error: () =>
+            driverError("Label 'nightly' not found in server variable 'innodb_redo_log_archive_dirs'", { code: 'ER_INNODB_REDO_LOG_ARCHIVE_LABEL_NOT_FOUND' }),
+        expected: { reason: 'SQL_OBJECT_NOT_FOUND', objectName: 'nightly' },
+        absent: ['objectType'],
+    },
 ])
 
-describeSyntheticErrors('MySqlMariaDBErrorMapper (no database)', () => engineMapper(undefined), [
-    {
-        name: 'mysql-number-as-string-code',
-        source: 'an error number reported as a string code',
-        error: () => driverError("Duplicate entry '1' for key 'PRIMARY'", { code: '1062', sqlState: '23000' }),
-        expected: { reason: 'SQL_CONSTRAINT_VIOLATED', constraintType: 'unique', databaseErrorCode: 'ER_DUP_ENTRY', databaseErrorNumber: 1062 },
-    },
-    {
-        name: 'mariadb-number-as-string-code',
-        source: 'an error number reported as a string code',
-        error: () => driverError("Operation DROP ROLE failed for 'reporting'", { code: '1976', sqlState: 'HY000' }),
-        expected: { reason: 'SQL_OBJECT_NOT_FOUND', objectType: 'role', databaseErrorCode: 'ER_ROLE_DROP_EXISTS', databaseErrorNumber: 1976 },
-    },
+// Numbers the engine gives a meaning a word of their name doesn't have (FOREIGN of a foreign data source, LOCK of a
+// statement about LOCK TABLES, CHECK_CONSTRAINT of the definition of a constraint, REFERENCED of a definer account):
+// each one is classified by its number, as the error reference of its engine describes it
+function numbered(source: string) {
+    return (errno: number, sqlState: string, message: string, expected: SyntheticErrorCase['expected'], absent?: readonly string[]): SyntheticErrorCase => ({
+        name: 'by-number-' + errno,
+        source: source + ' (' + String(expected['databaseErrorCode']) + ')',
+        error: () => driverError(message, { errno, sqlState }),
+        expected,
+        ...(absent ? { absent } : {}),
+    })
+}
+const mySqlNumber = numbered('MySQL server error reference')
+const mariaDBNumber = numbered(mariadbMessages)
+
+describeSyntheticErrors('MySqlMariaDBErrorMapper (mySql, by number)', () => engineMapper('mySql'), [
+    mySqlNumber(1098, 'HY000', "Can't generate a unique log-filename x.(1-999)", {
+        reason: 'SQL_IO_ERROR',
+        ioErrorType: 'path',
+        databaseErrorCode: 'ER_NO_UNIQUE_LOGFILE',
+        databaseErrorNumber: 1098,
+    }),
+    mySqlNumber(1100, 'HY000', "Table 'x' was not locked with LOCK TABLES", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid statement context',
+        databaseErrorCode: 'ER_TABLE_NOT_LOCKED',
+        databaseErrorNumber: 1100,
+    }),
+    // The quoted name of the message is a variable of the server, not a column
+    mySqlNumber(
+        1162,
+        '42000',
+        "Result string is longer than 'max_allowed_packet' (67108864) bytes",
+        { reason: 'SQL_INVALID_VALUE', databaseErrorCode: 'ER_TOO_LONG_STRING', errorType: 'too long', databaseErrorNumber: 1162 },
+        ['columnName'],
+    ),
+    mySqlNumber(1201, 'HY000', 'Could not initialize connection metadata structure; more error messages can be found in the MySQL error log', {
+        reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR',
+        databaseErrorCode: 'ER_CONNECTION_METADATA',
+        databaseErrorNumber: 1201,
+    }),
+    mySqlNumber(1208, 'HY000', 'DROP DATABASE not allowed while thread is holding global read lock', {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid statement context',
+        databaseErrorCode: 'ER_DROP_DB_WITH_READ_LOCK',
+        databaseErrorNumber: 1208,
+    }),
+    mySqlNumber(1209, 'HY000', 'CREATE DATABASE not allowed while thread is holding global read lock', {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid statement context',
+        databaseErrorCode: 'ER_CREATE_DB_WITH_READ_LOCK',
+        databaseErrorNumber: 1209,
+    }),
+    mySqlNumber(1291, 'HY000', "Column 'x' has duplicated value 'x' in x", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid definition',
+        databaseErrorCode: 'ER_DUPLICATED_VALUE_IN_TYPE',
+        databaseErrorNumber: 1291,
+    }),
+    mySqlNumber(1340, 'HY000', "Configuration file './shop/orders.TRG' is too big", {
+        reason: 'SQL_DATABASE_CORRUPTED',
+        databaseErrorCode: 'ER_FPARSER_TOO_BIG_FILE',
+        corruptionType: 'database file',
+        databaseErrorNumber: 1340,
+    }),
+    mySqlNumber(1341, 'HY000', "Malformed file type header in file 'orders.TRG'", {
+        reason: 'SQL_DATABASE_CORRUPTED',
+        databaseErrorCode: 'ER_FPARSER_BAD_HEADER',
+        corruptionType: 'database file',
+        databaseErrorNumber: 1341,
+    }),
+    mySqlNumber(1342, 'HY000', "Unexpected end of file while parsing comment 'orders.TRG'", {
+        reason: 'SQL_DATABASE_CORRUPTED',
+        databaseErrorCode: 'ER_FPARSER_EOF_IN_COMMENT',
+        corruptionType: 'database file',
+        databaseErrorNumber: 1342,
+    }),
+    mySqlNumber(1343, 'HY000', "Error while parsing parameter 'definers' (line: 'definers=')", {
+        reason: 'SQL_DATABASE_CORRUPTED',
+        databaseErrorCode: 'ER_FPARSER_ERROR_IN_PARAMETER',
+        corruptionType: 'database file',
+        databaseErrorNumber: 1343,
+    }),
+    mySqlNumber(1344, 'HY000', "Unexpected end of file while skipping unknown parameter 'sql_modes'", {
+        reason: 'SQL_DATABASE_CORRUPTED',
+        databaseErrorCode: 'ER_FPARSER_EOF_IN_UNKNOWN_PARAMETER',
+        corruptionType: 'database file',
+        databaseErrorNumber: 1344,
+    }),
+    mySqlNumber(1363, 'HY000', 'There is no OLD row in on INSERT trigger', {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        databaseErrorCode: 'ER_TRG_NO_SUCH_ROW_IN_TRG',
+        statementErrorType: 'invalid reference',
+        databaseErrorNumber: 1363,
+    }),
+    mySqlNumber(1428, 'HY000', "You can't combine write-locking of system tables with other tables or lock types", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid statement context',
+        databaseErrorCode: 'ER_WRONG_LOCK_OF_SYSTEM_TABLE',
+        databaseErrorNumber: 1428,
+    }),
+    mySqlNumber(1429, 'HY000', 'Unable to connect to foreign data source: x', {
+        reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR',
+        databaseErrorCode: 'ER_CONNECT_TO_FOREIGN_DATA_SOURCE',
+        databaseErrorNumber: 1429,
+    }),
+    mySqlNumber(1430, 'HY000', 'There was a problem processing the query on the foreign data source. Data source error: x', {
+        reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR',
+        databaseErrorCode: 'ER_QUERY_ON_FOREIGN_DATA_SOURCE',
+        databaseErrorNumber: 1430,
+    }),
+    mySqlNumber(1431, 'HY000', 'The foreign data source you are trying to reference does not exist. Data source error: x', {
+        reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR',
+        databaseErrorCode: 'ER_FOREIGN_DATA_SOURCE_DOESNT_EXIST',
+        databaseErrorNumber: 1431,
+    }),
+    mySqlNumber(1432, 'HY000', "Can't create federated table. The data source connection string 'x' is not in the correct format", {
+        reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR',
+        databaseErrorCode: 'ER_FOREIGN_DATA_STRING_INVALID_CANT_CREATE',
+        databaseErrorNumber: 1432,
+    }),
+    mySqlNumber(1433, 'HY000', "The data source connection string 'x' is not in the correct format", {
+        reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR',
+        databaseErrorCode: 'ER_FOREIGN_DATA_STRING_INVALID',
+        databaseErrorNumber: 1433,
+    }),
+    mySqlNumber(1476, 'HY000', 'The foreign server, x, you are trying to create already exists.', {
+        reason: 'SQL_OBJECT_ALREADY_EXISTS',
+        databaseErrorCode: 'ER_FOREIGN_SERVER_EXISTS',
+        databaseErrorNumber: 1476,
+    }),
+    mySqlNumber(1477, 'HY000', 'The foreign server name you are trying to reference does not exist. Data source error: x', {
+        reason: 'SQL_OBJECT_NOT_FOUND',
+        databaseErrorCode: 'ER_FOREIGN_SERVER_DOESNT_EXIST',
+        databaseErrorNumber: 1477,
+    }),
+    mySqlNumber(1503, 'HY000', "A x must include all columns in the table's partitioning function (prefixed columns are not considered).", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid definition',
+        databaseErrorCode: 'ER_UNIQUE_KEY_NEED_ALL_FIELDS_IN_PF',
+        databaseErrorNumber: 1503,
+    }),
+    mySqlNumber(1506, 'HY000', 'Foreign keys are not yet supported in conjunction with partitioning', {
+        reason: 'SQL_FEATURE_NOT_SUPPORTED',
+        databaseErrorCode: 'ER_FOREIGN_KEY_ON_PARTITIONED',
+        databaseErrorNumber: 1506,
+    }),
+    mySqlNumber(1553, 'HY000', "Cannot drop index 'idx_customer': needed in a foreign key constraint", {
+        reason: 'SQL_OBJECT_STATE_ERROR',
+        databaseErrorCode: 'ER_DROP_INDEX_FK',
+        objectStateErrorType: 'dependent objects still exist',
+        databaseErrorNumber: 1553,
+    }),
+    mySqlNumber(1555, 'HY000', "You can't write-lock a log table. Only read access is possible", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid statement context',
+        databaseErrorCode: 'ER_CANT_WRITE_LOCK_LOG_TABLE',
+        databaseErrorNumber: 1555,
+    }),
+    mySqlNumber(1556, 'HY000', "You can't use locks with log tables.", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid statement context',
+        databaseErrorCode: 'ER_CANT_LOCK_LOG_TABLE',
+        databaseErrorNumber: 1556,
+    }),
+    mySqlNumber(1568, '25001', "Transaction characteristics can't be changed while a transaction is in progress", {
+        reason: 'TRANSACTION_ERROR',
+        databaseErrorCode: 'ER_CANT_CHANGE_TX_CHARACTERISTICS',
+        transactionErrorType: 'active transaction',
+        databaseErrorNumber: 1568,
+    }),
+    mySqlNumber(1699, 'HY000', 'SET PASSWORD has no significance for users authenticating via plugins', {
+        reason: 'SQL_FEATURE_NOT_SUPPORTED',
+        databaseErrorCode: 'ER_SET_PASSWORD_AUTH_PLUGIN',
+        databaseErrorNumber: 1699,
+    }),
+    mySqlNumber(1710, 'HY000', "Trigger 'orders_audit' has an error in its body: 'Undeclared variable: total'", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        databaseErrorCode: 'ER_ERROR_IN_TRIGGER_BODY',
+        statementErrorType: 'invalid definition',
+        databaseErrorNumber: 1710,
+    }),
+    mySqlNumber(1711, 'HY000', "Unknown trigger has an error in its body: 'Undeclared variable: total'", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        databaseErrorCode: 'ER_ERROR_IN_UNKNOWN_TRIGGER_BODY',
+        statementErrorType: 'invalid definition',
+        databaseErrorNumber: 1711,
+    }),
+    mySqlNumber(1740, 'HY000', "Table to exchange with partition has foreign key references: 'x'", {
+        reason: 'SQL_FEATURE_NOT_SUPPORTED',
+        databaseErrorCode: 'ER_PARTITION_EXCHANGE_FOREIGN_KEY',
+        databaseErrorNumber: 1740,
+    }),
+    mySqlNumber(1800, 'HY000', "Unknown ALGORITHM 'FAST'", {
+        reason: 'SQL_SYNTAX_ERROR',
+        databaseErrorCode: 'ER_UNKNOWN_ALTER_ALGORITHM',
+        databaseErrorNumber: 1800,
+    }),
+    mySqlNumber(1801, 'HY000', "Unknown LOCK type 'x'", { reason: 'SQL_SYNTAX_ERROR', databaseErrorCode: 'ER_UNKNOWN_ALTER_LOCK', databaseErrorNumber: 1801 }),
+    mySqlNumber(1821, 'HY000', "Failed to add the foreign key constraint. Missing index for constraint 'fk_orders_customer' in the foreign table 'orders'", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        databaseErrorCode: 'ER_FK_NO_INDEX_CHILD',
+        statementErrorType: 'invalid definition',
+        databaseErrorNumber: 1821,
+    }),
+    mySqlNumber(
+        1822,
+        'HY000',
+        "Failed to add the foreign key constraint. Missing index for constraint 'fk_orders_customer' in the referenced table 'customers'",
+        {
+            reason: 'SQL_INVALID_SQL_STATEMENT',
+            databaseErrorCode: 'ER_FK_NO_INDEX_PARENT',
+            statementErrorType: 'invalid definition',
+            databaseErrorNumber: 1822,
+        },
+    ),
+    mySqlNumber(1823, 'HY000', "Failed to add the foreign key constraint 'fk_orders_customer' to system tables", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        databaseErrorCode: 'ER_FK_FAIL_ADD_SYSTEM',
+        statementErrorType: 'invalid definition',
+        databaseErrorNumber: 1823,
+    }),
+    mySqlNumber(1824, 'HY000', "Failed to open the referenced table 'customers'", {
+        reason: 'SQL_OBJECT_NOT_FOUND',
+        databaseErrorCode: 'ER_FK_CANNOT_OPEN_PARENT',
+        objectType: 'table or view',
+        objectName: 'customers',
+        tableName: 'customers',
+        databaseErrorNumber: 1824,
+    }),
+    mySqlNumber(1825, 'HY000', "Failed to add the foreign key constraint on table 'orders'. Incorrect options in FOREIGN KEY constraint 'fk_orders_customer'", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        databaseErrorCode: 'ER_FK_INCORRECT_OPTION',
+        statementErrorType: 'invalid definition',
+        databaseErrorNumber: 1825,
+    }),
+    mySqlNumber(1826, 'HY000', "Duplicate foreign key constraint name 'fk_orders_customer'", {
+        reason: 'SQL_OBJECT_ALREADY_EXISTS',
+        objectName: 'fk_orders_customer',
+        databaseErrorCode: 'ER_FK_DUP_NAME',
+        databaseErrorNumber: 1826,
+    }),
+    mySqlNumber(1828, 'HY000', "Cannot drop column 'customer_id': needed in a foreign key constraint 'fk_orders_customer'", {
+        reason: 'SQL_OBJECT_STATE_ERROR',
+        databaseErrorCode: 'ER_FK_COLUMN_CANNOT_DROP',
+        objectStateErrorType: 'dependent objects still exist',
+        databaseErrorNumber: 1828,
+    }),
+    mySqlNumber(1829, 'HY000', "Cannot drop column 'id': needed in a foreign key constraint 'fk_orders_customer' of table 'orders'", {
+        reason: 'SQL_OBJECT_STATE_ERROR',
+        databaseErrorCode: 'ER_FK_COLUMN_CANNOT_DROP_CHILD',
+        objectStateErrorType: 'dependent objects still exist',
+        databaseErrorNumber: 1829,
+    }),
+    mySqlNumber(1830, 'HY000', "Column 'customer_id' cannot be NOT NULL: needed in a foreign key constraint 'fk_orders_customer' SET NULL", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        databaseErrorCode: 'ER_FK_COLUMN_NOT_NULL',
+        statementErrorType: 'invalid definition',
+        databaseErrorNumber: 1830,
+    }),
+    mySqlNumber(
+        1831,
+        'HY000',
+        "Duplicate index 'idx_customer_2' defined on the table 'shop.orders'. This is deprecated and will be disallowed in a future release.",
+        {
+            reason: 'SQL_OBJECT_ALREADY_EXISTS',
+            objectType: 'index',
+            objectName: 'idx_customer_2',
+            databaseErrorCode: 'ER_DUP_INDEX',
+            databaseErrorNumber: 1831,
+        },
+    ),
+    mySqlNumber(1832, 'HY000', "Cannot change column 'customer_id': used in a foreign key constraint 'fk_orders_customer'", {
+        reason: 'SQL_OBJECT_STATE_ERROR',
+        databaseErrorCode: 'ER_FK_COLUMN_CANNOT_CHANGE',
+        objectStateErrorType: 'dependent objects still exist',
+        databaseErrorNumber: 1832,
+    }),
+    mySqlNumber(1833, 'HY000', "Cannot change column 'id': used in a foreign key constraint 'fk_orders_customer' of table 'shop.orders'", {
+        reason: 'SQL_OBJECT_STATE_ERROR',
+        databaseErrorCode: 'ER_FK_COLUMN_CANNOT_CHANGE_CHILD',
+        objectStateErrorType: 'dependent objects still exist',
+        databaseErrorNumber: 1833,
+    }),
+    mySqlNumber(1865, 'HY000', 'Cannot CREATE FULLTEXT INDEX WITH PARSER on InnoDB table', {
+        reason: 'SQL_FEATURE_NOT_SUPPORTED',
+        databaseErrorCode: 'ER_INNODB_NO_FT_USES_PARSER',
+        databaseErrorNumber: 1865,
+    }),
+    mySqlNumber(
+        1875,
+        'HY000',
+        'STOP REPLICA command execution is incomplete: Replica SQL thread got the stop signal, thread is busy, SQL thread will stop once the current task is complete.',
+        { reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR', databaseErrorCode: 'ER_STOP_REPLICA_SQL_THREAD_TIMEOUT', databaseErrorNumber: 1875 },
+    ),
+    mySqlNumber(
+        1876,
+        'HY000',
+        'STOP REPLICA command execution is incomplete: Replica IO thread got the stop signal, thread is busy, IO thread will stop once the current task is complete.',
+        { reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR', databaseErrorCode: 'ER_STOP_REPLICA_IO_THREAD_TIMEOUT', databaseErrorNumber: 1876 },
+    ),
+    mySqlNumber(3011, 'HY000', "Referenced trigger 'x' for the given action time and event type does not exist.", {
+        reason: 'SQL_OBJECT_NOT_FOUND',
+        objectType: 'trigger',
+        databaseErrorCode: 'ER_REFERENCED_TRG_DOES_NOT_EXIST',
+        databaseErrorNumber: 3011,
+    }),
+    mySqlNumber(3031, 'HY000', 'replica_preserve_commit_order is not supported unless replica_parallel_type is LOGICAL_CLOCK.', {
+        reason: 'SQL_FEATURE_NOT_SUPPORTED',
+        databaseErrorCode: 'ER_DONT_SUPPORT_REPLICA_PRESERVE_COMMIT_ORDER',
+        databaseErrorNumber: 3031,
+    }),
+    mySqlNumber(
+        3095,
+        'HY000',
+        'The STOP GROUP_REPLICATION command execution is incomplete: The applier thread got the stop signal while it was busy. The applier thread will stop once the current task is complete.',
+        { reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR', databaseErrorCode: 'ER_GROUP_REPLICATION_STOP_APPLIER_THREAD_TIMEOUT', databaseErrorNumber: 3095 },
+    ),
+    mySqlNumber(
+        3118,
+        'HY000',
+        "Access denied for user 'x'@'x'. Account is locked. The account was locked with CREATE USER ... ACCOUNT LOCK or ALTER USER ... ACCOUNT LOCK. An administrator can unlock it with ALTER USER ... ACCOUNT UNLOCK.",
+        {
+            reason: 'SQL_AUTHENTICATION_ERROR',
+            authenticationErrorType: 'account locked',
+            databaseErrorCode: 'ER_ACCOUNT_HAS_BEEN_LOCKED',
+            databaseErrorNumber: 3118,
+        },
+    ),
+    mySqlNumber(3132, 'HY000', 'Deadlock found when trying to get locking service lock; try releasing locks and restarting lock acquisition.', {
+        reason: 'TRANSACTION_ERROR',
+        transactionErrorType: 'deadlock',
+        databaseErrorCode: 'ER_LOCKING_SERVICE_DEADLOCK',
+        databaseErrorNumber: 3132,
+    }),
+    mySqlNumber(3174, 'HY000', 'Cannot add foreign key on the base column of indexed virtual column.', {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid definition',
+        databaseErrorCode: 'ER_CANNOT_ADD_FOREIGN_BASE_COL_VIRTUAL',
+        databaseErrorNumber: 3174,
+    }),
+    mySqlNumber(3186, 'HY000', 'Parser bailed out for this query.', {
+        reason: 'SQL_RESOURCE_LIMIT_REACHED',
+        databaseErrorCode: 'ER_CAPACITY_EXCEEDED_IN_PARSER',
+        resourceType: 'statement complexity',
+        databaseErrorNumber: 3186,
+    }),
+    mySqlNumber(3192, 'HY000', 'Cannot add foreign key on the base column of stored column.', {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid definition',
+        databaseErrorCode: 'ER_CANNOT_ADD_FOREIGN_BASE_COL_STORED',
+        databaseErrorNumber: 3192,
+    }),
+    mySqlNumber(3193, 'HY000', 'Cannot complete the operation because table is referenced by another connection.', {
+        reason: 'SQL_OBJECT_STATE_ERROR',
+        objectStateErrorType: 'object in use',
+        databaseErrorCode: 'ER_TABLE_REFERENCED',
+        databaseErrorNumber: 3193,
+    }),
+    // GRANT r TO nouser gives it for a user that doesn't exist too (mysql:26.10), so it names no type of object
+    mySqlNumber(
+        3523,
+        'HY000',
+        'Unknown authorization ID `report_reader`@`%`',
+        { reason: 'SQL_OBJECT_NOT_FOUND', objectName: 'report_reader', databaseErrorCode: 'ER_UNKNOWN_AUTHID', databaseErrorNumber: 3523 },
+        ['objectType'],
+    ),
+    mySqlNumber(3545, 'HY000', "The component with specified URN: 'file://component_audit' was specified in group more than once.", {
+        reason: 'SQL_AMBIGUOUS_IDENTIFIER',
+        databaseErrorCode: 'ER_COMPONENTS_UNLOAD_DUPLICATE_IN_GROUP',
+        identifier: 'file://component_audit',
+        identifierErrorType: 'duplicate',
+        databaseErrorNumber: 3545,
+    }),
+    mySqlNumber(3568, 'HY000', 'Unresolved table name x in locking clause.', {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid reference',
+        databaseErrorCode: 'ER_UNRESOLVED_TABLE_LOCK',
+        databaseErrorNumber: 3568,
+    }),
+    mySqlNumber(3569, 'HY000', 'Table x appears in multiple locking clauses.', {
+        reason: 'SQL_AMBIGUOUS_IDENTIFIER',
+        identifierErrorType: 'duplicate',
+        databaseErrorCode: 'ER_DUPLICATE_TABLE_LOCK',
+        databaseErrorNumber: 3569,
+    }),
+    mySqlNumber(3591, 'HY000', "Window 'w_by_customer' is defined twice.", {
+        reason: 'SQL_AMBIGUOUS_IDENTIFIER',
+        identifier: 'w_by_customer',
+        identifierErrorType: 'duplicate',
+        databaseErrorCode: 'ER_WINDOW_DUPLICATE_NAME',
+        databaseErrorNumber: 3591,
+    }),
+    mySqlNumber(3606, 'HY000', "Duplicate file name for tablespace 'ts_orders'", {
+        reason: 'SQL_OBJECT_ALREADY_EXISTS',
+        objectName: 'ts_orders',
+        databaseErrorCode: 'ER_TABLESPACE_DUP_FILENAME',
+        databaseErrorNumber: 3606,
+    }),
+    mySqlNumber(3607, 'HY000', "Problem while dropping database. Can't remove database directory (orders). Please remove it manually.", {
+        reason: 'SQL_IO_ERROR',
+        databaseErrorCode: 'ER_DB_DROP_RMDIR2',
+        ioErrorType: 'path',
+        databaseErrorNumber: 3607,
+    }),
+    mySqlNumber(3671, 'HY000', 'The selected authentication method x does not support password expiration', {
+        reason: 'SQL_FEATURE_NOT_SUPPORTED',
+        databaseErrorCode: 'ER_PASSWORD_EXPIRATION_NOT_SUPPORTED_BY_AUTH_METHOD',
+        databaseErrorNumber: 3671,
+    }),
+    mySqlNumber(3728, 'HY000', "Spatial indexes can't be primary or unique indexes.", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid definition',
+        databaseErrorCode: 'ER_SPATIAL_UNIQUE_INDEX',
+        databaseErrorNumber: 3728,
+    }),
+    mySqlNumber(3730, 'HY000', "Cannot drop table 'customers' referenced by a foreign key constraint 'fk_orders_customer' on table 'orders'.", {
+        reason: 'SQL_OBJECT_STATE_ERROR',
+        databaseErrorCode: 'ER_FK_CANNOT_DROP_PARENT',
+        objectStateErrorType: 'dependent objects still exist',
+        databaseErrorNumber: 3730,
+    }),
+    mySqlNumber(
+        3734,
+        'HY000',
+        "Failed to add the foreign key constraint. Missing column 'code' for constraint 'fk_orders_customer' in the referenced table 'customers'",
+        {
+            reason: 'SQL_OBJECT_NOT_FOUND',
+            databaseErrorCode: 'ER_FK_NO_COLUMN_PARENT',
+            objectType: 'column',
+            columnName: 'code',
+            objectName: 'code',
+            databaseErrorNumber: 3734,
+        },
+    ),
+    mySqlNumber(3776, 'HY000', "Cannot change table's storage engine because the table participates in a foreign key constraint.", {
+        reason: 'SQL_OBJECT_STATE_ERROR',
+        databaseErrorCode: 'ER_FK_CANNOT_CHANGE_ENGINE',
+        objectStateErrorType: 'dependent objects still exist',
+        databaseErrorNumber: 3776,
+    }),
+    mySqlNumber(3780, 'HY000', "Referencing column 'customer_id' and referenced column 'id' in foreign key constraint 'fk_orders_customer' are incompatible.", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        databaseErrorCode: 'ER_FK_INCOMPATIBLE_COLUMNS',
+        statementErrorType: 'invalid definition',
+        databaseErrorNumber: 3780,
+    }),
+    mySqlNumber(
+        3785,
+        'HY000',
+        "Can't find key from keyring, please check in the server log if a keyring is loaded and initialized successfully.",
+        { reason: 'SQL_OBJECT_NOT_FOUND', databaseErrorCode: 'ER_RPL_ENCRYPTION_KEY_NOT_FOUND', databaseErrorNumber: 3785 },
+        ['objectType'],
+    ),
+    mySqlNumber(3812, 'HY000', "An expression of non-boolean type specified to a check constraint 'x'.", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid definition',
+        databaseErrorCode: 'ER_NON_BOOLEAN_EXPR_FOR_CHECK_CONSTRAINT',
+        databaseErrorNumber: 3812,
+    }),
+    mySqlNumber(3813, 'HY000', "Column check constraint 'x' references other column.", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid definition',
+        databaseErrorCode: 'ER_COLUMN_CHECK_CONSTRAINT_REFERENCES_OTHER_COLUMN',
+        databaseErrorNumber: 3813,
+    }),
+    mySqlNumber(3814, 'HY000', "An expression of a check constraint 'x' contains disallowed function: x.", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid definition',
+        databaseErrorCode: 'ER_CHECK_CONSTRAINT_NAMED_FUNCTION_IS_NOT_ALLOWED',
+        databaseErrorNumber: 3814,
+    }),
+    mySqlNumber(3815, 'HY000', "An expression of a check constraint 'x' contains disallowed function.", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid definition',
+        databaseErrorCode: 'ER_CHECK_CONSTRAINT_FUNCTION_IS_NOT_ALLOWED',
+        databaseErrorNumber: 3815,
+    }),
+    mySqlNumber(3816, 'HY000', "An expression of a check constraint 'x' cannot refer to a user or system variable.", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid definition',
+        databaseErrorCode: 'ER_CHECK_CONSTRAINT_VARIABLES',
+        databaseErrorNumber: 3816,
+    }),
+    mySqlNumber(3817, 'HY000', "Check constraint 'x' cannot refer to a row value.", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid definition',
+        databaseErrorCode: 'ER_CHECK_CONSTRAINT_ROW_VALUE',
+        databaseErrorNumber: 3817,
+    }),
+    mySqlNumber(3818, 'HY000', "Check constraint 'x' cannot refer to an auto-increment column.", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid definition',
+        databaseErrorCode: 'ER_CHECK_CONSTRAINT_REFERS_AUTO_INCREMENT_COLUMN',
+        databaseErrorNumber: 3818,
+    }),
+    mySqlNumber(3820, 'HY000', "Check constraint 'orders_chk_1' refers to non-existing column 'discount'.", {
+        reason: 'SQL_OBJECT_NOT_FOUND',
+        objectType: 'column',
+        columnName: 'discount',
+        objectName: 'discount',
+        databaseErrorCode: 'ER_CHECK_CONSTRAINT_REFERS_UNKNOWN_COLUMN',
+        databaseErrorNumber: 3820,
+    }),
+    mySqlNumber(3821, 'HY000', "Check constraint 'orders_chk_2' is not found in the table.", {
+        reason: 'SQL_OBJECT_NOT_FOUND',
+        objectName: 'orders_chk_2',
+        databaseErrorCode: 'ER_CHECK_CONSTRAINT_NOT_FOUND',
+        databaseErrorNumber: 3821,
+    }),
+    mySqlNumber(3822, 'HY000', "Duplicate check constraint name 'orders_chk_1'.", {
+        reason: 'SQL_OBJECT_ALREADY_EXISTS',
+        objectName: 'orders_chk_1',
+        databaseErrorCode: 'ER_CHECK_CONSTRAINT_DUP_NAME',
+        databaseErrorNumber: 3822,
+    }),
+    mySqlNumber(3823, 'HY000', "Column 'x' cannot be used in a check constraint 'x': needed in a foreign key constraint 'x' referential action.", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid definition',
+        databaseErrorCode: 'ER_CHECK_CONSTRAINT_CLAUSE_USING_FK_REFER_ACTION_COLUMN',
+        databaseErrorNumber: 3823,
+    }),
+    mySqlNumber(3831, 'HY000', "Cannot determine the type of the tablespace named 'ts_orders'.", {
+        reason: 'SQL_OBJECT_STATE_ERROR',
+        databaseErrorCode: 'ER_TABLESPACE_TYPE_UNKNOWN',
+        objectName: 'ts_orders',
+        objectStateErrorType: 'invalid state',
+        databaseErrorNumber: 3831,
+    }),
+    mySqlNumber(
+        3836,
+        'HY000',
+        'Either some of the authorization IDs in the AS clause are invalid or the current user lacks privileges to execute the statement.',
+        { reason: 'SQL_PERMISSION_DENIED', databaseErrorCode: 'ER_UKNOWN_AUTH_ID_OR_ACCESS_DENIED_FOR_GRANT_AS', databaseErrorNumber: 3836 },
+    ),
+    mySqlNumber(3842, 'HY000', "Label 'x' not found in server variable 'innodb_redo_log_archive_dirs'", {
+        reason: 'SQL_CONFIGURATION_ERROR',
+        configurationErrorType: 'runtime parameter',
+        databaseErrorCode: 'ER_INNODB_REDO_LOG_ARCHIVE_LABEL_NOT_FOUND',
+        databaseErrorNumber: 3842,
+    }),
+    mySqlNumber(3844, 'HY000', "Redo log archive directory 'x' does not exist or is not a directory", {
+        reason: 'SQL_IO_ERROR',
+        ioErrorType: 'path',
+        databaseErrorCode: 'ER_INNODB_REDO_LOG_ARCHIVE_NO_SUCH_DIR',
+        databaseErrorNumber: 3844,
+    }),
+    mySqlNumber(3880, 'HY000', "Cannot set mandatory_roles: AuthId `x`@`x` has 'x' privilege.", {
+        reason: 'SQL_CONFIGURATION_ERROR',
+        configurationErrorType: 'runtime parameter',
+        databaseErrorCode: 'ER_DA_AUTH_ID_WITH_SYSTEM_USER_PRIV_IN_MANDATORY_ROLES',
+        databaseErrorNumber: 3880,
+    }),
+    mySqlNumber(
+        3955,
+        'HY000',
+        "Access denied for user 'report_reader'@'localhost'. Account is blocked for 1 day(s) (1 day(s) remaining) due to 3 consecutive failed logins.",
+        {
+            reason: 'SQL_AUTHENTICATION_ERROR',
+            authenticationErrorType: 'account locked',
+            databaseErrorCode: 'ER_USER_ACCESS_DENIED_FOR_USER_ACCOUNT_BLOCKED_BY_PASSWORD_LOCK',
+            databaseErrorNumber: 3955,
+        },
+    ),
+    mySqlNumber(3959, 'HY000', "Check constraint 'x' uses column 'x', hence column cannot be dropped or renamed.", {
+        reason: 'SQL_OBJECT_STATE_ERROR',
+        objectStateErrorType: 'dependent objects still exist',
+        databaseErrorCode: 'ER_DEPENDENT_BY_CHECK_CONSTRAINT',
+        databaseErrorNumber: 3959,
+    }),
+    mySqlNumber(3978, 'HY000', 'Foreign key creation is not allowed with CREATE TABLE as SELECT and CREATE TABLE with START TRANSACTION statement.', {
+        reason: 'SQL_FEATURE_NOT_SUPPORTED',
+        databaseErrorCode: 'ER_FOREIGN_KEY_WITH_ATOMIC_CREATE_SELECT',
+        databaseErrorNumber: 3978,
+    }),
+    mySqlNumber(
+        4001,
+        'HY000',
+        "None of the log-sinks selected with --log-error-services=... provides a log-parser. The server will not be able to make the previous runs' error-logs available in performance_schema.error_log.",
+        {
+            reason: 'SQL_CONFIGURATION_ERROR',
+            databaseErrorCode: 'ER_DA_NO_ERROR_LOG_PARSER_CONFIGURED',
+            configurationErrorType: 'runtime parameter',
+            databaseErrorNumber: 4001,
+        },
+    ),
+    mySqlNumber(4005, 'HY000', 'User x is referenced as a definer account in x.', {
+        reason: 'SQL_OBJECT_STATE_ERROR',
+        objectStateErrorType: 'dependent objects still exist',
+        databaseErrorCode: 'ER_USER_REFERENCED_AS_DEFINER',
+        databaseErrorNumber: 4005,
+    }),
+    mySqlNumber(4006, 'HY000', 'Operation x failed for x as it is referenced as a definer account in x.', {
+        reason: 'SQL_OBJECT_STATE_ERROR',
+        objectStateErrorType: 'dependent objects still exist',
+        databaseErrorCode: 'ER_CANNOT_USER_REFERENCED_AS_DEFINER',
+        databaseErrorNumber: 4006,
+    }),
+    mySqlNumber(4009, 'HY000', 'Reads with serializable isolation/SELECT FOR SHARE are not supported for ACL tables.', {
+        reason: 'SQL_FEATURE_NOT_SUPPORTED',
+        databaseErrorCode: 'WARN_UNSUPPORTED_ACL_TABLES_READ',
+        databaseErrorNumber: 4009,
+    }),
+    mySqlNumber(
+        4011,
+        'HY000',
+        'STOP REPLICA command execution is incomplete: Replica Monitor thread got the stop signal, thread is busy, Monitor thread will stop once the current task is complete.',
+        { reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR', databaseErrorCode: 'ER_STOP_REPLICA_MONITOR_IO_THREAD_TIMEOUT', databaseErrorNumber: 4011 },
+    ),
+    mySqlNumber(4032, '22S01', 'Invalid cast from POINT to LINESTRING.', {
+        reason: 'SQL_INVALID_VALUE',
+        databaseErrorCode: 'ER_INVALID_CAST_TO_GEOMETRY',
+        errorType: 'invalid value',
+        databaseErrorNumber: 4032,
+    }),
+    mySqlNumber(4033, '22S04', 'Invalid cast from MULTIPOLYGON to POLYGON. A polygon ring is in the wrong direction.', {
+        reason: 'SQL_INVALID_VALUE',
+        databaseErrorCode: 'ER_INVALID_CAST_POLYGON_RING_DIRECTION',
+        errorType: 'invalid value',
+        databaseErrorNumber: 4033,
+    }),
+    // The quoted name of the message is a channel of the replication, not a column
+    mySqlNumber(
+        4037,
+        'HY000',
+        "Value too long setting SOURCE_COMPRESSION_ALGORITHMS option to a 300 chars long string for channel 'replica_1'.",
+        {
+            reason: 'SQL_INVALID_VALUE',
+            databaseErrorCode: 'ER_CHANGE_RPL_SRC_WRONG_COMPRESSION_ALGORITHM_SIZE',
+            errorType: 'too long',
+            databaseErrorNumber: 4037,
+        },
+        ['columnName'],
+    ),
+    // The quoted names of these messages are an index and a function, not a column
+    mySqlNumber(
+        3907,
+        '22001',
+        "Data too long for functional index 'functional_index'.",
+        { reason: 'SQL_INVALID_VALUE', errorType: 'too long', databaseErrorNumber: 3907 },
+        ['columnName'],
+    ),
+    mySqlNumber(
+        3145,
+        '22032',
+        "Invalid JSON character data provided to function json_length: 'latin1'; utf8 is required.",
+        { reason: 'SQL_INVALID_VALUE', errorType: 'invalid json', databaseErrorNumber: 3145 },
+        ['columnName'],
+    ),
+    mySqlNumber(3140, '22032', 'Invalid JSON text: "Invalid value." at position 0 in value for column \'orders.detail\'.', {
+        reason: 'SQL_INVALID_VALUE',
+        errorType: 'invalid json',
+        columnName: 'orders.detail',
+        databaseErrorNumber: 3140,
+    }),
+    mySqlNumber(4051, 'HY000', 'audit_log_format_unix_timestamp is applicable only when audit_log_format = JSON.', {
+        reason: 'SQL_CONFIGURATION_ERROR',
+        configurationErrorType: 'runtime parameter',
+        databaseErrorCode: 'ER_WARN_AUDIT_LOG_FORMAT_UNIX_TIMESTAMP_ONLY_WHEN_JSON',
+        databaseErrorNumber: 4051,
+    }),
+    mySqlNumber(4076, 'HY000', 'Missing locale resource in regular expression library.', {
+        reason: 'SQL_CONFIGURATION_ERROR',
+        databaseErrorCode: 'ER_REGEXP_MISSING_RESOURCE',
+        configurationErrorType: 'runtime parameter',
+        databaseErrorNumber: 4076,
+    }),
+    mySqlNumber(4083, 'HY000', 'Need to rebuild the table to change column type', {
+        reason: 'SQL_FEATURE_NOT_SUPPORTED',
+        databaseErrorCode: 'ER_ALTER_OPERATION_NOT_SUPPORTED_REASON_COLUMN_TYPE_INSTANT',
+        databaseErrorNumber: 4083,
+    }),
+    mySqlNumber(
+        4100,
+        'HY000',
+        "Trigger 'shop'.'orders_audit' already exists on a different table. The 'IF NOT EXISTS' clause is only supported for triggers associated with the same table.",
+        {
+            reason: 'SQL_OBJECT_ALREADY_EXISTS',
+            databaseErrorCode: 'ER_IF_NOT_EXISTS_UNSUPPORTED_TRG_EXISTS_ON_DIFFERENT_TABLE',
+            objectType: 'trigger',
+            objectName: 'orders_audit',
+            databaseErrorNumber: 4100,
+        },
+    ),
+    mySqlNumber(4108, 'HY000', "Failed to generate invisible primary key. Column 'my_row_id' already exists.", {
+        reason: 'SQL_OBJECT_ALREADY_EXISTS',
+        databaseErrorCode: 'ER_GIPK_COLUMN_EXISTS',
+        objectType: 'column',
+        columnName: 'my_row_id',
+        objectName: 'my_row_id',
+        databaseErrorNumber: 4108,
+    }),
+    mySqlNumber(4120, 'HY000', 'Max number of duplicate rows in INTERSECT ALL exceeded.', {
+        reason: 'SQL_RESOURCE_LIMIT_REACHED',
+        databaseErrorCode: 'ER_INTERSECT_ALL_MAX_DUPLICATES_EXCEEDED',
+        databaseErrorNumber: 4120,
+    }),
+    mySqlNumber(4143, 'HY000', "Missing ENCLOSED BY character at row 3 in file 'orders.csv'.", {
+        reason: 'SQL_INVALID_VALUE',
+        databaseErrorCode: 'ER_BULK_PARSER_MISSING_ENCLOSED_BY',
+        errorType: 'invalid format',
+        databaseErrorNumber: 4143,
+    }),
+    mySqlNumber(4144, 'HY000', "The number of input columns that need to be buffered for parsing exceeded predefined buffer max size for file 'orders.csv'.", {
+        reason: 'SQL_RESOURCE_LIMIT_REACHED',
+        databaseErrorCode: 'ER_BULK_PARSER_ROW_BUFFER_MAX_TOTAL_COLS_EXCEEDED',
+        databaseErrorNumber: 4144,
+    }),
+    mySqlNumber(
+        4145,
+        'HY000',
+        "The column data that needed to be copied due to escaped characters exceeded the size of the internal copy buffer for file 'orders.csv'.",
+        { reason: 'SQL_RESOURCE_LIMIT_REACHED', databaseErrorCode: 'ER_BULK_PARSER_COPY_BUFFER_SIZE_EXCEEDED', databaseErrorNumber: 4145 },
+    ),
+    mySqlNumber(4146, 'HY000', "Unexpected end of input found at row 3 in file 'orders.csv'. Data for some columns is missing.", {
+        reason: 'SQL_INVALID_VALUE',
+        databaseErrorCode: 'ER_BULK_PARSER_UNEXPECTED_END_OF_INPUT',
+        errorType: 'invalid format',
+        databaseErrorNumber: 4146,
+    }),
+    mySqlNumber(4147, 'HY000', "Unexpected row terminator found at row 3 in file 'orders.csv'. Data for some columns is missing.", {
+        reason: 'SQL_INVALID_VALUE',
+        databaseErrorCode: 'ER_BULK_PARSER_UNEXPECTED_ROW_TERMINATOR',
+        errorType: 'invalid format',
+        databaseErrorNumber: 4147,
+    }),
+    mySqlNumber(4148, 'HY000', "Unexpected characters after ending ENCLOSED BY character found at row 3 in file 'orders.csv'.", {
+        reason: 'SQL_INVALID_VALUE',
+        databaseErrorCode: 'ER_BULK_PARSER_UNEXPECTED_CHAR_AFTER_ENDING_ENCLOSED_BY',
+        errorType: 'invalid format',
+        databaseErrorNumber: 4148,
+    }),
+    mySqlNumber(4149, 'HY000', "Unexpected characters after NULL escape (\\N) found at row 3 in file 'orders.csv'.", {
+        reason: 'SQL_INVALID_VALUE',
+        databaseErrorCode: 'ER_BULK_PARSER_UNEXPECTED_CHAR_AFTER_NULL_ESCAPE',
+        errorType: 'invalid format',
+        databaseErrorNumber: 4149,
+    }),
+    mySqlNumber(4150, 'HY000', "Unexpected characters after column terminator found at row 3 in file 'orders.csv'.", {
+        reason: 'SQL_INVALID_VALUE',
+        databaseErrorCode: 'ER_BULK_PARSER_UNEXPECTED_CHAR_AFTER_COLUMN_TERMINATOR',
+        errorType: 'invalid format',
+        databaseErrorNumber: 4150,
+    }),
+    mySqlNumber(4151, 'HY000', "Unexpected end of input found at row 3 in file 'orders.csv' resulting in incomplete escape sequence.", {
+        reason: 'SQL_INVALID_VALUE',
+        databaseErrorCode: 'ER_BULK_PARSER_INCOMPLETE_ESCAPE_SEQUENCE',
+        errorType: 'invalid format',
+        databaseErrorNumber: 4151,
+    }),
+    mySqlNumber(4154, 'HY000', "NULL supplied to NOT NULL column 'customer_id' at row 3 in file 'orders.csv'", {
+        reason: 'SQL_CONSTRAINT_VIOLATED',
+        databaseErrorCode: 'ER_LOAD_BULK_DATA_WARN_NULL_TO_NOTNULL',
+        constraintType: 'not null',
+        columnName: 'customer_id',
+        databaseErrorNumber: 4154,
+    }),
+    mySqlNumber(4160, 'HY000', 'The value supplied for audit_log.format in the SET list cannot be null', {
+        reason: 'SQL_INVALID_VALUE',
+        databaseErrorCode: 'ER_INSTALL_COMPONENT_SET_NULL_VALUE',
+        errorType: 'null not allowed',
+        databaseErrorNumber: 4160,
+    }),
+    mySqlNumber(4167, 'HY000', 'Running recursive calls to SQL execution service is not supported', {
+        reason: 'SQL_FEATURE_NOT_SUPPORTED',
+        databaseErrorCode: 'ER_CANT_RUN_COMMAND_SERVICES_RECURSIVELY',
+        databaseErrorNumber: 4167,
+    }),
+    mySqlNumber(6008, 'HY000', "Trying to persist a NULL into a variable 'innodb_buffer_pool_size' that's settable only on command line is not supported", {
+        reason: 'SQL_FEATURE_NOT_SUPPORTED',
+        databaseErrorCode: 'ER_NULL_CANT_BE_PERSISTED_FOR_READONLY',
+        databaseErrorNumber: 6008,
+    }),
+    mySqlNumber(6070, 'HY000', 'File orders.csv was not processed (duplicate).', {
+        reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR',
+        databaseErrorCode: 'ER_LH_DUPLICATE_FILE',
+        databaseErrorNumber: 6070,
+    }),
+    mySqlNumber(6079, 'HY000', 'File x: Invalid avro block size.', {
+        reason: 'SQL_INVALID_VALUE',
+        errorType: 'invalid format',
+        databaseErrorCode: 'ER_LH_AVRO_INVALID_BLOCK_SIZE',
+        databaseErrorNumber: 6079,
+    }),
+    mySqlNumber(6080, 'HY000', 'File x: Invalid Avro block record count.', {
+        reason: 'SQL_INVALID_VALUE',
+        errorType: 'invalid format',
+        databaseErrorCode: 'ER_LH_AVRO_INVALID_BLOCK_RECORD_COUNT',
+        databaseErrorNumber: 6080,
+    }),
+    mySqlNumber(6125, 'HY000', "Failed to add the foreign key constraint. Missing unique key for constraint 'x' in the referenced table 'x'", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid definition',
+        databaseErrorCode: 'ER_FK_NO_UNIQUE_INDEX_PARENT',
+        databaseErrorNumber: 6125,
+    }),
+    mySqlNumber(6130, 'HY000', "Unexpected end of line at row 3 in file 'orders.csv'", {
+        reason: 'SQL_INVALID_VALUE',
+        databaseErrorCode: 'ER_BULK_PARSER_ERROR',
+        errorType: 'invalid format',
+        databaseErrorNumber: 6130,
+    }),
+])
+
+describeSyntheticErrors('MySqlMariaDBErrorMapper (mariaDB, by number)', () => engineMapper('mariaDB'), [
+    mariaDBNumber(1098, 'HY000', "Can't generate a unique log-filename x.(1-999)", {
+        reason: 'SQL_IO_ERROR',
+        ioErrorType: 'path',
+        databaseErrorCode: 'ER_NO_UNIQUE_LOGFILE',
+        databaseErrorNumber: 1098,
+    }),
+    mariaDBNumber(1100, 'HY000', "Table 'x' was not locked with LOCK TABLES", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid statement context',
+        databaseErrorCode: 'ER_TABLE_NOT_LOCKED',
+        databaseErrorNumber: 1100,
+    }),
+    // The quoted name of the message is a variable of the server, not a column
+    mariaDBNumber(
+        1162,
+        '42000',
+        "Result string is longer than 'max_allowed_packet' (16777216) bytes",
+        { reason: 'SQL_INVALID_VALUE', databaseErrorCode: 'ER_TOO_LONG_STRING', errorType: 'too long', databaseErrorNumber: 1162 },
+        ['columnName'],
+    ),
+    // The quoted name of the message is a function, not a column
+    mariaDBNumber(
+        4038,
+        'HY000',
+        "Syntax error in JSON text in argument 1 to function 'json_extract' at position 1",
+        { reason: 'SQL_INVALID_VALUE', errorType: 'invalid json', databaseErrorNumber: 4038 },
+        ['columnName'],
+    ),
+    mariaDBNumber(1165, 'HY000', "INSERT DELAYED can't be used with table 'x' because it is locked with LOCK TABLES", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid statement context',
+        databaseErrorCode: 'ER_DELAYED_INSERT_TABLE_LOCKED',
+        databaseErrorNumber: 1165,
+    }),
+    mariaDBNumber(1201, 'HY000', "Could not initialize master info structure for 'x'; more error messages can be found in the MariaDB error log", {
+        reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR',
+        databaseErrorCode: 'ER_MASTER_INFO',
+        databaseErrorNumber: 1201,
+    }),
+    mariaDBNumber(1208, 'HY000', 'DROP DATABASE not allowed while thread is holding global read lock', {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid statement context',
+        databaseErrorCode: 'ER_DROP_DB_WITH_READ_LOCK',
+        databaseErrorNumber: 1208,
+    }),
+    mariaDBNumber(1209, 'HY000', 'CREATE DATABASE not allowed while thread is holding global read lock', {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid statement context',
+        databaseErrorCode: 'ER_CREATE_DB_WITH_READ_LOCK',
+        databaseErrorNumber: 1209,
+    }),
+    mariaDBNumber(1291, 'HY000', "Column 'x' has duplicated value 'x' in x", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid definition',
+        databaseErrorCode: 'ER_DUPLICATED_VALUE_IN_TYPE',
+        databaseErrorNumber: 1291,
+    }),
+    mariaDBNumber(1340, 'HY000', "Configuration file './shop/orders.TRG' is too big", {
+        reason: 'SQL_DATABASE_CORRUPTED',
+        databaseErrorCode: 'ER_FPARSER_TOO_BIG_FILE',
+        corruptionType: 'database file',
+        databaseErrorNumber: 1340,
+    }),
+    mariaDBNumber(1341, 'HY000', "Malformed file type header in file 'orders.TRG'", {
+        reason: 'SQL_DATABASE_CORRUPTED',
+        databaseErrorCode: 'ER_FPARSER_BAD_HEADER',
+        corruptionType: 'database file',
+        databaseErrorNumber: 1341,
+    }),
+    mariaDBNumber(1342, 'HY000', "Unexpected end of file while parsing comment 'orders.TRG'", {
+        reason: 'SQL_DATABASE_CORRUPTED',
+        databaseErrorCode: 'ER_FPARSER_EOF_IN_COMMENT',
+        corruptionType: 'database file',
+        databaseErrorNumber: 1342,
+    }),
+    mariaDBNumber(1343, 'HY000', "Error while parsing parameter 'definers' (line: 'definers=')", {
+        reason: 'SQL_DATABASE_CORRUPTED',
+        databaseErrorCode: 'ER_FPARSER_ERROR_IN_PARAMETER',
+        corruptionType: 'database file',
+        databaseErrorNumber: 1343,
+    }),
+    mariaDBNumber(1344, 'HY000', "Unexpected end of file while skipping unknown parameter 'sql_modes'", {
+        reason: 'SQL_DATABASE_CORRUPTED',
+        databaseErrorCode: 'ER_FPARSER_EOF_IN_UNKNOWN_PARAMETER',
+        corruptionType: 'database file',
+        databaseErrorNumber: 1344,
+    }),
+    mariaDBNumber(1363, 'HY000', 'There is no OLD row in on INSERT trigger', {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        databaseErrorCode: 'ER_TRG_NO_SUCH_ROW_IN_TRG',
+        statementErrorType: 'invalid reference',
+        databaseErrorNumber: 1363,
+    }),
+    mariaDBNumber(1428, 'HY000', "You can't combine write-locking of system tables with other tables or lock types", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid statement context',
+        databaseErrorCode: 'ER_WRONG_LOCK_OF_SYSTEM_TABLE',
+        databaseErrorNumber: 1428,
+    }),
+    mariaDBNumber(1429, 'HY000', 'Unable to connect to foreign data source: x', {
+        reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR',
+        databaseErrorCode: 'ER_CONNECT_TO_FOREIGN_DATA_SOURCE',
+        databaseErrorNumber: 1429,
+    }),
+    mariaDBNumber(1430, 'HY000', 'There was a problem processing the query on the foreign data source. Data source error: x', {
+        reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR',
+        databaseErrorCode: 'ER_QUERY_ON_FOREIGN_DATA_SOURCE',
+        databaseErrorNumber: 1430,
+    }),
+    mariaDBNumber(1431, 'HY000', 'The foreign data source you are trying to reference does not exist. Data source error:  x', {
+        reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR',
+        databaseErrorCode: 'ER_FOREIGN_DATA_SOURCE_DOESNT_EXIST',
+        databaseErrorNumber: 1431,
+    }),
+    mariaDBNumber(1432, 'HY000', "Can't create federated table. The data source connection string 'x' is not in the correct format", {
+        reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR',
+        databaseErrorCode: 'ER_FOREIGN_DATA_STRING_INVALID_CANT_CREATE',
+        databaseErrorNumber: 1432,
+    }),
+    mariaDBNumber(1433, 'HY000', "The data source connection string 'x' is not in the correct format", {
+        reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR',
+        databaseErrorCode: 'ER_FOREIGN_DATA_STRING_INVALID',
+        databaseErrorNumber: 1433,
+    }),
+    mariaDBNumber(1476, 'HY000', "Cannot create foreign server 'x' as it already exists", {
+        reason: 'SQL_OBJECT_ALREADY_EXISTS',
+        databaseErrorCode: 'ER_FOREIGN_SERVER_EXISTS',
+        databaseErrorNumber: 1476,
+    }),
+    mariaDBNumber(1477, 'HY000', 'The foreign server name you are trying to reference does not exist. Data source error:  x', {
+        reason: 'SQL_OBJECT_NOT_FOUND',
+        databaseErrorCode: 'ER_FOREIGN_SERVER_DOESNT_EXIST',
+        databaseErrorNumber: 1477,
+    }),
+    mariaDBNumber(1503, 'HY000', "A x must include all columns in the table's partitioning function", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid definition',
+        databaseErrorCode: 'ER_UNIQUE_KEY_NEED_ALL_FIELDS_IN_PF',
+        databaseErrorNumber: 1503,
+    }),
+    mariaDBNumber(1506, 'HY000', 'Partitioned tables do not support x', {
+        reason: 'SQL_FEATURE_NOT_SUPPORTED',
+        databaseErrorCode: 'ER_FEATURE_NOT_SUPPORTED_WITH_PARTITIONING',
+        databaseErrorNumber: 1506,
+    }),
+    mariaDBNumber(1553, 'HY000', "Cannot drop index 'idx_customer': needed in a foreign key constraint", {
+        reason: 'SQL_OBJECT_STATE_ERROR',
+        databaseErrorCode: 'ER_DROP_INDEX_FK',
+        objectStateErrorType: 'dependent objects still exist',
+        databaseErrorNumber: 1553,
+    }),
+    mariaDBNumber(1555, 'HY000', "You can't write-lock a log table. Only read access is possible", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid statement context',
+        databaseErrorCode: 'ER_CANT_WRITE_LOCK_LOG_TABLE',
+        databaseErrorNumber: 1555,
+    }),
+    mariaDBNumber(1556, 'HY000', "You can't use locks with log tables", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid statement context',
+        databaseErrorCode: 'ER_CANT_LOCK_LOG_TABLE',
+        databaseErrorNumber: 1556,
+    }),
+    mariaDBNumber(1568, '25001', "TRANSACTION ISOLATION LEVEL can't be set while a transaction is in progress", {
+        reason: 'TRANSACTION_ERROR',
+        databaseErrorCode: 'ER_CANT_SET_IN_TRANSACTION',
+        transactionErrorType: 'active transaction',
+        databaseErrorNumber: 1568,
+    }),
+    mariaDBNumber(1699, 'HY000', 'SET PASSWORD is not applicable for users authenticating via x plugin', {
+        reason: 'SQL_FEATURE_NOT_SUPPORTED',
+        databaseErrorCode: 'ER_SET_PASSWORD_AUTH_PLUGIN',
+        databaseErrorNumber: 1699,
+    }),
+    mariaDBNumber(1710, 'HY000', "Trigger 'orders_audit' has an error in its body: 'Undeclared variable: total'", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        databaseErrorCode: 'ER_ERROR_IN_TRIGGER_BODY',
+        statementErrorType: 'invalid definition',
+        databaseErrorNumber: 1710,
+    }),
+    mariaDBNumber(1711, 'HY000', "Unknown trigger has an error in its body: 'Undeclared variable: total'", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        databaseErrorCode: 'ER_ERROR_IN_UNKNOWN_TRIGGER_BODY',
+        statementErrorType: 'invalid definition',
+        databaseErrorNumber: 1711,
+    }),
+    mariaDBNumber(1740, 'HY000', "Table to exchange with partition has foreign key references: 'x'", {
+        reason: 'SQL_FEATURE_NOT_SUPPORTED',
+        databaseErrorCode: 'ER_PARTITION_EXCHANGE_FOREIGN_KEY',
+        databaseErrorNumber: 1740,
+    }),
+    mariaDBNumber(1800, 'HY000', "Unknown ALGORITHM 'FAST'", {
+        reason: 'SQL_SYNTAX_ERROR',
+        databaseErrorCode: 'ER_UNKNOWN_ALTER_ALGORITHM',
+        databaseErrorNumber: 1800,
+    }),
+    mariaDBNumber(1801, 'HY000', "Unknown LOCK type 'x'", {
+        reason: 'SQL_SYNTAX_ERROR',
+        databaseErrorCode: 'ER_UNKNOWN_ALTER_LOCK',
+        databaseErrorNumber: 1801,
+    }),
+    mariaDBNumber(1821, 'HY000', "Failed to add the foreign key constraint. Missing index for constraint 'fk_orders_customer' in the foreign table 'orders'", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        databaseErrorCode: 'ER_FK_NO_INDEX_CHILD',
+        statementErrorType: 'invalid definition',
+        databaseErrorNumber: 1821,
+    }),
+    mariaDBNumber(
+        1822,
+        'HY000',
+        "Failed to add the foreign key constraint. Missing index for constraint 'fk_orders_customer' in the referenced table 'customers'",
+        {
+            reason: 'SQL_INVALID_SQL_STATEMENT',
+            databaseErrorCode: 'ER_FK_NO_INDEX_PARENT',
+            statementErrorType: 'invalid definition',
+            databaseErrorNumber: 1822,
+        },
+    ),
+    mariaDBNumber(1823, 'HY000', "Failed to add the foreign key constraint 'fk_orders_customer' to system tables", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        databaseErrorCode: 'ER_FK_FAIL_ADD_SYSTEM',
+        statementErrorType: 'invalid definition',
+        databaseErrorNumber: 1823,
+    }),
+    mariaDBNumber(1824, 'HY000', "Failed to open the referenced table 'customers'", {
+        reason: 'SQL_OBJECT_NOT_FOUND',
+        databaseErrorCode: 'ER_FK_CANNOT_OPEN_PARENT',
+        objectType: 'table or view',
+        objectName: 'customers',
+        tableName: 'customers',
+        databaseErrorNumber: 1824,
+    }),
+    mariaDBNumber(
+        1825,
+        'HY000',
+        "Failed to add the foreign key constraint on table 'orders'. Incorrect options in FOREIGN KEY constraint 'fk_orders_customer'",
+        {
+            reason: 'SQL_INVALID_SQL_STATEMENT',
+            databaseErrorCode: 'ER_FK_INCORRECT_OPTION',
+            statementErrorType: 'invalid definition',
+            databaseErrorNumber: 1825,
+        },
+    ),
+    mariaDBNumber(1826, 'HY000', "Duplicate CHECK constraint name 'price_positive'", {
+        reason: 'SQL_OBJECT_ALREADY_EXISTS',
+        objectName: 'price_positive',
+        databaseErrorCode: 'ER_DUP_CONSTRAINT_NAME',
+        databaseErrorNumber: 1826,
+    }),
+    mariaDBNumber(1828, 'HY000', "Cannot drop column 'customer_id': needed in a foreign key constraint 'fk_orders_customer'", {
+        reason: 'SQL_OBJECT_STATE_ERROR',
+        databaseErrorCode: 'ER_FK_COLUMN_CANNOT_DROP',
+        objectStateErrorType: 'dependent objects still exist',
+        databaseErrorNumber: 1828,
+    }),
+    mariaDBNumber(1829, 'HY000', "Cannot drop column 'id': needed in a foreign key constraint 'fk_orders_customer' of table shop.orders", {
+        reason: 'SQL_OBJECT_STATE_ERROR',
+        databaseErrorCode: 'ER_FK_COLUMN_CANNOT_DROP_CHILD',
+        objectStateErrorType: 'dependent objects still exist',
+        databaseErrorNumber: 1829,
+    }),
+    mariaDBNumber(1830, 'HY000', "Column 'customer_id' cannot be NOT NULL: needed in a foreign key constraint 'fk_orders_customer' SET NULL", {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        databaseErrorCode: 'ER_FK_COLUMN_NOT_NULL',
+        statementErrorType: 'invalid definition',
+        databaseErrorNumber: 1830,
+    }),
+    mariaDBNumber(1831, 'HY000', 'Duplicate index `idx_customer_2`. This is deprecated and will be disallowed in a future release', {
+        reason: 'SQL_OBJECT_ALREADY_EXISTS',
+        objectType: 'index',
+        objectName: 'idx_customer_2',
+        databaseErrorCode: 'ER_DUP_INDEX',
+        databaseErrorNumber: 1831,
+    }),
+    mariaDBNumber(1832, 'HY000', "Cannot change column 'customer_id': used in a foreign key constraint 'fk_orders_customer'", {
+        reason: 'SQL_OBJECT_STATE_ERROR',
+        databaseErrorCode: 'ER_FK_COLUMN_CANNOT_CHANGE',
+        objectStateErrorType: 'dependent objects still exist',
+        databaseErrorNumber: 1832,
+    }),
+    mariaDBNumber(1833, 'HY000', "Cannot change column 'id': used in a foreign key constraint 'fk_orders_customer' of table 'shop.orders'", {
+        reason: 'SQL_OBJECT_STATE_ERROR',
+        databaseErrorCode: 'ER_FK_COLUMN_CANNOT_CHANGE_CHILD',
+        objectStateErrorType: 'dependent objects still exist',
+        databaseErrorNumber: 1833,
+    }),
+    mariaDBNumber(1865, 'HY000', 'Cannot CREATE FULLTEXT INDEX WITH PARSER on InnoDB table', {
+        reason: 'SQL_FEATURE_NOT_SUPPORTED',
+        databaseErrorCode: 'ER_INNODB_NO_FT_USES_PARSER',
+        databaseErrorNumber: 1865,
+    }),
+    mariaDBNumber(
+        1875,
+        'HY000',
+        'STOP SLAVE command execution is incomplete: Slave SQL thread got the stop signal, thread is busy, SQL thread will stop once the current task is complete',
+        { reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR', databaseErrorCode: 'ER_STOP_SLAVE_SQL_THREAD_TIMEOUT', databaseErrorNumber: 1875 },
+    ),
+    mariaDBNumber(
+        1876,
+        'HY000',
+        'STOP SLAVE command execution is incomplete: Slave IO thread got the stop signal, thread is busy, IO thread will stop once the current task is complete',
+        { reason: 'SQL_EXTERNAL_DATA_SOURCE_ERROR', databaseErrorCode: 'ER_STOP_SLAVE_IO_THREAD_TIMEOUT', databaseErrorNumber: 1876 },
+    ),
+    mariaDBNumber(3011, 'HY000', "Referenced trigger 'x' for the given action time and event type does not exist.", {
+        reason: 'SQL_OBJECT_NOT_FOUND',
+        objectType: 'trigger',
+        databaseErrorCode: 'ER_REFERENCED_TRG_DOES_NOT_EXIST_MYSQL',
+        databaseErrorNumber: 3011,
+    }),
+    mariaDBNumber(3031, 'HY000', 'slave_preserve_commit_order is not supported unless slave_parallel_mode is conservative.', {
+        reason: 'SQL_FEATURE_NOT_SUPPORTED',
+        databaseErrorCode: 'ER_DONT_SUPPORT_SLAVE_PRESERVE_COMMIT_ORDER',
+        databaseErrorNumber: 3031,
+    }),
+    mariaDBNumber(4032, 'HY000', 'Default/ignore value is not supported for such parameter usage', {
+        reason: 'SQL_FEATURE_NOT_SUPPORTED',
+        databaseErrorCode: 'ER_INVALID_DEFAULT_PARAM',
+        databaseErrorNumber: 4032,
+    }),
+    mariaDBNumber(
+        4058,
+        'HY000',
+        'When unique checking is disabled in MyRocks, INSERT,UPDATE,LOAD statements with clauses that update or replace the key (i.e. INSERT ON DUPLICATE KEY UPDATE, REPLACE) are not allowed. Query: x',
+        { reason: 'SQL_FEATURE_NOT_SUPPORTED', databaseErrorCode: 'ER_ON_DUPLICATE_DISABLED', databaseErrorNumber: 4058 },
+    ),
+    mariaDBNumber(4061, 'HY000', 'MyRocks currently does not support ROLLBACK TO SAVEPOINT if modifying rows.', {
+        reason: 'TRANSACTION_ERROR',
+        transactionErrorType: 'unsupported operation',
+        databaseErrorCode: 'ER_ROLLBACK_TO_SAVEPOINT',
+        databaseErrorNumber: 4061,
+    }),
+    mariaDBNumber(4092, '42S02', "Unknown VIEW: 'x'", {
+        reason: 'SQL_OBJECT_NOT_FOUND',
+        objectType: 'table or view',
+        databaseErrorCode: 'ER_UNKNOWN_VIEW',
+        databaseErrorNumber: 4092,
+    }),
+    mariaDBNumber(4095, 'HY000', 'x x is declared in the package specification but is not defined in the package body', {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid definition',
+        databaseErrorCode: 'ER_PACKAGE_ROUTINE_IN_SPEC_NOT_DEFINED_IN_BODY',
+        databaseErrorNumber: 4095,
+    }),
+    mariaDBNumber(4096, 'HY000', 'x x has a forward declaration but is not defined', {
+        reason: 'SQL_INVALID_SQL_STATEMENT',
+        statementErrorType: 'invalid definition',
+        databaseErrorCode: 'ER_PACKAGE_ROUTINE_FORWARD_DECLARATION_NOT_DEFINED',
+        databaseErrorNumber: 4096,
+    }),
+    mariaDBNumber(4150, 'HY000', "User is blocked because of too many credential errors; unblock with 'ALTER USER / FLUSH PRIVILEGES'", {
+        reason: 'SQL_AUTHENTICATION_ERROR',
+        authenticationErrorType: 'account locked',
+        databaseErrorCode: 'ER_USER_IS_BLOCKED',
+        databaseErrorNumber: 4150,
+    }),
+    mariaDBNumber(4151, 'HY000', 'Access denied, this account is locked', {
+        reason: 'SQL_AUTHENTICATION_ERROR',
+        authenticationErrorType: 'account locked',
+        databaseErrorCode: 'ER_ACCOUNT_HAS_BEEN_LOCKED',
+        databaseErrorNumber: 4151,
+    }),
+    mariaDBNumber(4227, 'HY000', "Dropped users 'report_reader'@'%' have active connections. Use KILL CONNECTION if they should not be used anymore.", {
+        reason: 'SQL_OBJECT_STATE_ERROR',
+        databaseErrorCode: 'ER_ACTIVE_CONNECTIONS_FOR_USER_TO_DROP',
+        objectStateErrorType: 'object in use',
+        databaseErrorNumber: 4227,
+    }),
 ])

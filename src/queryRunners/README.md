@@ -590,13 +590,30 @@ decide; what only the driver raises (a network code, `NJS-` of oracledb, a close
 [`errorMappers/errorReasonUtils.ts`](./errorMappers/errorReasonUtils.ts) read a property only when it has the expected
 type, and add `databaseErrorNumber` to a reason; not every mapper uses them.
 
-`MySqlMariaDBErrorCodes` keeps the names and numbers of MySQL (`MYSQL_ERROR_CODE_NUMBERS`), of MariaDB
-(`MARIADB_ERROR_CODE_NUMBERS`), both joined (`MYSQL_MARIADB_ERROR_CODE_NUMBERS`), and the derived maps, which keep only
-the names or numbers that mean a single thing (`MYSQL_MARIADB_UNAMBIGUOUS_ERROR_CODE_NUMBERS`, ...), plus the sets of
-numbers of each reason: a `MYSQL_` set counts on both engines where the number means the same, a `MARIADB_` set only
-on MariaDB. The same number can be
-another error on the other database, which is why the MySQL and MariaDB mappers take the database. The reasons
-themselves, and the tables per database that the documentation shows, are in `docs/databases/*/errors.md`.
+`MySqlMariaDBErrorCodes` keeps the names and numbers of MySQL (`MYSQL_ERROR_CODE_NUMBERS`: those of 8.4, and those of
+5.7 and 8.0 that 8.4 no longer lists, which 5.7 still sends), of MariaDB (`MARIADB_ERROR_CODE_NUMBERS`), both joined
+(`MYSQL_MARIADB_ERROR_CODE_NUMBERS`, to recognise the name of an error of either engine), and the name of each number on
+each engine (`MYSQL_ERROR_NUMBER_CODES`, `MARIADB_ERROR_NUMBER_CODES`, only the numbers with a single name). What an
+error number means is a table per engine: `MySqlMariaDBErrorNumbers` has the numbers both engines give the same meaning
+(the errors they had before MariaDB forked), `MySqlErrorNumbers` and `MariaDBErrorNumbers` the ones of each engine, and
+each of the two builds its table (`MYSQL_ERROR_NUMBER_MEANINGS`, `MARIADB_ERROR_NUMBER_MEANINGS`) from the shared
+numbers and its own. The same number can be another error on the other database, which is why the MySQL and MariaDB
+mappers require the database of the connection (every query runner passes it), and why the number is read only with the
+table of that database. A driver names a number with its own catalog (mysql2 with MySQL's, mariadb with MariaDB's),
+which on the other engine can be another error, so the mapper of each driver replaces that name, for an error of the
+engine with a number, with the one the catalog of the database of the connection gives it (mysql2 on MariaDB, mariadb on
+MySQL). A number that catalog doesn't name is left without a name, so the words of a name don't classify it; with mysql2
+3.24 and mariadb 3.5 that is, on MySQL, 98 of the numbers mysql2 names (89 handler errors `HA_*` below 1000, which MySQL
+reports inside error 1030, 7 placeholders of unused numbers, and 3227 and 3229, whose names 8.4 gives other numbers),
+and on MariaDB 126 of the numbers the mariadb driver names (its placeholders `ER_UNUSED_*` and `ER_MYSQL_*`, which
+MariaDB doesn't send). Only a number that isn't in the table goes on to the next steps, which read the SQLSTATE, the
+words of that name (`DUP`, `FOREIGN`, `LOCK`, ...), the message, and last the range of the number or the prefix of the
+name: an error with a number the table doesn't have is classified by the words of its name too, and an error without a
+number only by them. A word is a whole word of the name, between its underscores (`hasSymbolWord`): `LOCK` is a word of
+`ER_LOCK_WAIT_TIMEOUT` and not of `ER_LH_AVRO_INVALID_BLOCK_SIZE`, `DB` not of `ER_INNODB_…`; a word that names the
+same thing in another form is listed with it (`LOCKING`, `SEQUENCES`, `REPLICATION`). A number whose name has a word
+that means something else for it goes in the table with the meaning of its text. The reasons themselves, and the tables per database that the documentation shows, are in
+`docs/databases/*/errors.md`.
 
 ## Invariants and traps
 

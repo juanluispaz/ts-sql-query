@@ -149,7 +149,7 @@ function getMssqlTransactionErrorReason(error: MssqlTransactionError): TsSqlErro
             return { reason: 'SQL_CONNECTION_ERROR', ...metadata, errorType: 'connection lost' }
         case 'ELOGIN':
         case 'EFEDAUTH':
-            return { reason: 'SQL_AUTHENTICATION_ERROR', ...metadata }
+            return getMssqlAuthenticationErrorReason(error.message, metadata)
         case 'EINSTLOOKUP':
         case 'EDRIVER':
         case 'EENCRYPT':
@@ -174,7 +174,7 @@ function getMssqlConnectionErrorReason(error: MssqlConnectionError): TsSqlErrorR
     switch (getMssqlErrorCode(error)) {
         case 'ELOGIN':
         case 'EFEDAUTH':
-            return { reason: 'SQL_AUTHENTICATION_ERROR', ...metadata }
+            return getMssqlAuthenticationErrorReason(error.message, metadata)
         case 'ETIMEOUT':
             return { reason: 'SQL_TIMEOUT', ...metadata, timeoutType: 'connection' }
         case 'EINSTLOOKUP':
@@ -453,6 +453,20 @@ function isMssqlInvalidNumberOfArgumentsMessage(message: string): boolean {
  */
 function isMssqlUnsupportedTvpTypeMessage(message: string): boolean {
     return message.includes(' uses sql_variant which is not supported by the tedious driver for TVP column types.')
+}
+
+/**
+ * Gives the `SQL_AUTHENTICATION_ERROR` reason of a login refused: tedious gives no error number for it, only the text of
+ * the server, which for 18486 says the account is locked out and for 18470 that it is disabled.
+ */
+function getMssqlAuthenticationErrorReason(message: string, metadata: ErrorMetadata): TsSqlErrorReason {
+    if (message.includes('because the account is currently locked out')) {
+        return { reason: 'SQL_AUTHENTICATION_ERROR', ...metadata, authenticationErrorType: 'account locked' }
+    }
+    if (message.includes('The account is disabled')) {
+        return { reason: 'SQL_AUTHENTICATION_ERROR', ...metadata, authenticationErrorType: 'account disabled' }
+    }
+    return { reason: 'SQL_AUTHENTICATION_ERROR', ...metadata }
 }
 
 /** Tells whether the message is about the Active Directory authentication. */

@@ -80,10 +80,11 @@ const MARIADB_DRIVER_ERROR_CODE_NUMBERS = new Map<string, number>([
     ['ER_POOL_NO_CONNECTION', 45061],
     ['ER_SELF_SIGNED_BAD_PLUGIN', 45062],
     ['ER_SELF_SIGNED_SHA256', 45063],
+    ['ER_CLEAR_PASSWORD_WITHOUT_SSL', 45064],
+    ['ER_MAX_ALLOWED_COLUMNS', 45065],
 ])
 
 const MARIADB_DRIVER_ERROR_NUMBER_CODES = reversedMap(MARIADB_DRIVER_ERROR_CODE_NUMBERS)
-const MARIADB_DRIVER_ERROR_NUMBERS = new Set(MARIADB_DRIVER_ERROR_CODE_NUMBERS.values())
 
 const MARIADB_NETWORK_ERROR_CODES = new Set(['ECONNREFUSED', 'ECONNRESET', 'EPIPE', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', 'ECONNABORTED'])
 
@@ -101,7 +102,7 @@ const MARIADB_TLS_CONFIGURATION_ERROR_CODES = new Set([
  * Gives the `TsSqlErrorReason` of an error raised through the mariadb driver (`database` picks the names and numbers of
  * the error codes of MySQL or MariaDB); `UNKNOWN` when it isn't an error of that driver.
  */
-export function getMariaDBErrorReason(error: unknown, database?: DatabaseType): TsSqlErrorReason {
+export function getMariaDBErrorReason(error: unknown, database: DatabaseType): TsSqlErrorReason {
     if (!isMariaDBError(error)) {
         return { reason: 'UNKNOWN' }
     }
@@ -126,7 +127,7 @@ export function isMariaDBError(error: unknown): error is SqlError {
  * connection of the pool whose cause is an error of the driver gives the reason of that cause, the reason the
  * connection couldn't be opened.
  */
-function getMariaDBDriverOrEngineErrorReason(error: SqlError, database?: DatabaseType): TsSqlErrorReason {
+function getMariaDBDriverOrEngineErrorReason(error: SqlError, database: DatabaseType): TsSqlErrorReason {
     // The pool reports a connection it could not open as a timeout getting one;
     // the reason the connection failed (a wrong password, a refused port) is its cause
     const cause = 'cause' in error ? error.cause : undefined
@@ -140,7 +141,7 @@ function getMariaDBDriverOrEngineErrorReason(error: SqlError, database?: Databas
         getMySqlMariaDBEngineErrorReason({
             database,
             errno: error.errno,
-            code: error.code,
+            code: getMariaDBEngineErrorCode(error, database),
             sqlState: error.sqlState,
             databaseErrorCode: getMariaDBDatabaseErrorCode(error, database),
             databaseErrorNumber: getMariaDBDatabaseErrorNumber(error, database),
@@ -155,11 +156,7 @@ function getMariaDBDriverOrEngineErrorReason(error: SqlError, database?: Databas
  * connection, TLS, authentication, parameters, identifiers, files, session configuration, features, protocol), or else
  * by a Node error code or its message; `undefined` when they aren't one of them.
  */
-function getKnownMariaDBDriverErrorReason(
-    error: SqlError,
-    message = error.sqlMessage || error.message || '',
-    database?: DatabaseType,
-): TsSqlErrorReasonWithNumber | undefined {
+function getKnownMariaDBDriverErrorReason(error: SqlError, message: string, database: DatabaseType): TsSqlErrorReasonWithNumber | undefined {
     const code = getMariaDBStringCode(error)
     const driverCode = getMariaDBDriverErrorCode(error)
     const databaseErrorCode = getMariaDBDatabaseErrorCode(error, database)
@@ -187,6 +184,7 @@ function getKnownMariaDBDriverErrorReason(
         case 'ER_SOCKET':
             return { reason: 'SQL_CONNECTION_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'connection lost' }
         case 'ER_SERVER_SSL_DISABLED':
+        case 'ER_CLEAR_PASSWORD_WITHOUT_SSL':
         case 'ER_SELF_SIGNED':
         case 'ER_SELF_SIGNED_NO_PWD':
         case 'ER_TLS_IDENTITY_ERROR':
@@ -270,6 +268,22 @@ function getKnownMariaDBDriverErrorReason(
             }
         }
 
+        case 'ER_MAX_ALLOWED_COLUMNS': {
+            // "Server announced 5000 columns, exceeding maxAllowedColumns (4096)": the limit is the option of the
+            // connection; without it, the server announced a column count below 1, a packet the driver can't read
+            const maximum = /maxAllowedColumns \((\d+)\)/.exec(databaseErrorMessage || '')
+            if (!maximum) {
+                return { reason: 'SQL_INTERNAL_ERROR', databaseErrorCode, databaseErrorMessage, errorType: 'engine internal' }
+            }
+            return {
+                reason: 'SQL_RESOURCE_LIMIT_REACHED',
+                databaseErrorCode,
+                databaseErrorMessage,
+                resourceType: 'statement elements',
+                limit: Number(maximum[1]),
+            }
+        }
+
         case 'ER_UNEXPECTED_PACKET':
         case 'ER_CHANGE_USER_BAD_PACKET':
         case 'ER_PING_BAD_PACKET':
@@ -333,10 +347,56 @@ function isMariaDBDriverMessage(message: string): boolean {
 }
 
 /**
- * Gives the code reported as `databaseErrorCode`: the name the database gives to the number of the code, or the code
- * itself; without a code, the name of the error number on the database.
+ * Gives the `code` of the error; on MySQL, for an error of the engine with a number, the name MySQL gives that number
+ * (see `getMySqlNameOfMariaDBError`).
  */
-function getMariaDBDatabaseErrorCode(error: SqlError, database?: DatabaseType): string | undefined {
+function getMariaDBEngineErrorCode(error: SqlError, database: DatabaseType): string | undefined {
+    const mySqlErrorNumber = getMariaDBEngineErrorNumberOnMySql(error, database)
+    if (mySqlErrorNumber !== undefined) {
+        return getMySqlNameOfMariaDBError(mySqlErrorNumber)
+    }
+    return getMariaDBStringCode(error)
+}
+
+/**
+ * Gives the number of the error when the engine is MySQL and the number is one of the engine, not of the driver;
+ * `undefined` otherwise.
+ */
+function getMariaDBEngineErrorNumberOnMySql(error: SqlError, database: DatabaseType): number | undefined {
+    if (database !== 'mySql') {
+        return undefined
+    }
+    const errorNumber = getMariaDBPositiveErrorNumber(error)
+    return errorNumber !== undefined && !isMariaDBDriverErrorNumber(errorNumber) ? errorNumber : undefined
+}
+
+/**
+ * Tells whether the number is one the mariadb driver gives its own errors: it takes every number between 45001 and
+ * 45999 as its own, also one a later version adds and the table of the driver's codes doesn't have yet.
+ */
+function isMariaDBDriverErrorNumber(errorNumber: number): boolean {
+    return errorNumber > 45000 && errorNumber < 46000
+}
+
+/**
+ * Gives the name MySQL gives the number of the error, or `undefined` when MySQL has no error with that number. The
+ * mariadb driver names a number with the catalog of MariaDB, where the numbers MySQL added after the fork can be another
+ * error (4025 is ER_INNODB_AUTOEXTEND_SIZE_OUT_OF_RANGE on MySQL and a failed check constraint on MariaDB).
+ */
+function getMySqlNameOfMariaDBError(errorNumber: number): string | undefined {
+    return getMySqlMariaDBErrorCodeName(errorNumber, 'mySql')
+}
+
+/**
+ * Gives the code reported as `databaseErrorCode`: on MySQL, for an error of the engine with a number, the name MySQL
+ * gives it; for a code, the name the database gives to the number of the code, or the code itself; without a code, the
+ * name of the error number on the database.
+ */
+function getMariaDBDatabaseErrorCode(error: SqlError, database: DatabaseType): string | undefined {
+    const mySqlErrorNumber = getMariaDBEngineErrorNumberOnMySql(error, database)
+    if (mySqlErrorNumber !== undefined) {
+        return getMySqlNameOfMariaDBError(mySqlErrorNumber)
+    }
     const code = getMariaDBStringCode(error)
     if (code) {
         return getMySqlMariaDBErrorCodeName(getMySqlMariaDBErrorNumberFromCode(code, database), database) ?? code
@@ -349,7 +409,7 @@ function getMariaDBDatabaseErrorCode(error: SqlError, database?: DatabaseType): 
  * Gives the number reported as `databaseErrorNumber`: the error number, otherwise the number of the code of the driver
  * or of the database, otherwise the SQLSTATE.
  */
-function getMariaDBDatabaseErrorNumber(error: SqlError, database?: DatabaseType): TsSqlDatabaseErrorNumber | undefined {
+function getMariaDBDatabaseErrorNumber(error: SqlError, database: DatabaseType): TsSqlDatabaseErrorNumber | undefined {
     const code = getMariaDBStringCode(error)
     return (
         getMariaDBPositiveErrorNumber(error) ??
@@ -380,11 +440,7 @@ function getMariaDBDriverErrorCode(error: SqlError): string | undefined {
     }
 
     const errorNumber = getMariaDBPositiveErrorNumber(error)
-    if (errorNumber !== undefined && MARIADB_DRIVER_ERROR_NUMBERS.has(errorNumber)) {
-        return MARIADB_DRIVER_ERROR_NUMBER_CODES.get(errorNumber)
-    }
-
-    return undefined
+    return errorNumber !== undefined ? MARIADB_DRIVER_ERROR_NUMBER_CODES.get(errorNumber) : undefined
 }
 
 /**

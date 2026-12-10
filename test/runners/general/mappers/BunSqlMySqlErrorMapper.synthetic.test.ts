@@ -22,6 +22,10 @@ async function loadMapper(): Promise<SyntheticErrorMapper> {
 /** What the adapter's error(code, message) builds: a MySQLError with Bun's code, no errno nor SQLSTATE */
 const mysqlError = (code: string, message: string) => () => new bunSql!.MySQLError(message, { code, errno: undefined, sqlState: undefined })
 
+/** An error of the server as the client reports it: Bun's code for any of them, with the number and SQLSTATE of MySQL */
+const serverError = (errno: number, sqlState: string, message: string) => () =>
+    new bunSql!.MySQLError(message, { code: 'ERR_MYSQL_SERVER_ERROR', errno, sqlState })
+
 describeSyntheticErrors(
     'Bun SQL mysql',
     loadMapper,
@@ -173,6 +177,12 @@ describeSyntheticErrors(
             source: docs,
             error: mysqlError('ERR_MYSQL_PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED', 'Public key retrieval is not allowed'),
             expected: { reason: 'SQL_AUTHENTICATION_ERROR' },
+        },
+        {
+            name: 'error-of-mysql-5-7-not-in-8-4',
+            source: native + ' (MySQL 5.7: set session query_cache_type = 1)',
+            error: serverError(1651, 'HY000', 'Query cache is disabled; restart the server with query_cache_type=1 to enable it'),
+            expected: { reason: 'SQL_INTERNAL_ERROR', errorType: 'engine internal', databaseErrorCode: 'ER_QUERY_CACHE_DISABLED', databaseErrorNumber: 1651 },
         },
         {
             name: 'malformed-packet',

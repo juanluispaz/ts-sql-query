@@ -269,7 +269,8 @@ type TsSqlErrorReason =
         databaseErrorCode?: TsSqlDatabaseErrorCode | undefined, databaseErrorNumber?: TsSqlDatabaseErrorNumber | undefined, databaseErrorMessage?: string | undefined }
     | /** Authentication failed while connecting to the database */
       { reason: 'SQL_AUTHENTICATION_ERROR', 
-        databaseErrorCode?: TsSqlDatabaseErrorCode | undefined, databaseErrorNumber?: TsSqlDatabaseErrorNumber | undefined, databaseErrorMessage?: string | undefined }
+        databaseErrorCode?: TsSqlDatabaseErrorCode | undefined, databaseErrorNumber?: TsSqlDatabaseErrorNumber | undefined, databaseErrorMessage?: string | undefined,
+        authenticationErrorType?: 'account locked' | 'account disabled' | undefined }
     | /** Authorization failed while accessing the database, schema, or other SQL resources */
       { reason: 'SQL_AUTHORIZATION_ERROR', 
         databaseErrorCode?: TsSqlDatabaseErrorCode | undefined, databaseErrorNumber?: TsSqlDatabaseErrorNumber | undefined, databaseErrorMessage?: string | undefined }

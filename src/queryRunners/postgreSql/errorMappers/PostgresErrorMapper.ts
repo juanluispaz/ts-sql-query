@@ -259,7 +259,7 @@ function getPostgresSpecificErrorReason(
             return getInvalidSqlStatement(error, 'invalid statement context')
 
         case '28000':
-            return { reason: 'SQL_AUTHORIZATION_ERROR', databaseErrorCode, databaseErrorMessage }
+            return getLoginRefusedError(databaseErrorCode, databaseErrorMessage)
         case '28P01':
             return { reason: 'SQL_AUTHENTICATION_ERROR', databaseErrorCode, databaseErrorMessage }
 
@@ -772,6 +772,20 @@ function getAmbiguousIdentifier(
         identifierType,
         identifierErrorType,
     }
+}
+
+/**
+ * A login refused without its password being wrong (28000): a role that can't log in, pg_hba.conf, a role that doesn't
+ * exist or another authentication. The server tells them apart only in its text, in the language of lc_messages
+ */
+function getLoginRefusedError(databaseErrorCode: TsSqlDatabaseErrorCode | undefined, databaseErrorMessage: string | undefined): TsSqlErrorReasonWithNumber {
+    if (databaseErrorMessage?.includes('pg_hba.conf')) {
+        return { reason: 'SQL_AUTHORIZATION_ERROR', databaseErrorCode, databaseErrorMessage }
+    }
+    if (databaseErrorMessage?.includes('is not permitted to log in')) {
+        return { reason: 'SQL_AUTHENTICATION_ERROR', databaseErrorCode, databaseErrorMessage, authenticationErrorType: 'account disabled' }
+    }
+    return { reason: 'SQL_AUTHENTICATION_ERROR', databaseErrorCode, databaseErrorMessage }
 }
 
 /** Builds a `SQL_OBJECT_NOT_FOUND` reason with the type of object given and the names the error carries. */

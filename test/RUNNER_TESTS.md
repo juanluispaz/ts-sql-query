@@ -158,6 +158,13 @@ the tests, as the runner of the driver asks it for an error that isn't a
 `TsSqlError`; the mapping of the SQLite engine, which every SQLite driver
 shares, comes from there too.
 
+On MySQL and MariaDB the rows of the native mapping docs are also checked
+there with the error as the engine sends it (`MySqlMariaDBDocumentedRows.test.ts`):
+the number, the SQLSTATE and the English text of the engine's own error list
+(`mySqlMariaDBServerErrors.ts`, the numbers the docs list). A `raised.<code>`
+test sends HY000 and a text of its own, so a reason the real SQLSTATE or text
+decides only shows here; a row of a server number missing from that file fails.
+
 The shape they copy is guarded: each runner lists in `errorFields` the
 properties its synthetic cases fill, and `error.driver-error-shape` checks a
 real error of that driver still has them, so a driver upgrade that changes

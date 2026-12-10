@@ -17,6 +17,8 @@ export interface SyntheticErrorCase {
     readonly expected: { reason: string; [field: string]: unknown }
     /** An error the driver didn't raise: not recognised as a SQL error. */
     readonly notSqlError?: boolean
+    /** The fields the reason must not have. */
+    readonly absent?: readonly string[]
 }
 
 export interface SyntheticErrorMapper {
@@ -41,7 +43,11 @@ export function describeSyntheticErrors(
                 const m = await mapper()
                 const error = c.error()
                 expect(m.isError(error)).toBe(!c.notSqlError)
-                expect(m.getErrorReason(error)).toMatchObject(c.expected)
+                const reason: Record<string, unknown> = m.getErrorReason(error)
+                expect(reason).toMatchObject(c.expected)
+                for (const field of c.absent ?? []) {
+                    expect({ field, value: reason[field] }).toEqual({ field, value: undefined })
+                }
             })
         }
     })

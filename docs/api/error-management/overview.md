@@ -226,6 +226,7 @@ Canonical row catalog construction:
   - `ioErrorType`
   - `objectStateErrorType`
   - `configurationErrorType`
+  - `authenticationErrorType`
   - `resourceType`
   - `corruptionType`
 - Do not include library-only reasons such as `INVALID_MOCKED_VALUE` in native mapping tables.

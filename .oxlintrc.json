@@ -127,8 +127,8 @@
                     "src/sqlBuilders/reservedWords.ts#reservedWordsOf",
                     "src/queryBuilders/AbstractQueryBuilder.ts#facadeConstructorOf",
                     "src/typeSystem/filterOperations.ts#exposeFilterOperations",
-                    "src/queryRunners/mySqlMariaDB/errorMappers/MySqlMariaDBErrorCodes.ts#createUnambiguousErrorCodeNumbers",
                     "src/queryRunners/mySqlMariaDB/errorMappers/MySqlMariaDBErrorCodes.ts#createUnambiguousErrorNumberCodes",
+                    "src/queryRunners/mySqlMariaDB/errorMappers/MySqlMariaDBErrorNumbers.ts#mySqlMariaDBErrorNumberMeaningsOf",
                     "src/queryRunners/errorMappers/errorReasonUtils.ts#reversedMap",
                     "src/nodes/impl.ts#rootHiddenFromTypeScript",
                     "src/objects/plainObjects.ts#emptyDictionary"

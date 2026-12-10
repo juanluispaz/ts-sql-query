@@ -523,6 +523,7 @@ export type TsSqlErrorReason =
           databaseErrorCode?: TsSqlDatabaseErrorCode | undefined
           databaseErrorNumber?: TsSqlDatabaseErrorNumber | undefined
           databaseErrorMessage?: string | undefined
+          authenticationErrorType?: 'account locked' | 'account disabled' | undefined
       }
     /** Authorization failed while accessing the database, schema, or other SQL resources */
     | {

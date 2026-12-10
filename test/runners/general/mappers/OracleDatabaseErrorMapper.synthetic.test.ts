@@ -304,7 +304,7 @@ describeSyntheticErrors('oracle engine', mapper, [
         name: 'message.account-locked',
         source: docs,
         error: () => refresh('ORA-28000: The account is locked.', remote),
-        expected: { reason: 'SQL_AUTHENTICATION_ERROR' },
+        expected: { reason: 'SQL_AUTHENTICATION_ERROR', authenticationErrorType: 'account locked' },
     },
     {
         name: 'message.insufficient-privileges',

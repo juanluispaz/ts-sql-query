@@ -119,6 +119,24 @@ describeSyntheticErrors('mssql', () => ({ getErrorReason: (error) => getMssqlErr
         source: tediousTransaction,
         error: () => new TransactionError(tediousError("Login failed for user 'app'.", 'ELOGIN')),
         expected: { reason: 'SQL_AUTHENTICATION_ERROR', databaseErrorCode: 'ELOGIN' },
+        absent: ['authenticationErrorType'],
+    },
+    {
+        name: 'login-of-a-locked-out-account',
+        // tedious gives the login error of the server (18486) its text and no number
+        source: tediousConnection,
+        error: () =>
+            new ConnectionError(
+                tediousError("Login failed for user 'app' because the account is currently locked out. The system administrator can unlock it.", 'ELOGIN'),
+            ),
+        expected: { reason: 'SQL_AUTHENTICATION_ERROR', authenticationErrorType: 'account locked', databaseErrorCode: 'ELOGIN' },
+    },
+    {
+        name: 'login-of-a-disabled-account',
+        // The text of the server (18470), as tedious gives it: without its number
+        source: tediousConnection,
+        error: () => new ConnectionError(tediousError("Login failed for user 'app'. Reason: The account is disabled.", 'ELOGIN')),
+        expected: { reason: 'SQL_AUTHENTICATION_ERROR', authenticationErrorType: 'account disabled', databaseErrorCode: 'ELOGIN' },
     },
     {
         name: 'transaction-server-requires-encryption',

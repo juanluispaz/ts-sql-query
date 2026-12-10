@@ -27,6 +27,25 @@ describeSyntheticErrors('postgres engine', () => ({ getErrorReason: (error) => g
         expected: { reason: 'SQL_INTERNAL_ERROR', errorType: 'engine internal', databaseErrorCode: 'successful_completion', databaseErrorNumber: '00000' },
     },
     {
+        name: 'login-of-a-role-without-login',
+        source: 'PostgreSQL src/backend/utils/init/miscinit.c',
+        error: () => engineError('28000', 'role "app" is not permitted to log in'),
+        expected: { reason: 'SQL_AUTHENTICATION_ERROR', authenticationErrorType: 'account disabled', databaseErrorNumber: '28000' },
+    },
+    {
+        name: 'login-refused-by-another-authentication',
+        source: 'PostgreSQL src/backend/libpq/auth.c',
+        error: () => engineError('28000', 'Peer authentication failed for user "app"'),
+        expected: { reason: 'SQL_AUTHENTICATION_ERROR', databaseErrorNumber: '28000' },
+        absent: ['authenticationErrorType'],
+    },
+    {
+        name: 'login-refused-by-pg-hba',
+        source: 'PostgreSQL src/backend/libpq/auth.c',
+        error: () => engineError('28000', 'no pg_hba.conf entry for host "10.0.0.1", user "app", database "shop", no encryption'),
+        expected: { reason: 'SQL_AUTHORIZATION_ERROR', databaseErrorNumber: '28000' },
+    },
+    {
         name: 'more-parameters-than-the-protocol-counts',
         source: 'PostgreSQL src/backend/tcop/postgres.c',
         error: () => engineError('08P01', 'bind message supplies 0 parameters, but prepared statement "" requires 65536'),

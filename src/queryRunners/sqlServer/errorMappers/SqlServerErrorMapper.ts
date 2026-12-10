@@ -246,12 +246,15 @@ export function getSqlServerEngineErrorReason(error: SqlServerEngineError): TsSq
         case 40532:
         case 18456:
         case 18452:
-        case 18470:
         case 18487:
         case 18488:
         case 40620:
         case 40623:
             return { reason: 'SQL_AUTHENTICATION_ERROR', ...getMetadata(context) }
+        case 18470:
+            return { reason: 'SQL_AUTHENTICATION_ERROR', ...getMetadata(context), authenticationErrorType: 'account disabled' }
+        case 18486:
+            return { reason: 'SQL_AUTHENTICATION_ERROR', ...getMetadata(context), authenticationErrorType: 'account locked' }
         case 701:
         case 802:
         case 13641:

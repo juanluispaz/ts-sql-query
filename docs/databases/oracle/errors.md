@@ -122,7 +122,9 @@ Each known code has its own entry. An entry can also stand for a whole family: a
 | Resources | `SQL_RESOURCE_LIMIT_REACHED`<br>**resourceType**<br>`statement length` | - | - |
 | Resources | `SQL_RESOURCE_LIMIT_REACHED`<br>**resourceType**<br>`statement complexity` | - | - |
 | Resources | `SQL_RESOURCE_LIMIT_REACHED` | `ORA-01000` / `1000`: resource limit reached | `resourceType`<br>`databaseErrorCode` when available<br>`databaseErrorNumber` when available<br>`databaseErrorMessage` |
-| Access | `SQL_AUTHENTICATION_ERROR` | `ORA-01017` / `1017`: authentication error<br>`ORA-28000` / `28000`: authentication error<br>`ORA-28001` / `28001`: authentication error | `databaseErrorCode` when available<br>`databaseErrorNumber` when available<br>`databaseErrorMessage` |
+| Access | `SQL_AUTHENTICATION_ERROR`<br>**authenticationErrorType**<br>`account locked` | `ORA-28000` / `28000`: account locked (under ORA-02063, the account of the database link) | `authenticationErrorType`<br>`databaseErrorCode` when available<br>`databaseErrorNumber` when available<br>`databaseErrorMessage` |
+| Access | `SQL_AUTHENTICATION_ERROR`<br>**authenticationErrorType**<br>`account disabled` | - | - |
+| Access | `SQL_AUTHENTICATION_ERROR` | `ORA-01017` / `1017`: authentication error<br>`ORA-28001` / `28001`: authentication error | `databaseErrorCode` when available<br>`databaseErrorNumber` when available<br>`databaseErrorMessage` |
 | Access | `SQL_AUTHORIZATION_ERROR` | `ORA-01045` / `1045`: authorization error | `databaseErrorCode` when available<br>`databaseErrorNumber` when available<br>`databaseErrorMessage` |
 | Access | `SQL_PERMISSION_DENIED` | `ORA-01031` / `1031`: permission denied | `databaseErrorCode` when available<br>`databaseErrorNumber` when available<br>`databaseErrorMessage` |
 | Access | `SQL_READ_ONLY_VIOLATION` | `ORA-01456` / `1456`: read-only violation<br>`ORA-16000` / `16000`: read-only violation | `databaseErrorCode` when available<br>`databaseErrorNumber` when available<br>`databaseErrorMessage` |

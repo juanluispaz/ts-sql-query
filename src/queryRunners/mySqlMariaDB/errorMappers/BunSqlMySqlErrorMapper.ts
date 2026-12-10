@@ -21,7 +21,7 @@ type BunSqlError = Error
  * the error codes): the connector's or the engine's for a `MySQLError`, `SQL_UNKNOWN` for another `SQLError`, the
  * driver's for a known message, and `UNKNOWN` when it isn't an error of that driver.
  */
-export function getBunSqlMySqlErrorReason(error: unknown, database?: DatabaseType): TsSqlErrorReason {
+export function getBunSqlMySqlErrorReason(error: unknown, database: DatabaseType): TsSqlErrorReason {
     if (isBunSqlMySqlError(error)) {
         return getBunSqlMySqlEngineOrConnectorErrorReason(error, database)
     }
@@ -46,7 +46,7 @@ export function isBunSqlMySqlAnyError(error: unknown): boolean {
  * Gives the reason of a `MySQLError`: the one of the `ERR_MYSQL_` code Bun gives it when known; the engine's, mapped
  * with `getMySqlMariaDBEngineErrorReason`, when it comes from the server; `SQL_UNKNOWN` otherwise.
  */
-function getBunSqlMySqlEngineOrConnectorErrorReason(error: BunSqlMySqlError, database?: DatabaseType): TsSqlErrorReason {
+function getBunSqlMySqlEngineOrConnectorErrorReason(error: BunSqlMySqlError, database: DatabaseType): TsSqlErrorReason {
     const connectorReason = getKnownBunSqlMySqlConnectorErrorReason(error)
     if (connectorReason) {
         return connectorReason
@@ -130,7 +130,7 @@ function getKnownBunSqlMySqlConnectorErrorReason(error: BunSqlMySqlError): TsSql
  * Gives the code of an error of the server: for the generic codes of Bun (`ERR_MYSQL_SERVER_ERROR`,
  * `ERR_MYSQL_SYNTAX_ERROR`) with an error number, the name of that number on the database; otherwise the code as it is.
  */
-function getBunSqlMySqlEngineErrorCode(error: BunSqlMySqlError, database?: DatabaseType): string | undefined {
+function getBunSqlMySqlEngineErrorCode(error: BunSqlMySqlError, database: DatabaseType): string | undefined {
     const code = error.code || undefined
     const errorNumber = getBunSqlMySqlErrorNumber(error)
 

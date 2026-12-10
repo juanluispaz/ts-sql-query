@@ -22,6 +22,7 @@ The subtype says more about the error, when the library can tell it from the err
 | `TRANSACTION_ERROR` | `transactionErrorType` | `invalid state`, `aborted`, `active transaction`, `serialization failure`, `deadlock`, `transaction rolled back`, `outcome unknown`, `invalid savepoint`, `unsupported operation` | database metadata |
 | `SQL_TIMEOUT` | `timeoutType` | `connection`, `database file busy`, `lock`, `statement`, `transaction`, `idle transaction`, `cancelled` | database metadata |
 | `SQL_CONNECTION_ERROR` | `errorType` | `connection lost`, `temporarily unavailable`, `invalid connection configuration`, `pool error` | database metadata |
+| `SQL_AUTHENTICATION_ERROR` | `authenticationErrorType` | `account locked`, `account disabled` | database metadata |
 | `SQL_IO_ERROR` | `ioErrorType` | `read`, `write`, `fsync`, `truncate`, `file stat`, `lock`, `unlock`, `delete`, `file not found`, `access`, `shared memory`, `seek`, `mmap`, `path`, `atomic write`, `close`, `reserved extension`, `unknown` | database metadata |
 | `SQL_OBJECT_STATE_ERROR` | `objectStateErrorType` | `dependent objects still exist`, `object in use`, `invalid state`, `wrong object type` | `objectType`, `schemaName`, `tableName`, `columnName`, `objectName` |
 | `SQL_CONFIGURATION_ERROR` | `configurationErrorType` | `configuration file`, `lock file`, `runtime parameter` | database metadata |
@@ -54,6 +55,21 @@ try {
 }
 ```
 
+### A locked or disabled account
+
+`SQL_AUTHENTICATION_ERROR` with `authenticationErrorType: 'account locked'` says that the database refused the login because the account is locked, whatever the password: an administrator locked it, or it was locked after too many failed logins. Trying again doesn't help until it is unlocked or its lock time passes. With `'account disabled'`, the account isn't allowed to log in until an administrator enables it. Without the subtype, the login failed for another reason, usually the user or the password.
+
+| Database | Locked by an administrator | Locked after failed logins | Disabled |
+| --- | --- | --- | --- |
+| MariaDB | `ACCOUNT LOCK` (4151) | `max_password_errors` (4150) | - |
+| MySQL | `ACCOUNT LOCK` (3118) | `FAILED_LOGIN_ATTEMPTS` with `PASSWORD_LOCK_TIME` (3955) | - |
+| Oracle | `ACCOUNT LOCK` (ORA-28000) | `FAILED_LOGIN_ATTEMPTS` of the profile (ORA-28000) | - |
+| PostgreSQL | - | - | a role without `LOGIN` (28000) |
+| SQLite | - | - | - |
+| SQL Server | - | the lockout policy of the login, `CHECK_POLICY = ON` (18486) | `ALTER LOGIN … DISABLE` (18470) |
+
+PostgreSQL, and SQL Server through `mssql`, say it only in the text of the error: with the messages of the server in another language (`lc_messages` on PostgreSQL), the login is refused without the subtype. On Oracle, `ORA-28000` under `ORA-02063` is about the account of a database link, not the one your application logs in with.
+
 ## SQL Reasons Without Subtypes
 
 | Reason | Meaning |
@@ -66,7 +82,6 @@ try {
 | `SQL_ROUTINE_ERROR` | SQL routine or external routine failed. |
 | `SQL_USER_DEFINED_ERROR` | Error raised on purpose by user-defined SQL code (`RAISE EXCEPTION`, `SIGNAL`, `RAISE_APPLICATION_ERROR`, `THROW` / `RAISERROR`, `RAISE` in a SQLite trigger), with the code, number and message it was raised with. |
 | `SQL_EXTERNAL_DATA_SOURCE_ERROR` | External or remote SQL data source failed. |
-| `SQL_AUTHENTICATION_ERROR` | Authentication failed. |
 | `SQL_AUTHORIZATION_ERROR` | Authorization failed after identity was known. |
 | `SQL_FEATURE_NOT_SUPPORTED` | Database or driver does not support the requested feature. |
 | `SQL_UNKNOWN` | Database or driver error could not be classified. |

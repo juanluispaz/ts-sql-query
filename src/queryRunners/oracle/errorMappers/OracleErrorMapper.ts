@@ -291,9 +291,10 @@ function getOracleErrorReasonFromNumber(context: OracleErrorContext): TsSqlError
             return getReadOnlyViolation(context)
 
         case 1017:
-        case 28000:
         case 28001:
             return getAuthenticationError(context)
+        case 28000:
+            return getAuthenticationError(context, 'account locked')
         case 1045:
             return getAuthorizationError(context)
         case 1031:
@@ -469,7 +470,10 @@ function getOracleErrorReasonFromMessage(context: OracleErrorContext): TsSqlErro
     if (lower.includes('read only') || lower.includes('read-only')) {
         return getReadOnlyViolation(context)
     }
-    if (lower.includes('invalid username') || (lower.includes('password') && lower.includes('expired')) || lower.includes('account is locked')) {
+    if (lower.includes('account is locked')) {
+        return getAuthenticationError(context, 'account locked')
+    }
+    if (lower.includes('invalid username') || (lower.includes('password') && lower.includes('expired'))) {
         return getAuthenticationError(context)
     }
     if (lower.includes('insufficient privileges')) {
@@ -668,9 +672,9 @@ function getReadOnlyViolation(context: OracleErrorContext): TsSqlErrorReason {
     return { reason: 'SQL_READ_ONLY_VIOLATION', ...getMetadata(context) }
 }
 
-/** Builds a `SQL_AUTHENTICATION_ERROR` reason. */
-function getAuthenticationError(context: OracleErrorContext): TsSqlErrorReason {
-    return { reason: 'SQL_AUTHENTICATION_ERROR', ...getMetadata(context) }
+/** Builds a `SQL_AUTHENTICATION_ERROR` reason, with the cause when it is known. */
+function getAuthenticationError(context: OracleErrorContext, authenticationErrorType?: 'account locked'): TsSqlErrorReason {
+    return { reason: 'SQL_AUTHENTICATION_ERROR', ...getMetadata(context), authenticationErrorType }
 }
 
 /** Builds a `SQL_AUTHORIZATION_ERROR` reason. */

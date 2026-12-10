@@ -79,6 +79,16 @@ describeSyntheticErrors('sqlserver engine', () => ({ getErrorReason: (error) => 
         'The server principal "app" is not able to access the database "shop" under the current security context.',
         { reason: 'SQL_AUTHORIZATION_ERROR' },
     ),
+    caseFor(
+        'login-of-a-locked-out-account',
+        18486,
+        "Login failed for user 'app' because the account is currently locked out. The system administrator can unlock it.",
+        { reason: 'SQL_AUTHENTICATION_ERROR', authenticationErrorType: 'account locked' },
+    ),
+    caseFor('login-of-a-disabled-account', 18470, "Login failed for user 'app'. Reason: The account is disabled.", {
+        reason: 'SQL_AUTHENTICATION_ERROR',
+        authenticationErrorType: 'account disabled',
+    }),
 
     caseFor('function-parameters-not-supplied', 216, "Parameters were not supplied for the function 'dbo.area'.", {
         reason: 'SQL_INVALID_PARAMETER',

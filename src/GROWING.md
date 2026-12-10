@@ -110,7 +110,7 @@ them in a module of their own, `connections/mySqlMariaDB/mySqlMariaDBSqlDataType
   the dates and times). The golden rule: no query of its own, not to read a state nor after an error
   ([queryRunners, "The golden rule"](./queryRunners/README.md#the-golden-rule)); what can't be read from what the driver
   gives is left `undefined` (`isTransactionOpenInTheDatabase`) and documented. Only the constructor and the config of
-  a runner are the user's: its other members, the static `getErrorReason` and `isSqlError` included, are the library's
+  a runner are the user's: its other members are the library's
   ([queryRunners, "What is public"](./queryRunners/README.md#what-is-public)). See
   [queryRunners, "Extending it"](./queryRunners/README.md#extending-it) and ["The errors"](./queryRunners/README.md#the-errors).
 - **Checked by.** The mock cells: `MockQueryRunner` calls the same binding, so the SQL and the params of every mock

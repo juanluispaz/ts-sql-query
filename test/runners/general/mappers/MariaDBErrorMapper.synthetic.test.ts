@@ -1,5 +1,5 @@
 // mariadb (MariaDBQueryRunner, MariaDBPoolQueryRunner): the connector's own
-// errors (numbers 45001-45063) and the Node errors it passes through.
+// errors (numbers 45001-45065, every number between 45001 and 45999 is its own) and the Node errors it passes through.
 
 import { SqlError } from 'mariadb'
 import { describeSyntheticErrors, driverError } from './syntheticErrors.js'
@@ -75,6 +75,17 @@ describeSyntheticErrors('mariadb', () => ({ getErrorReason: (error) => getMariaD
         source: authentication,
         error: () => createError('self-signed certificate', 45056, '08000', true),
         expected: { reason: 'SQL_CONNECTION_ERROR', errorType: 'invalid connection configuration' },
+    },
+    {
+        name: 'clear-password-without-tls',
+        source: authentication,
+        error: () => createFatalError('mysql_clear_password authentication requires TLS or a local socket', 45064),
+        expected: {
+            reason: 'SQL_CONNECTION_ERROR',
+            errorType: 'invalid connection configuration',
+            databaseErrorCode: 'ER_CLEAR_PASSWORD_WITHOUT_SSL',
+            databaseErrorNumber: 45064,
+        },
     },
     {
         name: 'auth-plugin-not-supported',
@@ -225,6 +236,28 @@ describeSyntheticErrors('mariadb', () => ({ getErrorReason: (error) => getMariaD
         expected: { reason: 'SQL_INVALID_VALUE', errorType: 'out of range' },
     },
     {
+        name: 'more-columns-than-max-allowed-columns',
+        source: parser,
+        error: () =>
+            createFatalError(
+                'Server announced 5000 columns, exceeding maxAllowedColumns (4096). Metadata is refused to prevent unbounded memory allocation.',
+                45065,
+            ),
+        expected: {
+            reason: 'SQL_RESOURCE_LIMIT_REACHED',
+            resourceType: 'statement elements',
+            limit: 4096,
+            databaseErrorCode: 'ER_MAX_ALLOWED_COLUMNS',
+            databaseErrorNumber: 45065,
+        },
+    },
+    {
+        name: 'invalid-column-count',
+        source: parser,
+        error: () => createFatalError('Server announced an invalid column count (-1)', 45065),
+        expected: { reason: 'SQL_INTERNAL_ERROR', errorType: 'engine internal', databaseErrorCode: 'ER_MAX_ALLOWED_COLUMNS' },
+    },
+    {
         name: 'max-allowed-packet',
         source: 'mariadb/lib/io/packet-output-stream.js',
         error: () => createError('query size (16777217) is >= to max_allowed_packet (16777216)', 45046),
@@ -287,3 +320,63 @@ describeSyntheticErrors('mariadb', () => ({ getErrorReason: (error) => getMariaD
         expected: { reason: 'SQL_INTERNAL_ERROR', errorType: 'engine internal' },
     },
 ])
+
+// On MySQL the driver still names its own errors (every number between 45001 and 45999), while a number of the engine
+// is named as MySQL names it
+describeSyntheticErrors(
+    'mariadb on MySQL',
+    () => ({ getErrorReason: (error) => getMariaDBErrorReason(error, 'mySql'), isError: (e: unknown) => isMariaDBError(e) }),
+    [
+        {
+            name: 'connect-timeout',
+            source: connection,
+            error: () => createFatalError('Connection timeout: failed to create socket after 1001ms', 45012),
+            expected: { reason: 'SQL_TIMEOUT', timeoutType: 'connection', databaseErrorCode: 'ER_CONNECTION_TIMEOUT', databaseErrorNumber: 45012 },
+        },
+        {
+            name: 'clear-password-without-tls',
+            source: authentication,
+            error: () => createFatalError('mysql_clear_password authentication requires TLS or a local socket', 45064),
+            expected: {
+                reason: 'SQL_CONNECTION_ERROR',
+                errorType: 'invalid connection configuration',
+                databaseErrorCode: 'ER_CLEAR_PASSWORD_WITHOUT_SSL',
+                databaseErrorNumber: 45064,
+            },
+        },
+        {
+            name: 'more-columns-than-max-allowed-columns',
+            source: parser,
+            error: () =>
+                createFatalError(
+                    'Server announced 5000 columns, exceeding maxAllowedColumns (4096). Metadata is refused to prevent unbounded memory allocation.',
+                    45065,
+                ),
+            expected: {
+                reason: 'SQL_RESOURCE_LIMIT_REACHED',
+                resourceType: 'statement elements',
+                limit: 4096,
+                databaseErrorCode: 'ER_MAX_ALLOWED_COLUMNS',
+                databaseErrorNumber: 45065,
+            },
+        },
+        {
+            name: 'error-of-mysql-5-7-not-in-8-4',
+            source: 'MySQL 5.7: set session query_cache_type = 1',
+            error: () => createError('Query cache is disabled; restart the server with query_cache_type=1 to enable it', 1651),
+            expected: { reason: 'SQL_INTERNAL_ERROR', errorType: 'engine internal', databaseErrorCode: 'ER_QUERY_CACHE_DISABLED', databaseErrorNumber: 1651 },
+        },
+        {
+            name: 'another-error-of-mysql-5-7-not-in-8-4',
+            source: 'MySQL 5.7: a variable of type varchar in the limit of a procedure',
+            error: () => createError('A variable of a non-integer based type in LIMIT clause', 1691),
+            expected: { reason: 'SQL_INVALID_SQL_STATEMENT', databaseErrorCode: 'ER_WRONG_SPVAR_TYPE_IN_LIMIT', databaseErrorNumber: 1691 },
+        },
+        {
+            name: 'driver-number-without-a-code-of-the-table',
+            source: 'a number of the driver a later version adds',
+            error: () => createError('a new error of the driver', 45099),
+            expected: { reason: 'SQL_UNKNOWN', databaseErrorCode: 'UNKNOWN', databaseErrorNumber: 45099 },
+        },
+    ],
+)

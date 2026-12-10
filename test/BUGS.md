@@ -14,12 +14,12 @@ suite stays green. What fixing one includes is in
 
 Whether you're **documenting** a new bug or **picking up an entry to
 fix**, read every section of this file (every open entry below, the
-"How to write an entry" recipe, the bug-shape presets at the bottom).
+"How to write an entry" recipe, the searches per bug shape at the bottom).
 None is optional. This section in particular is the one prior sessions
 skipped — internalise it before any `grep` or `Read` over `src/`:
 
 1. **Read [`CODE_SEARCH.md`](./CODE_SEARCH.md) in full** once at session
-   start (the doors, the sections, the presets, the cross-cutting reading
+   start (the doors, the sections, the tasks, the cross-cutting reading
    conventions — all of it is operational). Pay special attention to
    [§ "This tool vs. textual search"](./CODE_SEARCH.md#this-tool-vs-textual-search):
    it defines when `tests:where-is` answers the question (symbol
@@ -37,12 +37,7 @@ skipped — internalise it before any `grep` or `Read` over `src/`:
    `// TODO[LIMITATION]`, `// NOT-SUPPORTED`, `// NOT-APPLICABLE`), and the wrap shape
    across cells — in one report.
 
-   Recent miss: an entry on `virtualColumnFromFragment` named
-   `View.ts` and `Values.ts`; the symbol also lives in `Table.ts`.
-   A fix that grepped only the two listed files would have left
-   `Table.ts` regressed. `--declared full` lists all three.
-
-The presets for the two main bug shapes live in
+The tasks for the two main bug shapes live in
 [§ "Common bug shapes"](#common-bug-shapes) below
 (read them, even if your bug is "obvious"); the searcher-first triage
 flow for test authors lives in
@@ -97,10 +92,7 @@ fixes it, not of whoever found it.
 `bun run tests:where-is --search <symbol> --declared full` lists ALL
 declaration sites. Trust the index over the entry: the files named in
 the open entry are the ones known when it was filed, and they can be
-**incomplete**. (Past miss: an entry on `virtualColumnFromFragment`
-named `View.ts` and `Values.ts`; the symbol also lives in `Table.ts`
-and a fix that grepped only the two listed files would have left
-`Table.ts` regressed.)
+**incomplete**.
 
 Then gather the context appropriate to the bug's shape:
 

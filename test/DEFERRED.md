@@ -2,6 +2,8 @@
 
 Work the maintainer decided to do later, written down so it isn't lost.
 It is a working list: an entry leaves when the work is done or dropped.
+Only the maintainer puts work off: what an agent leaves unfinished goes in its
+report, never here.
 Bugs found and left for later go in [`BUGS.md`](./BUGS.md), not here.
 
 Each entry says what it is, why it waits, and what is already known.
@@ -44,21 +46,6 @@ Each entry says what it is, why it waits, and what is already known.
   - What the SQL data type of a value drives: the cast and the type of a
     parameter for the query runner, and the type and size of the out bind of a
     `returning` on Oracle.
-
-## Type system: the text of a uuid in an aggregate
-
-- **What:** check on the real engines that `max`, `min` and `anyValue` of the
-  text of a uuid (`max(t.id.asString())`) give the text as the other texts of a
-  uuid: in lower case on SQL Server, and converted to text on MariaDB where it
-  meets another text.
-- **Why deferred:** found while the text of a uuid became a data type of its
-  own, a change that keeps the behaviour; it needs the final round on the real
-  engines of the type system.
-- **Known:** the aggregate of the text of a uuid is still the uuid in SQL
-  (`max(uniqueidentifier)` on SQL Server, the native uuid of MariaDB), but the
-  library treats it as a plain text, as it did before: the reading doesn't lower
-  it, and the SQL doesn't convert it where it meets another text. `valueWhenNull`
-  converts it already.
 
 ## Type system: `asInt` of an int whose value has decimals
 
@@ -135,51 +122,6 @@ Each entry says what it is, why it waits, and what is already known.
   to raise it.
 - **Why deferred:** not started.
 
-## A cleanup proposal for dead code in `src/`
-
-- **What:** a list of code in `src/` that no test reaches and that looks
-  removable, for the maintainer to review.
-- **Why deferred:** a guard without a typed input is often defence against
-  values from JavaScript, JSON or `any` (see
-  [`COVERAGE_RUNBOOK.md`](./COVERAGE_RUNBOOK.md)). Nothing is deleted without
-  that review.
-
-## Temporal values for the date and time types
-
-- **What:** accepting and returning the values of JavaScript's `Temporal` for
-  the date and time types: `Temporal.PlainDate` for `localDate`,
-  `Temporal.PlainTime` for `localTime`, `Temporal.PlainDateTime` for
-  `localDateTime`, and probably `Temporal.Instant` for the instant columns
-  (`timestamptz`, `datetimeoffset`, Oracle `TIMESTAMP WITH TIME ZONE`).
-- **Why deferred:** the work on dates in any time zone keeps `Date`, and makes
-  it right first. Temporal comes after, with its own design.
-- **Known (2026-11-08):**
-  - `Temporal` is a global in Node 26.1 and Bun 1.4.4 (run), and TypeScript 7
-    ships `lib.esnext.temporal.d.ts`. Not checked: Node 22 and 24, and which
-    `lib` the library's consumers compile with.
-  - A plain value has no zone, which is what these types mean: with it, the
-    process zone stops mattering, and a wall clock that doesn't exist locally
-    (the spring-forward hour) no longer moves.
-  - The text the connections send for dates in any time zone (`'2024-01-14'`,
-    `'09:15:30.000'`, a date-time with the process offset on PostgreSQL and SQL
-    Server, without it on MySQL and MariaDB) is close to what Temporal's
-    `toString()` gives; a Temporal value would send its own text, with no
-    offset for a plain value.
-  - Temporal holds nanoseconds and `Date` milliseconds: PostgreSQL keeps
-    microseconds and SQL Server `datetime2` 100 ns. Keeping them on reading
-    needs the driver's text, not its `Date`: the per-query parsers of PGlite,
-    or the driver options that hand text. Rebuilding a `Date` from its UTC
-    components, which the reading side of the time-zone work does on some
-    drivers, is for `Date` only.
-  - Places that check `instanceof Date` today: `transformValueToDB` /
-    `transformValueFromDB` in the connections (`AbstractConnection`,
-    `SqlServerConnection`, `OracleConnection`), the `inferType` of
-    `MssqlPoolQueryRunner`, and the decode of `aggregateAsArray` JSON.
-  - To decide then: whether the choice is per connection or per column type,
-    how the TypeScript types of the three value sources change, and what
-    `Temporal.ZonedDateTime` maps to (only Oracle `TIMESTAMP WITH TIME ZONE`
-    keeps a region name).
-
 ## Other conventions of a `localTime` on Oracle
 
 - **What:** Oracle has no type of a time alone, and the library keeps a
@@ -220,7 +162,7 @@ Each entry says what it is, why it waits, and what is already known.
 
 ## External dates to watch
 
-- **PostgreSQL 19:** general availability planned for 2026-11-19. The `newest`
+- **PostgreSQL 19:** released on 2026-11-19. The `newest`
   image in [`lib/dockerImages.ts`](./lib/dockerImages.ts) is `postgres:18-alpine`.
 - **Prisma 8 final:**
   [`docs/configuration/query-runners/combining-with-another-library.md`](../docs/configuration/query-runners/combining-with-another-library.md)
@@ -231,39 +173,14 @@ Each entry says what it is, why it waits, and what is already known.
   (or its module system) is released.
 - **TypeScript 7.1 and tsrs 7.1 final:** `package.json` pins the release
   candidates, `typescript` `7.1.1-rc` (tsgo: `build`, `measure:compiler`,
-  `validate:tests --compiler tsgo`) and `tsrs` `7.1.0-rc.1` (`validate`,
+  `validate:tests --compiler tsgo`) and `tsrs` `7.1.0-rc.3` (`validate`,
   `validate:tests`, the API of the tools through `test/lib/tsApi.ts`). When the
   finals ship, raise both, run `validate:tests` with each compiler, compare the
   diagnostics of the `types.negative` cells byte for byte and the `.d.ts` of
   `dist/`, and save a new baseline of `measure:compiler`.
-
-## The code searcher: the keys of run time apart from the brands
-
-- **What:** `--ref-brand` of `tests:where-is` presents `[impl]` as a brand of
-  types, but `impl` is a symbol of run time (`Symbol('ts-sql-query.impl')`), not
-  a mark (`declare const …: unique symbol` in `src/vocabulary/marks.ts`). The
-  indexer should tell a `brand` (a `declare const` without initializer) from a
-  `key` (a symbol created with `Symbol(...)`), and record an element access whose
-  argument resolves to such a symbol (`obj[impl]`) as a `key-access`, so that
-  "who reads the state of a table" has an answer; today only `x[impl].field` has
-  one, through `--ref-property field`.
-- **Why deferred:** it doesn't change what the searcher finds, and it changes the
-  schema of the index.
-- **Known:** it needs a check in `tests:where-is:check` that fails before the
-  change and passes after.
-
-## The second pass of `fmt`
-
-- **What:** [`scripts/fmt.sh`](../scripts/fmt.sh) runs oxfmt twice; remove the
-  second pass (and its note in `fmt --help` and in CLAUDE.md, "in two passes")
-  when oxfmt reaches its own format in one.
-- **Why deferred:** oxfmt 0.82.0, the version pinned in `package.json`, doesn't:
-  a few member chains change again in a second pass. `fmt:check` runs one pass in
-  check mode, so it passes only on what two passes wrote.
-- **Known:** check it on each new version of oxfmt: from the tree before a
-  format (`git show <rev>:<file>` to a scratch folder, with `.oxfmtrc.json`), run
-  one pass and then `--check`; if every file passes on the whole of `src`, `test`
-  and `scripts`, drop the second pass.
+- **A new oxfmt:** `scripts/fmt.sh` runs it twice because 0.82.0 doesn't reach
+  its own format in one pass. If one pass over `src`, `test` and `scripts` before
+  a format leaves nothing for `--check`, drop the second pass.
 
 ## Geometry types
 

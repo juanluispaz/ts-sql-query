@@ -150,51 +150,13 @@ abort the whole audit**. One rule reaches past the cells: the `src/` arm of
 
 ### Severity model
 
-A declarative table in [`rules.ts`](rules.ts):
-
-```ts
-export const RULE_SEVERITY = {
-  'symmetry':               'error',  // structural — whole-matrix cell parity; back to error now the cross-db backlog is cleared and the matrix is clean
-  'mock-only':              'error',  // most severe: the test never validates against the real engine
-  'mirror-image':           'error',  // anti-cheat
-  'one-sided-guard':        'error',  // anti-cheat — DESIGN §1
-  'uuid-literal':           'error',  // a malformed-UUID literal mock accepts but a real engine rejects
-  'as-any':                 'error',  // a cast to `any` bypassing the public typed API
-  'any-type':               'error',  // an `any` type annotation (use a precise type or `unknown`)
-  'as-unknown-as':          'error',  // `x as unknown as T` — the double-assertion laundering that replaces `as any`
-  'meaningless-cast':       'error',  // a cast to `unknown` / `null` / `never` / `void` — a pointless type-checker bypass
-  'meaningless-type':       'error',  // the `unknown` / `null` / `never` / `void` type annotation (mirror of any-type)
-  'type-cast':              'error',  // any other `x as T` / `<T>x` assertion — may force the type or want `satisfies` (as const + cast carve-outs exempt)
-  'non-public-api':         'error',  // a relative import into src, an alias past an exports entry / a testing module, or an import of non-admitted test/lib; an export of a testing module without its reason
-  'commented-test-reason':  'error',  // a commented-out test with no TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE reason
-  'grouped-commented-tests': 'error', // several commented-out tests crammed into one comment block, sharing a single reason marker — split so each carries its own
-  'empty-snapshot':         'error',  // an un-baked `toMatchInlineSnapshot()` in live code (commented placeholders are AST-exempt)
-  'ts-expect-error':        'error',  // `@ts-expect-error` outside a types.negative cell — a type-error bypass
-  'eslint-disable-type':    'error',  // eslint-disable of a type-soundness lint — the lint twin of as-any/any-type
-  'eslint-disable-other':   'error',  // eslint-disable of any other (non-type) lint — tracked separately
-  'skipped-test-reason':    'error',  // `test.skip` / `test.todo` with no TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE reason — the .skip twin of commented-test-reason
-  'skip-real-db':           'error',  // `test.skipIf(realDbEnabled)` — a mock-only evasion at the registration level
-  'misplaced-marker':       'error',  // a TODO[BUG]/TODO[LIMITATION]/NOT-SUPPORTED/NOT-APPLICABLE marker not at a test
-  'tautology':              'error',  // a provably-constant assertion (literal-self-compare, same-expression, `.length` ≥ 0)
-  'no-assertion-runtime':   'error',  // a test that runs a query (execute*) but asserts nothing — always green
-  'empty-catch':            'error',  // an empty `catch { }` with no deliberate throw in the try — swallows a real failure
-  'weak-boolean':           'error',  // `expect(x).toBeTruthy()` / `toBeFalsy()` — pins truthiness, not the value
-  'weak-matcher':           'error',  // asymmetric matcher / `.toContain`/`.toMatch` on a value — approximate reserved for a diagnostic blob (error/stack) only
-  'close-to':               'error',  // `toBeCloseTo` outside a real-DB branch — its own (lenient) rule, separate from the rigid weak-matcher
-  'non-deterministic-input': 'error', // `new Date()` / `Date.now()` / `Math.random()` as a query input (mock data carved out)
-  'manual-connection':      'error',  // `new *Connection(runner)` in a test body — drops the 2nd compatibilityVersion arg (silent Infinity); an explicit 2nd arg is carved out
-  // meta-rules that protect the suppression mechanism — `error` from day 1:
-  'disable-without-reason': 'error',
-  'unknown-rule':           'error',
-  'unused-ignore':          'error',  // a stale `tests-audit-disable` that matches no finding
-}
-```
-(Every rule is `error`. A new rule with a backlog lands at `warn` and is promoted to `error` on its own, when its backlog is cleared.)
+The severity of each rule is the table `RULE_SEVERITY` of [`rules.ts`](rules.ts), with a line on what each one
+catches. Every rule is `error`; a new rule with a backlog lands at `warn` and is promoted to `error` on its own, when
+its backlog is cleared.
 
 - Exit 1 **iff** there is ≥1 finding of severity `error`. `symmetry` is folded
   into the same Findings pipeline (rule id `symmetry`), so its severity is read
-  from this table like any other rule — it is now `error`, so a divergence
-  blocks.
+  from this table like any other rule.
 - Promoting a rule from `warn` is a one-line `'warn'` → `'error'` edit,
   recorded in the commit.
 - `--only <rule-id>` runs a single rule. `--explain` adds the violated rule + a fix
@@ -209,15 +171,12 @@ so a cheat leaves a visible trail a reviewer sees.
 Grammar — on the line immediately above the flagged node:
 
 ```ts
-// tests-audit-disable-next-line mirror-image -- engine-autogenerated id; see
-// EXTERNAL_CAVEATS § "Could test more if real DB were on"
+// tests-audit-disable-next-line mirror-image -- engine-autogenerated id
 if (!ctx.realDbEnabled) expect(id).toBe(1)
 ```
 
-`// tests-audit-disable-next-line <rule-id> -- <non-empty reason>` (the eslint/oxlint syntax; `tests-audit-disable-line` for a trailing comment). The reason should cite
-the documenting section ([`EXTERNAL_CAVEATS.md`](../../EXTERNAL_CAVEATS.md)
-hosts the finite legitimate-guard set) where one applies; the format is free,
-the **reason is mandatory**.
+`// tests-audit-disable-next-line <rule-id> -- <non-empty reason>` (the eslint/oxlint syntax; `tests-audit-disable-line` for a trailing comment). The format of
+the reason is free; the **reason is mandatory**.
 
 The **meta-rules were `error` from day 1**, before the real rules were
 promoted, because they guard the suppression mechanism itself — the cheat

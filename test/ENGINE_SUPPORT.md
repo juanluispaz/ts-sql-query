@@ -18,40 +18,12 @@ backlog. Do not "work down" this file.
 
 ## Which catalogue an entry belongs to
 
-| File | What it catalogues | Marker | Pending? |
-|---|---|---|---|
-| [`BUGS.md`](./BUGS.md) | defects in `src/` — the library should do it and fails | `// TODO[BUG]:` | yes, fix it |
-| [`LIMITATIONS.md`](./LIMITATIONS.md) | deliberate gaps in `src/`, or a case this harness can't drive | `// TODO[LIMITATION]:` | maybe, if the decision changes |
-| **This file** | the engine / this engine version / its build / the driver can't run it | `// NOT-SUPPORTED:` | **no — not ours to close** |
-| symmetry + `types.negative/` | a **dialect** boundary the type surface itself draws | `// NOT-APPLICABLE:` | **no — permanent by design** |
-
-**The decision rule** — *is there a change in **this repo** that re-enables
-the test in **this cell**?*
-
-- **Yes** → `TODO[LIMITATION]` (or `TODO[BUG]` if the library is simply
-  wrong). It is actionable debt and belongs in `LIMITATIONS.md`.
-- **No — only an external upgrade would** → `NOT-SUPPORTED`, here.
-
-An in-repo close path counts **only when it covers every connector of the
-dialect**. A workaround that would rescue four SQLite runners and leave
-one behind (registering a user-defined function, which Bun SQL's sqlite adapter
-can't do) does not make the gap actionable debt; SQL that gives the result on
-all of them does.
-
-**`NOT-SUPPORTED` vs `NOT-APPLICABLE`** — both are permanent; they differ
-in **who draws the boundary**, and only `NOT-APPLICABLE` keeps a live test:
-
-- `NOT-APPLICABLE` — the **type surface** draws it. The method is not typed
-  on this connection, or the overload resolves to `never`, so the call
-  cannot even be written here; it usually has a `types.negative/`
-  counterpart. The SQL is still worth asserting through the mock, so the
-  test may stay **live but mock-only**.
-- `NOT-SUPPORTED` — the **runtime** draws it. The call compiles, the
-  library emits SQL, and the engine rejects it, lacks the function, or
-  evaluates it differently. There is nothing left to assert: a mock run
-  would only replay the suite's own seeded values through a query no
-  engine of this cell can execute. The test stays **commented out**, full
-  canonical body preserved, exactly like a `NOT-APPLICABLE` placeholder.
+The four catalogues, their markers and how to choose are in
+[`LIMITATIONS.md` § The decision rule](./LIMITATIONS.md#the-decision-rule). An entry is
+here when no change in this repository re-enables the test on every connector of
+the dialect: only an external upgrade does. Such a test stays **commented out**,
+never live over the mock: a mock run would only replay the suite's own seeded
+values through a query no engine of this cell can execute.
 
 ## Library policy on engine feature support
 
@@ -122,7 +94,7 @@ Each folder covers a range of `compatibilityVersion`, and the range can hold ver
 
 | Engine | Version (image) | Folders | End of standard support | Extended support | Supported today | Tier | Source |
 |---|---|---|---|---|---|---|---|
-| PostgreSQL | 18 (`postgres:18-alpine`, 18.6; PGlite 0.5.11 is 18.6 in every folder) | `postgres/newest` | 2030-11-14 (last minor release) | none | yes | newest | [versioning](https://www.postgresql.org/support/versioning/) |
+| PostgreSQL | 18 (`postgres:18-alpine`, 18.6; PGlite 0.5.17 is 18.7 in every folder) | `postgres/newest` | 2030-11-14 (last minor release) | none | yes | newest | [versioning](https://www.postgresql.org/support/versioning/) |
 | PostgreSQL | 17 (`postgres:17-alpine`, 17.11) | `postgres/oldest` | 2029-11-08 | none | yes | supported | [versioning](https://www.postgresql.org/support/versioning/) |
 | MySQL | 26.10 Innovation (`mysql:26.10`, 26.10.0; the last is 26.10.0.1, 2026-11-24) | `mysql/newest` | until the next Innovation release; no date published | none | yes | newest | [releases](https://dev.mysql.com/doc/refman/8.4/en/mysql-releases.html), [26.10 notes](https://dev.mysql.com/doc/relnotes/mysql/26.10/en/) |
 | MySQL | 8.0 (`mysql:8.0`, 8.0.46) | `mysql/8_000_017`, `mysql/8_000_000` | Premier April 2025 | April 2026 (Sustaining Support since 2026-04-21) | no | out of support | [Lifetime Support Policy](https://www.oracle.com/us/assets/lifetime-support-technology-069183.pdf), [EOL notice](https://www.mysql.com/support/eol-notice.html) |
@@ -147,10 +119,10 @@ Each folder covers a range of `compatibilityVersion`, and the range can hold ver
 - **MySQL** gives a long term release 5 years of Premier and 3 of Extended support; an Innovation release is supported
   only until the next one, with no date published.
 - **SQLite has no vendor support**: every folder of SQLite runs the engine each driver ships, and only the SQL emitted
-  for its `compatibilityVersion` changes. Measured with `select sqlite_version()` on 2026-12-09 (macOS, Bun 1.4.5,
-  Node 26.13.1): `better-sqlite3` 13.0.3 ships 3.53.4; `bun_sqlite` and `bun_sql_sqlite` (Bun 1.4.5) 3.54.0;
+  for its `compatibilityVersion` changes. Measured with `select sqlite_version()` on 2026-12-10 (macOS, Bun 1.4.5,
+  Node 26.13.1): `better-sqlite3` 13.2.0 ships 3.54.1; `bun_sqlite` and `bun_sql_sqlite` (Bun 1.4.5) 3.54.0;
   `node_sqlite` (Node 26.13.1) 3.54.1, another version on another Node; `sqlite-wasm-OO1`
-  (`@sqlite.org/sqlite-wasm` 3.54.1-build1) 3.54.1. Under `bun run tests`, the `node_sqlite` cells run Bun's
+  (`@sqlite.org/sqlite-wasm` 3.55.0-build1) 3.55.0. Under `bun run tests`, the `node_sqlite` cells run Bun's
   implementation.
 
 Versions supported by their vendor today that fall in the range of a folder and that the matrix doesn't run (facts on
@@ -751,7 +723,7 @@ connection to an earlier version must say its own.
 [MariaDB added `UPDATE ... RETURNING` (and the matching `OLD_VALUE(col)` helper) in MariaDB 13.0.1](https://jira.mariadb.org/browse/MDEV-5092)
 (GA in 13.0.2). The library tracks that via the `>= 13_000_001`
 `compatibilityVersion` breakpoint documented in
-[`docs/databases/mariadb/index.md`](../docs/databases/mariadb/index.md);
+[`docs/databases/mariadb/versions.md`](../docs/databases/mariadb/versions.md);
 at `newest` (the default `Number.POSITIVE_INFINITY`) the
 `MariaDBSqlBuilder` emits the new syntax, including
 `returning old_value(col)` for `tTable.oldValues()` references.
@@ -833,8 +805,8 @@ cells) and `config.simultaneous-assignment` (the flag).
 
 ### MariaDB rejects RETURNING on multi-table DML (verified against 13.0.2)
 
-Separate from the version gate above, the `mariadb` SqlBuilder emits a
-DML shape that MariaDB rejects independent of the RETURNING version gate.
+Separate from the version gate above, MariaDB rejects a shape of DML whatever its
+version.
 Verified by running the emitted SQL against a real MariaDB 13.0.2
 container:
 
@@ -848,10 +820,8 @@ container:
   `update.allow-when.from-and-joins`, `delete.using.variants` and
   `delete.allow-when.using-and-joins`.
 
-This stays `NOT-SUPPORTED` rather than `NOT-APPLICABLE` because the
-library emits the SQL (no type-level narrowing) and a future MariaDB
-release could accept this shape. Re-probe against the real engine before
-reactivating.
+So the types reject it (`NOT-APPLICABLE`, with its negative tests); a future MariaDB
+release could accept this shape.
 
 
 

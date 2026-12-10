@@ -46,7 +46,7 @@ uses.
 | **Why you must never run two heavy jobs at once (non-negotiable)** | [`CLI.md` § One heavy job at a time](./CLI.md#one-heavy-job-at-a-time) |
 | Run every check before a push (`gate`) or before publishing, against the real engines (`gate:real`), under the lock of the heavy jobs | [`CLI.md` § Gates](./CLI.md#gates); how a round of work is organised: [`MAINTAINING.md`](../MAINTAINING.md) |
 | Quick `tests` commands and the inner-loop discipline | [`CLI.md`](./CLI.md) |
-| Coverage runs and report formats (html, monocart, etc.) | [`CLI.md` § Coverage](./CLI.md#coverage) |
+| Coverage runs and report formats (html, monocart, etc.) | [`COVERAGE.md`](./COVERAGE.md) |
 | Wall-time numbers for each invocation, bun vs vitest | [`BENCHMARKS.md`](./BENCHMARKS.md) |
 | Measure the speed and the garbage of the library's hot path (build, convert, read; no database), and compare with a baseline (`bench`) | [`bench/README.md`](./bench/README.md) |
 | Validate the documentation code examples (type-check + mock SQL tests of the doc snippets) | [`DOC_CODE_EXTRACTOR.md`](./DOC_CODE_EXTRACTOR.md) |
@@ -131,30 +131,11 @@ defects across 5 dialects, every one years old.
 get explained / get tested"* in one report. **Read
 [`CODE_SEARCH.md`](./CODE_SEARCH.md) in full once at session start** —
 doors, sections, tasks (`--for`) and reading conventions are all operational.
-Pay special attention to
-[§ "This tool vs. textual search"](./CODE_SEARCH.md#this-tool-vs-textual-search):
-it is the gate that decides searcher vs grep per question. The hot spots
-where the docs wire it into the flow are below — use them as quick
-reminders, not as a substitute for reading the searcher doc once.
+[§ "This tool vs. textual search"](./CODE_SEARCH.md#this-tool-vs-textual-search)
+is the gate that decides searcher vs grep per question.
 
-**Before you `grep`** — if your next move targets a symbol, type, member
-or SQL token, the searcher already models it. Reach for one of these:
-
-| If you were about to grep for… | Use this instead |
-|---|---|
-| a method / type / symbol name in `src/` (`virtualColumnFromFragment`) | `--search <name> --declared full` — every declaration site (the lesson the `Table.ts` miss taught: a bug entry can name two files when the symbol lives in three) |
-| "what helper exists that contains this token?" (`NoTableOrViewRequired`) | `--search-pattern-summary '<token>'` — pick-list of every matching name with kind, visibility, count, sample |
-| "who overrides / implements this?" | `--for overrides` — every declaration, each class that overrides or inherits it, the version gates |
-| "who calls this from the public surface?" | `--for reach` — call-chain stopping at the first public caller |
-| "from this signature, what types does it compose and where do they live?" | `--location-target types` (or `--ref-type-arg` for blast radius of a type alias) |
-| "what dispatches on this `unique symbol` brand?" | `--location-target brand` or `--ref-brand` |
-| a SQL token → the builder code that emits it | `--emits-keyword '<sql-fragment>'` |
-| every place a name appears anywhere (high recall fallback) | `--name-search full` |
-
-Grep still wins for **literal prose** (comments, doc bodies, `EXTERNAL_CAVEATS.md`
-catalogues), **switch case literals** (`case 'x'`), **byte-anchored mass edits**
-(perl/python on file positions) and **exact occurrence counts**. The rule of
-thumb lives in [`CODE_SEARCH.md`](./CODE_SEARCH.md#this-tool-vs-textual-search).
+**Before you `grep`** for a symbol, a type, a member or a SQL token, the searcher
+already models it: its doors and sections are in [`CODE_SEARCH.md`](./CODE_SEARCH.md).
 
 Then, for the tasks of a round (`--for <task>`; the table of tasks is in [`CODE_SEARCH.md` § Tasks](./CODE_SEARCH.md#tasks----for-task)):
 
@@ -200,6 +181,7 @@ the agent consuming them.
 | The `tests:audit` tool — symmetry check + anti-cheat content rules, the severity model, the `tests-audit-disable-*` suppression | [`lib/audit/AUDIT.md`](./lib/audit/AUDIT.md) |
 | How the mock of a cell imitates its real runner | [`TEST_LIB.md`](./TEST_LIB.md#how-the-mock-of-a-cell-imitates-its-runner) |
 | The linter (`bun run lint`, `lint:types`) — its profiles, the rules of the project's plugin, the exceptions, how to add a rule | [`lib/lint/README.md`](./lib/lint/README.md) |
+| How the tooling reads TypeScript (the API of TypeScript 7.1) | [`lib/TS_API.md`](./lib/TS_API.md) |
 | Docker container reuse, schema/seed revalidation, per-worker DBs | [`ENGINE_LIFECYCLE.md`](./ENGINE_LIFECYCLE.md) |
 | The WASM lifecycle (pglite, sqlite-wasm-OO1) | [`ENGINE_LIFECYCLE.md` § WASM lifecycle](./ENGINE_LIFECYCLE.md#wasm-lifecycle) |
 
@@ -217,6 +199,9 @@ test/
 │   ├── FaultInjectingQueryRunner.ts      ← transaction faults on demand
 │   ├── backends.ts                       ← `isRealDbEnabled`, `RealDbBackend`
 │   ├── assertType.ts                     ← `Exact<A,B>`, `assertType<T extends true>`
+│   ├── ownProcess.ts                     ← a process of its own for a test that changes what isn't ours
+│   ├── tsApi.ts                          ← the API of TypeScript 7.1 (TS_API.md)
+│   ├── authoring/                        ← tests:propagate, tests:mark, tests:sync-transform, docs:sql-tabs
 │   ├── audit/                            ← tests:audit: symmetry check + anti-cheat rules (AUDIT.md)
 │   ├── lint/                             ← the plugin of the linter, the rules of the project (README.md)
 │   ├── containerLifecycle.ts             ← container/per-worker infra
@@ -232,6 +217,8 @@ test/
 │   ├── codeIndexer/                      ← builds the queryable SQLite code map (tests:index, CODE_INDEXER.md)
 │   └── codeSearcher/                     ← searches that map: where-is a symbol (tests:where-is, CODE_SEARCHER.md)
 ├── runners/                              ← query-runner tests, outside the matrix (RUNNER_TESTS.md)
+├── environments/                         ← tests of the zone of the process and the database (ENVIRONMENT_TESTS.md)
+├── bench/                                ← the bench of time and garbage (bench/README.md)
 ├── templates/                            ← doc-code templates (DOC_CODE_EXTRACTOR.md)
 └── db/<database>/<compatibilityVersion>/<connector>/
                                           ← test cells; see PER_DATABASE_LAYOUT.md
@@ -240,9 +227,9 @@ test/
 - `<database>` = one of `docs/databases/*.md`
   (`mariadb`, `mysql`, `oracle`, `postgres`, `sqlite`, `sqlserver`).
 - `<compatibilityVersion>` = `newest` (default,
-  `Number.POSITIVE_INFINITY`), the literal numeric value of a
-  documented breakpoint other than the highest, which `newest` covers (e.g.
-  `10_005_000`, `8_000_017`), or `oldest` (the `< lowest-breakpoint` zone).
+  `Number.POSITIVE_INFINITY`), the literal numeric value of a jump of
+  capability of the engine (e.g. `10_005_000`, `8_000_017`), or `oldest`
+  (below all of them).
 - `<connector>` = a query runner of that database, named after its page in
   `docs/databases/*/query-runners/*.md` or `additional/*.md`;
   `<connector>-sync`, the same runner driven synchronously; a storage twin such
@@ -257,13 +244,8 @@ library's compatibility mode against that engine, not an older one.
 
 ## TL;DR commands
 
-> **One heavy job at a time.** Never run two of these concurrently — the
-> whole matrix peaks roughly 16 GB under vitest and the newest typecheck roughly 6 GB, so the second one gets
-> OOM-killed (`EXIT=137`) and the survivor reports bogus contention
-> timeouts. **The engines count too**: under `--docker` the containers hold
-> roughly 7 GB at rest inside a Docker VM provisioned roughly 12 GB, and container
-> reuse keeps them up BETWEEN runs — `bun run tests:stop-containers` frees
-> them before a heavy non-docker job. Wait for each to finish. See
+> **One heavy job at a time**, with the engines of `--docker` counted in the
+> same memory:
 > [`CLI.md` § One heavy job at a time](./CLI.md#one-heavy-job-at-a-time).
 
 ```bash

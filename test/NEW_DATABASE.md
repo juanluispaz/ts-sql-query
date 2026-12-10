@@ -14,8 +14,8 @@ database has to satisfy see [`PER_DATABASE_LAYOUT.md`](./PER_DATABASE_LAYOUT.md)
 ## Adding a database
 
 0. **Read the docs first.** Open
-   `docs/databases/<database>/index.md` for the
-   compatibility ladder, the type mappings and any
+   `docs/databases/<database>/versions.md` for the
+   compatibility ladder, and the pages of the database for the type mappings and any
    sequence/`RETURNING`/dialect quirks. Open every
    `docs/databases/<database>/query-runners/<connector>.md` you plan
    to wire — that page gives you the runner class, the driver package, and
@@ -81,10 +81,9 @@ database has to satisfy see [`PER_DATABASE_LAYOUT.md`](./PER_DATABASE_LAYOUT.md)
    (compile-time only). See
    [`WRITING_TESTS.md` § Negative type tests](./WRITING_TESTS.md#negative-type-tests).
 
-4. **Create one folder per documented compatibility zone**: `newest/`, the
-   literal numeric value for each docs breakpoint except the highest (it emits
-   the same SQL as `newest`, which covers it), and `oldest/`. Naming
-   per [`PER_DATABASE_LAYOUT.md` § `<version>/`](./PER_DATABASE_LAYOUT.md#version--compatibility-version-folders).
+4. **Create one folder per jump of capability of the engine**: `newest/`,
+   `oldest/` and the literal numeric value of each one between. What a jump is,
+   and the naming, in [`PER_DATABASE_LAYOUT.md` § `<version>/`](./PER_DATABASE_LAYOUT.md#version--compatibility-version-folders).
 
 5. **For each connector valid for that version**, create
    `test/db/<database>/<version>/<connector>/setup.ts` calling the
@@ -94,8 +93,7 @@ database has to satisfy see [`PER_DATABASE_LAYOUT.md`](./PER_DATABASE_LAYOUT.md)
 6. **Copy the test file set of any existing cell**
    (`select.basic.test.ts`, `insert.returning.test.ts`,
    `docs.<page>.test.ts`, …) — same file names, same `describe`/`test`
-   names. The sqlite canonical (`test/db/sqlite/newest/bun_sqlite/`) is the
-   cheapest source.
+   names. `test/db/postgres/newest/pg/` has the fullest surface.
 
 7. **Bake snapshots**: `bun run tests <database> --update-snapshots`.
 
@@ -177,9 +175,9 @@ above:
 
 A new `<compatibilityVersion>` folder under an existing database:
 
-1. **Confirm the breakpoint exists** in
-   `docs/databases/<database>/index.md`. The highest documented
-   breakpoint gets no folder: it emits the same SQL as `newest`.
+1. **Confirm it is a new jump of capability** of the engine, not one more
+   version
+   ([`PER_DATABASE_LAYOUT.md` § `<version>/`](./PER_DATABASE_LAYOUT.md#version--compatibility-version-folders)).
 
 2. **Create the folder** with the literal numeric value as its name (e.g.
    `10_005_000`, `8_000_017`). Underscores per JS numeric literal
@@ -227,21 +225,10 @@ When wiring a new database, connector or version, the dialect-specific
 notes in [`EXTERNAL_CAVEATS.md`](./EXTERNAL_CAVEATS.md) tell you which
 tests are commented out in similar cells of other databases. Use them as a
 checklist to avoid re-discovering constraints already characterised
-elsewhere:
+elsewhere. One more, of a connector: `bun_sql_sqlite` cannot register
+`uuid_str`, so its `'uuid-extension'` tests stay mock-only.
 
-- `bun_sql_sqlite` cannot register `uuid_str`, so its `'uuid-extension'` tests
-  stay mock-only.
-- MySQL has no `INSERT/UPDATE/DELETE RETURNING`.
-- Oracle has no `ON CONFLICT`; isolation level OR access mode, not both.
-- SQL Server has no `ON CONFLICT`; `isolationLevel(level)` only, no
-  access mode.
-- MariaDB exposes only the bare `.onConflictDoUpdateSet({...})` form.
-- PostgreSQL requires `.onConflictOn(col).doUpdateSet({...})` — the bare
-  form is commented out in every postgres cell.
-- SQLite has no `tTable.oldValues()`, no `deleteFrom(...).using(...)`, no
-  `isolationLevel(...)`.
-
-When propagating tests across cells, the catalog above is what
+When propagating tests across cells, that catalogue is what
 [`COVERAGE_RUNBOOK.md` § EXTERNAL_CAVEATS sweep](./COVERAGE_RUNBOOK.md)
 asks the validation sub-agent to re-check post-propagation.
 

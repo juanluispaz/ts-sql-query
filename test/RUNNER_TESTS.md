@@ -6,7 +6,7 @@ reached only the way the connection drives it. The tests under
 [`runners/`](./runners/) go one level lower — the level everything else is
 built on — and call each **exported query runner** directly, through the
 `QueryRunner` interface, with hand-written SQL. They are what
-[`coverage:runners`](./CLI.md#coverage-of-the-query-runners) measures.
+[`coverage:runners`](./COVERAGE.md#coverage-of-the-query-runners) measures.
 
 They sit outside the matrix: no version tiers, no symmetry rule, no
 `tests:audit` (which walks `db/` only). Each runner is tested as a whole,
@@ -94,7 +94,7 @@ driver, the unhandled rejections of the process) runs in a process of its
 own: a script in the `ownProcess/` folder next to its test, run with
 `resultOfOwnProcess` (`test/lib/ownProcess.ts`). What only those scripts run
 doesn't count in `coverage:runners` nor in any other coverage report (see
-[Coverage of the query runners](./CLI.md#coverage-of-the-query-runners)).
+[Coverage of the query runners](./COVERAGE.md#coverage-of-the-query-runners)).
 
 ## The error scenarios
 
@@ -120,7 +120,7 @@ a port nothing listens on and a database that doesn't exist —
 `create(failure)`, from `acquireRunnerTestDatabase(failure)` — and every
 runner runs a query on a connection it already closed
 (`error.query-on-a-closed-connection`). Their coverage is
-[`coverage:mappers`](./CLI.md#coverage-of-the-error-mappers).
+[`coverage:mappers`](./COVERAGE.md#coverage-of-the-error-mappers).
 
 ## The raised errors
 
@@ -170,23 +170,20 @@ properties its synthetic cases fill, and `error.driver-error-shape` checks a
 real error of that driver still has them, so a driver upgrade that changes
 its errors fails there.
 
-## The params the SqlBuilders annotate
+## What a runner reads besides the SQL and the values
 
-Some runners read more than the SQL and the values: what is recorded on the
-params array as non-enumerable properties — the name and the category of the
-type of each parameter and whether the database must receive its type
-(forceTypeCast), kept by `addParam` and `addOutParam` (SQL Server binds with
-them; Oracle declares a RETURNING OUT bind with them; postgres.js and PGlite send
-a parameter typed with them), whether a mutation
-carries a returning clause, a forced affected-row count, the query execution
-name and metadata. All of it is the context of the query
-([`src/queryRunners/QueryContextImpl.ts`](../src/queryRunners/QueryContextImpl.ts)), which a
-runner receives as the last argument of each method; the runner tests build the params the
-library would with `addParam` and `addOutParam` (`addTypedParam` in the contract), keep the
-context of those params with `contextOf(params)` of `test/runners/lib/params.ts`, give it to
-`executeQuery`, and set the rest on it (as `forcedAffectedRowCount`). Every context has the configuration of its
-connection; a runner used alone gets the configuration of no connection, which answers as a connection without any
-setting (`queryContextWithoutConnection()` of `test/lib/queryContextWithoutConnection.ts`).
+The params array holds only the values. Everything else a runner reads is in the context of the query
+([`src/queryRunners/QueryContextImpl.ts`](../src/queryRunners/QueryContextImpl.ts)), which it receives as the last
+argument of each method: the type of each parameter and whether the database must receive it (`forceTypeCast`), kept
+when `addParam` and `addOutParam` add it (SQL Server binds with them; Oracle declares a RETURNING OUT bind with them;
+postgres.js and PGlite send a parameter typed with them), whether a mutation carries a returning clause, a forced
+affected-row count, the name and metadata of the execution, and the configuration of the connection.
+
+The runner tests build the params the library would with `addParam` and `addOutParam` (`addTypedParam` in the
+contract), keep the context of those params with `contextOf(params)` of `test/runners/lib/params.ts`, give it to
+`executeQuery`, and set the rest on it (as `forcedAffectedRowCount`). A runner used alone gets the configuration of no
+connection, which answers as a connection without any setting (`queryContextWithoutConnection()` of
+`test/lib/queryContextWithoutConnection.ts`).
 
 ## Running them
 

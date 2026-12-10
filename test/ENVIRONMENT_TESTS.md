@@ -6,8 +6,9 @@ UTC (each case runs in a process started with its `TZ`, and for oracledb its
 `ORA_SDTZ`), a database outside UTC, and each version of the engine. They are
 apart from the cells (`test/db/`) and from the query-runner tests
 (`test/runners/`, [`RUNNER_TESTS.md`](./RUNNER_TESTS.md)) because they start
-many processes and engines of several versions: neither `bun run tests` nor
-`tests:runners` runs them.
+many processes and engines of several versions. `bun run tests` goes through
+them too, skipping without `--docker` / `--wasm` the ones that need those
+engines; `tests:runners` doesn't.
 
 | Test | What it checks |
 |---|---|

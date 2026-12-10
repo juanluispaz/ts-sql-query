@@ -24,8 +24,7 @@
 //
 // Non-deterministic-result carve-out: a one-sided guard whose value assertion
 // targets a result whose EXACT value depends on the real database's existing
-// state is the documented-legitimate shape (EXTERNAL_CAVEATS "Could test more
-// if real DB were on"). Such a value can only be pinned under the mock; on a
+// state is legitimate. Such a value can only be pinned under the mock; on a
 // real DB it would vary, and reproducing it would mean micromanaging seed data.
 // The PRODUCING CALL is a syntactic anchor for that non-determinism, so the
 // pattern is recognised mechanically rather than requiring a

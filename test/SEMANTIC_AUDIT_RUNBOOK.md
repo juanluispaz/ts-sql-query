@@ -152,10 +152,6 @@ disagreement *is* the finding. Every time:
 
 ```bash
 bun run tests:where-is --search second --for overrides
-for f in AbstractSqlBuilder PostgreSqlSqlBuilder AbstractMySqlMariaDBSqlBuilder \
-         OracleSqlBuilder SqlServerSqlBuilder SqliteSqlBuilder; do
-  echo "── $f"; awk '/ theMethod\(/,/^    }$/' src/sqlBuilders/$f.ts
-done
 ```
 
 ### 3. The local fix

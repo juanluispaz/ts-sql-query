@@ -24,8 +24,8 @@ its symbols and its types live in the server and every question is a request.
 
 - **The server is chosen in one place.** `openTsApi()` starts **tsrs** (the port of TypeScript 7 to Rust, the
   `tsrs` package) by default, and **tsgo** (the `tsc` of `typescript`) with `openTsApi('tsgo')`;
-  `tests:index` takes `--ts-server tsgo`. The client is the `typescript` package (7.1.1-rc), and so is the
-  tsgo server; tsrs (7.1.0-rc.1) is its port to Rust, a release behind on the version number, serving the same
+  `tests:index` takes `--ts-server tsgo`. The client is the `typescript` package, and so is the
+  tsgo server; tsrs is its port to Rust, a release behind on the version number, serving the same
   API: the two servers gave the same index, row for row. tsrs is 3–4 times faster and holds half the memory.
 - **The asynchronous API, on Bun and Node.** The synchronous one (`typescript/sync`) doesn't start on Bun (it
   reads an internal of the pipes of Node), and these tools run on both.

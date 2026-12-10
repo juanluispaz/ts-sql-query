@@ -145,29 +145,13 @@ const view = ctx.conn.virtualColumnFromFragment(
 **Rule violated**: [`DESIGN.md` § The `as any` runtime-guard exception](./DESIGN.md#as-any-runtime-guard).
 
 **Why it's wrong**: when TypeScript rejects an API the test wants to call,
-the right answers are exactly four (none of them `as any` in test bodies),
-each with its own first-class reason marker (see [`LIMITATIONS.md` § The
-decision rule](./LIMITATIONS.md#the-decision-rule) for the comparison):
-
-1. The dialect doesn't support the feature by design — block-comment with
-   `// NOT-APPLICABLE: <reason>` per the
-   [Symmetry rule](./DESIGN.md#symmetry-rule). The same test runs live in
-   the cells whose dialect supports it.
-2. The lib hasn't covered the path yet — block-comment with
-   `// TODO[LIMITATION]: see LIMITATIONS.md — <one-line>`. (If instead the
-   call compiles and it is the ENGINE, its version, its build or the driver
-   that can't run it, the marker is
-   `// NOT-SUPPORTED: see ENGINE_SUPPORT.md — <one-line>`.)
-3. The lib has a bug — open an entry in [`BUGS.md`](./BUGS.md), block-comment
-   the test with the canonical body and `// TODO[BUG]: see test/BUGS.md`. (A live
-   repro under that marker may use the bypass it needs to compile; the audit
-   exempts it.)
-4. The API doesn't exist — verify with `bun run tests:where-is --search <name>`
-   (see [`CODE_SEARCH.md` § When the symbol is not found](./CODE_SEARCH.md#when-the-symbol-is-not-found))
-   before proposing the test.
+the right answers are a reason marker
+([`LIMITATIONS.md` § The decision rule](./LIMITATIONS.md#the-decision-rule))
+or a name that doesn't exist (verify it with
+`bun run tests:where-is --search <name>`), never `as any` in a test body.
 
 `as any` to "make TS shut up so the test compiles" silences the typer's
-warning that one of the four is happening. The test then asserts something
+warning that one of them is happening. The test then asserts something
 the type system says shouldn't be reachable.
 
 **Concrete example**: a `virtualColumnFromFragment` callback whose fragment

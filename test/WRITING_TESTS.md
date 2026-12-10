@@ -42,8 +42,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
 
         const result = await ctx.conn.selectFrom(tProject)
-            .where(tProject.organizationId.equals(1))
-              .and(tProject.archivedAt.isNull())
+            .where(tProject.organizationId.equals(1).and(tProject.archivedAt.isNull()))
             .select({
                 id:   tProject.id,
                 name: tProject.name,
@@ -202,12 +201,8 @@ re-validate" loop benefits the most. Full flag reference in
 
 4. **Write the test in the canonical cell first.** Defaults:
 
-   - `postgres/newest/pg/` for most families (`select.*`, `insert.*`,
-     `update.*`, `delete.*`, `errors.*`, `transaction.*`, `fragments.*`,
-     `raw-fragment.*`, `with-values.*`, `customize-query.*`,
-     `dynamic-condition.*`).
-   - `sqlite/newest/bun_sqlite/` for `docs.*` files — in-process, the fastest
-     iteration loop.
+   - `postgres/newest/pg/` for most files, the `docs.*` ones included: it is
+     the cell `tests:propagate` starts from.
    - The cell that owns the dialect-specific behaviour for tests that only
      run on one dialect (`select.postgres-const-force-type-cast.test.ts`
      under postgres, `config.datetime-formats.test.ts` under sqlite, etc.).
@@ -434,23 +429,13 @@ When the library gains an API, a database-specific member or a restriction:
 diagnostics as tsgo; `--compiler tsgo` for the Go-based `tsc`) — and is the
 **authoritative** check for the `test/` matrix. CI gates on it.
 
-> **RAM.** A single tsc program over `test/tsconfig.json` + `src/` peaked
-> **past 17 GB** with tsgo 7.0, OOM-killing 16 GB CI runners and most dev
-> boxes — so there is no whole-matrix command. Two RAM-safe paths:
-> - **Full check → `bun run validate:tests`** — one tsc program per connector
->   (sqlite grew too large to split merely per-db, so every db is split the
->   same way; configs generated on the fly), so peak = the single largest
->   slice, not the sum (roughly 2 GB with tsrs), which is what CI gates. Use it before pushing.
-> - **Inner edit loop → `bun run validate:tests:newest`** — a SINGLE tsrs
->   program (`test/tsconfig.newest.json`) narrowed to every db's `newest` +
->   `types.negative` cells (drops the older version tiers + `domain/`, mirroring
->   `--run-versions newest`). It peaks roughly 6 GB — more than any slice of the full split —
->   so it runs alone; for a narrow change `validate:tests <coord>` is cheaper.
->   A green newest run says nothing about the older tiers, so run
->   the full `validate:tests` before pushing.
->
-> The newest set is expressed by INCLUDE in `test/tsconfig.newest.json`, so a
-> newly added version-tier folder is auto-excluded there with no edit.
+The inner edit loop is `bun run validate:tests <coord>` for a narrow change, or
+`bun run validate:tests:newest` (one program over the `newest` and
+`types.negative` cells of every database), which says nothing about the older
+tiers: run the full `validate:tests` before pushing. The memory of each one is
+in [`BENCHMARKS.md`](./BENCHMARKS.md#validate-the-compiler); a newly added
+version-tier folder is left out of the newest set with no edit
+(`test/tsconfig.newest.json` lists what it includes).
 
 Negative type tests place their `@ts-expect-error` directives where
 TypeScript 7 reports the error span (the common case: single-statement
@@ -467,35 +452,32 @@ when the user misuses the API. The typer is built to catch the same misuses
 at compile time, so writing the offending code directly does not compile:
 
 ```ts
-// ✗ does not compile — `.executeDelete` is not on `DeleteExpression`
-//   until `.where(...)` has been called.
+// ✗ does not compile — `executeDelete` is a `CompileError` until
+//   `.where(...)` has been called.
 connection.deleteFrom(tIssue).executeDelete()
 
-// ✗ does not compile — `set(...)` returns `NotExecutableUpdateExpression`,
-//   which lacks `executeUpdate`.
+// ✗ does not compile — without a `where`, the type of `executeUpdate` is a
+//   `CompileError` whose message says what is missing.
 connection.update(tIssue).set({ title: 'x' }).executeUpdate()
 
-// ✗ does not compile on some dialects — `defaultValues()` resolves to
-//   `never` when `RequiredColumnsForSetOf<TABLE>` is not `never`.
+// ✗ does not compile when the table has required columns — the type of
+//   `defaultValues` is a `CompileError` with its message.
 connection.insertInto(tDefaultsOnly).defaultValues()
 ```
 
-These compile-time guards are deliberate and the typer does many contortions
-to arrive at the `never` that fails the call site. The runtime
-implementation is still there; the test of the runtime guard needs to reach
-it.
-
-**Rule**: cast through `any` precisely at the fluent step the typer blocks,
-and document why the cast is there.
+These compile-time guards are deliberate. The runtime implementation is still
+there; the test of the runtime guard needs to reach it, with a cast through
+`any` precisely at the fluent step the typer blocks (the rule, and what else
+is forbidden, in
+[`DESIGN.md` § The `as any` runtime-guard exception](./DESIGN.md#as-any-runtime-guard)).
+The error rejects the promise of the query, so the call is awaited: without
+the `await` nothing is caught and the test proves nothing.
 
 ```ts
-test('delete without where throws MISSING_WHERE', () => {
+test('delete without where throws MISSING_WHERE', async () => {
     let caught: unknown
     try {
-        // Cast bypasses the compile-time guard so we can reach the
-        // runtime guard. The typer rejects `.executeDelete` here on
-        // purpose — see DeleteExpression in src/expressions/delete.ts.
-        (ctx.conn.deleteFrom(tIssue) as any).executeDelete()
+        await (ctx.conn.deleteFrom(tIssue) as any).executeDelete()
     } catch (e) {
         caught = e
     }
@@ -506,19 +488,6 @@ test('delete without where throws MISSING_WHERE', () => {
 
 Worked examples: see `test/db/*/*/*/errors.processing.test.ts` and
 `test/db/*/*/*/insert.default-values.test.ts`.
-
-This is the sanctioned `as any` in test bodies. Outside this use, `as any` is
-forbidden, except for the bypass a `// TODO[BUG]:`-marked repro needs to compile
-— see
-[`DESIGN.md` § The `as any` runtime-guard exception](./DESIGN.md#as-any-runtime-guard)
-for the full rule and the anti-patterns it's intended to prevent.
-
-Two anti-patterns to avoid:
-
-- **Calling `.where(...)` first to satisfy the typer**: now the fluent
-  chain compiles but the runtime never sees the guard you wanted to test.
-- **Wrapping the whole chain in `as any`**: future runtime regressions go
-  undetected. Cast at the smallest possible spot.
 
 ## Extending the shared domain
 
@@ -583,7 +552,7 @@ that lists the columns of its table (see step 4 below).
    `extractColumnNamesFrom`, `extractWritableShapeFrom`,
    `extractWritableColumnNamesFrom` hardcoded shapes and
    `Object.keys(...).toEqual([...])` arrays). Update the canonical
-   (`sqlite/newest/bun_sqlite/`) once, copy to the other cells, re-bake the
+   (`postgres/newest/pg/`) once, copy to the other cells, re-bake the
    snapshot for `extract-columns-select-all` (it lists the full select
    clause).
 5. **Re-run** `bun run tests:audit && bun run validate:tests &&
@@ -600,9 +569,8 @@ three throwaway `TFlagA` / `TFlagB` / `TFlagC` stubs.
 
 ## When the canonical cell can't compile the body
 
-A test is normally developed in its canonical cell — `postgres/newest/pg/` for
-most families, `sqlite/newest/bun_sqlite/` for `docs.*` files (see
-[Adding a test](#adding-a-test)). Sometimes the canonical can't compile the test
+A test is normally developed in its canonical cell, `postgres/newest/pg/` for
+most files (see [Adding a test](#adding-a-test)). Sometimes the canonical can't compile the test
 body because the feature is only typed on other dialects:
 
 - `tTable.oldValues()` is only typed on PostgreSqlConnection,
@@ -626,12 +594,11 @@ Recipe:
    */
    ```
 
-2. **Mirror via `cp`** to every other cell.
+2. **Mirror it** to every other cell with `bun run tests:propagate`.
 3. **Uncomment in the cells where the feature IS available.** The
    `tests:audit` walks comment blocks too, so the test name counts toward
-   symmetry; runtime executes only where uncommented. A small helper
-   script is the easiest way to flip the comment in supporting cells
-   without re-typing.
+   symmetry; runtime executes only where uncommented. `bun run tests:mark <coord>
+   --unmark --test '<name>'` brings the test back there.
 4. **Bake snapshots** for the uncommented cells and run the audit.
 
 Pattern applies to any test file, not just docs.* — the recipe is the same
@@ -800,12 +767,6 @@ and substitute **identifiers**. The SQL the test emits is NOT lexically
 identical to the SQL shown on the docs page; the inline snapshot records
 what the test actually emits.
 
-### Canonical cell for `docs.*` files
-
-When adding a new docs.* test file, write it first in
-`sqlite/newest/bun_sqlite/` — in-process, bun-native, fastest iteration
-loop. Mirror to the rest after the file is green there.
-
 ### Cross-page borrowing
 
 Sometimes the prose on page **A** describes behaviour that conceptually
@@ -824,20 +785,20 @@ behaviour was documented on.
 1. **Read the page top-to-bottom.** Enumerate every fenced ```ts/```tsx
    block that calls the API (one `docs:` test) and every prose-only
    feature/promise (one `docs-extra:` test).
-2. **Create the file in the sqlite canonical cell**:
-   `test/db/sqlite/newest/bun_sqlite/docs.<slug>.test.ts`.
+2. **Create the file in the canonical cell**:
+   `test/db/postgres/newest/pg/docs.<slug>.test.ts`.
 3. **Write each test.** Translate identifiers per the table above; preserve
    structure. Mark the example's part of `docs:` tests with `// doc-start` /
    `// doc-end`. Prime
    `ctx.mockNext(expected)`, assert SQL+params with empty
    `toMatchInlineSnapshot()`, assert types with `assertType<...>()`, assert
    value with `expect(result).toEqual(expected)`.
-4. **Bake snapshots** in the sqlite cell:
+4. **Bake snapshots** in that cell:
    ```bash
-   bun run tests sqlite/newest/bun_sqlite/docs.<slug>.test.ts --update-snapshots
+   bun run tests postgres/newest/pg/docs.<slug>.test.ts --update-snapshots
    ```
-5. **Mirror to every other cell.** For each `(db, version, connector)`
-   under `test/db/`, copy the file and re-bake snapshots.
+5. **Mirror to every other cell** with `bun run tests:propagate` (see
+   [Adding a test](#adding-a-test), step 7) and bake their snapshots.
 6. **Comment out (do not delete)** any test that does not apply to a cell,
    with a one-line reason above the `/* … */` block. The body stays
    verbatim per the [Full-canonical-body discipline](./DESIGN.md#full-canonical-body).
@@ -871,10 +832,7 @@ bun run tests:where-is --search <api> --bugs summary --limitation summary --not-
   rule](./LIMITATIONS.md#the-decision-rule) for the comparison).
 - `--declared full` → every declaration site of the symbol. Do **not**
   trust a previously-opened entry's "Where:" line as exhaustive — that
-  field reflects what the original author saw. Recent miss: an entry on
-  `virtualColumnFromFragment` named `View.ts` and `Values.ts`; the
-  symbol also lives in `Table.ts`. A grep of the two listed files
-  would have left `Table.ts` regressed.
+  field reflects what the original author saw.
 
 If the bug is in the type system (overload, variance, assignability),
 use the task `--for type-bug`: `declared full · signature full ·
@@ -893,31 +851,19 @@ hand.) Full guide in [`CODE_SEARCH.md` § "This tool vs. textual search"](./CODE
 
 **Triage checklist** (for every suspect, whether you fix it now or leave it):
 
-1. Two-minute triage — four buckets, four first-class reason markers
-   (full distinction in [`LIMITATIONS.md` § The decision
-   rule](./LIMITATIONS.md#the-decision-rule)):
-   - **Dialect boundary by design** (the TYPE SURFACE doesn't expose the
-     call here, so it can't be written; the same test runs live in the
-     cells whose dialect supports it) → block-comment with
-     `// NOT-APPLICABLE: <reason>` and, if the constraint is new in the
-     matrix, add an entry to [`EXTERNAL_CAVEATS.md`](./EXTERNAL_CAVEATS.md).
-     A paired `types.negative/` assertion on the unsupported dialect is
-     usually warranted.
-   - **The RUNTIME can't run it** (the call compiles and the library emits
-     SQL, but this engine — or this engine *version*, or its build, or the
-     driver — rejects, lacks or mis-evaluates it) → block-comment with
-     `// NOT-SUPPORTED: see ENGINE_SUPPORT.md — <one-line>` and, if the fact
-     is new, add an entry to [`ENGINE_SUPPORT.md`](./ENGINE_SUPPORT.md).
-     **Not a TODO**: nothing in this repo re-enables it.
-   - **Known library limitation per the author** (lib hasn't covered the
-     path yet, or this harness can't drive it — and a change HERE would
-     close it, on every connector of the dialect) →
-     [`LIMITATIONS.md`](./LIMITATIONS.md) already covers it; block-comment
-     with `// TODO[LIMITATION]: see LIMITATIONS.md — <one-line>` and move on.
-   - **Anything else** (the lib *should* support the call and is broken)
-     → `// TODO[BUG]: <reason>` (on the assertion if the test stays live,
-     or as the comment-out reason if you wrap the whole test). Add ONE
-     paragraph in [`BUGS.md`](./BUGS.md) — enough to reproduce, no deeper.
+1. Two-minute triage: which marker it is
+   ([`LIMITATIONS.md` § The decision rule](./LIMITATIONS.md#the-decision-rule)),
+   and then:
+   - `// NOT-APPLICABLE: <reason>`: when the constraint is new in the matrix,
+     an entry in [`EXTERNAL_CAVEATS.md`](./EXTERNAL_CAVEATS.md), and usually a
+     paired `types.negative/` assertion on that dialect.
+   - `// NOT-SUPPORTED: see ENGINE_SUPPORT.md — <one-line>`: when the fact is
+     new, an entry in [`ENGINE_SUPPORT.md`](./ENGINE_SUPPORT.md).
+   - `// TODO[LIMITATION]: see LIMITATIONS.md — <one-line>`:
+     [`LIMITATIONS.md`](./LIMITATIONS.md) already covers it; move on.
+   - `// TODO[BUG]: <reason>` (on the assertion if the test stays live, or as
+     the comment-out reason if you wrap the whole test): ONE paragraph in
+     [`BUGS.md`](./BUGS.md), enough to reproduce, no deeper.
 2. Leave the suite green (assert current wrong behaviour, or block-comment
    per the symmetry rule with the full canonical body).
 3. Fix it now (see "The practice" above), or leave the entry in `BUGS.md`

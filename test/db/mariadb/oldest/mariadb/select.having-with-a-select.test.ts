@@ -872,7 +872,7 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
-    // NOT-SUPPORTED: see LIMITATIONS.md — MariaDB and MySQL before 8.0.14 do not see the outer query from the derived table of a having inside a correlated select (unknown column)
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB and MySQL before 8.0.14 do not see the outer query from the derived table of a having inside a correlated select (unknown column)
     /*
     test('having-a-count-all-inside-a-select-of-the-having-of-a-correlated-select', async () => {
         // The projects with an issue, by a select over their issues, grouped by status, correlated with the project: its
@@ -926,7 +926,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see LIMITATIONS.md — MariaDB and MySQL before 8.0.14 do not see the outer query from the derived table of a having inside a correlated select (unknown column)
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB and MySQL before 8.0.14 do not see the outer query from the derived table of a having inside a correlated select (unknown column)
     /*
     test('having-an-aggregate-fragment-without-columns-inside-a-select-of-the-having-of-a-correlated-select', async () => {
         // The same with the count written as an aggregate fragment that reads no column

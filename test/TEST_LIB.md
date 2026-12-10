@@ -33,6 +33,7 @@ test cells that type-check the examples and assert their SQL via mock) see
 - [`coords.ts` — matrix coordinates](#coordsts--matrix-coordinates)
 - [`coverage/` — bun coverage post-processors](#coverage--bun-coverage-post-processors)
 - [How the mock of a cell imitates its runner](#how-the-mock-of-a-cell-imitates-its-runner)
+- [The other files](#the-other-files)
 - [The tools with their own document](#the-tools-with-their-own-document)
 
 ## `testContext.ts` — `ctx` API surface
@@ -98,11 +99,11 @@ test('mutating uses withRollback (default)', async () => {
 test('DDL on engines without transactional DDL needs withCommit', async () => {
     await ctx.withCommit(async () => {
         await ctx.conn.queryRunner.executeQuery('executeDatabaseSchemaModification',
-            'CREATE TABLE leftover (id int)', [],
+            'CREATE TABLE leftover (id int)', [], queryContextWithoutConnection(),
         )
         // … assertions about server-side state …
         await ctx.conn.queryRunner.executeQuery('executeDatabaseSchemaModification',
-            'DROP TABLE leftover', [],
+            'DROP TABLE leftover', [], queryContextWithoutConnection(),
         )
     })
     // ctx.reseed() has already run — the seeded tables are back at
@@ -458,7 +459,7 @@ Two scripts that synthesise rich HTML from bun's lcov-only coverage output
 
 Both are invoked by `scripts/tests.sh` when bun is the runner. Under vitest
 the V8 byte-range coverage path replaces all of this; see
-[`CLI.md` § Coverage](./CLI.md#coverage) for which reporter to pick.
+[`COVERAGE.md`](./COVERAGE.md) for which reporter to pick.
 
 ## How the mock of a cell imitates its runner
 
@@ -481,11 +482,29 @@ instead (it doesn't imitate a runner): it lives with the extractor, in
 [`docCodeExtractor/DocCodeMockRunner.ts`](./lib/docCodeExtractor/DocCodeMockRunner.ts) (see
 [`DOC_CODE_EXTRACTOR.md`](./DOC_CODE_EXTRACTOR.md)).
 
+## The other files
+
+| File | What it is for |
+|---|---|
+| [`ownProcess.ts`](./lib/ownProcess.ts) | Runs the script of an `ownProcess/` folder in a process of its own: what a test must use to change something that isn't ours (a global, a driver), or to start with another environment |
+| [`queryContextWithoutConnection.ts`](./lib/queryContextWithoutConnection.ts) | The context of a query for a query runner used without a connection |
+| [`ofDatabase.ts`](./lib/ofDatabase.ts) | A query runner after `useDatabase`, for a test that uses it alone |
+| [`signatureDoc.ts`](./lib/signatureDoc.ts) | The signature a call resolves to and its JSDoc, what its hover shows: `bun test/lib/signatureDoc.ts <file>:<line>:<column>` |
+| [`sqlBuilderOperationNames.ts`](./lib/sqlBuilderOperationNames.ts) | The names of the operations of the SQL builder a type gives, for the code index and the test `SqlBuilderBoundary` |
+| [`mysql2Authentication.ts`](./lib/mysql2Authentication.ts) | The option mysql2 needs to connect to the engines of the tests |
+| [`setupTraceFiles.ts`](./lib/setupTraceFiles.ts) | `--trace-files`: a line when each test file starts and ends, to find the one that hangs (vitest) |
+
 ## The tools with their own document
 
-These folders under `test/lib/` are tools, documented on their own:
+These folders and files under `test/lib/` are tools, documented on their own:
 
 - [`docCodeExtractor/`](./lib/docCodeExtractor/) — see [`DOC_CODE_EXTRACTOR.md`](./DOC_CODE_EXTRACTOR.md).
+- [`lint/`](./lib/lint/), the plugin of the linter — see [`lint/README.md`](./lib/lint/README.md).
+- [`tsApi.ts`](./lib/tsApi.ts), the one door to the API of TypeScript 7.1 — see [`TS_API.md`](./lib/TS_API.md).
+- [`authoring/`](./lib/authoring/), behind `tests:propagate`, `tests:mark`, `tests:sync-transform` and
+  `docs:sql-tabs` — see [`WRITING_TESTS.md` § Adding a test](./WRITING_TESTS.md#adding-a-test) and their `--help`.
+- [`apiReport.ts`](./lib/apiReport.ts), behind `api:report` — see
+  [`MAINTAINING.md` § The public API](../MAINTAINING.md#the-public-api).
 - [`codeIndexer/`](./lib/codeIndexer/) — see [`CODE_INDEXER.md`](./lib/codeIndexer/CODE_INDEXER.md).
 - [`codeSearcher/`](./lib/codeSearcher/) — see [`CODE_SEARCHER.md`](./lib/codeSearcher/CODE_SEARCHER.md),
   and [`CODE_SEARCH.md`](./CODE_SEARCH.md) to use it.

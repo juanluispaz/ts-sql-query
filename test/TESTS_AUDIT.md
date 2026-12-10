@@ -131,20 +131,10 @@ The recognised database names are the real database directories under `test/db/`
 A disabled test (commented out, or `.skip` / `.todo`) still counts for symmetry —
 it stays in every cell — so it can never be dropped silently. It must carry
 **exactly one** of four first-class markers, with a mandatory reason after the
-colon. Pick by the test's **future**:
-
-| Marker | Cause | Pending? | Re-enables in THIS cell? | Runs in another cell? | Tracked |
-|---|---|---|---|---|---|
-| `// TODO[BUG]: <reason>` | a defect in `src/` — the library *should* do this but fails today | yes, fix it | when the bug is fixed | normally no | `BUGS.md` |
-| `// TODO[LIMITATION]: <reason>` | the library doesn't cover it *yet* (by choice), or this harness can't drive it | yes, could be covered | if the decision changes | normally no | `LIMITATIONS.md` |
-| `// NOT-SUPPORTED: <reason>` | the **engine** / this engine **version** / its **build** / the **driver** can't run it — the call compiles, the runtime refuses (e.g. `json_arrayagg` needs MariaDB 10.5+) | **no — not ours to close** | only if the external system is upgraded | **yes — it runs where the engine supports it** | `ENGINE_SUPPORT.md` |
-| `// NOT-APPLICABLE: <reason>` | a deliberate **dialect boundary** — the **type surface** doesn't expose the call here (e.g. `START WITH … CONNECT BY` is Oracle-only) | **no — nothing pending** | **never** | **yes — it runs and validates where the dialect supports it** | symmetry + the dialect's `types.negative/` |
-
-A `TODO[*]` means there is pending work **in this repo** that could re-enable the
-test **here**; `NOT-SUPPORTED` and `NOT-APPLICABLE` are permanent and the test only
-ever runs **elsewhere**. Use them for by-design / external boundaries — **never**
-`TODO[NOT-APPLICABLE]` or `TODO[NOT-SUPPORTED]` ("TODO" wrongly implies pending
-work). The markers are uppercase + hyphen, so prose like
+colon: `// TODO[BUG]:`, `// TODO[LIMITATION]:`, `// NOT-SUPPORTED:` or
+`// NOT-APPLICABLE:`. Which one:
+[`LIMITATIONS.md` § The decision rule](./LIMITATIONS.md#the-decision-rule).
+The markers are uppercase + hyphen, so prose like
 `// Not applicable on PostgreSQL: …` does **not** satisfy the rule — write the
 canonical `// NOT-APPLICABLE: …`. The reason should name the boundary (which
 dialect / engine version / driver, and which feature) and, where useful, where the
@@ -157,14 +147,6 @@ keep the marker to the last lines over the opening, with any longer prose above
 it. The window is counted for each commented `test(`, so a run of
 `//`-commented tests needs a marker over each one, not one over the run.
 `tests:audit` fails on it; a mock run ignores comments and doesn't see it.
-
-**Telling `NOT-SUPPORTED` from `TODO[LIMITATION]`** — ask *is there a change in
-THIS repo that re-enables the test in THIS cell?* If yes, it is a `TODO`; if only
-an engine/driver upgrade would do it, it is `NOT-SUPPORTED`. An in-repo close path
-counts only when it covers **every connector of the dialect**. **Telling it from
-`NOT-APPLICABLE`** — who draws the boundary: the type surface (`NOT-APPLICABLE`,
-usually with a `types.negative/` counterpart) or the runtime (`NOT-SUPPORTED`, the
-call compiles fine).
 
 **`NOT-APPLICABLE` and `TODO[BUG]` also license a *live* mock-only test.** When
 the feature *can* be exercised through the API (so the SQL/params are worth
@@ -230,13 +212,8 @@ should be *fixed*, not suppressed; a test that doesn't apply to the database is
 
 ## Severities
 
-**Every rule is now `error`** — the warn→error ramp is complete and the tree is
-clean for every rule. That covers `symmetry` (back to `error` now its
-whole-matrix cross-database backlog is worked down), every content rule, and the
-suppression meta-rules (`disable-without-reason` / `unknown-rule` /
-`unused-ignore`). So **any** finding fails the audit (exit 1). A NEW rule may
-still land at `warn` (reported, exit 0) and be **promoted to `error`** once the
-tree is clean for it, but there is no such rule today. `*.generated.test.ts`
+Every rule is `error`, so any finding fails the audit (exit 1); a new rule may
+land at `warn` (reported, exit 0) until the tree is clean for it. `*.generated.test.ts`
 files are exempt from every check.
 
 ## Proposing a new valid pattern (or a new rule)

@@ -30,7 +30,7 @@
 > different bugs**. Coverage is blind to a path that *did* execute but whose
 > emitted SQL / result type / value is wrong — a type-vs-impl divergence on a
 > reachable-but-untested overload. That is exactly the class of bug this audit
-> has caught (e.g. `ShapedInsertOnConflictSetsExpression` → a real
+> has caught (e.g. the set of a shaped on conflict → a real
 > MariaDB/MySQL `ON DUPLICATE KEY UPDATE` fix), which **no
 > coverage report would have surfaced**. Use this runbook to drive the suite
 > toward *total coverage of the typed surface*; use the coverage runbook to
@@ -106,9 +106,9 @@ audit is only as good as the rules the discovery agents carry.
    index (see the pre-flight note below), NOT the lighter `tests:index:newest`.
 6. **[`BUGS.md`](./BUGS.md)** + **[`LIMITATIONS.md`](./LIMITATIONS.md)** —
    every entry. A "missing test" that is actually a known bug or a declared
-   library limitation is not a gap. A divergence this audit *finds* goes to
-   `BUGS.md` (never fixed from the audit), per
-   [`WRITING_TESTS.md` § When a test surfaces a bug in `src/`](./WRITING_TESTS.md#when-a-test-surfaces-a-bug-in-src).
+   library limitation is not a gap. A divergence this audit *finds* goes in its
+   report: the audit edits nothing, and the round that takes the report fixes it
+   ([`WRITING_TESTS.md` § When a test surfaces a bug in `src/`](./WRITING_TESTS.md#when-a-test-surfaces-a-bug-in-src)).
 
 If any of these changed since the last round, the change wins; this runbook is
 a synthesis, not the source of truth.
@@ -221,8 +221,8 @@ entry point* the type system exposes. One source method can be many type-paths:
   vs `const(v,t,typeName,adapter)` are three paths.)
 - **Per-receiver-type methods** — a base method (`equals`, `getMonth`,
   `nullIfValue`) is *re-declared* on each value-source interface; each
-  `(method × concrete leaf type)` is a path. `NumberValueSource.nullIfValue` ≠
-  `BigintValueSource.nullIfValue`.
+  `(method × concrete leaf type)` is a path. The `nullIfValue` of `IntType` ≠ the one of
+  `BigintType`.
 - **Operand kind** — `add(constLiteral)` and `add(valueSource)` are distinct
   overloads → distinct paths.
 - **Receiver optionality** — a method on a `'required'` receiver and on an
@@ -436,12 +436,12 @@ surface is the biggest fan-out and is split several ways:
 
 | Agent | Surface (src) |
 |---|---|
-| F1-NUM | `NumberValueSource` + `BigintValueSource` (the classes `NumberType` / `IntType` / `DoubleType` / `BigintType` of `src/typeSystem/number.ts`; their nodes in `src/nodes/`) |
-| F1-CUSTOMNUM | `CustomIntValueSource` + `CustomDoubleValueSource` (+ brand keep/erase) |
-| F1-STR | `StringValueSource` |
-| F1-BOOLIF | `Boolean` / `IfValueSource` / `AlwaysIfValueSource` + the `*IfValue` family |
-| F1-TEMP | `Local{Date,Time,DateTime}` + own-temporal getters + null-modifiers |
-| F1-EQCMP | the shared `Equalable`/`Comparable`/`Nullable` base methods × **every** concrete leaf type (the cross-product) |
+| F1-NUM | `NumberType` / `IntType` / `DoubleType` (`src/typeSystem/number.ts`), `BigintType` (`bigint.ts`); their nodes in `src/nodes/` |
+| F1-CUSTOMNUM | the numeric families the user extends: `IntegersType` / `RealsType` (`numeric.ts`), `DecimalsType` (`decimals.ts`), `ScaledBigIntsType` (`scaledBigInts.ts`) (+ brand keep/erase) |
+| F1-STR | `StringType` / `StringsType` (`strings.ts`), `UuidType` / `UuidTextType` (`uuids.ts`, `uuidText.ts`) |
+| F1-BOOLIF | `BooleanType` / `BooleanConditionType` / `IfType` / `AlwaysIfType` (`logical.ts`) + the `*IfValue` family |
+| F1-TEMP | `Local{Date,Time,DateTime}Type` (`localDates.ts`) and the types of Temporal (`plainDates.ts`, `plainYearMonths.ts`, `instants.ts`, `zonedDateTimes.ts`, `durations.ts`) + null-modifiers |
+| F1-EQCMP | the shared `EqualableType`/`ComparableType`/`NullableType` base methods × **every** concrete leaf type (the cross-product) |
 | F2-COL | column factories × data type × required/optional × adapter (`Table.ts`, `View.ts`) |
 | F2-VALVIEW | `Values` (inline VALUES) + View-source per-data-type dispatch |
 | F3-SELECT | the SELECT builder fluent surface (overloads, execute-shapes, **compound interface's own overload set**, subquery/inline uses) |
@@ -451,7 +451,7 @@ surface is the biggest fan-out and is split several ways:
 | F5-CONN | Connection API — **declared in `connections/AbstractConnection.ts` + the connection of each database** (`src/connections/Connection.ts` is a thin re-export, not the impl): `const`/`optionalConst`/`fragmentWithType`/`aggregateFragmentWithType`/`buildFragmentWith*`/`arg`/`valueArg`/`sequence`/`executeFunction`/`executeProcedure`/transaction/`createTableOrViewCustomization`/aggregates, **each × data type × arity × {with adapter, without}** |
 | F6-DYN | dynamic — every operator × type × {descriptor `FilterTypeOf`, VSM `MapValueSourceToFilter`} × {base, IfValue}; pick/orderBy/from-model/extension |
 | F7-EXTRAS | `extras/*` utility types (+ each `*ShapedAs` / `*ProjectedAsNullable`), `TypeAdapter`, `TsSqlError` builder-reachable reasons, dialect config flags |
-| F8-META | composition / seam critic — overload-sets with one arm tested, **feature×feature chains tested only alone** (the bug class), input-classification boundaries, `src/index.ts` barrel reachability. **Seed it to REASON ABOUT THE EMITTED SQL / runtime of each composition** (a cross-cutting feature — `customizeQuery`, `allowWhen`, `projectingOptionalValuesAsNullable`, `forUseAsInline*Value`, an adapter column — composed onto a SPECIAL builder — recursive / compound / shaped / on-conflict / with-values / CTE) and flag any composition whose fragment/clause is **dropped, misplaced, or throws** as a **CANDIDATE DEFECT** for the coordinator's runtime probe (§7.4). This is the highest-yield bug vein once the per-surface matrices saturate. |
+| F8-META | composition / seam critic — overload-sets with one arm tested, **feature×feature chains tested only alone** (the bug class), input-classification boundaries, reachability from the paths of `src/exports/v2/`. **Seed it to REASON ABOUT THE EMITTED SQL / runtime of each composition** (a cross-cutting feature — `customizeQuery`, `allowWhen`, `projectingOptionalValuesAsNullable`, `forUseAsInline*Value`, an adapter column — composed onto a SPECIAL builder — recursive / compound / shaped / on-conflict / with-values / CTE) and flag any composition whose fragment/clause is **dropped, misplaced, or throws** as a **CANDIDATE DEFECT** for the coordinator's runtime probe (§7.4). This is the highest-yield bug vein once the per-surface matrices saturate. |
 
 Adjust the split to the surface as it evolves; keep F1-EQCMP and F5-CONN as
 their own agents (they are the largest matrices) and always keep an F8-style
@@ -483,7 +483,7 @@ scope a round to **skip** these — do not re-run a saturated enumerator every r
 **But the drop is valid only against the `src` the surface was audited against.** Gate each
 excluded surface on its owning `src` path in the `§0.5` pre-flight `git log`: a commit touching
 that path (e.g. `src/connections/*` for the Connection API, `src/tables/Table.ts`/`View.ts`/`Values.ts`
-for column factories, `src/dynamic/*` for dynamic, the leaf interfaces in `values.ts` for a
+for column factories, `src/dynamic/*` for dynamic, the class of the data type in `src/typeSystem/` for a
 value-source family) **re-arms** the surface as that round's highest-value target (the
 just-changed-type-surface rule, §0.5 step 5). Record the exclude list + each surface's `src`
 trigger in the round's report so the next round's pre-flight can honour it mechanically.
@@ -501,7 +501,7 @@ each surface's named src** and seeds the agent with a specific instruction —
 "enumerate THESE method families / against THESE fixture columns from
 `domain/connection.ts` / and re-check THIS historical theme (§9)". That
 per-surface depth is what separates a sharp round from a shallow one; a generic
-"audit StringValueSource" prompt yields a generic result. Watch for **thin entry
+"audit StringType" prompt yields a generic result. Watch for **thin entry
 files** that re-export their impl elsewhere (`src/connections/Connection.ts` →
 `connections/AbstractConnection.ts`, etc.) — point the agent at the impl, never
 the re-export.
@@ -859,7 +859,7 @@ these first; they are where output-coincidence most often masks a real defect:
     method family, a DUPLICATED block, a wrong generic arg (`SHAPE` vs `undefined`,
     required vs optional), a param-name typo, or a return type that silently drops a
     type parameter is either a **type-vs-impl bug** (one such defect:
-    `ShapedInsertOnConflictSetsExpression` had a duplicated non-`When` block, a
+    the set of a shaped on conflict had a duplicated non-`When` block, a
     *missing* `*When` family, and an `olumns` typo — the wrong block pasted) or a
     missing-test path. Run this sweep on
     `insert.ts`/`update.ts`/`delete.ts`/`select.ts` first; it is cheap (reading
@@ -1230,9 +1230,9 @@ or does the composition remove/replace it?**
 - **Never use coverage or the searcher *for discovery*.** Raw-read the types.
   (Coverage-checking and reachability use grep / searcher / compile-repro — a
   different phase.)
-- **Never fix `src/` from an audit.** A divergence found is a `BUGS.md` entry +
-  a `// TODO[BUG]` on the would-be assertion; the user / fixing agent takes it
-  from there. The audit discovers; it does not repair.
+- **Never fix `src/` from an audit.** A divergence found goes in the report,
+  with its reproduction; the round that takes the report fixes it in `src/`
+  with its test. The audit discovers; it does not repair.
 - **Never invent an API.** If an enumerated method isn't in `src/`, it isn't a
   path (a sub-agent once "found" `position`/`pad*`/`trunc` that don't exist).
   Enumerate only what the source declares.
@@ -1269,7 +1269,7 @@ This runbook covers *discovery* — finding the missing tests. It hands off to:
   [`LIMITATIONS.md`](./LIMITATIONS.md).
 - *Per-connector caveats for the propagation sweep* →
   [`EXTERNAL_CAVEATS.md`](./EXTERNAL_CAVEATS.md).
-- *Searcher doors / presets for the coverage-check phase* →
+- *Searcher doors / tasks for the coverage-check phase* →
   [`CODE_SEARCH.md`](./CODE_SEARCH.md).
 - *Commands & flags* → [`CLI.md`](./CLI.md); *navigation map* →
   [`README.md`](./README.md).

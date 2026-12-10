@@ -27,12 +27,8 @@ The JSON of an array aggregate is parsed keeping every number as its text, so th
 
 ## The golden rule: no closing a gap with a query of its own
 
-The library sends to the database **only the query the user asked for**
-(`executeSelectPage` sends two; begin, commit and rollback go their own way).
-A gap is never closed by adding a query (a probe to read a state, a `select`
-to ask what the driver didn't say), not even only after an error: the network
-round trip between the backend and the database is expensive. When the driver
-gives nothing, the gap stays here. See [`CLAUDE.md`](../CLAUDE.md).
+A gap is never closed by adding a query to the one the user asked for: it stays
+here ([`CLAUDE.md` § The library's golden rule](../CLAUDE.md#the-librarys-golden-rule--only-the-query-you-asked-for)).
 
 ## The decision rule
 
@@ -385,7 +381,7 @@ the query-runner tests in [`runners/`](./runners/) are its home: their contract
 test `execute-in-transaction-keeps-the-body-error-when-the-rollback-fails` ends
 every runner's transaction through an outermost query runner whose rollback
 fails, so the attach branch runs for real (see
-[`CLI.md` § Coverage of the query runners](./CLI.md#coverage-of-the-query-runners)).
+[`COVERAGE.md` § Coverage of the query runners](./COVERAGE.md#coverage-of-the-query-runners)).
 
 The per-cell test stays a `TODO[LIMITATION]` placeholder in
 `errors.transaction-attachments.test.ts`, in every cell: through
@@ -481,27 +477,6 @@ depend on them, so the declared type can miss these cases:
 
 The [docs](../docs/dynamic/helper-types/picks.md#expanding-result-types-from-dynamic-picks)
 say it. The tests are commented out in `types.dynamic-utilities`.
-
-## A select whose having reads a column of the select inside a select, correlated with an outer query, on MariaDB and MySQL before 8.0.14
-
-A select whose having refers to its columns (`having(columns => …)`) and reads one of them inside a select is written
-over a derived table with its groups, and its having is the where over it (`src/sqlBuilders/README.md`, "The having over
-a derived table"). When that select is itself correlated with an outer query
-(`subSelectUsing(tProject).from(tIssue).where(tIssue.projectId.equals(tProject.id))`), the derived table refers to the
-outer query, and MariaDB (10.3, 10.4, 10.5, 13.0, run with the tests) and MySQL 5.7 (raw SQL; 8.0 and 26.10 run it)
-don't see the outer query from a derived table:
-
-```sql
-select id as id from project where exists(select _grouped_1_.status as status, _grouped_1_.total as total
-from (select status as status, count(*) as total from issue where project_id = project.id group by status) as _grouped_1_
-where _grouped_1_.total = ifnull((select _grouped_1_.total + ? as result from project where id = ?), ?)) order by id
--- Unknown column 'project.id' in 'WHERE' (1054)
-```
-
-An error of the engine, never other rows; MySQL 8.0.14 and later, and the other databases, run it. The tests
-`having-a-count-all-inside-a-select-of-the-having-of-a-correlated-select` and
-`having-an-aggregate-fragment-without-columns-inside-a-select-of-the-having-of-a-correlated-select` of
-`select.having-with-a-select` are commented out under `// NOT-SUPPORTED` in the MariaDB cells and `mysql/oldest`.
 
 ## MySQL: an order by that mixes a grouped column in an expression with an expression outside the select
 

@@ -184,18 +184,20 @@ What lives at module scope in `runners.ts`:
 | Folder name | Pinned `compatibilityVersion` |
 |---|---|
 | `newest/` | `Number.POSITIVE_INFINITY` (library default) |
-| `<literal>/` | The literal numeric value of a documented breakpoint, except the highest (e.g. `10_005_000`, `8_000_017`) |
-| `oldest/` | A representative value below the lowest documented breakpoint (e.g. `17_000_000`) |
+| `<literal>/` | The literal numeric value of a jump of capability older than the one `newest` covers (e.g. `10_005_000`, `8_000_017`) |
+| `oldest/` | A representative value below the lowest of those jumps (e.g. `17_000_000`) |
 
-The two named bookends exist because the docs don't give a number for them:
-the default is `Number.POSITIVE_INFINITY` (no clean filename), and the
-lowest zone is described as `< X`. Every other folder uses the literal
-value as its name. The highest documented breakpoint has no folder of its own:
-at that value the library emits the same SQL as at `newest`, which covers it.
+The two named bookends exist because there is no number for them: the default
+is `Number.POSITIVE_INFINITY` (no clean filename), and the lowest zone is
+everything below a version.
 
-The breakpoints come from
-[`docs/databases/<database>/index.md`](../docs/databases/);
-test folder names must come from that file.
+A folder is for a **jump of capability** found in the engine, not for every
+`compatibilityVersion` the library compares with
+([`CLAUDE.md` § Other library rules](../CLAUDE.md#other-library-rules), "The
+effort a version gets depends on its tier"): a new folder only for a new jump.
+Where the SQL the library writes changes is in `docs/databases/<database>/versions.md`
+§ What `compatibilityVersion` changes; which versions each folder stands for, in
+[`ENGINE_SUPPORT.md` § Vendor support](./ENGINE_SUPPORT.md#vendor-support-of-each-version-of-the-matrix).
 
 ## `<connector>/setup.ts` — the cell entry
 
@@ -258,41 +260,8 @@ Naming convention:
 
 ## `types.negative/` — compile-time negatives
 
-```
-test/db/<database>/types.negative/
-├── select.test.ts
-├── insert.test.ts
-└── …
-```
-
-Lives at the **database root**, NOT per-version. TS restrictions enforced by
-ts-sql-query are dialect-wide; a `compatibilityVersion` change must not
-loosen or tighten them.
-
-```ts
-function _typeNegatives() {
-    // Rule: GREATEST between a localDate and a string must not compile.
-    // @ts-expect-error type mismatch
-    connection.greatest(tIssue.createdAt, 'foo')
-}
-
-test('postgres-negative-types', () => {
-    expect(typeof _typeNegatives).toBe('function')
-})
-```
-
-- Body of `_typeNegatives` is **never invoked**. Wrapping it in a function
-  keeps `tsc` honest while preventing the throw paths inside ts-sql-query
-  from firing.
-- Each `// @ts-expect-error` MUST be paired with a one-line comment naming
-  the rule it enforces. Without the comment, the directive is rejected at
-  review time.
-- `bun run validate:tests` (or `validate:tests:newest` for the fast loop)
-  is the real assertion. If a directive becomes "unused", the build fails with the
-  canonical message — exactly the regression signal we want.
-- The `types.negative/` folder is **not** part of the cell matrix. `tests:audit`
-  skips it; `@ts-ignore` and `@ts-nocheck` are rejected by the lint
-  (`typescript/ban-ts-comment`) in every committed file, these cells included.
-
-For which command to run and where to place `@ts-expect-error` directives see
-[`WRITING_TESTS.md` § Type-checking the test matrix](./WRITING_TESTS.md#type-checking-the-test-matrix).
+`test/db/<database>/types.negative/`, at the **database root**, not per
+version: the restrictions of the types are dialect-wide, and a
+`compatibilityVersion` change must not loosen or tighten them. What goes in it
+and how it is written:
+[`WRITING_TESTS.md` § Negative type tests](./WRITING_TESTS.md#negative-type-tests).

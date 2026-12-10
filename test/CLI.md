@@ -20,7 +20,6 @@ the `--docker` / `--wasm` flags drive see
 - [Listing cells or tests without running](#listing-cells-or-tests-without-running)
 - [The validation summary](#the-validation-summary)
 - [Coverage](#coverage)
-- [Coverage report formats](#coverage-report-formats)
 - [Test-execution report formats](#test-execution-report-formats)
 - [Measuring the cost of the compiler](#measuring-the-cost-of-the-compiler)
 - [Aliases](#aliases)
@@ -33,7 +32,7 @@ the `--docker` / `--wasm` flags drive see
 |---|---|
 | `tests [<coord>…]` | No args: full matrix under `test/` (parallel, no docker, no real WASM by default; widen with flags). One or more positional coords: focused run on those paths only — globs (`'postgres/*/pg'`) and brace expansion (`postgres/*/{pg,postgres}`) supported, quoted or not; the root `runners` (`runners`, `runners/postgres`) addresses the query-runner tests under `test/runners/` ([`RUNNER_TESTS.md`](./RUNNER_TESTS.md)). Same flag set either way. `--help` for all options. |
 | `tests:runners` | `tests runners`: only the query-runner tests ([`RUNNER_TESTS.md`](./RUNNER_TESTS.md)). Takes the same flags (`--docker --wasm` for every runner against its engine). |
-| `tests:environments` | The environment tests under `test/environments/` (the process in other zones, a database outside UTC), each case in a process of its own; coord root `environments`. `--docker --wasm` runs them against the engines, `--all-versions` once per version of each engine (one image per engine in each pass). Neither `tests` nor `tests:runners` runs them. See [`ENVIRONMENT_TESTS.md`](./ENVIRONMENT_TESTS.md). |
+| `tests:environments` | The environment tests under `test/environments/` (the process in other zones, a database outside UTC), each case in a process of its own; coord root `environments`. `--docker --wasm` runs them against the engines, `--all-versions` once per version of each engine (one image per engine in each pass). `tests` goes through them too (without `--docker` / `--wasm` the ones that need those engines are skipped); `tests:runners` doesn't. See [`ENVIRONMENT_TESTS.md`](./ENVIRONMENT_TESTS.md). |
 | `tests:audit [<coord>…]` | Mechanical audit of `test/db/`: the symmetry check + the anti-cheat content rules (`mirror-image`, `one-sided-guard`). Static (no docker/DB). Accepts positional `<coord>` args to scope the run, same grammar as `tests` (see [Coord patterns](#coord-patterns)). Pre-merge check. See [`lib/audit/AUDIT.md`](./lib/audit/AUDIT.md). |
 | `tests:stop-containers` | Stops the warm docker containers that `--docker --docker-mode reuse` left running. |
 | `tests:reopen` | Re-open the previously generated `--report` / `--coverage` HTML without re-running tests. |
@@ -42,6 +41,10 @@ the `--docker` / `--wasm` flags drive see
 | `tests:where-is` | The code searcher: answers questions about a TypeScript symbol from the index. See [`CODE_SEARCH.md`](./CODE_SEARCH.md). |
 | `tests:where-is:check` | DB-free unit checks of the searcher's coord matching and argument model. |
 | `measure:compiler [<coord>…]` | The cost of the compiler (Types, Instantiations, Memory used, Check time) on `src/` and on cells of the matrix, compared with a saved baseline. See [Measuring the cost of the compiler](#measuring-the-cost-of-the-compiler). |
+| `validate:tests [<coord>…]`, `validate:tests:newest` | Type-check the matrix: one program per connector (what CI gates on), or only the cells of the coords; the newest cells as one program. See [`WRITING_TESTS.md` § Type-checking the test matrix](./WRITING_TESTS.md#type-checking-the-test-matrix). |
+| `tests:propagate`, `tests:mark`, `tests:sync-transform` | The authoring tools: carry the tests added or changed in a cell to the others; comment a test out under its marker, or bring it back; rewrite `await` into `sync()` in the `-sync` cells. Each has `--help`; how they are used: [`WRITING_TESTS.md` § Adding a test](./WRITING_TESTS.md#adding-a-test). |
+| `codegen:doc-code`, `docs:sql-tabs` | Generate the cells that test the code of `docs/`; write the SQL tabs of the new blocks of a page. See [`DOC_CODE_EXTRACTOR.md`](./DOC_CODE_EXTRACTOR.md). |
+| `api:report` | Write the file of the public API, or check it (`--check`). See [`MAINTAINING.md` § The public API](../MAINTAINING.md#the-public-api). |
 | `gate`, `gate:real` | The gate before a push (`scripts/gate.sh`) and the gate before publishing, against the real engines (`scripts/gate-real.sh`), under the lock of the heavy jobs. See [Gates](#gates). |
 
 Each script is a single shell script that detects runtime via
@@ -68,11 +71,13 @@ once. The heavy set:
 | `bun run tests` (whole matrix; `--docker` / `--wasm` on top) | ~4 GB, plus the engines under `--docker` |
 | `npm run tests` (whole matrix under vitest) | ~16 GB with real WASM in one process; ~9 GB under `--docker` |
 | `bun run validate:tests` (per-connector split with tsrs, each with half the cores as checkers, at least 4) | ~2.1 GB (largest slice); ~4.7 GB with `--compiler tsgo` |
-| `bun run validate:tests <coord>` (narrowed to the cells a coord selects) | smaller — one cell takes seconds |
 | `bun run validate:tests:newest` (single tsrs program, the default 4 checkers) | ~6.1 GB |
-| `bun run validate` (tsrs) / `build` (tsgo) | ~0.2 GB / ~0.35 GB |
 | `bun run measure:compiler` (one tsgo program at a time, one checker) | ~1.2 GB per cell |
 | `bun run tests:audit`, `npm run tests:index` / `tests:index:newest` | multi-GB |
+
+Not heavy, and fine next to one of those: `validate`, `validate:tests <coord>` of
+one cell, `build`, `lint` and `lint:types` (the figures are in
+[`BENCHMARKS.md`](./BENCHMARKS.md#validate-the-compiler)).
 
 Two of those together can exceed the RAM of a 16 GB box, and then the OS
 OOM-killer takes one out; when they do fit, the CPU contention still produces
@@ -80,10 +85,8 @@ the bogus failures described below. Start one, **wait for it to finish, then sta
 Backgrounding one and launching another "while it runs" is the same violation —
 it is exactly how the OOM happens. Cheap work during the wait (reading files,
 small greps, editing tests or docs) is fine; anything competing for RAM or CPU
-is not. To watch a long run, use a blocking waiter
-(`until grep -q "Test Files" run.log; do sleep 15; done`), never a second
-workload.
-
+is not. To watch a long run, wait on its PID
+(`while kill -0 $PID; do sleep 15; done`), never with a second workload.
 
 **Count the engines too.** With `--docker` the containers are a second multi-GB
 consumer of the same budget. Measured at REST immediately after a full matrix
@@ -104,11 +107,10 @@ before the first test executes — that is why the headroom for a second job is
 not merely thin, it is negative.
 
 **Container reuse holds that memory between runs.** `--docker-mode reuse` is the
-default, so the engines stay up after the run ends: a `tsc` started "now that
-no tests are running" still competes with ~7 GB of idle containers. Run
-`bun run tests:stop-containers` before a heavy non-docker job, or when handing
-the machine back — at the cost of a cold start on the next `--docker` run. See
-[`ENGINE_LIFECYCLE.md`](./ENGINE_LIFECYCLE.md).
+default, so the engines stay up after the run ends, and a heavy job started then
+still competes with ~7 GB of idle containers. Leave them running all the same:
+`tests:stop-containers` is only for changing the kind of run
+([`ENGINE_LIFECYCLE.md` § Stopping the reused containers](./ENGINE_LIFECYCLE.md#stopping-the-reused-containers)).
 
 Two failure modes make an overlap expensive to diagnose, which is why this is a
 hard rule rather than a preference:
@@ -144,7 +146,7 @@ use the same directory: a single heavy command runs under it with
 
 | Script | Steps, in order | When |
 |---|---|---|
-| `gate` (`scripts/gate.sh`) | `codegen` (as CI, before everything), `fmt:check`, `lint`, `lint:types`, `validate`, `validate:tests`, `build`, `api:report --check` (the file of the public API in `api/` matches the code: [`MAINTAINING.md` § The public API](../MAINTAINING.md#the-public-api)), the whole matrix mocked, `tests runners/general`, `tests:audit`, `docs:check` | before a push: every check of CI and the mock matrix (minutes) |
+| `gate` (`scripts/gate.sh`) | `codegen` (as CI, before everything), `fmt:check`, `lint`, `lint:types`, `validate`, `validate:tests`, `build`, `api:report --check` (the file of the public API in `api/` matches the code: [`MAINTAINING.md` § The public API](../MAINTAINING.md#the-public-api)), the whole matrix mocked, `tests runners/general`, `tests:audit`, `docs:check` | before a push: every check of CI but the real WASM cells (minutes) |
 | `gate:real` (`scripts/gate-real.sh`) | `validate:tests`, the matrix and the runner tests mocked, `tests:audit`, `docs:check`, `build`, every entry of the package's `exports` imported by its name from `dist/` installed in a temporary consumer, under Node and Bun (`scripts/dist-smoke.mjs`), the newest cells, the runner tests and the environment tests against the engines (`--docker --wasm`), the `node_sqlite` cells under Node, each older version against an image of its own (`--docker-version closest`, grouped by engine, the containers stopped before, between groups (they don't fit together: [`ENGINE_LIFECYCLE.md` § Stopping the reused containers](ENGINE_LIFECYCLE.md#stopping-the-reused-containers)) and at the end), `bench` under Bun and Node | before publishing (hours; the maintainer or the coordinator of a round, never a subagent) |
 
 Both take the same options: `--skip <step>[,<step>…]` and `--only
@@ -204,7 +206,7 @@ Orthogonal — combine freely (except for the [Forbidden combinations](#forbidde
 A new mode is a flag of [`scripts/tests.sh`](../scripts/tests.sh) (as
 `--use-bun` / `--use-node` are), never an environment variable to prefix the
 command with. One existing exception: `VITEST_MAIN_HEAP_MB` (the heap of
-the main vitest process, see [Coverage](#coverage)) has no flag.
+the main vitest process, see [`COVERAGE.md`](./COVERAGE.md#memory-keep---report-off-a-full-matrix-coverage-run)) has no flag.
 
 | Flag | What it does | Default |
 |---|---|---|
@@ -229,8 +231,8 @@ the main vitest process, see [Coverage](#coverage)) has no flag.
 | `--report` | Emit test-execution report under `.test-report/`. | off |
 | `--report-format <name>` | Repeatable. See [Test-execution report formats](#test-execution-report-formats). | runtime-dependent |
 | `--coverage` | Emit coverage report under `.test-report/coverage/`. | off |
-| `--coverage-format <name>` | Repeatable. See [Coverage report formats](#coverage-report-formats). | `html` |
-| `--coverage-scope <library\|runners\|mappers\|all>` | Which source the coverage report measures: the library without its query runners, the query runners alone, the error mappers alone, or all of `src/`. See [Scope](#scope-which-source-files-end-up-in-the-report). | `library` |
+| `--coverage-format <name>` | Repeatable. See [`COVERAGE.md` § Coverage report formats](./COVERAGE.md#coverage-report-formats). | `html` |
+| `--coverage-scope <library\|runners\|mappers\|all>` | Which source the coverage report measures: the library without its query runners, the query runners alone, the error mappers alone, or all of `src/`. See [Scope](./COVERAGE.md#scope-which-source-files-end-up-in-the-report). | `library` |
 | `--open` | After a green run, open the richest available HTML report. | off |
 | **Narrowing (runtime-agnostic — translated to the active runner's spelling)** | | |
 | `--update-snapshots` | Refresh the snapshots of the tests this run executes. Translated to bun's `--update-snapshots` / vitest's `--update` for you. | off |
@@ -770,216 +772,13 @@ of pass/fail and is mutually exclusive with the terminal listing actions
 
 ## Coverage
 
-Pass `--coverage` to any of the test CLIs; output lands under
-`.test-report/coverage/`:
-
-```bash
-# Whole matrix, mock-only, parallel — fastest coverage pass.
-bun run tests --coverage
-
-# Full real coverage (docker + WASM) over the full matrix. Sequential
-# because --wasm + parallel + coverage on the full matrix is forbidden —
-# see "Forbidden combinations" below. With coords it can stay parallel.
-bun run tests --coverage --docker --wasm --mode sequential
-
-# One cell.
-bun run tests postgres/newest/pg --coverage
-
-# Just the WASM cells. No coord, so it needs --mode sequential as well.
-bun run tests --run-connectors wasm --wasm --coverage --mode sequential
-
-# Under npm/vitest, prefix flags with `--`:
-npm run tests -- --coverage
-```
-
-### Memory: keep `--report` off a full-matrix coverage run
-
-The `coverage:*` package scripts deliberately do **not** pass `--report`.
-`--report --report-format=html` (the test-execution SPA, `@vitest/ui`)
-serialises **every** test result in one shot via `flatted.stringify`
-(a `JSON.stringify` with a replacer, backed by a `Map` of every seen
-object). At the matrix's size that single
-serialisation blows past node's ~4 GB default old-space and dies with
-`FATAL … CALL_AND_RETRY_LAST Allocation failed - JavaScript heap out of
-memory` in `JsonStringify`/`MapGrow` — after the whole run already
-passed. The coverage HTML (istanbul, one small `*.ts.html` per source
-file) is not the culprit and is all you need to see what's uncovered, so
-the coverage scripts emit that alone.
-
-The coverage pass is a single un-shardable runner invocation, so vitest on
-Node gets two heap settings of 8 GB:
-
-- The **main vitest process**, which collects every file's results, always
-  starts with `--max-old-space-size=8192` (coverage or not). The
-  `VITEST_MAIN_HEAP_MB` environment variable overrides it.
-- Under `--mode sequential`, the **coverage pass** also exports
-  `NODE_OPTIONS=--max-old-space-size=8192`, for the single worker that holds
-  the whole selection. Export your own `NODE_OPTIONS=--max-old-space-size=<MB>`
-  to override it for the heaviest full-real `--docker --wasm` coverage runs.
-  In parallel mode it isn't set: each worker holds only its slice.
-
-For **src** coverage specifically, `coverage:report` (mock-only, parallel,
-one connector per db) is enough: the only source that runs differently
-under a real DB is the query runners, which are **excluded** from the
-default coverage scope (see "Scope" below). Adding `--docker` / `--wasm`
-therefore adds coverage only to out-of-scope driver code while costing far
-more time and memory — reach for a real-backend pass only when you
-specifically need one, not to see uncovered `src/`. The query runners have
-their own report: see [Coverage of the query runners](#coverage-of-the-query-runners).
-
-### Vitest is the recommended path for coverage
-
-Bun ships a minimal coverage facility — lcov/text only, line-level data
-with no column or branch info — and its test-exec reporter is limited to
-`junit` and `dots`. The HTML test-execution SPA is vitest-only. Bun handles
-both `--report` and `--coverage` natively, but the artifacts are leaner.
-
-To use vitest when invoking via `bun run`, pass `--use-vitest`: it runs
-vitest on Bun, so every cell — the Bun-only ones included — runs as under
-`bun test`, with vitest's coverage stack (measured: the same numbers as
-vitest on Node). Add `--use-node` for vitest on Node, which is what
-the `coverage:report*` / `coverage:for-discover-tests*` scripts use: it is
-faster than vitest on Bun for the mock-only library passes. `--ui` implies
-`--use-vitest`.
-
-Under Node, coverage needs Node 22.18 or later: [`mcr.config.mjs`](../mcr.config.mjs) imports the scopes from a
-`.ts` module ([`test/lib/coverage/scopes.ts`](lib/coverage/scopes.ts)) with the native loader, which needs the type
-stripping of Node. Like the lint, this is a requirement of development, not of the users of the library.
+`--coverage` on any of the test CLIs, with its output under `.test-report/coverage/`; everything about it (the memory
+it takes, the runtime, the formats, which source it measures, the aliases) is in [`COVERAGE.md`](./COVERAGE.md).
 
 ### Coverage of the query runners
 
-The query runners (`src/queryRunners/*QueryRunner.ts` and the folders of
-`src/queryRunners/`) are out of the default scope on purpose: their driver code only runs against a real engine and would dilute
-the library's report. They have a report of their own:
-
-```bash
-bun run coverage:runners                      # html report, opens it
-bun run coverage:runners:for-discover-tests   # json + json-summary + text-summary, no html
-bun run coverage:runners:with-matrix          # the same plus every connector's newest cell
-```
-
-They run the query-runner tests ([`RUNNER_TESTS.md`](./RUNNER_TESTS.md)),
-which call every exported runner directly against its engine, with
-`--coverage-scope runners` and the docker and WASM connectors real
-(`runners --docker --wasm`; the native ones are real by default), under
-vitest on Bun (`--use-vitest --use-bun`). Without a runtime flag the tests
-CLI runs on the runtime it was launched with (`bun run` → Bun, `npm run` →
-Node), and each runtime runs what it can: the same command on Node works and
-skips the Bun runners. `--use-node` forces Node under `bun run` and
-`--use-bun` forces Bun under `npm run`; these scripts force Bun because Bun
-runs every runner — the Bun ones only exist there, and Bun's `node:sqlite`
-exercises `NodeSqliteQueryRunner`'s code the same way Node's does. A run
-takes well under a minute with warm containers.
-`:with-matrix` adds `'*/newest'` (several minutes, around 5 GB plus the engines)
-to see what the cells add on top.
-
-What a test runs in a process of its own (`resultOfOwnProcess` of
-`test/lib/ownProcess.ts`, the scripts of the `ownProcess/` folders, and the
-cases of the environment tests) counts in no coverage report, of any scope:
-neither vitest's V8 coverage nor bun's follows a child process. Measured with
-`ReservedReleaseFailure` and `LoggingQueryRunner` under both: the code only
-their children run (the options `logTimestamps`, `logDurations` and
-`paramsAsObject` of `ConsoleLogQueryRunner`, a release of Bun SQL that
-rejects) shows 0 hits. A line uncovered there may be tested in a child: look
-for its case in an `ownProcess/` script before adding one.
-
-### Coverage of the error mappers
-
-The error mappers (the `errorMappers/` folders of `src/queryRunners/`, one
-per database and `src/queryRunners/errorMappers/`) turn a driver's error into an
-`errorReason`; they are in neither the library nor the runners scope, and
-have a report of their own, over the same query-runner tests (their
-`error.*` scenarios provoke real errors on each engine, see
-[`RUNNER_TESTS.md`](./RUNNER_TESTS.md#the-error-scenarios)):
-
-```bash
-bun run coverage:mappers                      # html report, opens it
-bun run coverage:mappers:for-discover-tests   # json + json-summary + text-summary, no html
-bun run coverage:mappers:with-matrix          # the same plus every connector's newest cell
-```
-
-`--coverage-scope all` covers runners, mappers and library in one report.
-
-## Coverage report formats
-
-| `--coverage-format` | Under vitest | Under bun |
-|---|---|---|
-| `html` (default) | istanbul `html` reporter from V8 coverage data; `.test-report/coverage/index.html` + one `*.ts.html` per source file | lcov + a post-render via [`test/lib/coverage/lcovToHtml.ts`](./lib/coverage/lcovToHtml.ts); `.test-report/coverage/index.html` |
-| `text` | terminal table | bun's stdout table |
-| `lcov` | `.test-report/coverage/lcov.info` | `.test-report/coverage/lcov.info` |
-| `lcovonly` | lcov without summary | (errors) |
-| `clover` | clover.xml | (errors) |
-| `cobertura` | cobertura.xml | (errors) |
-| `json` | full json | (errors) |
-| `json-summary` | summary json | (errors) |
-| `text-summary` | terminal summary | (errors) |
-| `teamcity` | TeamCity service messages | (errors) |
-| `monocart` | swaps `@vitest/coverage-v8` for `vitest-monocart-coverage`; native V8 byte-range coverage; SPA at index.html | lcov + a post-render via [`test/lib/coverage/lcovToMonocart.ts`](./lib/coverage/lcovToMonocart.ts); MCR's `html-spa` + per-file `.ts.html` drill-downs |
-
-Under vitest you can pass `--coverage-format` multiple times to emit
-several formats in one run, except `monocart`, which goes alone (it replaces
-the coverage provider the other formats need). Under bun, multiple is supported only when the
-combo doesn't target the same filename (i.e. `html + monocart` errors —
-both write `index.html`).
-
-**`html` vs `monocart` under vitest**:
-
-- **Data granularity** — both consume V8 byte-range coverage. `html`
-  projects bytes back to lines and paints each whole line green/red.
-  `monocart` keeps byte-range data and paints **tokens** inside a line; adds
-  a `Bytes` metric. Inside `a ?? b ? c : d` you can literally see which
-  sub-expression fired.
-- **Output shape** — `html` grows linearly with the source tree (one
-  `*.ts.html` per file + istanbul assets). `monocart` is compact (one
-  `index.html` + one minified `coverage-data.js`).
-- **Both** open straight from `file://`; neither needs `vite preview` (that
-  dance is only for the test-execution SPA).
-- **Filtering** — `html` honours `coverage.include` / `coverage.exclude` from `vitest.config.ts`.
-  `monocart` ignores them (running as a custom provider) and reads
-  `sourceFilter` / `entryFilter` from
-  [`mcr.config.mjs`](../mcr.config.mjs), which builds them from the same
-  module as `vitest.config.ts` and the bunfig of bun
-  ([`test/lib/coverage/scopes.ts`](lib/coverage/scopes.ts)).
-- **When to pick** — daily coverage / CI green-red gate → `html`.
-  Investigating a specific gap → `monocart`.
-
-### Scope (which source files end up in the report)
-
-`--coverage-scope` picks one of four scopes:
-
-| Scope | Measures |
-|---|---|
-| `library` (default) | `src/` without the query runners, what only they use and their error mappers (`*QueryRunner.ts` of `src/queryRunners/` and its folders, the `errorMappers/` folders, the functions of SQLite, and the files of the folders of the databases only the runners use: the configuration of `pg`, the zones of the sessions, the outcome of a transaction of PostgreSQL, the rollback of MySQL and MariaDB, the parameters of SQLite) — the library's own code, with the files of `src/queryRunners/` every query runs through: the context of the query, the binding of the parameters, the zone of the process, the isolation levels, the outcome of a transaction, the plain temporal values, and the parameters of each database the binding uses (`postgreSqlParamTypes`, `mySqlMariaDBParamTypes`, `sqlServerParamTypes`, `oracleParamTypes`, `oracleParamMetadata`, and `postgreSqlDateTimeText`, which they and the connection import) |
-| `runners` | the query runners and what only they use (`*QueryRunner.ts` of `src/queryRunners/` and its folders without their `errorMappers/` folders and without the parameters the library binds: the configuration of `pg`, the zones of the sessions, the parameters of SQLite, the functions of SQLite) — see [Coverage of the query runners](#coverage-of-the-query-runners) |
-| `mappers` | the `errorMappers/` folders of `src/queryRunners/` alone — see [Coverage of the error mappers](#coverage-of-the-error-mappers) |
-| `all` | every file under `src/` |
-
-`test/**` and `src/undistributed/**` (not distributed) are never measured. No file is in two of `library`, `runners`
-and `mappers`, and every other file of `src/` is in one. The scopes are written once, in
-[`test/lib/coverage/scopes.ts`](lib/coverage/scopes.ts) (the scope of each file, and the one list written by hand:
-the files of the folders of the databases the library binds every parameter with), and each tool reads the scope from
-`TS_SQL_QUERY_COVERAGE_SCOPE`:
-
-- [`vitest.config.ts`](../vitest.config.ts): `test.coverage.exclude` for `library`, so the report lists only the
-  files the tests load, and `test.coverage.include` for the other scopes, from the module
-- [`mcr.config.mjs`](../mcr.config.mjs): `sourceFilter` / `entryFilter`, from the module
-- [`bunfig.toml`](../bunfig.toml): `coveragePathIgnorePatterns` — the `library` scope, a static copy of what the
-  module gives (`bun test/lib/coverage/scopes.ts bun-ignore library`), because bun reads it before any code runs;
-  for the others the script generates a bunfig from the module (`write_scoped_bunfig` in
-  [`scripts/_test-common.sh`](../scripts/_test-common.sh)). bun's parallel workers only read the repo's
-  `bunfig.toml`, so under `bun test` the `runners`, `mappers` and `all` scopes need `--mode sequential` (or
-  `--use-vitest`).
-
-[`CoveragePartition.test.ts`](runners/general/CoveragePartition.test.ts) derives from the imports of `src/` which
-files of the folders of the databases are the library's (what the library reaches without going through a runner),
-and checks the scopes of the module against it, the globs of each scope and the copy of `bunfig.toml`.
-
-To narrow the report for a specific cell, use `tests <coord>` — coverage
-then only sees files imported by that cell's tests.
-
-`.test-report/` is wiped at the start of every run with `--report` or
-`--coverage`, so older reports or different-format artifacts never seed the
-next one.
+`bun run coverage:runners`: [`COVERAGE.md` § Coverage of the query runners](./COVERAGE.md#coverage-of-the-query-runners);
+the one of the error mappers is next to it.
 
 ## Test-execution report formats
 
@@ -1092,48 +891,7 @@ Canonical (project-level):
 |---|---|
 | `tests:reopen` | Opens the previously generated report without re-running tests. Errors out clearly if neither `.test-report/index.html` nor `.test-report/coverage/index.html` exists. |
 
-User-level shortcuts (personal — feel free to adjust). Both families scope
-coverage to **one connector per database** (`--native none` + explicit
-per-db coords, mock-only) — coverage-identical to the full matrix, since
-the only source that runs differently per connector is `src/queryRunners/**`,
-which is out of scope. The display ones (`coverage:report*`) wrap
-`--coverage --open` under vitest and render the HTML report; the discovery
-ones (`coverage:for-discover-tests*`) emit machine-readable coverage
-artifacts only (no HTML, no auto-open) under `.test-report/coverage/` for
-the AI to read when asked to suggest additional tests from the gaps. Each
-family has an all-tiers default and a `:newest` variant narrowed to the
-`<db>/newest/*` cells:
-
-| Alias | Equivalent |
-|---|---|
-| `coverage:report` | `tests --use-vitest --use-node --coverage --native none --open <per-db coords>` |
-| `coverage:report:newest` | same, but `<per-db newest>` cells only |
-| `coverage:for-discover-tests` | `tests --use-vitest --use-node --coverage --coverage-format json --coverage-format json-summary --coverage-format text-summary --native none <per-db coords>` |
-| `coverage:for-discover-tests:newest` | same, but `<per-db newest>` cells only |
-| `coverage:runners` | `tests --use-vitest --use-bun --coverage --coverage-scope runners runners --docker --wasm --open` — see [Coverage of the query runners](#coverage-of-the-query-runners) |
-| `coverage:runners:for-discover-tests` | same, with the discovery formats (`json`, `json-summary`, `text-summary`) and no html |
-| `coverage:runners:with-matrix` | the discovery run over `runners '*/newest'` |
-| `coverage:mappers` | `tests --use-vitest --use-bun --coverage --coverage-scope mappers runners --docker --wasm --open` — see [Coverage of the error mappers](#coverage-of-the-error-mappers) |
-| `coverage:mappers:for-discover-tests` | same, with the discovery formats and no html |
-| `coverage:mappers:with-matrix` | the discovery run over `runners '*/newest'` |
-| `coverage:reopen` | Same script as `tests:reopen`. |
-
-`<per-db coords>` = `mariadb/*/mariadb mysql/*/mysql2 oracle/*/oracledb
-postgres/*/pg sqlite/*/better-sqlite3 sqlserver/*/mssql` (all version
-tiers); `<per-db newest>` swaps the `*` for `newest`.
-
-**The discovery alias**
-(`coverage:for-discover-tests`) runs **one connector per database across
-all version tiers** — coverage-identical to the full matrix (query-runners
-are out of scope) at a fraction of the files, except for code that depends
-on a configuration only another connector's cell sets. The all-tiers scope matters:
-the version-gated emulation branches in the `SqlBuilder`s only light up
-under the older tiers, so a newest-only pass leaves them dark. The
-`:newest` variant narrows to the `<db>/newest/*` cells — cheaper, but blind
-to those older-tier branches; reach for it only when older-version coverage
-is redundant with the matching newest cell. Used by
-[`COVERAGE_RUNBOOK.md`](./COVERAGE_RUNBOOK.md) as the input for
-coverage-driven test generation.
+The shortcuts `coverage:*` are in [`COVERAGE.md` § Aliases](./COVERAGE.md#aliases).
 
 ## Forbidden combinations
 

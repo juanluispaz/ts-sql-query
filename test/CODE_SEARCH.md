@@ -229,32 +229,11 @@ to hide it (`--chain none`).
 > connections and of `src/connections/mySqlMariaDB/`) or a breakpoint that isn't a literal (`compatibilityVersion < (mariaDB ?
 > 11_007_000 : 9_000_000)`) isn't listed: grep `compatibilityVersion` too.
 
-> **Caveats — five first-class categories, two scopes.** A disabled test (commented-out or `.skip`) still
-> counts for symmetry, so it carries one of **four distinct markers**, by cause and *future* — plus a
-> fifth marker that describes a LIVE test:
-> - **`// TODO[BUG]: <reason>`** — a **src/ defect**: the library *should* do this but fails today.
->   Re-enabled in this cell **once the bug is fixed**. (`test/BUGS.md`.)
-> - **`// TODO[LIMITATION]: <reason>`** — the library **doesn't cover this yet** (by choice) or this
->   harness can't drive it. Could re-enable here **if that decision changes** — the fix would be ours to
->   make. (`test/LIMITATIONS.md`.)
-> - **`// NOT-SUPPORTED: <reason>`** — the call **compiles** and the library emits SQL, but the **runtime**
->   can't run it: the engine has no such feature at any version, or *this cell's engine version* predates
->   it (`json_arrayagg` needs MariaDB 10.5+), or its build lacks the function, or
->   the driver has no API for it. **Permanent here** — only an external upgrade changes it, so it is NOT a
->   `TODO` and never folded into `--limitation` (it is not debt). (`test/ENGINE_SUPPORT.md`.)
-> - **`// NOT-APPLICABLE: <reason>`** — a **permanent dialect boundary**: this cell **never** runs the test,
->   by design (e.g. `START WITH … CONNECT BY` is Oracle-only; `DELETE … USING JOIN` is MariaDB/MySQL-only).
->   **Nothing pending, nothing to fix or add** — and the same test **runs and validates in the cells whose
->   dialect supports it** (usually with a `types.negative/` counterpart here). NOT a `TODO` (the word implies
->   work); its own category, never folded into `--limitation`.
->
-> - **`// MOCK-ONLY: <reason>`** — the **fifth** category, and the odd one out: it does NOT describe a
->   disabled test. The test is **live and runs in every mode**; what it gives up is that its INPUT comes
->   from the mock (`ctx.mockOnlyConnection()`) because no real driver of any connector produces the value
->   under test, or the fault is injected. Never folded into NOT-APPLICABLE: a dialect boundary still
->   validates in the dialects that support it, whereas a MOCK-ONLY case validates against **no engine in
->   any cell**. Surfaced by `--mock-only`; **not** part of `--cell-caveats` (it blocks no wave, and the
->   markers repeat identically across every cell).
+> **Caveats — five categories, two scopes.** A disabled test carries one of four markers (`TODO[BUG]`,
+> `TODO[LIMITATION]`, `NOT-SUPPORTED`, `NOT-APPLICABLE`: what each one means is in
+> [`LIMITATIONS.md` § The decision rule](./LIMITATIONS.md#the-decision-rule)). The fifth, `MOCK-ONLY`, is on a **live**
+> test whose input comes from the mock (`ctx.mockOnlyConnection()`), so it validates against no engine in any cell; it
+> isn't part of `--cell-caveats`, because it blocks no wave and repeats in every cell.
 >
 > Each of the five is its own **name-scoped** section (`--bugs` / `--limitation` / `--not-supported` /
 > `--not-applicable` / `--mock-only`) — *"is there a known bug / limitation / engine boundary /

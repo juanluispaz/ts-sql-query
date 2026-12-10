@@ -17,7 +17,6 @@ contradicts text elsewhere, this file wins and the other doc is stale.
 - [Full-canonical-body discipline](#full-canonical-body)
 - [The `as any` runtime-guard exception](#as-any-runtime-guard)
 - [Public surface only](#public-surface-only)
-- [Companion documents](#companion-documents)
 
 ## Why a new suite
 
@@ -141,11 +140,8 @@ for how the report should look.
    Before adding or modifying a test, read the relevant pages under
    [`docs/`](../docs/). The pages that matter most for the test suite:
 
-   - [`docs/databases/<database>/index.md`](../docs/databases/) —
-     authoritative list of `compatibilityVersion` breakpoints, type
-     mappings, sequence and `RETURNING` support, and engine-specific
-     quirks. The folder names under `test/db/<database>/<version>/` come
-     from this file.
+   - [`docs/databases/<database>/`](../docs/databases/) — what each
+     database supports, and in `versions.md` what each version changes.
    - [`docs/configuration/query-runners/`](../docs/configuration/query-runners/) —
      one page per connector. Tells you the runner class name, its
      constructor signature, the driver it wraps, configuration knobs.
@@ -277,32 +273,12 @@ with the same `test(...)` blocks in the same order.**
   records what that cell actually emits. The SQL divergence is the diff
   signal we want.
 
-The disabled test carries a **first-class reason marker** on the line
-above the `/* */` block. Four categories, one marker each (see
-[`LIMITATIONS.md` § The decision rule](./LIMITATIONS.md#the-decision-rule)
-for the full distinction):
-
-- `// NOT-APPLICABLE: <reason>` — a deliberate **dialect boundary**: the
-  **type surface** doesn't expose the call here, so it can't even be
-  written. The same test runs live in the cells whose dialect supports it
-  (and often pairs with a `types.negative/` assertion on this dialect). When
-  the feature can still be exercised through the API here, the same marker lets
-  the test stay **live and mock-only** instead of commented out — see
-  [Mock-only connection form](#mock-only-connection-form--the-sanctioned-escape-hatch).
-- `// NOT-SUPPORTED: <reason>` — the call compiles and the library emits
-  SQL, but the **runtime** can't run it: the engine has no such feature at
-  any version, or this cell's engine version predates it, or its build
-  lacks the function, or the driver has no API for it. Permanent here —
-  only an external upgrade changes it; see
-  [`ENGINE_SUPPORT.md`](./ENGINE_SUPPORT.md).
-- `// TODO[BUG]: <reason>` — the lib has a defect to fix; see
-  [`BUGS.md`](./BUGS.md).
-- `// TODO[LIMITATION]: <reason>` — the lib hasn't covered the path
-  yet, or this harness can't drive it; see
-  [`LIMITATIONS.md`](./LIMITATIONS.md).
-
-The two TODOs mean pending work **in this repo**; the other two are
-permanent and must never be spelled `TODO[…]`.
+The disabled test carries one **reason marker** on the line above the `/* */`
+block: `// NOT-APPLICABLE:` (the types don't offer the call here),
+`// NOT-SUPPORTED:` (the engine, its version, its build or the driver can't run
+it), `// TODO[BUG]:` or `// TODO[LIMITATION]:`. Which one:
+[`LIMITATIONS.md` § The decision rule](./LIMITATIONS.md#the-decision-rule). Where it goes and what it exempts:
+[`TESTS_AUDIT.md` § Disabling a test](./TESTS_AUDIT.md#disabling-a-test--the-four-reason-markers).
 
 ```ts
 // NOT-APPLICABLE: MariaDB has no FULL OUTER JOIN.
@@ -557,34 +533,27 @@ When a test does not apply to a cell, the `/* … */` block must contain the
 
 ```ts
 // Bad — stub:
-// NOT-APPLICABLE: Values is not typed on this dialect.
+// NOT-APPLICABLE: SqliteConnection has no isolationLevel method.
 /*
-test('select-from-values-untyped', async () => {
+test('docs:transaction/begin-with-isolation-level', async () => {
     // stub
 })
 */
 
 // Good — full canonical body kept verbatim:
-// NOT-APPLICABLE: Values is not typed on MariaDBConnection.
+// NOT-APPLICABLE: SqliteConnection has no isolationLevel method.
 /*
-test('select-from-values-untyped', async () => {
-    const expected = [{ id: 1, name: 'a' }, { id: 2, name: 'b' }]
-    ctx.mockNext(expected)
+test('docs:transaction/begin-with-isolation-level', async () => {
+    const connection = ctx.conn
 
-    const rows = await ctx.conn.selectFromValues(
-        ctx.conn.values('vRows', [
-            { id: 1, name: 'a' },
-            { id: 2, name: 'b' },
-        ]),
-    )
-        .select({ id: vRows.id, name: vRows.name })
-        .orderBy('id')
-        .executeSelectMany()
+    await ctx.withReseed(async () => {
+        // doc-start
+        await connection.beginTransaction(connection.isolationLevel('snapshot', 'read only'))
+        // doc-end
+        await connection.commit()
 
-    expect(ctx.lastSql).toMatchInlineSnapshot()
-    expect(ctx.lastParams).toMatchInlineSnapshot()
-    assertType<Exact<typeof rows, Array<{ id: number, name: string }>>>()
-    expect(rows).toEqual(expected)
+        expect(ctx.lastTransactionOpts).toEqual(['snapshot', 'read only'])
+    })
 })
 */
 ```
@@ -623,40 +592,10 @@ A handful of `TsSqlProcessingError` paths fire from inside the SQL builders
 when the user misuses the API. The typer is built to catch the same misuses
 at compile time, so writing the offending code directly does not compile:
 
-```ts
-// ✗ does not compile — `.executeDelete` is not on `DeleteExpression`
-//   until `.where(...)` has been called.
-connection.deleteFrom(tIssue).executeDelete()
-
-// ✗ does not compile — `set(...)` returns `NotExecutableUpdateExpression`,
-//   which lacks `executeUpdate`.
-connection.update(tIssue).set({ title: 'x' }).executeUpdate()
-```
-
-These compile-time guards are deliberate, and the typer does many
-contortions to arrive at the `never` that fails the call site. The runtime
-implementation is still there; the test of the runtime guard needs to reach
-it.
-
 **The sanctioned use of `as any`** in the test suite is to bypass a
-compile-time guard at the precise fluent step the typer blocks, to reach
-the matching runtime guard:
-
-```ts
-test('delete without where throws MISSING_WHERE', () => {
-    let caught: unknown
-    try {
-        // Cast bypasses the compile-time guard so we can reach the
-        // runtime guard. The typer rejects `.executeDelete` here on
-        // purpose — see DeleteExpression in src/expressions/delete.ts.
-        (ctx.conn.deleteFrom(tIssue) as any).executeDelete()
-    } catch (e) {
-        caught = e
-    }
-    expect(caught instanceof TsSqlError ? caught.errorReason.reason : undefined)
-        .toBe('MISSING_WHERE')
-})
-```
+compile-time guard at the precise fluent step the typer blocks, to reach the
+matching runtime guard. The recipe is in
+[`WRITING_TESTS.md` § Testing a runtime guard](./WRITING_TESTS.md#testing-a-runtime-guard-that-is-also-typed-at-compile-time).
 
 Two anti-patterns:
 
@@ -674,24 +613,13 @@ the repro stays in the suite until the bug is fixed (see
 `tests:audit` also tolerates two narrow shapes, named in
 [`asAny.ts`](./lib/audit/checks/asAny.ts): a test asserting `isQueryAllowed`, and
 the marshalling `fromDbValue` helper. If TS
-rejects an API your test wants to call, pick the right reason marker
-(see [Symmetry rule](#symmetry-rule) for the four categories):
-
-- The dialect doesn't support the feature by design (the type surface
-  doesn't even expose the call here) — block-comment the test with
-  `// NOT-APPLICABLE: <reason>`.
-- The call compiles but the engine / this engine version / its build / the
-  driver can't run it — block-comment with
-  `// NOT-SUPPORTED: see ENGINE_SUPPORT.md — <one-line>`.
-- The lib has not covered this path yet — block-comment with
-  `// TODO[LIMITATION]: see LIMITATIONS.md — <one-line>`.
-- The lib has a bug (typer narrower than runtime, runtime narrower than
-  typer) — open an entry in [`BUGS.md`](./BUGS.md) following
-  [`WRITING_TESTS.md` § When a test surfaces a bug in `src/`](./WRITING_TESTS.md#when-a-test-surfaces-a-bug-in-src),
-  block-comment the test with `// TODO[BUG]: see test/BUGS.md`, and move on.
-- The API may not exist — verify with
-  `bun run tests:where-is --search <name>` before writing the test
-  (see [`CODE_SEARCH.md` § When the symbol is not found](./CODE_SEARCH.md#when-the-symbol-is-not-found)).
+rejects an API your test wants to call, first verify that it exists
+(`bun run tests:where-is --search <name>`, see
+[`CODE_SEARCH.md` § When the symbol is not found](./CODE_SEARCH.md#when-the-symbol-is-not-found)),
+then comment the test out under the right marker
+([`LIMITATIONS.md` § The decision rule](./LIMITATIONS.md#the-decision-rule));
+a bug follows
+[`WRITING_TESTS.md` § When a test surfaces a bug in `src/`](./WRITING_TESTS.md#when-a-test-surfaces-a-bug-in-src).
 
 ## Public surface only
 
@@ -737,50 +665,3 @@ yet: the cells reach both through [`test/lib/queryIntrospection.ts`](./lib/query
 which takes what it needs from `infra.ts`. See
 [`LIMITATIONS.md` § Query introspection](./LIMITATIONS.md#query-introspection-isallowed-contains-has-no-public-api-yet--tests-reach-internals-via-a-single-helper)
 for the full justification and the contract for when the public API lands.
-
-## Companion documents
-
-This file states **rules**. Operational details live next to them:
-
-- [`README.md`](./README.md) — navigation map: which doc to read for which task.
-- [`CLI.md`](./CLI.md) — commands, flags, scope, aliases, coverage formats.
-- [`CODE_SEARCH.md`](./CODE_SEARCH.md) — `tests:where-is`, the searcher to use
-  before any textual search over the code.
-- [`WRITING_TESTS.md`](./WRITING_TESTS.md) — anatomy, runtime guard recipe,
-  domain extension, canonical-cant-compile, void-import, docs.* snippets,
-  bug-handoff.
-- [`NEW_DATABASE.md`](./NEW_DATABASE.md) — add a database / connector / version
-  end-to-end.
-- [`COVERAGE_RUNBOOK.md`](./COVERAGE_RUNBOOK.md) — coverage-driven test
-  generation runbook for agents.
-- [`TYPE_AUDIT_RUNBOOK.md`](./TYPE_AUDIT_RUNBOOK.md) — type-driven runbook:
-  which capability the types advertise is never asserted.
-- [`SEMANTIC_AUDIT_RUNBOOK.md`](./SEMANTIC_AUDIT_RUNBOOK.md) — where the library
-  and the engine quietly disagree.
-- [`QUALITY_GATE.md`](./QUALITY_GATE.md) — validation sub-agent that
-  reviews the canonical cell before propagation.
-- [`TESTS_AUDIT.md`](./TESTS_AUDIT.md) — `tests:audit`: running it, what a
-  finding means, how to fix or suppress it. Its design is in
-  [`lib/audit/AUDIT.md`](./lib/audit/AUDIT.md).
-- [`TEST_LIB.md`](./TEST_LIB.md) — reference for every file under `test/lib/`,
-  including the mutation safety contract on `ctx`.
-- [`PER_DATABASE_LAYOUT.md`](./PER_DATABASE_LAYOUT.md) — `test/db/<db>/`
-  tree convention, `runners.ts` pattern, `domain/*` files.
-- [`RUNNER_TESTS.md`](./RUNNER_TESTS.md) — `test/runners/`, the query-runner
-  tests outside the matrix.
-- [`DOC_CODE_EXTRACTOR.md`](./DOC_CODE_EXTRACTOR.md) — the tests generated from
-  the documentation's examples.
-- [`ENGINE_LIFECYCLE.md`](./ENGINE_LIFECYCLE.md) — container reuse,
-  schema/seed revalidation, per-worker DBs, WASM lifecycle.
-- [`BENCHMARKS.md`](./BENCHMARKS.md) — wall-time numbers under each
-  invocation, bun vs vitest.
-- [`BUGS.md`](./BUGS.md) — bugs in `src/` the suite surfaced.
-- [`LIMITATIONS.md`](./LIMITATIONS.md) — deliberate gaps in `src/` (and
-  harness gaps) — the ones this repo could close.
-- [`ENGINE_SUPPORT.md`](./ENGINE_SUPPORT.md) — what the engine, this engine
-  version, its build or the driver cannot run; permanent, not our backlog.
-- [`EXTERNAL_CAVEATS.md`](./EXTERNAL_CAVEATS.md) — caveats per driver /
-  engine / runtime (Bun, MariaDB 13, etc.).
-- [`ANTIPATTERNS.md`](./ANTIPATTERNS.md) — catalogue of past
-  test-generation failures with the rule each violated and the gate
-  adopted.

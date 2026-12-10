@@ -675,7 +675,7 @@ that means something else for it goes in the table with the meaning of its text.
   type adapters, the result columns, where it was executed, `createQueryContext` of the connection) and `SqlDataType.test.ts`, in
   `test/runners/general/`.
 - **Coverage**: `bun run coverage:runners` measures the runners and `bun run coverage:mappers` the error mappers
-  ([CLAUDE.md](../../CLAUDE.md#commands), [`test/CLI.md`](../../test/CLI.md#coverage-of-the-query-runners)).
+  ([CLAUDE.md](../../CLAUDE.md#commands), [`test/COVERAGE.md`](../../test/COVERAGE.md#coverage-of-the-query-runners)).
 
 ## Extending it
 

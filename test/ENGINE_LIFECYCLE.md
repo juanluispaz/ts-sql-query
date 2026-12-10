@@ -79,8 +79,9 @@ run takes minutes.
 - **Reuse on**: Ryuk leaves containers alive at process exit. They keep
   running on the docker host until you stop them. The next test invocation
   matches them by image+config hash (label `org.testcontainers.container-hash`)
-  and attaches instead of starting fresh. Schema + seed are re-applied on
-  every cell's `ctx.up()`, so stale data from a previous run is wiped.
+  and attaches instead of starting fresh. Schema + seed are re-applied
+  once per worker process, by its first `ctx.up()` of the database, so stale data
+  from a previous run is wiped.
 - **Reuse off**: Ryuk kills containers as soon as the process exits. The next
   run pays the full cold start cost.
 
@@ -214,16 +215,13 @@ The image map lives in [`test/lib/dockerImages.ts`](./lib/dockerImages.ts):
 runs against. The folder names follow
 [`PER_DATABASE_LAYOUT.md`](./PER_DATABASE_LAYOUT.md#version--compatibility-version-folders):
 `newest` (compat `+∞`), `oldest` (a value below the lowest breakpoint), and the
-literal value of each documented breakpoint (e.g. `10_005_000`). Every image tag
+literal value of each jump of capability between (e.g. `10_005_000`). Every image tag
 is **pinned** (no floating `latest`), and may be a **different repository**
 (pre-23ai Oracle → `gvenzl/oracle-xe`, not `gvenzl/oracle-free`). No
 `compatibilityVersion` arithmetic, no "closest-below" guessing — one deliberate,
 hand-maintained image per folder.
 
-The map has **one entry per version folder**, taken from the documented
-breakpoints of every engine (`docs/databases/<db>/index.md`):
-the folder name is the key. An engine's **highest** breakpoint has no folder: its compat emits SQL identical to
-`newest`, so `newest` covers it.
+The map has **one entry per version folder**: the folder name is the key.
 
 A `closest` cell whose version folder has **no entry** is a **hard error** — it
 fails loud (with the exact `db/version` and how to fix) rather than silently
@@ -346,11 +344,10 @@ dedicated control database is per-engine logic in `test/db/<db>/runners.ts`
 Outcomes:
 
 - **Hash matches** → the warm container is still in sync with the source
-  files. Nothing to do; the per-file `applySchemaAndSeed` runs as usual.
+  files. Nothing to do; each worker loads its schema and seed as usual.
 - **Hash differs** → wipe every worker test database from scratch and
-  recreate the control database with the new hash. The per-file
-  `applySchemaAndSeed` then runs against the empty per-worker database and
-  rebuilds everything.
+  recreate the control database with the new hash. Each worker then
+  loads its schema and seed into its empty database.
 - **Meta table missing** (fresh container, never validated) → same as
   "hash differs": create the control database and stamp the hash. No worker
   reset is needed since the container starts empty.
@@ -499,15 +496,12 @@ PostgreSQL, MariaDB and MySQL share six images, since `mysql/8_000_000` and
 one of Oracle) don't fit in the memory of Docker. The group of SQL Server does
 leave its two containers up at once, one after the other (each `closest`
 invocation still starts one image per engine, [§ Narrow by design](#narrow-by-design-memory)):
-about 6.2 GB at rest by the figures of [`CLAUDE.md`](../CLAUDE.md), which fits in the ~11.7 GB of the Docker
+about 6.2 GB at rest by the figures of [`CLI.md`](./CLI.md#one-heavy-job-at-a-time), which fits in the ~11.7 GB of the Docker
 VM with nothing else up. No engine is started twice for it, since each group
 uses engines of its own. A failed
 stop ends the step, with its log.
 
-Stop them explicitly only when you actually want to start clean — to free
-RAM at the end of a long session, recover from a wedged container, or rebuild
-from scratch after editing a `test/db/<database>/domain/schema.sql` that
-changes column types in ways the reused container hasn't yet picked up:
+The command:
 
 ```bash
 bun run tests:stop-containers

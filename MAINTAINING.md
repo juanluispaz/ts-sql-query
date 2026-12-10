@@ -87,7 +87,8 @@ Co-Authored-By: …
 maintainer, and `--grep='^Decided-by: agent'` what the agents decided alone. A trailer is a line of its own, never
 wrapped. No hook enforces them: when the maintainer answers, the answer goes in the commit that acts on it. A bug
 found and left for later goes in [`test/BUGS.md`](test/BUGS.md); work the maintainer decided to do later, in
-[`test/DEFERRED.md`](test/DEFERRED.md).
+[`test/DEFERRED.md`](test/DEFERRED.md), and only that: what an agent leaves unfinished goes in its report and in the
+plan of the work.
 
 ## Heavy jobs
 
@@ -143,6 +144,8 @@ than from the maintainer: wait a minute, try once more, and if it comes back, st
 
 ## Git
 
-The agent commits, with `git add` of the exact files it changed and a look at `git diff --cached --stat` before the
-commit; it never pushes nor merges: the maintainer does. It doesn't stash, restore or check out changes that aren't
-its own: an uncommitted edit of the maintainer may be a probe that locates a problem, to be answered, not undone.
+The rules are in [`CLAUDE.md` § Testing strategy](CLAUDE.md#testing-strategy) ("Git touches only your own changes, and
+never pushes") and in [§ Writing and validating documentation](CLAUDE.md#writing-and-validating-documentation)
+("Reporting": a commit for each coherent package, the exact files, `git diff --cached --stat` read before it). Besides:
+the agent doesn't merge, restore nor check out changes that aren't its own, and an uncommitted edit of the maintainer
+may be a probe that locates a problem, to be answered, not undone.

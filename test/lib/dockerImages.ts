@@ -17,11 +17,8 @@
 //     version. Opt-in and narrow (see the guardrails in `scripts/tests.sh`) —
 //     the older images are separate containers.
 //
-// There is one entry per version folder, taken from the documented breakpoints
-// per engine (`docs/databases/<db>/index.md`): the folder name
-// is the map key. The highest breakpoint of an engine has no folder
-// of its own: `compatibilityVersion` at that value emits SQL identical
-// to `newest` (nothing is documented above it), so `newest` covers it.
+// There is one entry per version folder: the folder name is the map key
+// (what a version folder is: test/PER_DATABASE_LAYOUT.md).
 //
 // Each image is a deliberate, hand-maintained choice — no arithmetic, no
 // "closest-below" guessing — and may be a DIFFERENT repository (pre-23ai Oracle

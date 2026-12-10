@@ -1,6 +1,6 @@
 # `test/` — wall-time benchmarks
 
-Reference numbers for the `test/` matrix (now **~428k tests / ~27.9k files**, see
+Reference numbers for the `test/` matrix (its size is in
 [Latest measurements](#latest-measurements)) under each invocation regime, on a 12-logical-core reference machine (macOS, warm reused
 containers when docker is involved), measured one run at a time. Use when picking
 a workflow. The bun and vitest columns are **not** an identical-workload
@@ -215,22 +215,9 @@ another file of their database, and 6.2 M test refs become 1.4 M.
 
 ## Practical workflow
 
-> **Every number in this file assumes the machine is otherwise idle, and that is
-> a requirement, not a caveat.** Never run two heavy jobs at once (whole matrix,
-> the whole `validate:tests` and `validate:tests:newest`, `measure:compiler`, `tests:audit`, `tests:index*`, the
-> example suites; a tsrs run over `src/`, one cell or a probe is light, see CLAUDE.md): the whole-matrix
-> vitest run peaks ~15.9 GB, `validate:tests:newest` ~6.1 GB with tsrs and the per-connector split ~4.7 GB with tsgo, so together
-> they exceed a 16 GB box and the OOM-killer takes one out (`EXIT=137`, usually
-> with no summary printed). The survivor is worse than useless — CPU starvation
-> pushes tests past the 60 s per-test timeout, and a contention timeout looks
-> exactly like a real regression. Discard and re-run alone; never interpret.
-> **The engines count against the same budget.** With `--docker`, the containers
-> hold ~7.2 GB at rest (SQL Server ~3.1, Oracle ~2.6, MySQL ~0.8, MariaDB ~0.36,
-> PostgreSQL ~0.32) inside a Docker VM provisioned ~11.7 GB of host RAM — and
-> `--docker-mode reuse` (the default) keeps them up BETWEEN runs, so they compete
-> with a later `tsc` too. `bun run tests:stop-containers` releases them.
->
-> Full rule: [`CLI.md` § One heavy job at a time](./CLI.md#one-heavy-job-at-a-time).
+> **Every number in this file assumes the machine is otherwise idle.** Two heavy
+> jobs never run at once, and the engines of `--docker` count in the same
+> budget: [`CLI.md` § One heavy job at a time](./CLI.md#one-heavy-job-at-a-time).
 
 **Default runner: bun** (`bun run tests …`) for the `test/` matrix — fastest on
 every loop and the lowest memory, and the only runtime that runs the Bun SQL cells
@@ -264,7 +251,6 @@ two in parallel — same machine skews both):
 bun run tests --docker --wasm
 /usr/bin/time -p bun run tests --docker --wasm          # "real" = wall
 /usr/bin/time -p npm run tests -- --docker --wasm       # the vitest column
-bun run tests:stop-containers                           # tear the engines down after
 ```
 
 Needs enough Docker VM disk for all five engines up at once (oracle + mssql are

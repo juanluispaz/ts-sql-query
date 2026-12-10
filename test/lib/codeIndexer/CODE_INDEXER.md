@@ -124,7 +124,7 @@ where the checker resolves the operation name to the member of the SqlBuilder (p
 **Resolution-scatter caveat (read before counting member coverage).** A fluent call resolves
 to the declaration the checker binds for the *static* receiver type, which for this library is
 usually an **overloaded interface signature**, not the implementation. `.orderBy(...)` resolves
-across the `*ExecutableSelectExpression` overloads in `src/expressions/select.ts`, NOT the
+across the `orderBy` overloads of the interfaces of `src/expressions/select.ts`, NOT the
 `AbstractSelect.orderBy` implementation that wraps
 `AbstractSelectData.addOrderBy`. So a single `resolved_member_id` under-counts a logical method. To ask "is method
 M exercised?", match by **member NAME across the owning family** (all real members named `M`),
@@ -132,7 +132,7 @@ not one id — start from `addOrderBy`'s invocation caller name, then the real m
 name. The bare `is_public member with no resolved ref` count is inflated for the same reason —
 treat it as candidates, confirmed by a name-level check.
 
-## What it indexes (24 tables — [`schema.ts`](schema.ts) is authoritative)
+## What it indexes ([`schema.ts`](schema.ts) is authoritative)
 
 Built by one extractor per dimension; rows are assembled in [`model.ts`](model.ts) and
 bulk-inserted by [`build.ts`](build.ts) (which also writes the `meta` table directly).
@@ -389,8 +389,7 @@ That powers a **coverage audit** (a query over `heritage`): close the real
 closure is uncovered — then split into deliberate (commented), by-design families
 (`*Filter` / `*FragmentExpression` / `FragmentBuilder*` / callbacks, never
 builder-implemented), and the real CANDIDATES to check. Run it after adding interfaces to
-confirm none was forgotten (the last sweep left only `NotSubselectUsing`, a typing-system
-internal).
+confirm none was forgotten.
 
 ### 3. simplified definitions → the real implementing class (and drift detection)
 

@@ -26,7 +26,7 @@ Usage:
   gate [--skip <step>[,<step>…]] [--only <step>[,<step>…]] [--keep-going]
        [--logs <dir>] [--lock <dir>] [--no-wait] [--list]
 
-The local gate: every check CI runs and the mock matrix, one after another, under
+The local gate: every check CI runs (but the real WASM cells) and the mock matrix, one after another, under
 the lock of the heavy jobs (the gate takes it itself and releases it when it ends,
 also on failure or Ctrl-C). Each step writes its log; the gate reads the exit code
 of each, prints one line per step and, for a failed one, the end of its log.

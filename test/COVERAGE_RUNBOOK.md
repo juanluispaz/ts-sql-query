@@ -40,19 +40,12 @@ tests on the first wave.
    the `tests` / `tests:audit` command vocabulary, the reserved `test*`
    names.
 2. **[`CODE_SEARCH.md`](./CODE_SEARCH.md)** in full — the doors, sections,
-   presets and cross-cutting reading conventions are all operational, not
+   tasks and cross-cutting reading conventions are all operational, not
    optional. **Pay special attention to
    [§ "This tool vs. textual search"](./CODE_SEARCH.md#this-tool-vs-textual-search)**
-   so that, **before the first search of the session**, you know when to
-   reach for `tests:where-is` (semantic, structural, cross-world: symbol
-   declarations, call-chains, type-arg references, brand sites, doc + test
-   + example coverage) and when to fall back to `grep` (literal text,
-   byte-anchored edits, prose, switch case literals). Skipping this step
-   and going straight to `grep` is the pattern that recently lost
-   `Table.ts` from a bug fix — the entry listed two files; `--declared
-   full` would have listed the three. Refresh the index at session start:
-   `npm run tests:index:newest` (newest cells — low RAM, the day-to-day default;
-   use the full `npm run tests:index` only when a query must reach an older tier).
+   before the first search of the session, and refresh the index
+   (`npm run tests:index:newest`; the full `npm run tests:index` only when a
+   query must reach an older tier).
 3. **[`DESIGN.md`](./DESIGN.md)** in full — the normative core. Pay
    specific attention to:
    - § Real-DB validation — the `mock-validated` vs `real-validated`
@@ -123,7 +116,7 @@ touched; do not let it overrule the working tree.
      has the fixing agent picked some off?
    - Is the canonical path the runbook proposes still the reference cell of
      that database (see
-     [`WRITING_TESTS.md` § Canonical cell for `docs.*` files](./WRITING_TESTS.md#canonical-cell-for-docs-files))?
+     [`WRITING_TESTS.md` § Adding a test](./WRITING_TESTS.md#adding-a-test), step 4)?
 
 3. **If drift is observed, fix this runbook in the same session**. The
    change is part of the work — see "Maintenance contract" below.
@@ -185,7 +178,7 @@ reach. The scope excludes `src/queryRunners/**` (driver code, measured by
 `coverage:runners` / `coverage:mappers`). Code that depends on a
 per-connector configuration (an `uuidStrategy`, a SQLite date-time
 format) is only covered when the measured connector's cell sets it. Full alias definition in
-[`CLI.md` § Aliases — coverage:for-discover-tests](./CLI.md#aliases).
+[`COVERAGE.md` § Aliases](./COVERAGE.md#aliases).
 
 The agent reads both files and surfaces the in-scope `src/` files sorted
 by `lines%` ascending. Files outside `src/exports/` (`src/tables/`, `src/nodes/`, …) appear
@@ -216,8 +209,7 @@ suggests.
 reaches it. The TypeScript types are erased at runtime, and a value can
 come from JavaScript, from JSON or through `any`: a guard that no typed
 input reaches is defence against those. Classify it as defensive and keep
-it; a cleanup is a separate proposal the maintainer reviews (see
-[`DEFERRED.md`](./DEFERRED.md)).
+it; a cleanup is a separate proposal the maintainer reviews.
 
 **"Invalid SQL" doesn't make a walker branch unreachable.** The
 introspection walkers (`contains`, `isAllowed`) never execute the
@@ -311,11 +303,10 @@ If the wave touches an API that already has a `BUGS.md` entry, that entry
   + the SQL the test pins, per [`DESIGN.md` §
   Mock-only smell](./DESIGN.md#mock-only-smell).
 
-If the wave **finds** a new bug, the test author follows
+If the wave **finds** a new bug, it is fixed in `src/` with its test, in a
+commit of its own, as
 [`WRITING_TESTS.md` § When a test surfaces a bug in `src/`](./WRITING_TESTS.md#when-a-test-surfaces-a-bug-in-src)
-(two-minute triage; no diagnosis; no fix), wraps the test in `/* */` with
-`// TODO[BUG] see test/BUGS.md` on the line above, and continues. The
-fixing agent takes the entry from there.
+says; only one left for later gets an entry in `BUGS.md` and a `// TODO[BUG]`.
 
 ### Check `LIMITATIONS.md` for declared library gaps
 
@@ -390,11 +381,7 @@ anywhere else.
 
 ### Default canonical paths
 
-- `postgres/newest/pg/` for most families: `select.*`, `insert.*`,
-  `update.*`, `delete.*`, `errors.*`, `transaction.*`, `fragments.*`,
-  `raw-fragment.*`, `with-values.*`, `customize-query.*`,
-  `dynamic-condition.*`.
-- `sqlite/newest/bun_sqlite/` for `docs.*` files.
+- `postgres/newest/pg/` for most files, the `docs.*` ones included.
 - The cell that owns the dialect-specific behaviour for tests that only
   run on one dialect (`postgres/newest/pg/` for
   `select.postgres-const-force-type-cast.test.ts`,
@@ -495,9 +482,9 @@ version:
 
 ## Propagation
 
-Once the canonical is GREEN/YELLOW, propagate via a small `cp` script (or
-`cp` + Edit) following the recipe in
-[`WRITING_TESTS.md`](./WRITING_TESTS.md):
+Once the canonical is GREEN/YELLOW, propagate with `bun run tests:propagate`,
+and comment out or bring back tests with `bun run tests:mark`
+([`WRITING_TESTS.md` § Adding a test](./WRITING_TESTS.md#adding-a-test), step 7):
 
 1. **Identify active cells from the working tree** — never rely on a
    count this document hardcoded. Inventory drifts: new connectors land,
@@ -540,15 +527,11 @@ Once the canonical is GREEN/YELLOW, propagate via a small `cp` script (or
 2. **Copy the canonical** to each active cell. For tests that don't apply
    to a cell (per the [Symmetry rule](./DESIGN.md#symmetry-rule) or per
    the EXTERNAL_CAVEATS sweep), prepare a `/* */` wrap with the canonical
-   body preserved and one of the four first-class reason markers above
-   the block: `// NOT-APPLICABLE:` (dialect boundary by design),
-   `// NOT-SUPPORTED:` (the engine / this engine version / its build / the
-   driver can't run it), `// TODO[LIMITATION]:` (library hasn't covered it
-   yet) or `// TODO[BUG]:` (library defect). **Never** replace the body with a
+   body preserved and its reason marker above the block
+   ([`LIMITATIONS.md` § The decision rule](./LIMITATIONS.md#the-decision-rule)). **Never** replace the body with a
    stub — see
    [`DESIGN.md` § Full-canonical-body discipline](./DESIGN.md#full-canonical-body),
-   [`ANTIPATTERNS.md` § Stub as commented test](./ANTIPATTERNS.md#2-stub-as-commented-test)
-   and [`LIMITATIONS.md`](./LIMITATIONS.md) for the marker comparison.
+   and [`ANTIPATTERNS.md` § Stub as commented test](./ANTIPATTERNS.md#2-stub-as-commented-test).
 
 3. **Bake snapshots** in one pass over every cell:
    ```bash
@@ -647,24 +630,9 @@ In order:
 
 ## Operational rules
 
-- **ONE HEAVY JOB AT A TIME — non-negotiable.** Never have two of these in
-  flight at once: `bun run tests` (whole matrix, with or without
-  `--docker` / `--wasm`), any `tsc` (`validate:tests`,
-  `validate:tests:newest`, `validate`, `build*`), `tests:audit`,
-  `tests:index*`, the example suites. The whole-matrix run under vitest peaks at
-  roughly 16 GB and a tsc slice at roughly 8 GB, so two together get one OOM-killed (`EXIT=137`, usually
-  with no summary printed) and leave the survivor emitting **contention
-  timeouts that are indistinguishable from real regressions**. Run each gate
-  serially and wait; a failure from an overlapped run must be discarded and
-  re-run alone, never triaged. **Count the engines too:** with `--docker` the
-  containers hold roughly 7 GB at rest (SQL Server and Oracle about 3 GB each)
-  inside a Docker VM provisioned roughly 12 GB, and `--docker-mode reuse` keeps them up between runs —
-  so a later `tsc` competes with them. Leave them running: `tests:stop-containers`
-  is only for changing the kind of run (see
-  [`ENGINE_LIFECYCLE.md`](./ENGINE_LIFECYCLE.md)), never a clean-up, and a delegated
-  agent never runs it; if a heavy job doesn't fit next to the idle engines, ask
-  the maintainer. The one-at-a-time rule binds the COORDINATOR as much as any
-  delegated agent — delegated agents must not run heavy jobs at all. See
+- **One heavy job at a time**, the coordinator included; a delegated agent runs
+  none, and never `tests:stop-containers`. What is heavy, and why a failure of
+  a run that overlapped another is discarded:
   [`CLI.md` § One heavy job at a time](./CLI.md#one-heavy-job-at-a-time).
 - **Use `bun run …` for everything** — the matrix, coverage, and the helpers
   (`tests:where-is`, `validate:tests`). One consistent runtime avoids confusing
@@ -678,8 +646,8 @@ In order:
   They are reserved. Canonical CLI vocabulary is `tests` / `tests:audit`
   / `tests:stop-containers` / `tests:reopen` (see
   [`CLI.md`](./CLI.md)).
-- **Never** commit / push / open PRs unless the user explicitly asks. End
-  the session with the changes on the working tree.
+- **Commit** each coherent package when it is done; **never** push nor open
+  PRs ([`MAINTAINING.md` § Git](../MAINTAINING.md#git)).
 - **Never** create cells for new `compatibilityVersion`s or new
   connectors during a coverage-driven session. Those are separate,
   scheduled rounds — see [`NEW_DATABASE.md`](./NEW_DATABASE.md).

@@ -14,72 +14,27 @@ deliberately does not expose `.returning(...)` on `MySqlConnection`,
 — the call cannot even be written — which is why they are tracked by
 symmetry rather than by a catalogue of their own.
 
-The runtime facts live in [`ENGINE_SUPPORT.md`](./ENGINE_SUPPORT.md).
+A constraint where the call **compiles** and the engine or the driver refuses
+it belongs in [`ENGINE_SUPPORT.md`](./ENGINE_SUPPORT.md), and one this
+repository could close in [`LIMITATIONS.md`](./LIMITATIONS.md)
+([§ The decision rule](./LIMITATIONS.md#the-decision-rule)).
 
-Boundary with the other catalogues:
-
-| File | What it catalogues |
-|---|---|
-| [`BUGS.md`](./BUGS.md) | bugs in `src/` (`ts-sql-query` itself) |
-| [`LIMITATIONS.md`](./LIMITATIONS.md) | deliberate gaps in `src/` declared by the project author — closeable **here** |
-| [`ENGINE_SUPPORT.md`](./ENGINE_SUPPORT.md) | what the engine / this engine **version** / its build / the driver **cannot run**, with the `// NOT-SUPPORTED:` markers that disable those tests |
-| This file | the **operational** side of the same story: how each constraint is wired in today's matrix (workarounds already in the runners, per-dialect typed narrowings, the checklist when adding a connector) |
-
-> **Read this boundary carefully.** Most of the
-> per-dialect notes below are **typed narrowings**: the library deliberately does
-> not expose `.returning(...)` on `MySqlConnection`, `oldValues()` on
-> `SqliteConnection`, `onConflictOn(...)` on `MariaDBConnection`, … Those are
-> `// NOT-APPLICABLE:` **dialect boundaries** (the call cannot even be written),
-> not engine-runtime facts. A constraint where the call **compiles** and the
-> engine/driver then refuses it belongs in
-> [`ENGINE_SUPPORT.md`](./ENGINE_SUPPORT.md) under `// NOT-SUPPORTED:`, and one
-> this repo could close belongs in [`LIMITATIONS.md`](./LIMITATIONS.md).
-
-Today's matrix already wires the workarounds in every affected cell; the
-"Dialect-specific notes" section below documents them. The other
-sections list connectors not in the matrix today, connection-subclass
-patterns that don't fit the shared domain, and the structural-only
-assertions that a real-DB run could tighten. Treat the items as a
-checklist when the matrix is extended — the end-to-end recipe for adding
-a database / connector / version is [`NEW_DATABASE.md`](./NEW_DATABASE.md).
+Treat the notes below as a checklist when the matrix is extended; the
+end-to-end recipe for adding a database / connector / version is
+[`NEW_DATABASE.md`](./NEW_DATABASE.md).
 
 ## How the constraints surface today
 
-Each item below describes a `docs:` or `docs-extra:` test that is
-**commented out** in some cells with a `/* ... */` block per the
-symmetry rule ([`DESIGN.md` § Symmetry rule](./DESIGN.md#symmetry-rule)).
-The body stays verbatim, prefixed by a one-line marker. The
-**categories of reason marker** are four (see [`LIMITATIONS.md` § The
-decision rule](./LIMITATIONS.md#the-decision-rule) for the comparison):
-
-- `// NOT-APPLICABLE: <reason>` — a **dialect boundary** the lib will
-  never run for this cell by design (the canonical case for everything
-  in this catalogue: MySQL has no RETURNING, Oracle has no ON CONFLICT,
-  …). The test runs and validates live on the cells whose dialect
-  supports the feature; here it is only present for symmetry.
-- `// NOT-SUPPORTED: <reason>` — the call compiles, but the engine /
-  this engine version / its build / the driver can't run it; see
-  [`ENGINE_SUPPORT.md`](./ENGINE_SUPPORT.md).
-- `// TODO[LIMITATION]: <reason>` — the library hasn't covered it yet
-  (or this harness can't drive it); see [`LIMITATIONS.md`](./LIMITATIONS.md).
-- `// TODO[BUG]: <reason>` — the library has a defect to fix; see
-  [`BUGS.md`](./BUGS.md).
-
-Most entries below are dialect boundaries → `// NOT-APPLICABLE: …`. To
-browse the caveat map mechanically:
+A test that a constraint disables is commented out in the cell with its full
+body, under one of the four markers
+([`LIMITATIONS.md` § The decision rule](./LIMITATIONS.md#the-decision-rule)).
+Which tests they are isn't listed here: the index gives them, per cell.
 
 ```bash
-bun run tests:where-is --search <any-api> --cell-caveats summary
+bun run tests:where-is --search <any-api> --cell-caveats summary           # the map: each cell with its counts
+bun run tests:where-is --search <any-api> --cell-caveats full --coord '<cells>'   # the markers of those cells
+grep -rnE '^ +// NOT-APPLICABLE' test/db/<db>/newest/*/                     # without the index
 ```
-
-returns the per-cell **map** of every reason marker
-(`// NOT-APPLICABLE`, `// NOT-SUPPORTED`, `// TODO[BUG]`,
-`// TODO[LIMITATION]`) — each cell + its caveat counts. Scope to a driver with `--coord '<driver-cells>'`
-and the preset auto-raises to `full` (the markers themselves) —
-`--cell-caveats` is the searcher's section designed for exactly this
-catalogue. Plain
-`grep -rE "^    // NOT-APPLICABLE" test/db/*/*/*/docs.*.test.ts` still
-works when the index isn't built.
 
 ## Dialect-specific notes (already wired in today's matrix)
 
@@ -87,57 +42,21 @@ works when the index isn't built.
 
 MySQL has no RETURNING clause, so the library does not type
 `.returning({...})` / `.returningOneColumn(...)` on `MySqlConnection` at
-all — a `// NOT-APPLICABLE:` dialect boundary, not something the server
-might grow support for behind a callable API. The following tests are
-commented out in `test/db/mysql/newest/mysql2/`:
-
-- `docs.insert.test.ts`:
-  - `docs:insert/insert-many-values`
-  - `docs:insert/insert-returning`
-  - `docs:insert/insert-multiple-with-shape`
-  - `docs:insert-on-conflict/on-conflict-do-nothing`
-  - `docs:insert-on-conflict/on-conflict-do-update`
-  - `docs-extra:insert-on-conflict/on-conflict-do-update-bare`
-  - `docs-extra:insert-on-conflict/values-for-insert-in-update`
-  - `docs-extra:insert/insert-returning-one-column`
-- `docs.update.test.ts`:
-  - `docs-extra:update/update-returning`
-  - `docs:update/returning-one-column`
-- `docs.delete.test.ts`:
-  - `docs:delete/delete-returning`
-  - `docs-extra:delete/returning-one-column`
-
-If a future MySQL version adds RETURNING **and the library types it on
-`MySqlConnection`**, uncomment these tests in the existing `mysql2` cell
-and add the same test bodies under the new `<version>/mysql2` and any new
-connector cells. Until the type surface changes this stays a dialect
-boundary, not an [`ENGINE_SUPPORT.md`](./ENGINE_SUPPORT.md) version gate.
+all: a `// NOT-APPLICABLE:` dialect boundary. If a future MySQL adds it
+**and the library types it**, uncomment those tests in the cells of that
+version.
 
 ### Oracle — no INSERT ... ON CONFLICT
 
-Oracle has no equivalent of `INSERT ... ON CONFLICT DO NOTHING/UPDATE`.
-The following tests are commented out in `test/db/oracle/newest/oracledb/`:
-
-- `docs.insert.test.ts`:
-  - `docs:insert-on-conflict/on-conflict-do-nothing`
-  - `docs:insert-on-conflict/on-conflict-do-update`
-  - `docs-extra:insert-on-conflict/on-conflict-do-update-bare`
-  - `docs-extra:insert-on-conflict/values-for-insert-in-update`
-
-If Oracle 23ai+ gains MERGE-based emulation that ts-sql-query maps to
-the same fluent shape, uncomment these tests in the Oracle cells of
-that version.
+Oracle has no equivalent of `INSERT ... ON CONFLICT DO NOTHING/UPDATE`, so
+the on-conflict methods aren't typed there.
 
 ### Oracle — isolation level OR access mode, not both
 
 `OracleConnection.isolationLevel(...)` accepts the isolation level
-*or* the access mode but not both simultaneously. The
-`docs:transaction/isolation-level` snippet from
-`docs/queries/transaction.md` uses
-`connection.isolationLevel('snapshot', 'read only')` and is
-commented out in `test/db/oracle/newest/oracledb/docs.transaction.test.ts`.
-When adding a new Oracle cell, either keep the test commented or write
-a single-arg Oracle-friendly variant.
+*or* the access mode, not both: a call with both
+(`isolationLevel('snapshot', 'read only')`) is commented out, or written with
+one argument.
 
 ### Oracle — a read only transaction refuses a table changed moments before
 
@@ -149,29 +68,19 @@ contract).
 
 ### SQL Server — no INSERT ... ON CONFLICT
 
-Same list of commented tests as Oracle in `test/db/sqlserver/newest/mssql/docs.insert.test.ts`:
-
-- `docs:insert-on-conflict/on-conflict-do-nothing`
-- `docs:insert-on-conflict/on-conflict-do-update`
-- `docs-extra:insert-on-conflict/on-conflict-do-update-bare`
-- `docs-extra:insert-on-conflict/values-for-insert-in-update`
+As on Oracle.
 
 ### SQL Server — `isolationLevel(level)` only, no access mode
 
 `SqlServerConnection.isolationLevel(...)` is typed with one argument
 (the level); SQL Server's access modes (`read write` / `read only`)
-are not exposed. `docs:transaction/isolation-level` is commented out
-in `test/db/sqlserver/newest/mssql/docs.transaction.test.ts`.
+are not exposed.
 
 ### MariaDB — bare `.onConflictDoUpdateSet({...})` only
 
 MariaDB upserts on any unique-key conflict; you don't specify a
 target. The library exposes the bare form on MariaDBConnection but
-*not* the targeted `onConflictOn(col).doUpdateSet({...})` form. The
-following tests are commented out in `test/db/mariadb/newest/mariadb/docs.insert.test.ts`:
-
-- `docs:insert-on-conflict/on-conflict-do-update`
-- `docs-extra:insert-on-conflict/values-for-insert-in-update`
+*not* the targeted `onConflictOn(col).doUpdateSet({...})` form.
 
 ### PostgreSQL — targeted upsert required (no bare form)
 
@@ -179,25 +88,18 @@ PostgreSQL requires a target: `.onConflictOn(col).doUpdateSet({...})` or
 `.onConflictOnConstraint(name).doUpdateSet({...})`. The bare
 `.onConflictDoUpdateSet({...})` form is not typed on `PostgreSqlConnection`, so
 the call doesn't compile, a `// NOT-APPLICABLE:` boundary with its negative in
-the dialect's `types.negative/`. The following is commented out in every `test/db/postgres/*/<connector>/docs.insert.test.ts`:
-
-- `docs-extra:insert-on-conflict/on-conflict-do-update-bare`
+the dialect's `types.negative/`.
 
 ### SQLite — no `update returning old values`, no `delete using`
 
-- `tTable.oldValues()` is only typed on PostgreSqlConnection,
-  MariaDBConnection and SqlServerConnection. `docs-extra:update/update-returning-old-values`
-  is commented out in every sqlite cell (`test/db/sqlite/*/<connector>/docs.update.test.ts`).
-- `deleteFrom(...).using(...)` is not available on SQLite. The test
-  `docs:delete/delete-using` is commented out in every sqlite cell
-  (`test/db/sqlite/*/<connector>/docs.delete.test.ts`).
+`tTable.oldValues()` is only typed on PostgreSqlConnection,
+MariaDBConnection and SqlServerConnection, and `deleteFrom(...).using(...)`
+is not available on SQLite.
 
 ### SQLite — no isolation-level method
 
 `SqliteConnection` doesn't expose `isolationLevel(...)` (sqlite's
-only mode is "serializable", set implicitly). The test
-`docs:transaction/isolation-level` is commented out in every sqlite
-cell (`test/db/sqlite/*/<connector>/docs.transaction.test.ts`).
+only mode is "serializable", set implicitly).
 
 ## Connectors not in the matrix today
 
@@ -216,8 +118,7 @@ When one is added to the main matrix:
 
 1. Create the cell folder under the appropriate database following
    [`NEW_DATABASE.md`](./NEW_DATABASE.md).
-2. Copy every `docs.*.test.ts` from a sibling cell (sqlite canonical
-   is the cheapest source).
+2. Copy every `docs.*.test.ts` from a sibling cell of the same database.
 3. Run `bun run tests <db>/<version>/<connector> --update-snapshots`
    to bake per-cell SQL.
 4. Triage compile errors → comment out the offending tests with the
@@ -225,8 +126,7 @@ When one is added to the main matrix:
    don't re-discover constraints already characterised in another
    cell of the same database.
 5. Run `bun run tests:audit` and `bun run validate:tests` before
-   merging (tsc, one program per connector; a single whole-matrix program
-   OOMs, >17 GB).
+   merging.
 
 ## Connection-subclass patterns and the `docs.*` tests
 
@@ -241,37 +141,15 @@ those tests live outside the `docs.*` files:
   "Conditional fragments" / "Nullable fragments"). All three are
   `protected` on AbstractConnection; the domain's `DBConnection` exposes helpers
   built with them, covered by `fragments.with-args.test.ts`.
-  `docs.sql-fragments.test.ts` keeps a TODO comment as the slot of the page's
-  example.
-- **Globally Encrypted ID (id-manipulation.md)** — needs a
-  DBConnection subclass overriding `transformValueFromDB` /
-  `transformValueToDB` and a per-table `ID_<prefix>` type of the user.
-  The `IDEncrypter` itself is exercised directly (`docs:id-manipulation/encrypter-with-prefix`,
-  `docs-extra:id-manipulation/encrypter-prefix-disambiguates-tables`)
-  to lock its round-trip contract.
+- **Public ids (id-manipulation.md)** — a data type of the user that
+  encrypts or signs the id, covered by `docs.advanced.id-manipulation.test.ts`.
+  The `IDEncrypter` of version 1 is exercised directly there
+  (`docs-extra:id-manipulation/encrypter-…`).
 - **createTableOrViewCustomization** (sql-fragments.md "Table or view
   customization") — defines alternative renderings for table
   references. Declared on the domain's `DBConnection`, covered by
   `select.table-customization.test.ts` and
   `select.table-customization-positions.test.ts`.
-
-## "Could test more if real DB were on" assertions
-
-A handful of tests check structural shape only (SQL+params+type)
-because the value can't be locked in without docker / real WASM:
-
-- `docs:insert/insert-one-set` — the real id is autogenerated; the
-  mock returns the primed value, real returns whatever the engine
-  picked. Pattern: `if (!ctx.realDbEnabled) expect(id).toBe(...)`.
-- `docs-extra:select-page/extras-with-data-skips-data-query` — count is the
-  primed value in mock mode, real `count(*)` in real-DB mode.
-- `docs-extra:transaction/hooks-cleared-after-use` and similar hook
-  tests — work in both modes, but only the side-effect counter is
-  asserted.
-
-When a new connector adds real-DB coverage, these tests should run
-unchanged — there is no per-connector branching in the test body
-itself; the `if (ctx.realDbEnabled)` switch already covers it.
 
 ## Operational checklist when adding a new connector or version
 
@@ -287,23 +165,3 @@ cover, because they are this file's subject:
    that engine and version.** A new version tier inherits every gate at
    or above its engine release — that is what decides which tests it can
    run at all.
-
-## Pages deliberately not in scope
-
-These are reference pages, not feature pages. No `docs.*.test.ts`
-exists for them and adding one is **not** the right move when the
-matrix is extended:
-
-- `docs/api/*` — TypeScript reference. Covered by
-  `test/db/<db>/types.negative/` and the ambient type checks.
-- `docs/api/error-management/*` — the error-type catalog. Same as
-  above.
-- `docs/configuration/*` — covered by per-cell `setup.ts` and
-  `runners.ts`.
-- `docs/keywords/*` — keyword index, not a feature surface.
-- `docs/about/*` — narrative.
-- `docs/about/changelog/`, `docs/index.md` — meta.
-
-`docs/advanced/running-queries/synchronous-query-runners.md` is a feature page: its tests are
-`docs.advanced.running-queries.synchronous-query-runners.test.ts`, in every cell, and the sync
-runners run in the `<connector>-sync` cells.

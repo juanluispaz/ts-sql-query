@@ -1044,7 +1044,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"with result_for_count as (select name as label from project union select title as label from issue) select count(*) from result_for_count"`,
+            `"with _count_ as (select name as label from project union select title as label from issue) select count(*) from _count_"`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof page, { data: Array<{ label: string }>; count: number }>>()
@@ -1121,7 +1121,7 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, name as name, cast((select json_arrayagg(json_object('id', a_1_.id, 'count', a_1_.\`count\`)) from (select project.id as id, count(issue.id) as \`count\` from project inner join issue on issue.project_id = project.id where project.organization_id = organization.id group by project.id order by id limit 2147483647) as a_1_) as char) as projectStats from organization where id = ?"`,
+            `"select id as id, name as name, cast((select json_arrayagg(json_object('id', _array_1_.id, 'count', _array_1_.\`count\`)) from (select project.id as id, count(issue.id) as \`count\` from project inner join issue on issue.project_id = project.id where project.organization_id = organization.id group by project.id order by id limit 2147483647) as _array_1_) as char) as projectStats from organization where id = ?"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

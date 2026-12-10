@@ -177,7 +177,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, name as name, (select json_group_array(json_object('id', a_1_.id, 'name', a_1_.name)) from (select id as id, name as name from project where organization_id = organization.id order by id) as a_1_) as projects from organization where id = ?1"`,
+            `"select id as id, name as name, (select json_group_array(json_object('id', _array_1_.id, 'name', _array_1_.name)) from (select id as id, name as name from project where organization_id = organization.id order by id) as _array_1_) as projects from organization where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -234,7 +234,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, name as name, (select json_group_array(a_1_.result) from (select name || ?1 || slug as result from project where organization_id = organization.id order by result) as a_1_) as projectNames from organization where id = ?2"`,
+            `"select id as id, name as name, (select json_group_array(_array_1_.result) from (select name || ?1 || slug as result from project where organization_id = organization.id order by result) as _array_1_) as projectNames from organization where id = ?2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -346,7 +346,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, title as title, parent_id as parentId, (with recursive recursive_select_1 as (select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue where parentIssue.id = issue.parent_id union all select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue join recursive_select_1 on recursive_select_1.parentId = parentIssue.id) select json_group_array(json_object('id', id, 'title', title, 'parentId', parentId)) from recursive_select_1) as ancestors from issue where id = ?1"`,
+            `"select id as id, title as title, parent_id as parentId, (with recursive _recursive_1_ as (select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue where parentIssue.id = issue.parent_id union all select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue join _recursive_1_ on _recursive_1_.parentId = parentIssue.id) select json_group_array(json_object('id', id, 'title', title, 'parentId', parentId)) from _recursive_1_) as ancestors from issue where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -410,7 +410,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, name as name, (select json_group_array(json_object('id', a_1_.id, 'title', a_1_.title)) from (select id as id, title as title from issue where project_id = project.id order by id desc limit ?1) as a_1_) as lastIssues from project where id = ?2"`,
+            `"select id as id, name as name, (select json_group_array(json_object('id', _array_1_.id, 'title', _array_1_.title)) from (select id as id, title as title from issue where project_id = project.id order by id desc limit ?1) as _array_1_) as lastIssues from project where id = ?2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -659,7 +659,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select json_group_array(json_object('id', a_1_.id, 'body', a_1_.body)) from (select id as id, body as body from issue where project_id = project.id order by id) as a_1_) as issues from project where id = ?1"`,
+            `"select id as id, (select json_group_array(json_object('id', _array_1_.id, 'body', _array_1_.body)) from (select id as id, body as body from issue where project_id = project.id order by id) as _array_1_) as issues from project where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

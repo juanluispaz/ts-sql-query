@@ -178,7 +178,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (with recursive r_1_(t, o) as (select reviewer_code, '' union all select substr(t, 2), substr(t, 1, 1) || o from r_1_ where t <> '') select o from r_1_ where t = '') as rev from project_review where id = ?1"`,
+            `"select id as id, (with recursive _replaced_1_(_text_, _result_) as (select reviewer_code, '' union all select substr(_text_, 2), substr(_text_, 1, 1) || _result_ from _replaced_1_ where _text_ <> '') select _result_ from _replaced_1_ where _text_ = '') as rev from project_review where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

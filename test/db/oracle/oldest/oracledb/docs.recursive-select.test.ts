@@ -37,7 +37,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive_select_1(id, title, parentId) as (select id as id, title as title, parent_id as parentId from issue where id = :0 union all select issue.id as id, issue.title as title, issue.parent_id as parentId from issue join recursive_select_1 on recursive_select_1.parentId = issue.id) select id as "id", title as "title", parentId as "parentId" from recursive_select_1"`,
+            `"with "_recursive_1_"(id, title, parentId) as (select id as id, title as title, parent_id as parentId from issue where id = :0 union all select issue.id as id, issue.title as title, issue.parent_id as parentId from issue join "_recursive_1_" on "_recursive_1_".parentId = issue.id) select id as "id", title as "title", parentId as "parentId" from "_recursive_1_""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -86,7 +86,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive_select_1(id, title, parentId) as (select id as id, title as title, parent_id as parentId from issue where id = :0 union all select issue.id as id, issue.title as title, issue.parent_id as parentId from issue join recursive_select_1 on recursive_select_1.parentId = issue.id) select id as "id", title as "title", parentId as "parentId" from recursive_select_1"`,
+            `"with "_recursive_1_"(id, title, parentId) as (select id as id, title as title, parent_id as parentId from issue where id = :0 union all select issue.id as id, issue.title as title, issue.parent_id as parentId from issue join "_recursive_1_" on "_recursive_1_".parentId = issue.id) select id as "id", title as "title", parentId as "parentId" from "_recursive_1_""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -128,7 +128,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive_select_1(id, title, parentId) as (select id as id, title as title, parent_id as parentId from issue where id = :0 union all select issue.id as id, issue.title as title, issue.parent_id as parentId from issue join recursive_select_1 on recursive_select_1.id = issue.parent_id) select id as "id", title as "title", parentId as "parentId" from recursive_select_1"`,
+            `"with "_recursive_1_"(id, title, parentId) as (select id as id, title as title, parent_id as parentId from issue where id = :0 union all select issue.id as id, issue.title as title, issue.parent_id as parentId from issue join "_recursive_1_" on "_recursive_1_".id = issue.parent_id) select id as "id", title as "title", parentId as "parentId" from "_recursive_1_""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -186,7 +186,7 @@ describe(ctx.label, () => {
             // doc-end
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"with recursive_select_1(id, title, parentId) as (select id as id, title as title, parent_id as parentId from issue where id = :0 union all select issue.id as id, issue.title as title, issue.parent_id as parentId from issue join recursive_select_1 on recursive_select_1.id = issue.parent_id) select id as "id", title as "title", parentId as "parentId" from recursive_select_1"`,
+                `"with "_recursive_1_"(id, title, parentId) as (select id as id, title as title, parent_id as parentId from issue where id = :0 union all select issue.id as id, issue.title as title, issue.parent_id as parentId from issue join "_recursive_1_" on "_recursive_1_".id = issue.parent_id) select id as "id", title as "title", parentId as "parentId" from "_recursive_1_""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -526,7 +526,7 @@ describe(ctx.label, () => {
                 .executeSelectMany()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"with start_issue as (select id as id from issue where id = :0), recursive_select_1(result) as (select id as result from start_issue union all select below.id as result from issue below join recursive_select_1 on recursive_select_1.result = below.parent_id) select result as "result" from recursive_select_1 order by "result""`,
+                `"with start_issue as (select id as id from issue where id = :0), "_recursive_1_"(result) as (select id as result from start_issue union all select below.id as result from issue below join "_recursive_1_" on "_recursive_1_".result = below.parent_id) select result as "result" from "_recursive_1_" order by "result""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

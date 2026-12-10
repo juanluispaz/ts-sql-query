@@ -250,6 +250,49 @@ describe(ctx.label, () => {
         )
     })
 
+    test('an-instant-computed-in-the-query-in-a-zone', async () => {
+        // An instant computed by a function of the database and by SQL of a fragment, with comments that hold an
+        // apostrophe, taken to a zone: each one is the whole operand of the conversion
+        const later = Temporal.Instant.from('2030-01-01T00:00:00Z')
+        ctx.mockNext(
+            zoned.map((value, i) => ({
+                id: i + 1,
+                orLater: value.toInstant().toString() + ' AD[ASIA/TOKYO]',
+                anHourLater: value.toInstant().add({ hours: 1 }).toString() + ' AD[ASIA/TOKYO]',
+            })),
+        )
+        const instantAt = tZonedValue.zonedAt.toInstant()
+        const rows = await ctx
+            .withLibraryFunctions()
+            .selectFrom(tZonedValue)
+            .select({
+                id: tZonedValue.id,
+                orLater: instantAt.valueWhenNull(later).toZonedDateTimeISO('Asia/Tokyo'),
+                anHourLater: ctx.withLibraryFunctions().fragmentWithType('instant', 'required')
+                    .sql`coalesce(/* the instant's column */ ${instantAt}, ${instantAt}) + numtodsinterval(/* an hour's */ 1, 'HOUR')`.toZonedDateTimeISO(
+                    'Asia/Tokyo',
+                ),
+            })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as "id", to_char(from_tz(sys_extract_utc(cast(nvl(zoned_at, to_timestamp(:0, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN')) as timestamp(9) with time zone)), '+00:00') at time zone 'Asia/Tokyo', 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "orLater", to_char(from_tz(sys_extract_utc(cast(coalesce(/* the instant's column */ zoned_at, zoned_at) + numtodsinterval(/* an hour's */ 1, 'HOUR') as timestamp(9) with time zone)), '+00:00') at time zone 'Asia/Tokyo', 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "anHourLater" from zoned_value order by "id""`,
+        )
+        expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
+          [
+            "2030-01-01T00:00:00Z",
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number; orLater: Temporal.ZonedDateTime; anHourLater: Temporal.ZonedDateTime }>>>()
+        expect(rows.map((row) => [row.id, row.orLater.toString(), row.anHourLater.toString()])).toEqual(
+            zoned.map((value, i) => [
+                i + 1,
+                value.withTimeZone('Asia/Tokyo').toString(),
+                value.toInstant().add({ hours: 1 }).toZonedDateTimeISO('Asia/Tokyo').toString(),
+            ]),
+        )
+    })
+
     test('a-wall-clock-in-a-zone-with-each-disambiguation', async () => {
         // Row 1's wall clock is repeated in Madrid, row 2's skipped: compatible takes the earlier of a repeated one and
         // the later of a skipped one, earlier and later what they say; in the zone of a column, compatible
@@ -440,7 +483,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", to_char(tsq_zoned_plus_date(zoned_at, 0, :0, 0), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "nextDay", to_char((zoned_at + numtodsinterval(:1, 'second')), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "twoHoursBefore", to_char((tsq_zoned_plus_date(zoned_at, :3, 0, 0) + numtodsinterval(:2, 'second')), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "monthAndHour", to_char((select (tsq_zoned_plus_date(zoned_at, 0, extract(day from tsq_z.d), 0) + (tsq_z.d - numtodsinterval(extract(day from tsq_z.d), 'day'))) from (select to_dsinterval(:4) as d from dual where rownum = 1) tsq_z), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "ofDuration" from zoned_value order by "id""`,
+            `"select id as "id", to_char(tsq_zoned_plus_date(zoned_at, 0, :0, 0), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "nextDay", to_char((zoned_at + numtodsinterval(:1, 'second')), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "twoHoursBefore", to_char((tsq_zoned_plus_date(zoned_at, :3, 0, 0) + numtodsinterval(:2, 'second')), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "monthAndHour", to_char((tsq_zoned_plus_date(zoned_at, 0, :5, 0) + numtodsinterval(:4, 'second')), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "ofDuration" from zoned_value order by "id""`,
         )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
@@ -448,7 +491,8 @@ describe(ctx.label, () => {
             "-7200",
             "3600",
             "1",
-            "P1DT2H",
+            "7200",
+            "1",
           ]
         `)
         assertType<
@@ -491,19 +535,20 @@ describe(ctx.label, () => {
                     weeksAndHours: tZonedValue.zonedAt.add({ weeks: 2, hours: 3 }),
                     yearBefore: tZonedValue.zonedAt.subtract({ years: 1, days: 1 }),
                     rejecting: tZonedValue.zonedAt.add({ months: 4 }, { overflow: 'reject' }),
-                    ofDuration: tZonedValue.zonedAt.add(conn.const(duration, 'duration')),
+                    // A const alone is added as its value
+                    ofDuration: tZonedValue.zonedAt.add(conn.const(duration, 'duration').negated()),
                 })
                 .orderBy('id')
                 .executeSelectMany()
         ctx.mockNext([])
         const withFunctions = await query(ctx.withLibraryFunctions())
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", to_char((tsq_zoned_plus_date(zoned_at, 0, :1, 0) + numtodsinterval(:0, 'second')), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "weeksAndHours", to_char(tsq_zoned_plus_date(zoned_at, :2, :3, 0), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "yearBefore", to_char(tsq_zoned_plus_date(zoned_at, :4, 0, 1), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "rejecting", to_char((select (tsq_zoned_plus_date(zoned_at, 0, extract(day from tsq_z.d), 0) + (tsq_z.d - numtodsinterval(extract(day from tsq_z.d), 'day'))) from (select to_dsinterval(:5) as d from dual where rownum = 1) tsq_z), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "ofDuration" from zoned_value order by "id""`,
+            `"select id as "id", to_char((tsq_zoned_plus_date(zoned_at, 0, :1, 0) + numtodsinterval(:0, 'second')), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "weeksAndHours", to_char(tsq_zoned_plus_date(zoned_at, :2, :3, 0), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "yearBefore", to_char(tsq_zoned_plus_date(zoned_at, :4, 0, 1), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "rejecting", to_char((select (tsq_zoned_plus_date(zoned_at, 0, extract(day from "_zone_"."_duration_"), 0) + ("_zone_"."_duration_" - numtodsinterval(extract(day from "_zone_"."_duration_"), 'day'))) from (select (to_dsinterval(:5) * -1) as "_duration_" from dual where rownum = 1) "_zone_"), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "ofDuration" from zoned_value order by "id""`,
         )
         ctx.mockNext([])
         const withoutFunctions = await query(ctx.conn)
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", to_char((from_tz((cast(zoned_at as timestamp(9)) + numtodsinterval(:1, 'day')), to_char(zoned_at, 'TZR')) + numtodsinterval(:0, 'second')), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "weeksAndHours", to_char(from_tz((cast((add_months(trunc(cast(zoned_at as timestamp(9))), :2) - greatest(0, extract(day from add_months(trunc(cast(zoned_at as timestamp(9))), :2)) - extract(day from trunc(cast(zoned_at as timestamp(9)))))) as timestamp(9)) + (cast(zoned_at as timestamp(9)) - trunc(cast(zoned_at as timestamp(9)))) + numtodsinterval(:3, 'day')), to_char(zoned_at, 'TZR')), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "yearBefore", to_char(from_tz((cast((add_months(trunc(cast(zoned_at as timestamp(9))), :4) - greatest(0, extract(day from add_months(trunc(cast(zoned_at as timestamp(9))), :4)) - extract(day from trunc(cast(zoned_at as timestamp(9)))))) as timestamp(9)) + (cast(zoned_at as timestamp(9)) - trunc(cast(zoned_at as timestamp(9)))) + numtodsinterval((extract(day from to_date((trunc((extract(year from cast(zoned_at as timestamp(9))) * 12 + extract(month from cast(zoned_at as timestamp(9))) - 1 + :4) / 12)) || '-' || (mod((extract(year from cast(zoned_at as timestamp(9))) * 12 + extract(month from cast(zoned_at as timestamp(9))) - 1 + :4), 12) + 1) || '-' || (extract(day from cast(zoned_at as timestamp(9)))), 'YYYY-MM-DD')) - extract(day from cast(zoned_at as timestamp(9)))), 'day')), to_char(zoned_at, 'TZR')), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "rejecting", to_char((select ((case when extract(day from tsq_z.d) <> 0 then from_tz((cast(zoned_at as timestamp(9)) + numtodsinterval(extract(day from tsq_z.d), 'day')), to_char(zoned_at, 'TZR')) else zoned_at end) + (tsq_z.d - numtodsinterval(extract(day from tsq_z.d), 'day'))) from (select to_dsinterval(:5) as d from dual where rownum = 1) tsq_z), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "ofDuration" from zoned_value order by "id""`,
+            `"select id as "id", to_char((from_tz((cast(zoned_at as timestamp(9)) + numtodsinterval(:1, 'day')), to_char(zoned_at, 'TZR')) + numtodsinterval(:0, 'second')), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "weeksAndHours", to_char(from_tz((cast((add_months(trunc(cast(zoned_at as timestamp(9))), :2) - greatest(0, extract(day from add_months(trunc(cast(zoned_at as timestamp(9))), :2)) - extract(day from trunc(cast(zoned_at as timestamp(9)))))) as timestamp(9)) + (cast(zoned_at as timestamp(9)) - trunc(cast(zoned_at as timestamp(9)))) + numtodsinterval(:3, 'day')), to_char(zoned_at, 'TZR')), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "yearBefore", to_char(from_tz((cast((add_months(trunc(cast(zoned_at as timestamp(9))), :4) - greatest(0, extract(day from add_months(trunc(cast(zoned_at as timestamp(9))), :4)) - extract(day from trunc(cast(zoned_at as timestamp(9)))))) as timestamp(9)) + (cast(zoned_at as timestamp(9)) - trunc(cast(zoned_at as timestamp(9)))) + numtodsinterval((extract(day from to_date((trunc((extract(year from cast(zoned_at as timestamp(9))) * 12 + extract(month from cast(zoned_at as timestamp(9))) - 1 + :4) / 12)) || '-' || (mod((extract(year from cast(zoned_at as timestamp(9))) * 12 + extract(month from cast(zoned_at as timestamp(9))) - 1 + :4), 12) + 1) || '-' || (extract(day from cast(zoned_at as timestamp(9)))), 'YYYY-MM-DD')) - extract(day from cast(zoned_at as timestamp(9)))), 'day')), to_char(zoned_at, 'TZR')), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "rejecting", to_char((select ((case when extract(day from "_zone_"."_duration_") <> 0 then from_tz((cast(zoned_at as timestamp(9)) + numtodsinterval(extract(day from "_zone_"."_duration_"), 'day')), to_char(zoned_at, 'TZR')) else zoned_at end) + ("_zone_"."_duration_" - numtodsinterval(extract(day from "_zone_"."_duration_"), 'day'))) from (select (to_dsinterval(:5) * -1) as "_duration_" from dual where rownum = 1) "_zone_"), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "ofDuration" from zoned_value order by "id""`,
         )
         expect(withFunctions.length).toBe(ctx.realDbEnabled ? 3 : 0)
         const ofTemporal = zoned.map((value, i) => [
@@ -511,7 +556,7 @@ describe(ctx.label, () => {
             value.add({ weeks: 2, hours: 3 }).toString(),
             value.subtract({ years: 1, days: 1 }).toString(),
             value.add({ months: 4 }, { overflow: 'reject' }).toString(),
-            value.add(duration).toString(),
+            value.add(duration.negated()).toString(),
         ])
         type Row = (typeof withFunctions)[number]
         const read = (row: Row) => [row.id, row.weeksAndHours.toString(), row.yearBefore.toString(), row.rejecting.toString(), row.ofDuration.toString()]
@@ -607,7 +652,7 @@ describe(ctx.label, () => {
         ctx.mockNext([])
         const withoutFunctions = await query(ctx.conn)
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select zoned_value.id as "id", to_char((select case when cast((from_tz(tsq_w.w, to_char(zoned_value.zoned_at, 'TZH:TZM')) at time zone to_char(zoned_value.zoned_at, 'TZR')) as timestamp(9)) = tsq_w.w then (from_tz(tsq_w.w, to_char(zoned_value.zoned_at, 'TZH:TZM')) at time zone to_char(zoned_value.zoned_at, 'TZR')) else from_tz(tsq_w.w, to_char(zoned_value.zoned_at, 'TZR')) end from (select cast(cast((add_months(date '0001-01-01', (extract(year from cast(zoned_value.zoned_at as timestamp(9))) - 1) * 12 + extract(month from cast(zoned_value.zoned_at as timestamp(9))) - 1) + extract(day from cast(zoned_value.zoned_at as timestamp(9))) - 1) as timestamp(9)) + numtodsinterval(greatest(least((col_matrix.m_int - :0), 23), 0) * 3600 + 0 * 60 + trunc(extract(second from cast(zoned_value.zoned_at as timestamp(9)))) + to_number(to_char(cast(zoned_value.zoned_at as timestamp(9)), 'FF9')) / 1000000000, 'second') as timestamp(9)) as w from dual where rownum = 1) tsq_w), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "atNoon" from zoned_value join col_matrix on col_matrix.id = :1 order by "id""`,
+            `"select zoned_value.id as "id", to_char((select case when cast((from_tz("_wall_"."_value_", to_char(zoned_value.zoned_at, 'TZH:TZM')) at time zone to_char(zoned_value.zoned_at, 'TZR')) as timestamp(9)) = "_wall_"."_value_" then (from_tz("_wall_"."_value_", to_char(zoned_value.zoned_at, 'TZH:TZM')) at time zone to_char(zoned_value.zoned_at, 'TZR')) else from_tz("_wall_"."_value_", to_char(zoned_value.zoned_at, 'TZR')) end from (select cast(cast((add_months(date '0001-01-01', (extract(year from cast(zoned_value.zoned_at as timestamp(9))) - 1) * 12 + extract(month from cast(zoned_value.zoned_at as timestamp(9))) - 1) + extract(day from cast(zoned_value.zoned_at as timestamp(9))) - 1) as timestamp(9)) + numtodsinterval(greatest(least((col_matrix.m_int - :0), 23), 0) * 3600 + 0 * 60 + trunc(extract(second from cast(zoned_value.zoned_at as timestamp(9)))) + to_number(to_char(cast(zoned_value.zoned_at as timestamp(9)), 'FF9')) / 1000000000, 'second') as timestamp(9)) as "_value_" from dual where rownum = 1) "_wall_"), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "atNoon" from zoned_value join col_matrix on col_matrix.id = :1 order by "id""`,
         )
         assertType<Exact<typeof withFunctions, Array<{ id: number; atNoon: Temporal.ZonedDateTime }>>>()
         expect(withFunctions.length).toBe(ctx.realDbEnabled ? 3 : 0)
@@ -725,7 +770,7 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select to_char((select from_tz(cast(cast(trunc(cast(tsq_z.x as timestamp(9))) as timestamp(9)) as timestamp(9)), to_char(tsq_z.x, 'TZR')) from (select (from_tz(to_timestamp(:0, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN'), '+00:00') at time zone 'America/Havana') as x from dual where rownum = 1) tsq_z), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "start", to_char((select from_tz((cast(tsq_z.x as timestamp(9)) + numtodsinterval(:1, 'day')), to_char(tsq_z.x, 'TZR')) from (select (from_tz(to_timestamp(:2, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN'), '+00:00') at time zone 'Europe/Madrid') as x from dual where rownum = 1) tsq_z), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "nextDay", (select (cast(sys_extract_utc(from_tz(cast(trunc(cast(tsq_z.x as timestamp(9))) + 1 as timestamp(9)), to_char(tsq_z.x, 'TZR'))) as date) - cast(sys_extract_utc(from_tz(cast(trunc(cast(tsq_z.x as timestamp(9))) as timestamp(9)), to_char(tsq_z.x, 'TZR'))) as date)) * 24 from (select (from_tz(to_timestamp(:3, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN'), '+00:00') at time zone 'America/Havana') as x from dual where rownum = 1) tsq_z) as "hoursInDay", to_char((select from_tz(cast(cast(trunc(cast(tsq_z.x as timestamp(9))) as timestamp(9)) + to_dsinterval('0 ' || to_char(cast(to_timestamp(:4, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9)), 'HH24:MI:SS.FF9')) as timestamp(9)), to_char(tsq_z.x, 'TZR')) from (select (select (tsq_z.x + numtodsinterval(:5, 'second')) from (select (from_tz(to_timestamp(:6, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN'), '+00:00') at time zone 'Europe/Madrid') as x from dual where rownum = 1) tsq_z) as x from dual where rownum = 1) tsq_z), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "atHalfPastTwo" from dual"`,
+            `"select to_char((select from_tz(cast(cast(trunc(cast("_zone_"."_zoned_" as timestamp(9))) as timestamp(9)) as timestamp(9)), to_char("_zone_"."_zoned_", 'TZR')) from (select (from_tz(to_timestamp(:0, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN'), '+00:00') at time zone 'America/Havana') as "_zoned_" from dual where rownum = 1) "_zone_"), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "start", to_char((select from_tz((cast("_zone_"."_zoned_" as timestamp(9)) + numtodsinterval(:1, 'day')), to_char("_zone_"."_zoned_", 'TZR')) from (select (from_tz(to_timestamp(:2, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN'), '+00:00') at time zone 'Europe/Madrid') as "_zoned_" from dual where rownum = 1) "_zone_"), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "nextDay", (select (cast(sys_extract_utc(from_tz(cast(trunc(cast("_zone_"."_zoned_" as timestamp(9))) + 1 as timestamp(9)), to_char("_zone_"."_zoned_", 'TZR'))) as date) - cast(sys_extract_utc(from_tz(cast(trunc(cast("_zone_"."_zoned_" as timestamp(9))) as timestamp(9)), to_char("_zone_"."_zoned_", 'TZR'))) as date)) * 24 from (select (from_tz(to_timestamp(:3, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN'), '+00:00') at time zone 'America/Havana') as "_zoned_" from dual where rownum = 1) "_zone_") as "hoursInDay", to_char((select from_tz(cast(cast(trunc(cast("_zone_"."_zoned_" as timestamp(9))) as timestamp(9)) + to_dsinterval('0 ' || to_char(cast(to_timestamp(:4, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9)), 'HH24:MI:SS.FF9')) as timestamp(9)), to_char("_zone_"."_zoned_", 'TZR')) from (select (select ("_zone_"."_zoned_" + numtodsinterval(:5, 'second')) from (select (from_tz(to_timestamp(:6, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN'), '+00:00') at time zone 'Europe/Madrid') as "_zoned_" from dual where rownum = 1) "_zone_") as "_zoned_" from dual where rownum = 1) "_zone_"), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "atHalfPastTwo" from dual"`,
         )
         expect([native.start.toString(), native.nextDay.toString(), native.hoursInDay, native.atHalfPastTwo.toString()]).toEqual([
             laterStart.toString(),
@@ -752,7 +797,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", to_char((select tsq_zoned_of_wall(cast(cast(trunc(cast(tsq_z.x as timestamp(9))) as timestamp(9)) as timestamp(9)), to_char(tsq_z.x, 'TZR'), 'compatible') from (select (select tsq_zoned_of_wall(cast(tsq_datetime_round(cast(tsq_z.x as timestamp(9)), 3600000000000, 'halfExpand') as timestamp(9)), to_char(tsq_z.x, 'TZR'), 'compatible', to_char(tsq_z.x, 'TZH:TZM')) from (select (select tsq_zoned_of_wall(cast(cast(tsq_z.x as timestamp(9)) + numtodsinterval((3 - extract(hour from cast(tsq_z.x as timestamp(9)))) * 3600, 'second') as timestamp(9)), to_char(tsq_z.x, 'TZR'), 'compatible', to_char(tsq_z.x, 'TZH:TZM')) from (select tsq_zoned_plus_date(zoned_at, 0, :0, 0) as x from dual where rownum = 1) tsq_z) as x from dual where rownum = 1) tsq_z) as x from dual where rownum = 1) tsq_z), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "chained", tsq_zoned_hours_in_day((select tsq_zoned_of_wall(cast(tsq_datetime_round(cast(tsq_z.x as timestamp(9)), 3600000000000, 'halfExpand') as timestamp(9)), to_char(tsq_z.x, 'TZR'), 'compatible', to_char(tsq_z.x, 'TZH:TZM')) from (select (select tsq_zoned_of_wall(cast(cast(tsq_z.x as timestamp(9)) + numtodsinterval((3 - extract(hour from cast(tsq_z.x as timestamp(9)))) * 3600, 'second') as timestamp(9)), to_char(tsq_z.x, 'TZR'), 'compatible', to_char(tsq_z.x, 'TZH:TZM')) from (select tsq_zoned_plus_date(zoned_at, 0, :1, 0) as x from dual where rownum = 1) tsq_z) as x from dual where rownum = 1) tsq_z)) as "hoursInDay" from zoned_value order by "id""`,
+            `"select id as "id", to_char((select tsq_zoned_of_wall(cast(cast(trunc(cast("_zone_"."_zoned_" as timestamp(9))) as timestamp(9)) as timestamp(9)), to_char("_zone_"."_zoned_", 'TZR'), 'compatible') from (select (select tsq_zoned_of_wall(cast(tsq_datetime_round(cast("_zone_"."_zoned_" as timestamp(9)), 3600000000000, 'halfExpand') as timestamp(9)), to_char("_zone_"."_zoned_", 'TZR'), 'compatible', to_char("_zone_"."_zoned_", 'TZH:TZM')) from (select (select tsq_zoned_of_wall(cast(cast("_zone_"."_zoned_" as timestamp(9)) + numtodsinterval((3 - extract(hour from cast("_zone_"."_zoned_" as timestamp(9)))) * 3600, 'second') as timestamp(9)), to_char("_zone_"."_zoned_", 'TZR'), 'compatible', to_char("_zone_"."_zoned_", 'TZH:TZM')) from (select tsq_zoned_plus_date(zoned_at, 0, :0, 0) as "_zoned_" from dual where rownum = 1) "_zone_") as "_zoned_" from dual where rownum = 1) "_zone_") as "_zoned_" from dual where rownum = 1) "_zone_"), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "chained", tsq_zoned_hours_in_day((select tsq_zoned_of_wall(cast(tsq_datetime_round(cast("_zone_"."_zoned_" as timestamp(9)), 3600000000000, 'halfExpand') as timestamp(9)), to_char("_zone_"."_zoned_", 'TZR'), 'compatible', to_char("_zone_"."_zoned_", 'TZH:TZM')) from (select (select tsq_zoned_of_wall(cast(cast("_zone_"."_zoned_" as timestamp(9)) + numtodsinterval((3 - extract(hour from cast("_zone_"."_zoned_" as timestamp(9)))) * 3600, 'second') as timestamp(9)), to_char("_zone_"."_zoned_", 'TZR'), 'compatible', to_char("_zone_"."_zoned_", 'TZH:TZM')) from (select tsq_zoned_plus_date(zoned_at, 0, :1, 0) as "_zoned_" from dual where rownum = 1) "_zone_") as "_zoned_" from dual where rownum = 1) "_zone_")) as "hoursInDay" from zoned_value order by "id""`,
         )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
@@ -1046,7 +1091,7 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
         const row = await ctx.conn.selectFromNoTable().select({ ats }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select json_arrayagg(json_object('id' value a_1_.id, 'at' value to_char(a_1_.at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN'))) from (select id as id, (to_timestamp_tz(substr(replace(zoned_text, 'Z[', '+00:00['), 1, instr(replace(zoned_text, 'Z[', '+00:00['), '[') - 1), 'YYYY-MM-DD"T"HH24:MI:SS.FFTZH:TZM') at time zone substr(replace(zoned_text, 'Z[', '+00:00['), instr(replace(zoned_text, 'Z[', '+00:00['), '[') + 1, length(replace(zoned_text, 'Z[', '+00:00[')) - instr(replace(zoned_text, 'Z[', '+00:00['), '[') - 1)) as at from zoned_value order by id offset 0 rows) a_1_) as "ats" from dual"`,
+            `"select (select json_arrayagg(json_object('id' value "_array_1_".id, 'at' value to_char("_array_1_".at, 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN'))) from (select id as id, (to_timestamp_tz(substr(replace(zoned_text, 'Z[', '+00:00['), 1, instr(replace(zoned_text, 'Z[', '+00:00['), '[') - 1), 'YYYY-MM-DD"T"HH24:MI:SS.FFTZH:TZM') at time zone substr(replace(zoned_text, 'Z[', '+00:00['), instr(replace(zoned_text, 'Z[', '+00:00['), '[') + 1, length(replace(zoned_text, 'Z[', '+00:00[')) - instr(replace(zoned_text, 'Z[', '+00:00['), '[') - 1)) as at from zoned_value order by id offset 0 rows) "_array_1_") as "ats" from dual"`,
         )
         expect(row.ats.map((entry) => [entry.id, entry.at?.toString()])).toEqual(zoned.map((value, i) => [i + 1, value.toString()]))
     })

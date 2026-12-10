@@ -72,7 +72,7 @@ describe(ctx.label, () => {
             ],
         })
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'count' value a_1_.count)) from (select project.id as id, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = "organization".id group by project.id) a_1_) as "projectStats" from "organization" where id = :0"`,
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value "_array_1_".id, 'count' value "_array_1_".count)) from (select project.id as id, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = "organization".id group by project.id) "_array_1_") as "projectStats" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -131,7 +131,7 @@ describe(ctx.label, () => {
             busyProjects: [{ id: 1, count: 2 }],
         })
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'count' value a_1_.count)) from (select project.id as id, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = "organization".id group by project.id having count(issue.id) > :0) a_1_) as "busyProjects" from "organization" where id = :1"`,
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value "_array_1_".id, 'count' value "_array_1_".count)) from (select project.id as id, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = "organization".id group by project.id having count(issue.id) > :0) "_array_1_") as "busyProjects" from "organization" where id = :1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -174,7 +174,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (select id as id, name as name from project where organization_id = "organization".id order by id offset 0 rows) a_1_) as "projects" from "organization" where id = :0"`,
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value "_array_1_".id, 'name' value "_array_1_".name)) from (select id as id, name as name from project where organization_id = "organization".id order by id offset 0 rows) "_array_1_") as "projects" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -233,7 +233,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (select id as id, name as name from project where organization_id = "organization".id order by id offset 0 rows) a_1_) as "projects" from "organization" where id = :0"`,
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value "_array_1_".id, 'name' value "_array_1_".name)) from (select id as id, name as name from project where organization_id = "organization".id order by id offset 0 rows) "_array_1_") as "projects" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -292,7 +292,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (select id as id, name as name from project where organization_id = "organization".id order by id offset 0 rows) a_1_) as "projects" from "organization" where id = :0"`,
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value "_array_1_".id, 'name' value "_array_1_".name)) from (select id as id, name as name from project where organization_id = "organization".id order by id offset 0 rows) "_array_1_") as "projects" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -351,7 +351,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (select id as id, name as name from project where organization_id = "organization".id order by id offset 0 rows) a_1_) as "projects" from "organization" where id = :0"`,
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value "_array_1_".id, 'name' value "_array_1_".name)) from (select id as id, name as name from project where organization_id = "organization".id order by id offset 0 rows) "_array_1_") as "projects" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -496,7 +496,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "pid", (select json_arrayagg(json_object('id' value a_1_.id, 'title' value a_1_.title)) from (select id as id, title as title from issue where project_id = project.id order by id offset 0 rows) a_1_) as "meta.issues" from project where organization_id = :0 order by "pid""`,
+            `"select id as "pid", (select json_arrayagg(json_object('id' value "_array_1_".id, 'title' value "_array_1_".title)) from (select id as id, title as title from issue where project_id = project.id order by id offset 0 rows) "_array_1_") as "meta.issues" from project where organization_id = :0 order by "pid""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -585,7 +585,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select name as result from project where organization_id = "organization".id order by result asc nulls last offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select name as result from project where organization_id = "organization".id order by result asc nulls last offset 0 rows) "_array_1_") as "projectNames" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -628,7 +628,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select name as result from project where organization_id = "organization".id order by result desc nulls first offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select name as result from project where organization_id = "organization".id order by result desc nulls first offset 0 rows) "_array_1_") as "projectNames" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -671,7 +671,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select name as result from project where organization_id = "organization".id order by lower(result) asc offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select name as result from project where organization_id = "organization".id order by lower(result) asc offset 0 rows) "_array_1_") as "projectNames" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -714,7 +714,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select name as result from project where organization_id = "organization".id order by lower(result) asc nulls last offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select name as result from project where organization_id = "organization".id order by lower(result) asc nulls last offset 0 rows) "_array_1_") as "projectNames" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -810,7 +810,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (select id as id, name as name from project where organization_id = "organization".id and archived_at is null union select id as id, name as name from project where organization_id = "organization".id and archived_at is not null) a_1_) as "projects" from "organization" where id = :0"`,
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value "_array_1_".id, 'name' value "_array_1_".name)) from (select id as id, name as name from project where organization_id = "organization".id and archived_at is null union select id as id, name as name from project where organization_id = "organization".id and archived_at is not null) "_array_1_") as "projects" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -880,7 +880,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (select id as id, name as name from project where organization_id = "organization".id and archived_at is null union select id as id, name as name from project where organization_id = "organization".id and archived_at is not null order by 2 offset 0 rows) a_1_) as "projects" from "organization" where id = :0"`,
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value "_array_1_".id, 'name' value "_array_1_".name)) from (select id as id, name as name from project where organization_id = "organization".id and archived_at is null union select id as id, name as name from project where organization_id = "organization".id and archived_at is not null order by 2 offset 0 rows) "_array_1_") as "projects" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -943,7 +943,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select name || :0 || slug as result from project where organization_id = "organization".id and archived_at is null union select name || :1 || slug as result from project where organization_id = "organization".id and archived_at is not null order by 1 offset 0 rows) a_1_) as "projects" from "organization" where id = :2"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select name || :0 || slug as result from project where organization_id = "organization".id and archived_at is null union select name || :1 || slug as result from project where organization_id = "organization".id and archived_at is not null order by 1 offset 0 rows) "_array_1_") as "projects" from "organization" where id = :2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1066,7 +1066,7 @@ describe(ctx.label, () => {
                 .executeSelectOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"with recursive_select_1(id, title, parentId) as (select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue parentIssue where parentIssue.id = :0 union all select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue parentIssue join recursive_select_1 on recursive_select_1.parentId = parentIssue.id) select id as "id", parent_id as "parentId", (select json_arrayagg(json_object('id' value id, 'title' value title, 'parentId' value parentId)) from recursive_select_1) as "ancestors" from issue where id = :1"`,
+                `"with "_recursive_1_"(id, title, parentId) as (select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue parentIssue where parentIssue.id = :0 union all select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue parentIssue join "_recursive_1_" on "_recursive_1_".parentId = parentIssue.id) select id as "id", parent_id as "parentId", (select json_arrayagg(json_object('id' value id, 'title' value title, 'parentId' value parentId)) from "_recursive_1_") as "ancestors" from issue where id = :1"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -1217,7 +1217,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value a_1_.id, 'name' value a_1_.name)) from (/* agg-head */  select id as id, name as name from project where organization_id = "organization".id and archived_at is null union select id as id, name as name from project where organization_id = "organization".id and archived_at is not null  /* agg-tail */) a_1_) as "projects" from "organization" where id = :0"`,
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('id' value "_array_1_".id, 'name' value "_array_1_".name)) from (/* agg-head */  select id as id, name as name from project where organization_id = "organization".id and archived_at is null union select id as id, name as name from project where organization_id = "organization".id and archived_at is not null  /* agg-tail */) "_array_1_") as "projects" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1253,7 +1253,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, statuses: distinctStatuses }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select distinct status as result from issue where project_id = project.id) a_1_) as "statuses" from project where id = :0"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select distinct status as result from issue where project_id = project.id) "_array_1_") as "statuses" from project where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1286,7 +1286,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, issueKinds: distinctKinds }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(json_object('status' value a_1_.status, 'priority' value a_1_.priority)) from (select distinct status as status, priority as priority from issue where project_id = project.id) a_1_) as "issueKinds" from project where id = :0"`,
+            `"select id as "id", (select json_arrayagg(json_object('status' value "_array_1_".status, 'priority' value "_array_1_".priority)) from (select distinct status as status, priority as priority from issue where project_id = project.id) "_array_1_") as "issueKinds" from project where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1355,7 +1355,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", name as "name", (select json_arrayagg(json_object('assigneeId' value a_1_.assigneeId, 'count' value a_1_.count)) from (select issue.assignee_id as assigneeId, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = "organization".id group by issue.assignee_id) a_1_) as "byAssignee" from "organization" where id = :0"`,
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('assigneeId' value "_array_1_".assigneeId, 'count' value "_array_1_".count)) from (select issue.assignee_id as assigneeId, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = "organization".id group by issue.assignee_id) "_array_1_") as "byAssignee" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1418,7 +1418,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", name as "name", (select json_arrayagg(json_object('assigneeId' value a_1_.assigneeId, 'count' value a_1_.count)) from (select issue.assignee_id as assigneeId, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = "organization".id group by issue.assignee_id having count(issue.id) > :0) a_1_) as "byAssignee" from "organization" where id = :1"`,
+            `"select id as "id", name as "name", (select json_arrayagg(json_object('assigneeId' value "_array_1_".assigneeId, 'count' value "_array_1_".count)) from (select issue.assignee_id as assigneeId, count(issue.id) as count from project inner join issue on issue.project_id = project.id where project.organization_id = "organization".id group by issue.assignee_id having count(issue.id) > :0) "_array_1_") as "byAssignee" from "organization" where id = :1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1470,7 +1470,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(json_object('status' value a_1_.status, 'body' value a_1_.body)) from (select distinct status as status, "body" as body from issue where project_id = project.id) a_1_) as "kinds" from project where id = :0"`,
+            `"select id as "id", (select json_arrayagg(json_object('status' value "_array_1_".status, 'body' value "_array_1_".body)) from (select distinct status as status, "body" as body from issue where project_id = project.id) "_array_1_") as "kinds" from project where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1519,7 +1519,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive_select_1(id, title, body) as (select id as id, title as title, "body" as body from issue where id = :0 union all select issue.id as id, issue.title as title, issue."body" as body from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as "id", (select json_arrayagg(json_object('id' value id, 'title' value title, 'body' value body)) from recursive_select_1) as "tree" from project where id = :1"`,
+            `"with "_recursive_1_"(id, title, body) as (select id as id, title as title, "body" as body from issue where id = :0 union all select issue.id as id, issue.title as title, issue."body" as body from issue join "_recursive_1_" on issue.parent_id = "_recursive_1_".id) select id as "id", (select json_arrayagg(json_object('id' value id, 'title' value title, 'body' value body)) from "_recursive_1_") as "tree" from project where id = :1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1576,7 +1576,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "pid", (select json_arrayagg(json_object('title' value a_1_.title, 'body' value a_1_.body)) from (select title as title, "body" as body from issue where project_id = project.id and id = :0 union select title as title, "body" as body from issue where project_id = project.id and id = :1) a_1_) as "issues" from project where id = :2"`,
+            `"select id as "pid", (select json_arrayagg(json_object('title' value "_array_1_".title, 'body' value "_array_1_".body)) from (select title as title, "body" as body from issue where project_id = project.id and id = :0 union select title as title, "body" as body from issue where project_id = project.id and id = :1) "_array_1_") as "issues" from project where id = :2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1638,7 +1638,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select json_arrayagg(json_object('name' value a_1_.name)) from (select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = :0 union select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = :1) a_1_) as "names" from dual"`,
+            `"select (select json_arrayagg(json_object('name' value "_array_1_".name)) from (select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = :0 union select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = :1) "_array_1_") as "names" from dual"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1695,7 +1695,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select json_arrayagg(json_object('ref' value a_1_.ref, 'assigneeId' value a_1_.assigneeId)) from (select "body" as ref, assignee_id as assigneeId from issue where id = :0 union select "body" as ref, assignee_id as assigneeId from issue where id = :1) a_1_) as "items" from dual"`,
+            `"select (select json_arrayagg(json_object('ref' value "_array_1_".ref, 'assigneeId' value "_array_1_".assigneeId)) from (select "body" as ref, assignee_id as assigneeId from issue where id = :0 union select "body" as ref, assignee_id as assigneeId from issue where id = :1) "_array_1_") as "items" from dual"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1850,7 +1850,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select name as result from project where organization_id = "organization".id order by result asc offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select name as result from project where organization_id = "organization".id order by result asc offset 0 rows) "_array_1_") as "projectNames" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1878,7 +1878,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select name as result from project where organization_id = "organization".id order by result asc nulls first offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select name as result from project where organization_id = "organization".id order by result asc nulls first offset 0 rows) "_array_1_") as "projectNames" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1906,7 +1906,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select name as result from project where organization_id = "organization".id order by result desc offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select name as result from project where organization_id = "organization".id order by result desc offset 0 rows) "_array_1_") as "projectNames" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1934,7 +1934,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select name as result from project where organization_id = "organization".id order by result desc nulls last offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select name as result from project where organization_id = "organization".id order by result desc nulls last offset 0 rows) "_array_1_") as "projectNames" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1962,7 +1962,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select name as result from project where organization_id = "organization".id order by lower(result) offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select name as result from project where organization_id = "organization".id order by lower(result) offset 0 rows) "_array_1_") as "projectNames" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1990,7 +1990,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select name as result from project where organization_id = "organization".id order by lower(result) desc offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select name as result from project where organization_id = "organization".id order by lower(result) desc offset 0 rows) "_array_1_") as "projectNames" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -2018,7 +2018,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select name as result from project where organization_id = "organization".id order by lower(result) desc nulls last offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select name as result from project where organization_id = "organization".id order by lower(result) desc nulls last offset 0 rows) "_array_1_") as "projectNames" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -2046,7 +2046,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select name as result from project where organization_id = "organization".id order by lower(result) desc nulls first offset 0 rows) a_1_) as "projectNames" from "organization" where id = :0"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select name as result from project where organization_id = "organization".id order by lower(result) desc nulls first offset 0 rows) "_array_1_") as "projectNames" from "organization" where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -2077,7 +2077,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select name as result from project where organization_id = "organization".id fetch next :0 rows only) a_1_) as "projectNames" from "organization" where id = :1"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select name as result from project where organization_id = "organization".id fetch next :0 rows only) "_array_1_") as "projectNames" from "organization" where id = :1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -2107,7 +2107,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, titles }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select title as result from issue where project_id = project.id order by issue.priority desc, issue.id offset 0 rows) a_1_) as "titles" from project where id = :0"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select title as result from issue where project_id = project.id order by issue.priority desc, issue.id offset 0 rows) "_array_1_") as "titles" from project where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -2137,7 +2137,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, titles }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select title as result from issue where project_id = project.id order by issue.priority desc, issue.id offset 0 rows) a_1_) as "titles" from project where id = :0"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select title as result from issue where project_id = project.id order by issue.priority desc, issue.id offset 0 rows) "_array_1_") as "titles" from project where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -2168,7 +2168,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, titles }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select title as result from issue where project_id = project.id order by issue.priority desc, result, issue.id offset 0 rows) a_1_) as "titles" from project where id = :0"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select title as result from issue where project_id = project.id order by issue.priority desc, result, issue.id offset 0 rows) "_array_1_") as "titles" from project where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

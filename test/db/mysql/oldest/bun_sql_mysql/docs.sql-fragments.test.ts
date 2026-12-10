@@ -414,7 +414,7 @@ describe(ctx.label, () => {
             .executeSelectPage()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) from (select count(*) as projects from project) as result_for_count"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) from (select count(*) as projects from project) as _count_"`)
         assertType<Exact<typeof totalProjects, { data: Array<{ projects: number }>; count: number }>>()
         expect(totalProjects).toEqual(expected)
     })
@@ -461,7 +461,7 @@ describe(ctx.label, () => {
             })
             .executeSelectPage()
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) from (select abs(count(id)) as projects from project) as result_for_count"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) from (select abs(count(id)) as projects from project) as _count_"`)
         assertType<Exact<typeof totalProjects, { data: Array<{ projects: number }>; count: number }>>()
         expect(totalProjects).toEqual(expected)
     })

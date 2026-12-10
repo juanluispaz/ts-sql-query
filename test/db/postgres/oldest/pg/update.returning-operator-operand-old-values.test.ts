@@ -613,7 +613,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update project as _new_ set name = $1 from (select _old_.* from project as _old_ where _old_.id = $2 for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, exists(select id as result from issue where project_id = _new_.id) as "hasIssues", (select name as result from organization where id = _new_.organization_id) as "orgName", ((select json_agg(json_build_object('id', a_1_.id, 'title', a_1_.title)) from (select id as id, title as title from issue where project_id = _new_.id order by id) as a_1_))::text as issues, (null)::text as "noIssues", _old_.name as "oldName""`,
+                `"update project as _new_ set name = $1 from (select _old_.* from project as _old_ where _old_.id = $2 for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, exists(select id as result from issue where project_id = _new_.id) as "hasIssues", (select name as result from organization where id = _new_.organization_id) as "orgName", ((select json_agg(json_build_object('id', _array_1_.id, 'title', _array_1_.title)) from (select id as id, title as title from issue where project_id = _new_.id order by id) as _array_1_))::text as issues, (null)::text as "noIssues", _old_.name as "oldName""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -743,7 +743,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"with projectRename(id, name) as (values ($1::int4, $2::text)), orgPlan as (select id as id, plan as plan from organization) update project as _new_ set name = _old_.projectRename__name from (select _old_.*, orgPlan.plan as orgPlan__plan, projectRename.name as projectRename__name, project_overview.organization_name as project_overview__organization_name from project as _old_, project_overview, projectRename, orgPlan where _old_.id = projectRename.id and project_overview.id = _old_.id and orgPlan.id = _old_.organization_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _old_.project_overview__organization_name as "orgName", _old_.projectRename__name as "renamedTo", _old_.orgPlan__plan as plan, _new_.id as id, _old_.name as "oldName""`,
+                `"with projectRename(id, name) as (values ($1::int4, $2::text)), orgPlan as (select id as id, plan as plan from organization) update project as _new_ set name = _old_._projectRename__name_ from (select _old_.*, orgPlan.plan as _orgPlan__plan_, projectRename.name as _projectRename__name_, project_overview.organization_name as _project_overview__organization_name_ from project as _old_, project_overview, projectRename, orgPlan where _old_.id = projectRename.id and project_overview.id = _old_.id and orgPlan.id = _old_.organization_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _old_._project_overview__organization_name_ as "orgName", _old_._projectRename__name_ as "renamedTo", _old_._orgPlan__plan_ as plan, _new_.id as id, _old_.name as "oldName""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

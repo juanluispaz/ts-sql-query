@@ -613,7 +613,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"select count(*) from (/* head */  select id as id, name as name from project where id <= ?  /* tail */) as result_for_count"`,
+            `"select count(*) from (/* head */  select id as id, name as name from project where id <= ?  /* tail */) as _count_"`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
@@ -718,7 +718,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"select count(*) from (/* head */  select distinct id as id from project where id <= ?  /* tail */) as result_for_count"`,
+            `"select count(*) from (/* head */  select distinct id as id from project where id <= ?  /* tail */) as _count_"`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
@@ -776,7 +776,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"select count(*) from (/* head */  select status as status, count(id) as total from issue group by status  /* tail */) as result_for_count"`,
+            `"select count(*) from (/* head */  select status as status, count(id) as total from issue group by status  /* tail */) as _count_"`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`[]`)
         assertType<

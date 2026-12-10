@@ -257,7 +257,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive_select_1(id, channel) as (select id as id, channel as channel from project_release where id = :0 union all select project_release.id as id, project_release.channel as channel from project_release join recursive_select_1 on project_release.id = (recursive_select_1.id + :1)) select id as "id", channel as "channel" from recursive_select_1"`,
+            `"with "_recursive_1_"(id, channel) as (select id as id, channel as channel from project_release where id = :0 union all select project_release.id as id, project_release.channel as channel from project_release join "_recursive_1_" on project_release.id = ("_recursive_1_".id + :1)) select id as "id", channel as "channel" from "_recursive_1_""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -291,7 +291,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive_select_1(id, activity) as (select id as id, activity as activity from issue_worklog where id = :0 union all select issue_worklog.id as id, issue_worklog.activity as activity from issue_worklog join recursive_select_1 on issue_worklog.id = (recursive_select_1.id + :1)) select id as "id", activity as "activity" from recursive_select_1"`,
+            `"with "_recursive_1_"(id, activity) as (select id as id, activity as activity from issue_worklog where id = :0 union all select issue_worklog.id as id, issue_worklog.activity as activity from issue_worklog join "_recursive_1_" on issue_worklog.id = ("_recursive_1_".id + :1)) select id as "id", activity as "activity" from "_recursive_1_""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

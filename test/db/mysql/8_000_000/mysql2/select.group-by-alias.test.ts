@@ -368,7 +368,7 @@ describe(ctx.label, () => {
             .orderBy(level, 'desc nulls first')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select priority + ? as level, count(*) as issues from issue group by 1) as o_1_ order by level is not null, level desc"`,
+            `"select * from (select priority + ? as level, count(*) as issues from issue group by 1) as _sorted_1_ order by level is not null, level desc"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -405,7 +405,7 @@ describe(ctx.label, () => {
             .orderBy(projectName, 'asc insensitive')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select (select name as result from project where id = issue.project_id) as projectName, count(*) as issues from issue group by 1) as o_1_ order by lower(projectName) asc"`,
+            `"select * from (select (select name as result from project where id = issue.project_id) as projectName, count(*) as issues from issue group by 1) as _sorted_1_ order by lower(projectName) asc"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ projectName?: string; issues: number }>>>()
@@ -531,7 +531,7 @@ describe(ctx.label, () => {
             .orderBy('status', 'insensitive')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select upper(status) as status, count(*) as issues from issue group by upper(status)) as o_1_ order by lower(status)"`,
+            `"select * from (select upper(status) as status, count(*) as issues from issue group by upper(status)) as _sorted_1_ order by lower(status)"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ status: string; issues: number }>>>()
@@ -553,7 +553,7 @@ describe(ctx.label, () => {
             .orderBy('body', 'asc nulls last')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select upper(body) as body, count(*) as issues from issue group by upper(body)) as o_1_ order by body is null, body asc"`,
+            `"select * from (select upper(body) as body, count(*) as issues from issue group by upper(body)) as _sorted_1_ order by body is null, body asc"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ body?: string; issues: number }>>>()

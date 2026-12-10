@@ -52,7 +52,7 @@ describe(ctx.label, () => {
         `)
         // The count query wraps the compound in a CTE and counts it.
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"select count(*) from (select title as label from issue union all select name as label from project) as result_for_count"`,
+            `"select count(*) from (select title as label from issue union all select name as label from project) as _count_"`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`[]`)
         assertType<
@@ -88,7 +88,7 @@ describe(ctx.label, () => {
         expect(ctx.history[0]!.sql).toMatchInlineSnapshot(`"select status as label from issue union select status as label from issue order by label"`)
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`[]`)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"select count(*) from (select status as label from issue union select status as label from issue) as result_for_count"`,
+            `"select count(*) from (select status as label from issue union select status as label from issue) as _count_"`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`[]`)
         assertType<
@@ -173,7 +173,7 @@ describe(ctx.label, () => {
         `)
         // The count query wraps the compound (nested dot-columns included) in a CTE.
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"select count(*) from (select id as iid, title as \`detail.title\`, number as \`detail.num\` from issue where id = ? union all select id as iid, title as \`detail.title\`, number as \`detail.num\` from issue where id = ?) as result_for_count"`,
+            `"select count(*) from (select id as iid, title as \`detail.title\`, number as \`detail.num\` from issue where id = ? union all select id as iid, title as \`detail.title\`, number as \`detail.num\` from issue where id = ?) as _count_"`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
@@ -210,7 +210,7 @@ describe(ctx.label, () => {
         // Only the count query was fired (the data query was skipped).
         expect(ctx.history.length).toBe(1)
         expect(ctx.history[0]!.sql).toMatchInlineSnapshot(
-            `"select count(*) from (select title as label from issue union all select name as label from project) as result_for_count"`,
+            `"select count(*) from (select title as label from issue union all select name as label from project) as _count_"`,
         )
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`[]`)
         assertType<

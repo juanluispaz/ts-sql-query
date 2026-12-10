@@ -60,7 +60,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update project as _new_ set name = _old_.org__name from (select _old_.*, org.name as org__name, org.plan as org__plan from project as _old_, organization as org where _old_.id = $1 and _old_.organization_id = org.id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _old_.name as "oldName", _old_.org__name as "orgName", _old_.org__plan as "orgPlan""`,
+                `"update project as _new_ set name = _old_._org__name_ from (select _old_.*, org.name as _org__name_, org.plan as _org__plan_ from project as _old_, organization as org where _old_.id = $1 and _old_.organization_id = org.id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _old_.name as "oldName", _old_._org__name_ as "orgName", _old_._org__plan_ as "orgPlan""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -136,7 +136,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update issue as _new_ set title = $1 from (select _old_.*, organization.id as organization__id, organization.name as organization__name, project.id as project__id, project.name as project__name from issue as _old_, project, organization where _old_.id = $2 and _old_.project_id = project.id and project.organization_id = organization.id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _old_.title as "oldTitle", _old_.project__name as "projectName", _old_.organization__name as "orgName", _old_.project__id as "projectId", _old_.organization__id as "orgId""`,
+                `"update issue as _new_ set title = $1 from (select _old_.*, organization.id as _organization__id_, organization.name as _organization__name_, project.id as _project__id_, project.name as _project__name_ from issue as _old_, project, organization where _old_.id = $2 and _old_.project_id = project.id and project.organization_id = organization.id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _old_.title as "oldTitle", _old_._project__name_ as "projectName", _old_._organization__name_ as "orgName", _old_._project__id_ as "projectId", _old_._organization__id_ as "orgId""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

@@ -175,7 +175,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, units as units, (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select case when units is null then null else decimal_sub(units, ?1) end as tsq_v)) as previous from exact_amount where decimal_cmp(units, ?2) > 0 order by id"`,
+            `"select id as id, units as units, (select case when typeof(_value_) <> 'text' then _value_ when instr(_value_, '.') = 0 then (case when _value_ = '-0' then '0' else _value_ end) when rtrim(rtrim(_value_, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(_value_, '0'), '.') end from (select case when units is null then null else decimal_sub(units, ?1) end as _value_)) as previous from exact_amount where decimal_cmp(units, ?2) > 0 order by id"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -219,7 +219,7 @@ describe(ctx.label, () => {
             .selectOneColumn(ctx.conn.sum(tExactUnits.units))
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select case when count(units) = 0 then null else decimal_sum(units) end as tsq_v)) as result from exact_amount where id in (?1, ?2)"`,
+            `"select (select case when typeof(_value_) <> 'text' then _value_ when instr(_value_, '.') = 0 then (case when _value_ = '-0' then '0' else _value_ end) when rtrim(rtrim(_value_, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(_value_, '0'), '.') end from (select case when count(units) = 0 then null else decimal_sum(units) end as _value_)) as result from exact_amount where id in (?1, ?2)"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

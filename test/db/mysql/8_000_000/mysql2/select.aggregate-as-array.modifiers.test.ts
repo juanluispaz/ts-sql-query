@@ -1519,7 +1519,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ result: titlesByProject }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select cast((select json_arrayagg(a_1_.result) from (select (select json_arrayagg(title) from issue where project_id = project.id) as result from project where organization_id = ? order by project.id limit 2147483647) as a_1_) as char) as result"`,
+            `"select cast((select json_arrayagg(_array_1_.result) from (select (select json_arrayagg(title) from issue where project_id = project.id) as result from project where organization_id = ? order by project.id limit 2147483647) as _array_1_) as char) as result"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

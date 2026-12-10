@@ -597,7 +597,7 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (with recursive r_1_(t, o) as (select email, '' union all select substr(t, 2), substr(t, 1, 1) || o from r_1_ where t <> '') select o from r_1_ where t = '') as t from app_user where id = ?1"`,
+            `"select id as id, (with recursive _replaced_1_(_text_, _result_) as (select email, '' union all select substr(_text_, 2), substr(_text_, 1, 1) || _result_ from _replaced_1_ where _text_ <> '') select _result_ from _replaced_1_ where _text_ = '') as t from app_user where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1116,7 +1116,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const result = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ rev: tIssue.body.reverse() }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (with recursive r_1_(t, o) as (select body, '' union all select substr(t, 2), substr(t, 1, 1) || o from r_1_ where t <> '') select o from r_1_ where t = '') as rev from issue where id = ?1"`,
+            `"select (with recursive _replaced_1_(_text_, _result_) as (select body, '' union all select substr(_text_, 2), substr(_text_, 1, 1) || _result_ from _replaced_1_ where _text_ <> '') select _result_ from _replaced_1_ where _text_ = '') as rev from issue where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

@@ -281,7 +281,7 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
         const row = await ctx.conn.selectFromNoTable().select({ refs }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with issue_ref as (select id as id, external_ref as ref from issue) select (select json_arrayagg(json_object('id' value a_1_.id, 'ref' value raw_to_uuid(a_1_.ref))) from (select id as id, ref as ref from issue_ref where ref is not null order by id offset 0 rows) a_1_) as "refs" from dual"`,
+            `"with issue_ref as (select id as id, external_ref as ref from issue) select (select json_arrayagg(json_object('id' value "_array_1_".id, 'ref' value raw_to_uuid("_array_1_".ref))) from (select id as id, ref as ref from issue_ref where ref is not null order by id offset 0 rows) "_array_1_") as "refs" from dual"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof row, { refs: Array<{ id: number; ref?: string }> }>>()

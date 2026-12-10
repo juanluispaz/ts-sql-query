@@ -132,7 +132,7 @@ describe(ctx.label, () => {
                 .executeSelectMany(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, replace(title, ?1, '') as v1, (with recursive r_1_(t, f, r, o) as (select title, ?2, '', '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_1_ where instr(lower(t), lower(f)) > 0) select o || t from r_1_ where instr(lower(t), lower(f)) = 0) as v2 from issue where id = ?3"`,
+            `"select id as id, replace(title, ?1, '') as v1, (with recursive _replaced_1_(_text_, _find_, _replacement_, _result_) as (select title, ?2, '', '' union all select substr(_text_, instr(lower(_text_), lower(_find_)) + length(_find_)), _find_, _replacement_, _result_ || substr(_text_, 1, instr(lower(_text_), lower(_find_)) - 1) || _replacement_ from _replaced_1_ where instr(lower(_text_), lower(_find_)) > 0) select _result_ || _text_ from _replaced_1_ where instr(lower(_text_), lower(_find_)) = 0) as v2 from issue where id = ?3"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -190,7 +190,7 @@ describe(ctx.label, () => {
                 .executeSelectMany(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select case when length(lower(?1)) = 0 then (with recursive r_1_(t, r, o) as (select ?2, ?3, '' union all select substr(t, 2), r, o || r || substr(t, 1, 1) from r_1_ where t <> '') select o || r from r_1_ where t = '') else replace(?4, lower(?5), ?6) end as v1, case when length(lower(?7)) = 0 then (with recursive r_2_(t, r, o) as (select ?8, ?9, '' union all select substr(t, 2), r, o || r || substr(t, 1, 1) from r_2_ where t <> '') select o || r from r_2_ where t = '') else replace(?10, lower(?11), ?12) end as v2"`,
+            `"select case when length(lower(?1)) = 0 then (with recursive _replaced_1_(_text_, _replacement_, _result_) as (select ?2, ?3, '' union all select substr(_text_, 2), _replacement_, _result_ || _replacement_ || substr(_text_, 1, 1) from _replaced_1_ where _text_ <> '') select _result_ || _replacement_ from _replaced_1_ where _text_ = '') else replace(?4, lower(?5), ?6) end as v1, case when length(lower(?7)) = 0 then (with recursive _replaced_2_(_text_, _replacement_, _result_) as (select ?8, ?9, '' union all select substr(_text_, 2), _replacement_, _result_ || _replacement_ || substr(_text_, 1, 1) from _replaced_2_ where _text_ <> '') select _result_ || _replacement_ from _replaced_2_ where _text_ = '') else replace(?10, lower(?11), ?12) end as v2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

@@ -265,7 +265,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"with result_for_count as (/* head */  select id as id, name as label from project where id in (@0, @1) union select id as id, name as label from project where id = @2  /* tail */) select count(*) from result_for_count"`,
+            `"with _count_ as (/* head */  select id as id, name as label from project where id in (@0, @1) union select id as id, name as label from project where id = @2  /* tail */) select count(*) from _count_"`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
@@ -327,7 +327,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"with result_for_count as (/* head */  select id as id, name as label from project where id in (@0, @1) union select id as id, name as label from project where id = @2  /* tail */) select count(*) from result_for_count"`,
+            `"with _count_ as (/* head */  select id as id, name as label from project where id in (@0, @1) union select id as id, name as label from project where id = @2  /* tail */) select count(*) from _count_"`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
@@ -413,7 +413,7 @@ describe(ctx.label, () => {
         const rows = await connection.selectFromNoTable().select({ names }).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (/* compound-head */  select name as result from project where id = @0 union select name as result from project where id = @1  /* compound-tail */) as a_1_) as names"`,
+            `"select (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (/* compound-head */  select name as result from project where id = @0 union select name as result from project where id = @1  /* compound-tail */) as _array_1_) as names"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

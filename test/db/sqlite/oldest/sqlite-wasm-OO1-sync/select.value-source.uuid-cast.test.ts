@@ -417,7 +417,7 @@ describe(ctx.label, () => {
             ctx.mockNext({ id: 1, refs: '["' + REF1 + '", "' + REF_F + '"]' })
             const aggregated = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, refs }).executeSelectOne())
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select id as id, (select json_group_array(a_1_.result) from (select external_ref as result from issue where project_id = project.id order by result) as a_1_) as refs from project where id = ?1"`,
+                `"select id as id, (select json_group_array(_array_1_.result) from (select external_ref as result from issue where project_id = project.id order by result) as _array_1_) as refs from project where id = ?1"`,
             )
             assertType<Exact<typeof aggregated, { id: number; refs: string[] }>>()
             expect(aggregated).toEqual({ id: 1, refs: [REF1, REF_F] })
@@ -433,7 +433,7 @@ describe(ctx.label, () => {
                 ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, refs: distinctRefs }).executeSelectOne(),
             )
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select id as id, (select json_group_array(a_1_.result) from (select distinct external_ref as result from issue where project_id = ?1 order by result desc) as a_1_) as refs from project where id = ?2"`,
+                `"select id as id, (select json_group_array(_array_1_.result) from (select distinct external_ref as result from issue where project_id = ?1 order by result desc) as _array_1_) as refs from project where id = ?2"`,
             )
             assertType<Exact<typeof distinctAggregated, { id: number; refs: string[] }>>()
             expect(distinctAggregated).toEqual({ id: 1, refs: [REF_F, REF1] })
@@ -764,7 +764,7 @@ describe(ctx.label, () => {
                 .executeSelectMany(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, replace(external_ref, ?1, ?2) as sensitive, (with recursive r_1_(t, f, r, o) as (select external_ref, ?3, ?4, '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_1_ where instr(lower(t), lower(f)) > 0) select o || t from r_1_ where instr(lower(t), lower(f)) = 0) as insensitive from issue where id = ?5"`,
+            `"select id as id, replace(external_ref, ?1, ?2) as sensitive, (with recursive _replaced_1_(_text_, _find_, _replacement_, _result_) as (select external_ref, ?3, ?4, '' union all select substr(_text_, instr(lower(_text_), lower(_find_)) + length(_find_)), _find_, _replacement_, _result_ || substr(_text_, 1, instr(lower(_text_), lower(_find_)) - 1) || _replacement_ from _replaced_1_ where instr(lower(_text_), lower(_find_)) > 0) select _result_ || _text_ from _replaced_1_ where instr(lower(_text_), lower(_find_)) = 0) as insensitive from issue where id = ?5"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -791,7 +791,7 @@ describe(ctx.label, () => {
                 .executeSelectMany(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (with recursive r_1_(t, r, o) as (select external_ref, ?1, '' union all select substr(t, 2), r, o || r || substr(t, 1, 1) from r_1_ where t <> '') select o || r from r_1_ where t = '') as v from issue where id = ?2"`,
+            `"select id as id, (with recursive _replaced_1_(_text_, _replacement_, _result_) as (select external_ref, ?1, '' union all select substr(_text_, 2), _replacement_, _result_ || _replacement_ || substr(_text_, 1, 1) from _replaced_1_ where _text_ <> '') select _result_ || _replacement_ from _replaced_1_ where _text_ = '') as v from issue where id = ?2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1457,7 +1457,7 @@ describe(ctx.label, () => {
         ctx.mockNext(expected)
         const ref = sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).selectOneColumn(tIssue.externalRef.asString().reverse()).executeSelectOne())
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (with recursive r_1_(t, o) as (select external_ref, '' union all select substr(t, 2), substr(t, 1, 1) || o from r_1_ where t <> '') select o from r_1_ where t = '') as result from issue where id = ?1"`,
+            `"select (with recursive _replaced_1_(_text_, _result_) as (select external_ref, '' union all select substr(_text_, 2), substr(_text_, 1, 1) || _result_ from _replaced_1_ where _text_ <> '') select _result_ from _replaced_1_ where _text_ = '') as result from issue where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

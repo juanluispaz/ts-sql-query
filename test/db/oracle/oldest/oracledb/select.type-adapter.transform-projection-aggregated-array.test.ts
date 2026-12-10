@@ -310,7 +310,7 @@ describe(ctx.label, () => {
         const months = ctx.conn.selectDistinctFrom(tWorkMonth).select({ month: tWorkMonth.workDate }).forUseAsInlineAggregatedArrayValue()
         const row = await ctx.conn.selectFrom(tProjectOf).where(tProjectOf.id.equals(1)).select({ id: tProjectOf.id, months }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(json_object('month' value to_char(a_1_.month, 'MM/YYYY'))) from (select distinct work_date as month from issue_worklog) a_1_) as "months" from project where id = :0"`,
+            `"select id as "id", (select json_arrayagg(json_object('month' value to_char("_array_1_".month, 'MM/YYYY'))) from (select distinct work_date as month from issue_worklog) "_array_1_") as "months" from project where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -350,7 +350,7 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
         const row = await ctx.conn.selectFrom(tProjectOf).where(tProjectOf.id.equals(1)).select({ id: tProjectOf.id, months }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(json_object('month' value to_char(a_1_.month, 'MM/YYYY'))) from (select work_date as month from issue_worklog where id = :0 union select work_date as month from issue_worklog where id = :1) a_1_) as "months" from project where id = :2"`,
+            `"select id as "id", (select json_arrayagg(json_object('month' value to_char("_array_1_".month, 'MM/YYYY'))) from (select work_date as month from issue_worklog where id = :0 union select work_date as month from issue_worklog where id = :1) "_array_1_") as "months" from project where id = :2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -380,7 +380,7 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
         const row = await ctx.conn.selectFrom(tProjectOf).where(tProjectOf.id.equals(1)).select({ id: tProjectOf.id, firstReleases }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(json_object('id' value a_1_.id, 'day' value to_char(a_1_.day, 'DD/MM/YYYY'))) from (select id as id, released_on as day from project_release order by day fetch next :0 rows only) a_1_) as "firstReleases" from project where id = :1"`,
+            `"select id as "id", (select json_arrayagg(json_object('id' value "_array_1_".id, 'day' value to_char("_array_1_".day, 'DD/MM/YYYY'))) from (select id as id, released_on as day from project_release order by day fetch next :0 rows only) "_array_1_") as "firstReleases" from project where id = :1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -415,7 +415,7 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
         const row = await ctx.conn.selectFromNoTable().select({ byProject }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select json_arrayagg(json_object('projectId' value a_1_.projectId, 'days' value a_1_.days)) from (select project_id as projectId, json_arrayagg(to_char(released_on, 'DD/MM/YYYY')) as days from project_release group by project_id) a_1_) as "byProject" from dual"`,
+            `"select (select json_arrayagg(json_object('projectId' value "_array_1_".projectId, 'days' value "_array_1_".days)) from (select project_id as projectId, json_arrayagg(to_char(released_on, 'DD/MM/YYYY')) as days from project_release group by project_id) "_array_1_") as "byProject" from dual"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof row, { byProject: { projectId: number; days: ReleaseDay[] }[] }>>()
@@ -642,7 +642,7 @@ describe(ctx.label, () => {
         const days = ctx.conn.selectDistinctFrom(tReleaseIsoText).select({ day: tReleaseIsoText.releasedOn }).forUseAsInlineAggregatedArrayValue()
         const row = await ctx.conn.selectFrom(tProjectOf).where(tProjectOf.id.equals(1)).select({ id: tProjectOf.id, days }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(json_object('day' value to_char(a_1_.day, 'YYYY-MM-DD'))) from (select distinct released_on as day from project_release) a_1_) as "days" from project where id = :0"`,
+            `"select id as "id", (select json_arrayagg(json_object('day' value to_char("_array_1_".day, 'YYYY-MM-DD'))) from (select distinct released_on as day from project_release) "_array_1_") as "days" from project where id = :0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

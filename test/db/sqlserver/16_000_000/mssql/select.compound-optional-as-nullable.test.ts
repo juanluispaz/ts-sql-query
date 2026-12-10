@@ -210,7 +210,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select a_1_.iid as iid, a_1_.body as body from (select id as iid, body as body from issue where id = @0 union select id as iid, body as body from issue where id = @1 union select id as iid, body as body from issue where id = @2) as a_1_ for json path) as arr"`,
+            `"select (select _array_1_.iid as iid, _array_1_.body as body from (select id as iid, body as body from issue where id = @0 union select id as iid, body as body from issue where id = @1 union select id as iid, body as body from issue where id = @2) as _array_1_ for json path) as arr"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -286,7 +286,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select a_1_.iid as iid, a_1_.body as body from (select id as iid, body as body from issue where id = @0 union all select id as iid, body as body from issue where id = @1) as a_1_ for json path) as arr"`,
+            `"select (select _array_1_.iid as iid, _array_1_.body as body from (select id as iid, body as body from issue where id = @0 union all select id as iid, body as body from issue where id = @1) as _array_1_ for json path) as arr"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -357,7 +357,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select a_1_.iid as iid, a_1_.body as body from (select id as iid, body as body from issue where id in (@0, @1) intersect select id as iid, body as body from issue where id = @2) as a_1_ for json path) as arr"`,
+            `"select (select _array_1_.iid as iid, _array_1_.body as body from (select id as iid, body as body from issue where id in (@0, @1) intersect select id as iid, body as body from issue where id = @2) as _array_1_ for json path) as arr"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -471,7 +471,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select a_1_.iid as iid, a_1_.body as body from (select id as iid, body as body from issue where id in (@0, @1) except select id as iid, body as body from issue where id = @2) as a_1_ for json path) as arr"`,
+            `"select (select _array_1_.iid as iid, _array_1_.body as body from (select id as iid, body as body from issue where id in (@0, @1) except select id as iid, body as body from issue where id = @2) as _array_1_ for json path) as arr"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -585,7 +585,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select a_1_.iid as iid, a_1_.body as body from (select id as iid, body as body from issue where id in (@0, @1) except select id as iid, body as body from issue where id = @2) as a_1_ for json path) as arr"`,
+            `"select (select _array_1_.iid as iid, _array_1_.body as body from (select id as iid, body as body from issue where id in (@0, @1) except select id as iid, body as body from issue where id = @2) as _array_1_ for json path) as arr"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -893,7 +893,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select a_1_.ref as ref, a_1_.assigneeId as assigneeId from (select body as ref, assignee_id as assigneeId from issue where id = @0 union select body as ref, assignee_id as assigneeId from issue where id = @1) as a_1_ for json path) as arr"`,
+            `"select (select _array_1_.ref as ref, _array_1_.assigneeId as assigneeId from (select body as ref, assignee_id as assigneeId from issue where id = @0 union select body as ref, assignee_id as assigneeId from issue where id = @1) as _array_1_ for json path) as arr"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -941,7 +941,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ arr }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select a_1_.name as name from (select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = @0 union select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = @1) as a_1_ for json path) as arr"`,
+            `"select (select _array_1_.name as name from (select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = @0 union select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = @1) as _array_1_ for json path) as arr"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

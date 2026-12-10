@@ -1621,7 +1621,7 @@ describe(ctx.label, () => {
             const affected = await query.executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"merge into project using (select project.rowid as rid_, app_user.full_name as v_1_ from project, issue inner join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = :0) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_"`,
+                `"merge into project using (select project.rowid as "_rowid_", app_user.full_name as "_value_1_" from project, issue inner join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = :0) "_merge_1_" on (project.rowid = "_merge_1_"."_rowid_") when matched then update set project.name = "_merge_1_"."_value_1_""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

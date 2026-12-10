@@ -125,7 +125,7 @@ describe(ctx.label, () => {
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update app_user set full_name = (with recursive r_1_(t, f, r, o) as (select full_name, ?1, ?2, '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_1_ where instr(lower(t), lower(f)) > 0) select o || t from r_1_ where instr(lower(t), lower(f)) = 0) where (email collate BINARY) = ?3"`,
+                `"update app_user set full_name = (with recursive _replaced_1_(_text_, _find_, _replacement_, _result_) as (select full_name, ?1, ?2, '' union all select substr(_text_, instr(lower(_text_), lower(_find_)) + length(_find_)), _find_, _replacement_, _result_ || substr(_text_, 1, instr(lower(_text_), lower(_find_)) - 1) || _replacement_ from _replaced_1_ where instr(lower(_text_), lower(_find_)) > 0) select _result_ || _text_ from _replaced_1_ where instr(lower(_text_), lower(_find_)) = 0) where (email collate BINARY) = ?3"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

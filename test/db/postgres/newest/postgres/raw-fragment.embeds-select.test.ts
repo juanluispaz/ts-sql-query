@@ -139,7 +139,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive recursive_select_1 as (select id as result from issue where id = $1 union all select issue.id as result from issue join recursive_select_1 on issue.parent_id = recursive_select_1.result) select ((select result as result from recursive_select_1)) as root,  id as id from project where id = $2"`,
+            `"with recursive _recursive_1_ as (select id as result from issue where id = $1 union all select issue.id as result from issue join _recursive_1_ on issue.parent_id = _recursive_1_.result) select ((select result as result from _recursive_1_)) as root,  id as id from project where id = $2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

@@ -20,7 +20,7 @@ describe(ctx.label, () => {
             .selectFrom(tIssue)
             .select({ total: ctx.conn.count(tIssue.id) })
             .executeSelectPage()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) from (select count(id) as total from issue) as result_for_count"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) from (select count(id) as total from issue) as _count_"`)
         expect(page).toEqual(expected)
         assertType<Exact<typeof page, { data: { total: number }[]; count: number }>>()
     })
@@ -34,7 +34,7 @@ describe(ctx.label, () => {
             .where(tIssue.id.equals(-1))
             .select({ total: ctx.conn.count(tIssue.id) })
             .executeSelectPage()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) from (select count(id) as total from issue where id = ?) as result_for_count"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) from (select count(id) as total from issue where id = ?) as _count_"`)
         expect(page).toEqual(expected)
     })
 
@@ -43,7 +43,7 @@ describe(ctx.label, () => {
         ctx.mockNext([4])
         ctx.mockNext(1)
         const page = await ctx.conn.selectFrom(tIssue).selectCountAll().executeSelectPage()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) from (select count(*) as result from issue) as result_for_count"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select count(*) from (select count(*) as result from issue) as _count_"`)
         expect(page).toEqual(expected)
     })
 

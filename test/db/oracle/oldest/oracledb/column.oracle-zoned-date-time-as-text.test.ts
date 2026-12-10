@@ -378,7 +378,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select to_char(o_1_."result", 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM') as "result" from (select departs_at as "result" from flight_leg where id = :0 union select departs_at as "result" from flight_leg where id = :1) o_1_"`,
+            `"select to_char("_sorted_1_"."result", 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM') as "result" from (select departs_at as "result" from flight_leg where id = :0 union select departs_at as "result" from flight_leg where id = :1) "_sorted_1_""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -399,7 +399,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select to_char(o_1_."result", 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM') as "result" from (select distinct departs_at as "result" from flight_leg where id in (:0, :1)) o_1_"`,
+            `"select to_char("_sorted_1_"."result", 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM') as "result" from (select distinct departs_at as "result" from flight_leg where id in (:0, :1)) "_sorted_1_""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

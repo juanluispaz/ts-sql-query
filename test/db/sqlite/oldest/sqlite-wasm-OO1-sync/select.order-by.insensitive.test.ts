@@ -254,7 +254,7 @@ describe(ctx.label, () => {
             ctx.mockNext({ id: 1, titles: '["apply fixes", "Update hero copy"]' })
             const aggregated = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, titles }).executeSelectOne())
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select id as id, (select json_group_array(a_1_.result) from (select distinct title as result from issue where project_id = ?1 order by lower(title)) as a_1_) as titles from project where id = ?2"`,
+                `"select id as id, (select json_group_array(_array_1_.result) from (select distinct title as result from issue where project_id = ?1 order by lower(title)) as _array_1_) as titles from project where id = ?2"`,
             )
             assertType<Exact<typeof aggregated, { id: number; titles: string[] }>>()
             expect(aggregated).toEqual({ id: 1, titles: ['apply fixes', 'Update hero copy'] })

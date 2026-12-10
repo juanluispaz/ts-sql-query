@@ -1516,7 +1516,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ result: titlesByProject }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), title), 'json') + '"', ','), ']') from issue where project_id = project.id) as result from project where organization_id = @0 order by project.id offset 0 rows) as a_1_) as result"`,
+            `"select (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), title), 'json') + '"', ','), ']') from issue where project_id = project.id) as result from project where organization_id = @0 order by project.id offset 0 rows) as _array_1_) as result"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

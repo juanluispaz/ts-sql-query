@@ -128,7 +128,7 @@ describe(ctx.label, () => {
         )
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, name as name, (select json_group_array(json_object('id', a_1_.id, 'name', a_1_.name)) from (select id as id, name as name from project where organization_id = organization.id and name = ?1 order by id) as a_1_) as projects from organization where id = ?2"`,
+            `"select id as id, name as name, (select json_group_array(json_object('id', _array_1_.id, 'name', _array_1_.name)) from (select id as id, name as name from project where organization_id = organization.id and name = ?1 order by id) as _array_1_) as projects from organization where id = ?2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

@@ -119,7 +119,7 @@ describe(ctx.label, () => {
                 .where(tProject.id.equals(1))
                 .executeUpdate()
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"merge into project using (select project.rowid as rid_, "organization".name as v_1_, project.name as v_2_ from project, "organization" where project.organization_id = "organization".id and project.id = :0) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_, project.slug = m_1_.v_2_"`,
+                `"merge into project using (select project.rowid as "_rowid_", "organization".name as "_value_1_", project.name as "_value_2_" from project, "organization" where project.organization_id = "organization".id and project.id = :0) "_merge_1_" on (project.rowid = "_merge_1_"."_rowid_") when matched then update set project.name = "_merge_1_"."_value_1_", project.slug = "_merge_1_"."_value_2_""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

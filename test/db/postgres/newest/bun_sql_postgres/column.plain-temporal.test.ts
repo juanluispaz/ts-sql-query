@@ -352,7 +352,7 @@ describe(ctx.label, () => {
                 time: ctx.conn.currentPlainTime(),
             })
             .executeSelectOne()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select current_date as today, current_timestamp as now, current_time as time"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select current_date as today, localtimestamp as now, localtime as time"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof row, { today: Temporal.PlainDate; now: Temporal.PlainDateTime; time: Temporal.PlainTime }>>()
         expect(row.today).toBeInstanceOf(Temporal.PlainDate)

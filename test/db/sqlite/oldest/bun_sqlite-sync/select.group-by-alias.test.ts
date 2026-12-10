@@ -466,7 +466,7 @@ describe(ctx.label, () => {
                 .executeSelectMany(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select * from (select name as result from project where id = issue.project_id union select name as result from project where id = issue.project_id) as o_1_ order by lower(result) asc) as projectName, count(*) as issues from issue group by (select * from (select name as result from project where id = issue.project_id union select name as result from project where id = issue.project_id) as o_1_ order by lower(result) asc) order by projectName"`,
+            `"select (select * from (select name as result from project where id = issue.project_id union select name as result from project where id = issue.project_id) as _sorted_1_ order by lower(result) asc) as projectName, count(*) as issues from issue group by (select * from (select name as result from project where id = issue.project_id union select name as result from project where id = issue.project_id) as _sorted_1_ order by lower(result) asc) order by projectName"`,
         )
         expect(ctx.lastParams).toEqual([])
         assertType<Exact<typeof rows, Array<{ projectName?: string; issues: number }>>>()

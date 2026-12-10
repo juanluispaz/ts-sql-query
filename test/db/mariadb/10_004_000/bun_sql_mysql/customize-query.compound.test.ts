@@ -265,7 +265,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"with result_for_count as (/* head */  select id as id, name as label from project where id in (?, ?) union select id as id, name as label from project where id = ?  /* tail */) select count(*) from result_for_count"`,
+            `"with _count_ as (/* head */  select id as id, name as label from project where id in (?, ?) union select id as id, name as label from project where id = ?  /* tail */) select count(*) from _count_"`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
@@ -327,7 +327,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"with result_for_count as (/* head */  select id as id, name as label from project where id in (?, ?) union select id as id, name as label from project where id = ?  /* tail */) select count(*) from result_for_count"`,
+            `"with _count_ as (/* head */  select id as id, name as label from project where id in (?, ?) union select id as id, name as label from project where id = ?  /* tail */) select count(*) from _count_"`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [

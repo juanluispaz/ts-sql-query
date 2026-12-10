@@ -275,7 +275,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"with result_for_count as (/* head */  select id as id, name as label from project where id in (?1, ?2) union select id as id, name as label from project where id = ?3  /* tail */) select count(*) from result_for_count"`,
+            `"with _count_ as (/* head */  select id as id, name as label from project where id in (?1, ?2) union select id as id, name as label from project where id = ?3  /* tail */) select count(*) from _count_"`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
@@ -339,7 +339,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"with result_for_count as (/* head */  select id as id, name as label from project where id in (?1, ?2) union select id as id, name as label from project where id = ?3  /* tail */) select count(*) from result_for_count"`,
+            `"with _count_ as (/* head */  select id as id, name as label from project where id in (?1, ?2) union select id as id, name as label from project where id = ?3  /* tail */) select count(*) from _count_"`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
@@ -425,7 +425,7 @@ describe(ctx.label, () => {
         const rows = sync(connection.selectFromNoTable().select({ names }).executeSelectMany())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select json_group_array(a_1_.result) from (/* compound-head */  select name as result from project where id = ?1 union select name as result from project where id = ?2  /* compound-tail */) as a_1_) as names"`,
+            `"select (select json_group_array(_array_1_.result) from (/* compound-head */  select name as result from project where id = ?1 union select name as result from project where id = ?2  /* compound-tail */) as _array_1_) as names"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

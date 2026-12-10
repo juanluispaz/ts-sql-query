@@ -236,7 +236,7 @@ describe(ctx.label, () => {
                 .executeSelectOne(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select case when amount is null then null else decimal_add(amount, ?1) end as tsq_v)) as next, (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select decimal_mul(price, ?2) as tsq_v)) as double from exact_amount where id = ?3"`,
+            `"select (select case when typeof(_value_) <> 'text' then _value_ when instr(_value_, '.') = 0 then (case when _value_ = '-0' then '0' else _value_ end) when rtrim(rtrim(_value_, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(_value_, '0'), '.') end from (select case when amount is null then null else decimal_add(amount, ?1) end as _value_)) as next, (select case when typeof(_value_) <> 'text' then _value_ when instr(_value_, '.') = 0 then (case when _value_ = '-0' then '0' else _value_ end) when rtrim(rtrim(_value_, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(_value_, '0'), '.') end from (select decimal_mul(price, ?2) as _value_)) as double from exact_amount where id = ?3"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -257,7 +257,7 @@ describe(ctx.label, () => {
                 .executeSelectOne(),
         )
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select case when count(amount) = 0 then null else decimal_sum(amount) end as tsq_v)) as total, (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select case when count(price) = 0 then null else decimal_sum(price) end as tsq_v)) as prices from exact_amount"`,
+            `"select (select case when typeof(_value_) <> 'text' then _value_ when instr(_value_, '.') = 0 then (case when _value_ = '-0' then '0' else _value_ end) when rtrim(rtrim(_value_, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(_value_, '0'), '.') end from (select case when count(amount) = 0 then null else decimal_sum(amount) end as _value_)) as total, (select case when typeof(_value_) <> 'text' then _value_ when instr(_value_, '.') = 0 then (case when _value_ = '-0' then '0' else _value_ end) when rtrim(rtrim(_value_, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(_value_, '0'), '.') end from (select case when count(price) = 0 then null else decimal_sum(price) end as _value_)) as prices from exact_amount"`,
         )
         assertType<Exact<typeof sums, { total?: Dnum; prices?: Dnum }>>()
         expect(sums).toEqual({ total: [1111111110111111111008611111101n, 10], prices: [123581n, 2] })

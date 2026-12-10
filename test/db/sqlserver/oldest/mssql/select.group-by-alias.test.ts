@@ -408,7 +408,7 @@ describe(ctx.label, () => {
             .orderBy(projectName, 'asc insensitive')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select g_1_.v as projectName, count(*) as issues from issue outer apply (select (select name as result from project where id = issue.project_id) as v) as g_1_ group by g_1_.v order by lower(g_1_.v) asc"`,
+            `"select _apply_1_._value_ as projectName, count(*) as issues from issue outer apply (select (select name as result from project where id = issue.project_id) as _value_) as _apply_1_ group by _apply_1_._value_ order by lower(_apply_1_._value_) asc"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ projectName?: string; issues: number }>>>()
@@ -437,7 +437,7 @@ describe(ctx.label, () => {
             .orderBy('projectName')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select g_1_.v as projectName, count(*) as issues from issue outer apply (select (select * from (select name as result from project where id = issue.project_id union select name as result from project where id = issue.project_id) as o_2_ order by lower(result) asc offset 0 rows) as v) as g_1_ group by g_1_.v order by projectName"`,
+            `"select _apply_1_._value_ as projectName, count(*) as issues from issue outer apply (select (select * from (select name as result from project where id = issue.project_id union select name as result from project where id = issue.project_id) as _sorted_2_ order by lower(result) asc offset 0 rows) as _value_) as _apply_1_ group by _apply_1_._value_ order by projectName"`,
         )
         expect(ctx.lastParams).toEqual([])
         assertType<Exact<typeof rows, Array<{ projectName?: string; issues: number }>>>()
@@ -469,7 +469,7 @@ describe(ctx.label, () => {
             .orderBy('organization')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select g_1_.v * 10 as organization, count(*) as issues from issue outer apply (select (select organization_id as result from project where id = issue.project_id) as v) as g_1_ group by g_1_.v order by organization"`,
+            `"select _apply_1_._value_ * 10 as organization, count(*) as issues from issue outer apply (select (select organization_id as result from project where id = issue.project_id) as _value_) as _apply_1_ group by _apply_1_._value_ order by organization"`,
         )
         expect(ctx.lastParams).toEqual([])
         assertType<Exact<typeof rows, Array<{ organization?: number; issues: number }>>>()
@@ -505,7 +505,7 @@ describe(ctx.label, () => {
             .orderBy('organizationId')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select g_1_.v as organizationId, count(*) as issues from issue outer apply (select (select organization_id as result from project where id = issue.project_id) as v) as g_1_ group by g_1_.v having count(*) in (select id as result from issue where (select organization_id as result from project where id = issue.project_id) = @0) order by organizationId"`,
+            `"select _apply_1_._value_ as organizationId, count(*) as issues from issue outer apply (select (select organization_id as result from project where id = issue.project_id) as _value_) as _apply_1_ group by _apply_1_._value_ having count(*) in (select id as result from issue where (select organization_id as result from project where id = issue.project_id) = @0) order by organizationId"`,
         )
         expect(ctx.lastParams).toEqual([1])
         assertType<Exact<typeof rows, Array<{ organizationId?: number; issues: number }>>>()

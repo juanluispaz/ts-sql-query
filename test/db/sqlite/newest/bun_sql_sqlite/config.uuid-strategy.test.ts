@@ -232,7 +232,7 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select json_group_array(uuid_str(a_1_.result)) from (select uuid_blob(external_ref) as result from issue where project_id = project.id order by result desc) as a_1_) as refs, (select json_group_array(json_object('ref', uuid_str(a_2_.ref), 'title', a_2_.title)) from (select uuid_blob(external_ref) as ref, title as title from issue where project_id = project.id order by title) as a_2_) as issues from project where id = ?1"`,
+            `"select id as id, (select json_group_array(uuid_str(_array_1_.result)) from (select uuid_blob(external_ref) as result from issue where project_id = project.id order by result desc) as _array_1_) as refs, (select json_group_array(json_object('ref', uuid_str(_array_2_.ref), 'title', _array_2_.title)) from (select uuid_blob(external_ref) as ref, title as title from issue where project_id = project.id order by title) as _array_2_) as issues from project where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

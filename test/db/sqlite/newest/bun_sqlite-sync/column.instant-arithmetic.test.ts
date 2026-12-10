@@ -88,6 +88,96 @@ describe(ctx.label, () => {
         expect(rejectionOf(() => tInstantValue.instantAt.add(Temporal.Duration.from('PT48H')))).toBe('no error')
     })
 
+    test('a-const-duration-is-added-as-its-value', async () => {
+        // Also one that an interval of days to seconds or of hours would not hold as it is (30 hours, a month), a null one,
+        // a const month of a year, whose parameter goes before the one of the months, and a const date at a const time
+        const connection = ctx.conn
+        const plain = { date: Temporal.PlainDate.from('2024-01-31'), month: Temporal.PlainYearMonth.from('2024-01'), time: Temporal.PlainTime.from('10:20') }
+        const date = connection.const(plain.date, 'plainDate')
+        const month = connection.const(plain.month, 'plainYearMonth')
+        const expected = {
+            plus: deployed.add({ hours: 30 }),
+            minus: deployed.subtract({ milliseconds: 1500 }),
+            nextMonth: plain.date.add({ months: 1, hours: 24 }),
+            nextMonths: plain.month.add({ months: 2 }),
+            previousMonths: plain.month.subtract({ years: 1 }),
+            at: plain.date.toPlainDateTime(plain.time),
+            years: 0,
+            clock: true,
+        }
+        ctx.mockNext({ ...expected, plus: expected.plus.toString(), minus: expected.minus.toString(), clock: 1, nothing: null })
+        const row = sync(
+            connection
+                .selectFrom(tInstantValue)
+                .where(tInstantValue.id.equals(1))
+                .select({
+                    plus: tInstantValue.instantAt.add(connection.duration({ hours: 30 })),
+                    minus: tInstantValue.instantAt.subtract(connection.duration({ milliseconds: 1500 })),
+                    nextMonth: date.add(connection.duration({ months: 1, hours: 24 })),
+                    nextMonths: month.add(connection.duration({ months: 2 })),
+                    previousMonths: month.subtract({ years: connection.const(1, 'int') }),
+                    at: date.toPlainDateTime(connection.const(plain.time, 'plainTime')),
+                    years: connection.duration({ hours: 30 }).years(),
+                    clock: connection
+                        .currentPlainTime()
+                        .add(connection.duration({ hours: 1 }))
+                        .isNotNull(),
+                    nothing: tInstantValue.instantAt.add(connection.optionalConst(null, 'duration')),
+                })
+                .executeSelectOne(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select strftime('%Y-%m-%d %H:%M:%f', instant_at, ?1) as plus, strftime('%Y-%m-%d %H:%M:%f', instant_at, ?2) as minus, date(date(?5, 'start of month', ?3), (min(cast(strftime('%d', ?5) as integer), cast(strftime('%d', date(?5, 'start of month', ?3), '+1 months', '-1 days') as integer)) - 1) || ' days', ?4) as nextMonth, date(date(?7, 'start of month', ?6), (min(cast(strftime('%d', ?7) as integer), cast(strftime('%d', date(?7, 'start of month', ?6), '+1 months', '-1 days') as integer)) - 1) || ' days') as nextMonths, date(?9, 'start of month', (-(?8 * 12)) || ' months') as previousMonths, strftime('%Y-%m-%d %H:%M:%f', date(?11) || ' ' || strftime('%H:%M:%f', ?10)) as at, tsq_duration_part(?12, 'years') as years, strftime('%H:%M:%f', strftime('%H:%M:%f', 'now', 'localtime'), ?13) is not null as clock, case when tsq_duration_part(?18, 'M') <> 0 or tsq_duration_part(?19, 'D') <> 0 then abs(-9223372036854775807 - 1) else strftime('%Y-%m-%d %H:%M:%f', date(date(instant_at, 'start of month', (tsq_duration_part(?14, 'M')) || ' months'), (min(cast(strftime('%d', instant_at) as integer), cast(strftime('%d', date(instant_at, 'start of month', (tsq_duration_part(?14, 'M')) || ' months'), '+1 months', '-1 days') as integer)) - 1) || ' days') || ' ' || strftime('%H:%M:%f', instant_at), (tsq_duration_part(?15, 'D')) || ' days', (tsq_duration_part(?16, 'S') + tsq_duration_part(?17, 'N') / 1000000000.0) || ' seconds') end as "nothing" from instant_value where id = ?20"`,
+        )
+        expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
+          [
+            "108000 seconds",
+            "-1.5 seconds",
+            "1 months",
+            "1 days",
+            "2024-01-31",
+            "2 months",
+            "2024-01-01",
+            "1",
+            "2024-01-01",
+            "10:20:00.000",
+            "2024-01-31",
+            "PT30H",
+            "3600 seconds",
+            "null",
+            "null",
+            "null",
+            "null",
+            "null",
+            "null",
+            "1",
+          ]
+        `)
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    plus: Temporal.Instant
+                    minus: Temporal.Instant
+                    nextMonth: Temporal.PlainDate
+                    nextMonths: Temporal.PlainYearMonth
+                    previousMonths: Temporal.PlainYearMonth
+                    at: Temporal.PlainDateTime
+                    years: number
+                    clock: boolean
+                    nothing?: Temporal.Instant
+                }
+            >
+        >()
+        const { nothing, ...values } = row
+        expect(nothing).toBeUndefined()
+        expect(Object.entries(values).map(([name, value]) => [name, value.toString()])).toEqual(
+            Object.entries(expected).map(([name, value]) => [name, value.toString()]),
+        )
+        // As the same duration given as a value: checked when the query is built
+        expect(rejectionOf(() => tInstantValue.instantAt.add(connection.duration({ days: 1 })))).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
+    })
+
     test('an-instant-plus-and-minus-a-duration-of-a-column', async () => {
         // duration_value row 3 is PT90M, in span and in span_text
         const span = Temporal.Duration.from('PT90M')

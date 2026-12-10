@@ -88,6 +88,91 @@ describe(ctx.label, () => {
         expect(rejectionOf(() => tInstantValue.instantAt.add(Temporal.Duration.from('PT48H')))).toBe('no error')
     })
 
+    test('a-const-duration-is-added-as-its-value', async () => {
+        // Also one that an interval of days to seconds or of hours would not hold as it is (30 hours, a month), a null one,
+        // a const month of a year, whose parameter goes before the one of the months, and a const date at a const time
+        const connection = ctx.conn
+        const plain = { date: Temporal.PlainDate.from('2024-01-31'), month: Temporal.PlainYearMonth.from('2024-01'), time: Temporal.PlainTime.from('10:20') }
+        const date = connection.const(plain.date, 'plainDate')
+        const month = connection.const(plain.month, 'plainYearMonth')
+        const expected = {
+            plus: deployed.add({ hours: 30 }),
+            minus: deployed.subtract({ milliseconds: 1500 }),
+            nextMonth: plain.date.add({ months: 1, hours: 24 }),
+            nextMonths: plain.month.add({ months: 2 }),
+            previousMonths: plain.month.subtract({ years: 1 }),
+            at: plain.date.toPlainDateTime(plain.time),
+            years: 0,
+            clock: true,
+        }
+        ctx.mockNext({ ...expected, plus: expected.plus.toString(), minus: expected.minus.toString(), clock: 1, nothing: null })
+        const row = await connection
+            .selectFrom(tInstantValue)
+            .where(tInstantValue.id.equals(1))
+            .select({
+                plus: tInstantValue.instantAt.add(connection.duration({ hours: 30 })),
+                minus: tInstantValue.instantAt.subtract(connection.duration({ milliseconds: 1500 })),
+                nextMonth: date.add(connection.duration({ months: 1, hours: 24 })),
+                nextMonths: month.add(connection.duration({ months: 2 })),
+                previousMonths: month.subtract({ years: connection.const(1, 'int') }),
+                at: date.toPlainDateTime(connection.const(plain.time, 'plainTime')),
+                years: connection.duration({ hours: 30 }).years(),
+                clock: connection
+                    .currentPlainTime()
+                    .add(connection.duration({ hours: 1 }))
+                    .isNotNull(),
+                nothing: tInstantValue.instantAt.add(connection.optionalConst(null, 'duration')),
+            })
+            .executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select to_char(sys_extract_utc(cast(instant_at as timestamp(9) with time zone)) + numtodsinterval(:0, 'second'), 'YYYY-MM-DD"T"HH24:MI:SS.FF9"Z" BC', 'NLS_DATE_LANGUAGE=AMERICAN') as "plus", to_char(sys_extract_utc(cast(instant_at as timestamp(9) with time zone)) + numtodsinterval(:1 + :2 / 1000000000, 'second'), 'YYYY-MM-DD"T"HH24:MI:SS.FF9"Z" BC', 'NLS_DATE_LANGUAGE=AMERICAN') as "minus", to_char((add_months(to_date(:5, 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN'), :3) - greatest(0, extract(day from add_months(to_date(:5, 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN'), :3)) - extract(day from to_date(:5, 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN')))) + :4, 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN') as "nextMonth", to_char((add_months(to_date(:7, 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN'), :6) - greatest(0, extract(day from add_months(to_date(:7, 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN'), :6)) - extract(day from to_date(:7, 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN')))), 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN') as "nextMonths", to_char(add_months(to_date(:9, 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN'), -(:8 * 12)), 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN') as "previousMonths", to_char(cast(cast(to_date(:10, 'YYYY-MM-DD BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9)) + to_dsinterval('0 ' || to_char(cast(to_timestamp(:11, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9)), 'HH24:MI:SS.FF9')) as timestamp(9)), 'YYYY-MM-DD"T"HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as "at", case when to_dsinterval(:12) is not null then 0 end as "years", case when (timestamp '1972-01-01 00:00:00' + numtodsinterval(mod(to_number(to_char(timestamp '1972-01-01 00:00:00' + (localtimestamp - trunc(localtimestamp)), 'SSSSSFF9')) / 1000000000 + :13 + 86400, 86400), 'second')) is not null then 1 else 0 end as "clock", to_char(sys_extract_utc(cast(instant_at as timestamp(9) with time zone)) + to_dsinterval(:14) + numtodsinterval((extract(day from to_date((2001) || '-' || (2) || '-' || (case when extract(day from to_dsinterval(:15)) <> 0 then 29 else 28 end), 'YYYY-MM-DD')) - 28), 'day'), 'YYYY-MM-DD"T"HH24:MI:SS.FF9"Z" BC', 'NLS_DATE_LANGUAGE=AMERICAN') as "nothing" from instant_value where id = :16"`,
+        )
+        expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
+          [
+            "108000",
+            "-1",
+            "-500000000",
+            "1",
+            "1",
+            "2024-01-31",
+            "2",
+            "2024-01-01",
+            "1",
+            "2024-01-01",
+            "2024-01-31",
+            "10:20:00",
+            "PT30H",
+            "3600",
+            "null",
+            "null",
+            "1",
+          ]
+        `)
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    plus: Temporal.Instant
+                    minus: Temporal.Instant
+                    nextMonth: Temporal.PlainDate
+                    nextMonths: Temporal.PlainYearMonth
+                    previousMonths: Temporal.PlainYearMonth
+                    at: Temporal.PlainDateTime
+                    years: number
+                    clock: boolean
+                    nothing?: Temporal.Instant
+                }
+            >
+        >()
+        const { nothing, ...values } = row
+        expect(nothing).toBeUndefined()
+        expect(Object.entries(values).map(([name, value]) => [name, value.toString()])).toEqual(
+            Object.entries(expected).map(([name, value]) => [name, value.toString()]),
+        )
+        // As the same duration given as a value: checked when the query is built
+        expect(rejectionOf(() => tInstantValue.instantAt.add(connection.duration({ days: 1 })))).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
+    })
+
     test('an-instant-plus-and-minus-a-duration-of-a-column', async () => {
         // duration_value row 3 is PT90M, in span and in span_text
         const span = Temporal.Duration.from('PT90M')
@@ -258,7 +343,7 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select tsq_duration_text(0, 0, 0, 0, 0, 0, ((trunc(sys_extract_utc(cast(to_timestamp(:0, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone))) - trunc(sys_extract_utc(cast(to_timestamp(:1, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)))) * 86400000000000 + (to_number(to_char(sys_extract_utc(cast(to_timestamp(:2, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')) - to_number(to_char(sys_extract_utc(cast(to_timestamp(:3, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')))), 'second') as "seconds", tsq_duration_text(0, 0, 0, 0, 0, 0, ((trunc(sys_extract_utc(cast(to_timestamp(:4, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone))) - trunc(sys_extract_utc(cast(to_timestamp(:5, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)))) * 86400000000000 + (to_number(to_char(sys_extract_utc(cast(to_timestamp(:6, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')) - to_number(to_char(sys_extract_utc(cast(to_timestamp(:7, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')))), 'hour') as "hours", tsq_duration_text(0, 0, 0, 0, 0, 0, -(select sign(tsq_r.t) * (trunc((2 * abs(tsq_r.t) + 60000000000) / 120000000000) - case when mod((2 * abs(tsq_r.t) + 60000000000), 240000000000) = 120000000000 then 1 else 0 end) * 60000000000 from (select ((trunc(sys_extract_utc(cast(to_timestamp(:8, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone))) - trunc(sys_extract_utc(cast(to_timestamp(:9, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)))) * 86400000000000 + (to_number(to_char(sys_extract_utc(cast(to_timestamp(:10, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')) - to_number(to_char(sys_extract_utc(cast(to_timestamp(:11, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')))) as t from dual) tsq_r), 'minute') as "minutes", tsq_duration_total(0, 0, 0, trunc(((trunc(sys_extract_utc(cast(to_timestamp(:12, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone))) - trunc(sys_extract_utc(cast(to_timestamp(:13, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)))) * 86400000000000 + (to_number(to_char(sys_extract_utc(cast(to_timestamp(:14, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')) - to_number(to_char(sys_extract_utc(cast(to_timestamp(:15, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')))) / 1000000000), (mod(((trunc(sys_extract_utc(cast(to_timestamp(:16, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone))) - trunc(sys_extract_utc(cast(to_timestamp(:17, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)))) * 86400000000000 + (to_number(to_char(sys_extract_utc(cast(to_timestamp(:18, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')) - to_number(to_char(sys_extract_utc(cast(to_timestamp(:19, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')))), 1000000000)), 0, 0, 0, 'hour') as "total", tsq_duration_text(0, 0, 0, 0, 0, 0, ((trunc(to_timestamp(:20, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN')) - trunc(to_timestamp(:21, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN'))) * 86400000000000 + (to_number(to_char(to_timestamp(:20, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN'), 'SSSSSFF9')) - to_number(to_char(to_timestamp(:21, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN'), 'SSSSSFF9')))), 'day') as "days" from dual"`,
+            `"select tsq_duration_text(0, 0, 0, 0, 0, 0, ((trunc(sys_extract_utc(cast(to_timestamp(:0, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone))) - trunc(sys_extract_utc(cast(to_timestamp(:1, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)))) * 86400000000000 + (to_number(to_char(sys_extract_utc(cast(to_timestamp(:2, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')) - to_number(to_char(sys_extract_utc(cast(to_timestamp(:3, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')))), 'second') as "seconds", tsq_duration_text(0, 0, 0, 0, 0, 0, ((trunc(sys_extract_utc(cast(to_timestamp(:4, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone))) - trunc(sys_extract_utc(cast(to_timestamp(:5, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)))) * 86400000000000 + (to_number(to_char(sys_extract_utc(cast(to_timestamp(:6, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')) - to_number(to_char(sys_extract_utc(cast(to_timestamp(:7, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')))), 'hour') as "hours", tsq_duration_text(0, 0, 0, 0, 0, 0, -(select sign("_ticks_"."_value_") * (trunc((2 * abs("_ticks_"."_value_") + 60000000000) / 120000000000) - case when mod((2 * abs("_ticks_"."_value_") + 60000000000), 240000000000) = 120000000000 then 1 else 0 end) * 60000000000 from (select ((trunc(sys_extract_utc(cast(to_timestamp(:8, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone))) - trunc(sys_extract_utc(cast(to_timestamp(:9, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)))) * 86400000000000 + (to_number(to_char(sys_extract_utc(cast(to_timestamp(:10, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')) - to_number(to_char(sys_extract_utc(cast(to_timestamp(:11, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')))) as "_value_" from dual) "_ticks_"), 'minute') as "minutes", tsq_duration_total(0, 0, 0, trunc(((trunc(sys_extract_utc(cast(to_timestamp(:12, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone))) - trunc(sys_extract_utc(cast(to_timestamp(:13, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)))) * 86400000000000 + (to_number(to_char(sys_extract_utc(cast(to_timestamp(:14, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')) - to_number(to_char(sys_extract_utc(cast(to_timestamp(:15, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')))) / 1000000000), (mod(((trunc(sys_extract_utc(cast(to_timestamp(:16, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone))) - trunc(sys_extract_utc(cast(to_timestamp(:17, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)))) * 86400000000000 + (to_number(to_char(sys_extract_utc(cast(to_timestamp(:18, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')) - to_number(to_char(sys_extract_utc(cast(to_timestamp(:19, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN') as timestamp(9) with time zone)), 'SSSSSFF9')))), 1000000000)), 0, 0, 0, 'hour') as "total", tsq_duration_text(0, 0, 0, 0, 0, 0, ((trunc(to_timestamp(:20, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN')) - trunc(to_timestamp(:21, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN'))) * 86400000000000 + (to_number(to_char(to_timestamp(:20, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN'), 'SSSSSFF9')) - to_number(to_char(to_timestamp(:21, 'YYYY-MM-DD HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN'), 'SSSSSFF9')))), 'day') as "days" from dual"`,
         )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [

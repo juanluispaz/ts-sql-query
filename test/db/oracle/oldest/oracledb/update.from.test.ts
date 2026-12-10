@@ -46,7 +46,7 @@ describe(ctx.label, () => {
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"merge into project using (select project.rowid as rid_, project.name || :0 || "organization".name as v_1_ from project, "organization" where project.organization_id = "organization".id and "organization"."plan" = :1) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_"`,
+                `"merge into project using (select project.rowid as "_rowid_", project.name || :0 || "organization".name as "_value_1_" from project, "organization" where project.organization_id = "organization".id and "organization"."plan" = :1) "_merge_1_" on (project.rowid = "_merge_1_"."_rowid_") when matched then update set project.name = "_merge_1_"."_value_1_""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -141,7 +141,7 @@ describe(ctx.label, () => {
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"merge into issue using (select issue.rowid as rid_, least(issue.assignee_id, issue.parent_id) as v_1_ from issue, project where issue.project_id = project.id and issue.id = :0) m_1_ on (issue.rowid = m_1_.rid_) when matched then update set issue.assignee_id = m_1_.v_1_"`,
+                `"merge into issue using (select issue.rowid as "_rowid_", least(issue.assignee_id, issue.parent_id) as "_value_1_" from issue, project where issue.project_id = project.id and issue.id = :0) "_merge_1_" on (issue.rowid = "_merge_1_"."_rowid_") when matched then update set issue.assignee_id = "_merge_1_"."_value_1_""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

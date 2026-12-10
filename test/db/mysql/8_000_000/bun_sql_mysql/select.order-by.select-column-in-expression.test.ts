@@ -101,7 +101,7 @@ describe(ctx.label, () => {
             .orderBy('title', 'insensitive')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select concat(status, ?) as title, count(*) as issues from issue group by 1) as o_1_ order by lower(title)"`,
+            `"select * from (select concat(status, ?) as title, count(*) as issues from issue group by 1) as _sorted_1_ order by lower(title)"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -124,7 +124,7 @@ describe(ctx.label, () => {
             .orderBy('title', 'asc nulls last')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select substr(body, ?, ?) as title, count(*) as issues from issue group by 1) as o_1_ order by title is null, title asc"`,
+            `"select * from (select substr(body, ?, ?) as title, count(*) as issues from issue group by 1) as _sorted_1_ order by title is null, title asc"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -151,7 +151,7 @@ describe(ctx.label, () => {
             .orderBy('heading', 'insensitive')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select concat(status, ?) as heading, count(*) as issues from issue group by 1) as o_1_ order by lower(heading)"`,
+            `"select * from (select concat(status, ?) as heading, count(*) as issues from issue group by 1) as _sorted_1_ order by lower(heading)"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -174,7 +174,7 @@ describe(ctx.label, () => {
             .orderBy('heading', 'asc nulls last')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select substr(body, ?, ?) as heading, count(*) as issues from issue group by 1) as o_1_ order by heading is null, heading asc"`,
+            `"select * from (select substr(body, ?, ?) as heading, count(*) as issues from issue group by 1) as _sorted_1_ order by heading is null, heading asc"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -256,7 +256,7 @@ describe(ctx.label, () => {
             .orderBy('title', 'insensitive')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select concat(status, ?) as title, count(*) as issues from issue group by 1) as o_1_ order by lower(title)"`,
+            `"select * from (select concat(status, ?) as title, count(*) as issues from issue group by 1) as _sorted_1_ order by lower(title)"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -279,7 +279,7 @@ describe(ctx.label, () => {
             .orderBy('title', 'asc nulls last')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select substr(body, ?, ?) as title, count(*) as issues from issue group by 1) as o_1_ order by title is null, title asc"`,
+            `"select * from (select substr(body, ?, ?) as title, count(*) as issues from issue group by 1) as _sorted_1_ order by title is null, title asc"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

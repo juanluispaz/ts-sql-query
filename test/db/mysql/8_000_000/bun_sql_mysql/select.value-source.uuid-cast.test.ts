@@ -405,7 +405,7 @@ describe(ctx.label, () => {
             ctx.mockNext({ id: 1, refs: '["' + REF1 + '", "' + REF_F + '"]' })
             const aggregated = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, refs }).executeSelectOne()
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select id as id, cast((select json_arrayagg(a_1_.result) from (select bin_to_uuid(external_ref) as result from issue where project_id = project.id order by result limit 2147483647) as a_1_) as char) as refs from project where id = ?"`,
+                `"select id as id, cast((select json_arrayagg(_array_1_.result) from (select bin_to_uuid(external_ref) as result from issue where project_id = project.id order by result limit 2147483647) as _array_1_) as char) as refs from project where id = ?"`,
             )
             assertType<Exact<typeof aggregated, { id: number; refs: string[] }>>()
             expect(aggregated).toEqual({ id: 1, refs: [REF1, REF_F] })
@@ -423,7 +423,7 @@ describe(ctx.label, () => {
                 .select({ id: tProject.id, refs: distinctRefs })
                 .executeSelectOne()
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select id as id, cast((select json_arrayagg(a_1_.result) from (select distinct bin_to_uuid(external_ref) as result from issue where project_id = ? order by result desc limit 2147483647) as a_1_) as char) as refs from project where id = ?"`,
+                `"select id as id, cast((select json_arrayagg(_array_1_.result) from (select distinct bin_to_uuid(external_ref) as result from issue where project_id = ? order by result desc limit 2147483647) as _array_1_) as char) as refs from project where id = ?"`,
             )
             assertType<Exact<typeof distinctAggregated, { id: number; refs: string[] }>>()
             expect(distinctAggregated).toEqual({ id: 1, refs: [REF_F, REF1] })

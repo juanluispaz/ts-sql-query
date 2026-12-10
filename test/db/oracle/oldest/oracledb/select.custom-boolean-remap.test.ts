@@ -154,7 +154,7 @@ describe(ctx.label, () => {
                 .where(tProject.organizationId.equals(tOrganization.id))
                 .executeUpdate()
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"merge into project using (select project.rowid as rid_, case when "organization".verified = 'Y' then 't' else 'f' end as v_1_ from project, "organization" where project.organization_id = "organization".id) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.published = m_1_.v_1_"`,
+                `"merge into project using (select project.rowid as "_rowid_", case when "organization".verified = 'Y' then 't' else 'f' end as "_value_1_" from project, "organization" where project.organization_id = "organization".id) "_merge_1_" on (project.rowid = "_merge_1_"."_rowid_") when matched then update set project.published = "_merge_1_"."_value_1_""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             if (!ctx.realDbEnabled) expect(affected).toBe(2)

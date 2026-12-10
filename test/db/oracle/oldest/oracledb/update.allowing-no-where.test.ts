@@ -81,7 +81,7 @@ describe(ctx.label, () => {
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"merge into issue using (select issue.rowid as rid_, project.slug as v_1_ from issue, project where project.id = issue.project_id) m_1_ on (issue.rowid = m_1_.rid_) when matched then update set issue.status = m_1_.v_1_"`,
+                `"merge into issue using (select issue.rowid as "_rowid_", project.slug as "_value_1_" from issue, project where project.id = issue.project_id) "_merge_1_" on (issue.rowid = "_merge_1_"."_rowid_") when matched then update set issue.status = "_merge_1_"."_value_1_""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof affected, number>>()
@@ -111,7 +111,7 @@ describe(ctx.label, () => {
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"merge into issue using (select issue.rowid as rid_, nvl("organization".name, project.slug) as v_1_ from issue, project left join "organization" on "organization".id = project.organization_id where project.id = issue.project_id) m_1_ on (issue.rowid = m_1_.rid_) when matched then update set issue.status = m_1_.v_1_"`,
+                `"merge into issue using (select issue.rowid as "_rowid_", nvl("organization".name, project.slug) as "_value_1_" from issue, project left join "organization" on "organization".id = project.organization_id where project.id = issue.project_id) "_merge_1_" on (issue.rowid = "_merge_1_"."_rowid_") when matched then update set issue.status = "_merge_1_"."_value_1_""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof affected, number>>()

@@ -304,7 +304,7 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select name as result from project where organization_id = "organization".id order by result collate BINARY_CI asc offset 0 rows) a_1_) as "names" from "organization" where id = :0"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select name as result from project where organization_id = "organization".id order by result collate BINARY_CI asc offset 0 rows) "_array_1_") as "names" from "organization" where id = :0"`,
         )
 
         const empty = ctx.withInsensitiveCollation('')
@@ -323,7 +323,7 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(a_1_.result null on null) from (select name as result from project where organization_id = "organization".id order by result asc offset 0 rows) a_1_) as "names" from "organization" where id = :0"`,
+            `"select id as "id", (select json_arrayagg("_array_1_".result null on null) from (select name as result from project where organization_id = "organization".id order by result asc offset 0 rows) "_array_1_") as "names" from "organization" where id = :0"`,
         )
     })
 

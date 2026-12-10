@@ -197,7 +197,7 @@ describe(ctx.label, () => {
             .orderBy('shifted')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select convert(nvarchar(41), o_1_.shifted) as shifted from (select distinct price + cast(@0 as decimal(1, 0)) as shifted from exact_amount where price is not null) as o_1_ order by o_1_.shifted"`,
+            `"select convert(nvarchar(41), _sorted_1_.shifted) as shifted from (select distinct price + cast(@0 as decimal(1, 0)) as shifted from exact_amount where price is not null) as _sorted_1_ order by _sorted_1_.shifted"`,
         )
         assertType<Exact<typeof rows, { shifted?: string }[]>>()
         expect(rows).toEqual([{ shifted: '8.75' }, { shifted: '9.00' }, { shifted: '10.50' }, { shifted: '1243.56' }])
@@ -223,7 +223,7 @@ describe(ctx.label, () => {
             .orderBy('shifted')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select o_1_.id as id, convert(nvarchar(41), o_1_.shifted) as shifted from (select id as id, price + cast(@0 as decimal(1, 0)) as shifted from exact_amount where id in (@1, @2) union select id as id, price + cast(@3 as decimal(1, 0)) as shifted from exact_amount where id in (@4, @5)) as o_1_ order by o_1_.shifted"`,
+            `"select _sorted_1_.id as id, convert(nvarchar(41), _sorted_1_.shifted) as shifted from (select id as id, price + cast(@0 as decimal(1, 0)) as shifted from exact_amount where id in (@1, @2) union select id as id, price + cast(@3 as decimal(1, 0)) as shifted from exact_amount where id in (@4, @5)) as _sorted_1_ order by _sorted_1_.shifted"`,
         )
         assertType<Exact<typeof rows, { id: number; shifted?: string }[]>>()
         expect(rows).toEqual([
@@ -366,15 +366,15 @@ describe(ctx.label, () => {
             const priceOf = (id: number) => ctx.conn.selectFrom(tExactAmount).where(tExactAmount.id.equals(id)).selectOneColumn(tExactAmount.price)
             const union = await priceOf(1).union(priceOf(6)).executeSelectMany()
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select convert(nvarchar(41), o_1_.result) as result from (select price as result from exact_amount where id = @0 union select price as result from exact_amount where id = @1) as o_1_"`,
+                `"select convert(nvarchar(41), _sorted_1_.result) as result from (select price as result from exact_amount where id = @0 union select price as result from exact_amount where id = @1) as _sorted_1_"`,
             )
             const intersect = await priceOf(1).intersect(priceOf(6)).executeSelectMany()
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select convert(nvarchar(41), o_1_.result) as result from (select price as result from exact_amount where id = @0 intersect select price as result from exact_amount where id = @1) as o_1_"`,
+                `"select convert(nvarchar(41), _sorted_1_.result) as result from (select price as result from exact_amount where id = @0 intersect select price as result from exact_amount where id = @1) as _sorted_1_"`,
             )
             const except = await priceOf(1).except(priceOf(6)).executeSelectMany()
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select convert(nvarchar(41), o_1_.result) as result from (select price as result from exact_amount where id = @0 except select price as result from exact_amount where id = @1) as o_1_"`,
+                `"select convert(nvarchar(41), _sorted_1_.result) as result from (select price as result from exact_amount where id = @0 except select price as result from exact_amount where id = @1) as _sorted_1_"`,
             )
             const sameAs = await ctx.conn
                 .selectFrom(tExactAmount)
@@ -421,7 +421,7 @@ describe(ctx.label, () => {
             .customizeQuery({ beforeColumns: ctx.conn.rawFragment`${tExactAmount.id} as extra_id, ` })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select convert(nvarchar(41), o_1_.price_tsq_raw) as price, o_1_.* from (select distinct id as extra_id,  price as price_tsq_raw from exact_amount where id in (@0, @1, @2)) as o_1_ order by o_1_.price_tsq_raw"`,
+            `"select convert(nvarchar(41), _sorted_1_._raw_price_) as price, _sorted_1_.* from (select distinct id as extra_id,  price as _raw_price_ from exact_amount where id in (@0, @1, @2)) as _sorted_1_ order by _sorted_1_._raw_price_"`,
         )
         assertType<Exact<typeof rows, { price?: string }[]>>()
         const databaseRows = await ctx.conn.queryRunner.executeQuery('selectManyRows', ctx.lastSql, ctx.lastParams, ctx.lastContext)
@@ -438,7 +438,7 @@ describe(ctx.label, () => {
         ])
         const compound = await priceOf(1).union(priceOf(2)).orderBy('price').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select convert(nvarchar(41), o_1_.price_tsq_raw) as price, o_1_.* from (select id as extra_id,  price as price_tsq_raw from exact_amount where id = @0 union select id as extra_id,  price as price_tsq_raw from exact_amount where id = @1) as o_1_ order by o_1_.price_tsq_raw"`,
+            `"select convert(nvarchar(41), _sorted_1_._raw_price_) as price, _sorted_1_.* from (select id as extra_id,  price as _raw_price_ from exact_amount where id = @0 union select id as extra_id,  price as _raw_price_ from exact_amount where id = @1) as _sorted_1_ order by _sorted_1_._raw_price_"`,
         )
         const compoundDatabaseRows = await ctx.conn.queryRunner.executeQuery('selectManyRows', ctx.lastSql, ctx.lastParams, ctx.lastContext)
         expect(rows).toEqual([{ price: '-0.25' }, { price: '1.50' }, { price: '1234.56' }])

@@ -1017,7 +1017,7 @@ describe(ctx.label, () => {
                 .executeSelectOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"with recursive recursive_select_1 as (select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue where parentIssue.id = ? union all select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue join recursive_select_1 on recursive_select_1.parentId = parentIssue.id) select id as id, parent_id as parentId, cast((select json_arrayagg(json_object('id', id, 'title', title, 'parentId', parentId)) from recursive_select_1) as char) as ancestors from issue where id = ?"`,
+                `"with recursive _recursive_1_ as (select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue where parentIssue.id = ? union all select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue join _recursive_1_ on _recursive_1_.parentId = parentIssue.id) select id as id, parent_id as parentId, cast((select json_arrayagg(json_object('id', id, 'title', title, 'parentId', parentId)) from _recursive_1_) as char) as ancestors from issue where id = ?"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -1427,7 +1427,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive recursive_select_1 as (select id as id, title as title, body as body from issue where id = ? union all select issue.id as id, issue.title as title, issue.body as body from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as id, cast((select json_arrayagg(json_object('id', id, 'title', title, 'body', body)) from recursive_select_1) as char) as tree from project where id = ?"`,
+            `"with recursive _recursive_1_ as (select id as id, title as title, body as body from issue where id = ? union all select issue.id as id, issue.title as title, issue.body as body from issue join _recursive_1_ on issue.parent_id = _recursive_1_.id) select id as id, cast((select json_arrayagg(json_object('id', id, 'title', title, 'body', body)) from _recursive_1_) as char) as tree from project where id = ?"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1539,7 +1539,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select cast((select json_arrayagg(json_object('name', a_1_.name)) from (select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = ? union select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = ?) as a_1_) as char) as names"`,
+            `"select cast((select json_arrayagg(json_object('name', _array_1_.name)) from (select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = ? union select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = ?) as _array_1_) as char) as names"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1596,7 +1596,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select cast((select json_arrayagg(json_object('ref', a_1_.\`ref\`, 'assigneeId', a_1_.assigneeId)) from (select body as \`ref\`, assignee_id as assigneeId from issue where id = ? union select body as \`ref\`, assignee_id as assigneeId from issue where id = ?) as a_1_) as char) as items"`,
+            `"select cast((select json_arrayagg(json_object('ref', _array_1_.\`ref\`, 'assigneeId', _array_1_.assigneeId)) from (select body as \`ref\`, assignee_id as assigneeId from issue where id = ? union select body as \`ref\`, assignee_id as assigneeId from issue where id = ?) as _array_1_) as char) as items"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

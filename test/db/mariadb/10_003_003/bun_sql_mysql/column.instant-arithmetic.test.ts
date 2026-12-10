@@ -91,6 +91,97 @@ describe(ctx.label, () => {
 
     // NOT-SUPPORTED: Bun SQL delivers a timestamp or a datetime as a Date, without the digits below the millisecond, and has no option to read its text
     /*
+    test('a-const-duration-is-added-as-its-value', async () => {
+        // Also one that an interval of days to seconds or of hours would not hold as it is (30 hours, a month), a null one,
+        // a const month of a year, whose parameter goes before the one of the months, and a const date at a const time
+        const connection = ctx.conn
+        const plain = { date: Temporal.PlainDate.from('2024-01-31'), month: Temporal.PlainYearMonth.from('2024-01'), time: Temporal.PlainTime.from('10:20') }
+        const date = connection.const(plain.date, 'plainDate')
+        const month = connection.const(plain.month, 'plainYearMonth')
+        const expected = {
+            plus: deployed.add({ hours: 30 }),
+            minus: deployed.subtract({ milliseconds: 1500 }),
+            nextMonth: plain.date.add({ months: 1, hours: 24 }),
+            nextMonths: plain.month.add({ months: 2 }),
+            previousMonths: plain.month.subtract({ years: 1 }),
+            at: plain.date.toPlainDateTime(plain.time),
+            years: 0,
+            clock: true,
+        }
+        ctx.mockNext({ ...expected, plus: expected.plus.toString(), minus: expected.minus.toString(), clock: 1, nothing: null })
+        const row = await connection
+            .selectFrom(tInstantValue)
+            .where(tInstantValue.id.equals(1))
+            .select({
+                plus: tInstantValue.instantAt.add(connection.duration({ hours: 30 })),
+                minus: tInstantValue.instantAt.subtract(connection.duration({ milliseconds: 1500 })),
+                nextMonth: date.add(connection.duration({ months: 1, hours: 24 })),
+                nextMonths: month.add(connection.duration({ months: 2 })),
+                previousMonths: month.subtract({ years: connection.const(1, 'int') }),
+                at: date.toPlainDateTime(connection.const(plain.time, 'plainTime')),
+                years: connection.duration({ hours: 30 }).years(),
+                clock: connection
+                    .currentPlainTime()
+                    .add(connection.duration({ hours: 1 }))
+                    .isNotNull(),
+                nothing: tInstantValue.instantAt.add(connection.optionalConst(null, 'duration')),
+            })
+            .executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select date_add(instant_at, interval ? microsecond) as plus, date_add(instant_at, interval ? microsecond) as minus, date_add(date_add(?, interval ? month), interval ? day) as nextMonth, date_add(?, interval ? month) as nextMonths, date_add(?, interval -(? * 12) month) as previousMonths, timestamp(?, ?) as at, tsq_duration_part(?, 'years') as years, sec_to_time(mod(floor(time_to_sec(current_time)) * 1000000 + microsecond(current_time) + ? + 86400000000, 86400000000) * 0.000001) is not null as clock, date_add(date_add(date_add(date_add(instant_at, interval tsq_duration_part(?, 'M') month), interval tsq_duration_part(?, 'D') day), interval (tsq_duration_part(?, 'S') * 1000000 + tsq_duration_part(?, 'N') div 1000) microsecond), interval case when tsq_duration_part(?, 'M') <> 0 or tsq_duration_part(?, 'D') <> 0 then (select 1 union all select 1) else 0 end day) as nothing from instant_value where id = ?"`,
+        )
+        expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
+          [
+            "108000000000",
+            "-1500000",
+            "2024-01-31",
+            "1",
+            "1",
+            "2024-01-01",
+            "2",
+            "2024-01-01",
+            "1",
+            "2024-01-31",
+            "10:20:00",
+            "PT30H",
+            "3600000000",
+            "null",
+            "null",
+            "null",
+            "null",
+            "null",
+            "null",
+            "1",
+          ]
+        `)
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    plus: Temporal.Instant
+                    minus: Temporal.Instant
+                    nextMonth: Temporal.PlainDate
+                    nextMonths: Temporal.PlainYearMonth
+                    previousMonths: Temporal.PlainYearMonth
+                    at: Temporal.PlainDateTime
+                    years: number
+                    clock: boolean
+                    nothing?: Temporal.Instant
+                }
+            >
+        >()
+        const { nothing, ...values } = row
+        expect(nothing).toBeUndefined()
+        expect(Object.entries(values).map(([name, value]) => [name, value.toString()])).toEqual(
+            Object.entries(expected).map(([name, value]) => [name, value.toString()]),
+        )
+        // As the same duration given as a value: checked when the query is built
+        expect(rejectionOf(() => tInstantValue.instantAt.add(connection.duration({ days: 1 })))).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
+    })
+    */
+
+    // NOT-SUPPORTED: Bun SQL delivers a timestamp or a datetime as a Date, without the digits below the millisecond, and has no option to read its text
+    /*
     test('an-instant-plus-and-minus-a-duration-of-a-column', async () => {
         // duration_value row 3 is PT90M, in span and in span_text
         const span = Temporal.Duration.from('PT90M')

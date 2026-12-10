@@ -1055,7 +1055,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"select count(*) from (select name as label from project union select title as label from issue) as result_for_count"`,
+            `"select count(*) from (select name as label from project union select title as label from issue) as _count_"`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof page, { data: Array<{ label: string }>; count: number }>>()

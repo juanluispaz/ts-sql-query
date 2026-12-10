@@ -1563,7 +1563,7 @@ describe(ctx.label, () => {
         const row = sync(ctx.conn.selectFromNoTable().select({ result: titlesByProject }).executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select json_group_array(a_1_.result) from (select (select json_group_array(title) from issue where project_id = project.id) as result from project where organization_id = ?1 order by project.id) as a_1_) as result"`,
+            `"select (select json_group_array(_array_1_.result) from (select (select json_group_array(title) from issue where project_id = project.id) as result from project where organization_id = ?1 order by project.id) as _array_1_) as result"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

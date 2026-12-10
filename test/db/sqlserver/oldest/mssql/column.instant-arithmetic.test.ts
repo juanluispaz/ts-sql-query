@@ -89,6 +89,97 @@ describe(ctx.label, () => {
         expect(rejectionOf(() => tInstantValue.instantAt.add(Temporal.Duration.from('PT48H')))).toBe('no error')
     })
 
+    test('a-const-duration-is-added-as-its-value', async () => {
+        // Also one that an interval of days to seconds or of hours would not hold as it is (30 hours, a month), a null one,
+        // a const month of a year, whose parameter goes before the one of the months, and a const date at a const time
+        const connection = ctx.conn
+        const plain = { date: Temporal.PlainDate.from('2024-01-31'), month: Temporal.PlainYearMonth.from('2024-01'), time: Temporal.PlainTime.from('10:20') }
+        const date = connection.const(plain.date, 'plainDate')
+        const month = connection.const(plain.month, 'plainYearMonth')
+        const expected = {
+            plus: deployed.add({ hours: 30 }),
+            minus: deployed.subtract({ milliseconds: 1500 }),
+            nextMonth: plain.date.add({ months: 1, hours: 24 }),
+            nextMonths: plain.month.add({ months: 2 }),
+            previousMonths: plain.month.subtract({ years: 1 }),
+            at: plain.date.toPlainDateTime(plain.time),
+            years: 0,
+            clock: true,
+        }
+        ctx.mockNext({ ...expected, plus: expected.plus.toString(), minus: expected.minus.toString(), clock: 1, nothing: null })
+        const row = await connection
+            .selectFrom(tInstantValue)
+            .where(tInstantValue.id.equals(1))
+            .select({
+                plus: tInstantValue.instantAt.add(connection.duration({ hours: 30 })),
+                minus: tInstantValue.instantAt.subtract(connection.duration({ milliseconds: 1500 })),
+                nextMonth: date.add(connection.duration({ months: 1, hours: 24 })),
+                nextMonths: month.add(connection.duration({ months: 2 })),
+                previousMonths: month.subtract({ years: connection.const(1, 'int') }),
+                at: date.toPlainDateTime(connection.const(plain.time, 'plainTime')),
+                years: connection.duration({ hours: 30 }).years(),
+                clock: connection
+                    .currentPlainTime()
+                    .add(connection.duration({ hours: 1 }))
+                    .isNotNull(),
+                nothing: tInstantValue.instantAt.add(connection.optionalConst(null, 'duration')),
+            })
+            .executeSelectOne()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select dateadd(second, @1, dateadd(day, @0, cast(switchoffset(instant_at, '+00:00') as datetime2))) as plus, dateadd(nanosecond, @3, cast(dateadd(second, @2, cast(switchoffset(instant_at, '+00:00') as datetime2)) as datetime2)) as minus, dateadd(day, @6, dateadd(month, @5, @4)) as nextMonth, dateadd(month, @8, @7) as nextMonths, dateadd(month, -(@9 * 12), @10) as previousMonths, dateadd(day, datediff(day, 0, @11), cast(@12 as datetime2)) as at, dbo.tsq_duration_part(@13, 'years') as years, cast(case when dateadd(second, @14, convert(time, current_timestamp)) is not null then 1 else 0 end as bit) as clock, dateadd(day, (day(datefromparts(2001, 2, case when dbo.tsq_duration_part(@20, 'M') <> 0 or dbo.tsq_duration_part(@21, 'D') <> 0 then 29 else 28 end)) - 28), dateadd(nanosecond, dbo.tsq_duration_part(@19, 'N'), cast(dateadd(second, dbo.tsq_duration_part(@18, 'S') % 86400, dateadd(day, (dbo.tsq_duration_part(@16, 'D') + dbo.tsq_duration_part(@17, 'S') / 86400), dateadd(month, dbo.tsq_duration_part(@15, 'M'), cast(switchoffset(instant_at, '+00:00') as datetime2)))) as datetime2))) as nothing from instant_value where id = @22"`,
+        )
+        expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
+          [
+            "1",
+            "21600",
+            "-1",
+            "-500000000",
+            "2024-01-31",
+            "1",
+            "1",
+            "2024-01-01",
+            "2",
+            "1",
+            "2024-01-01",
+            "2024-01-31",
+            "10:20:00",
+            "PT30H",
+            "3600",
+            "null",
+            "null",
+            "null",
+            "null",
+            "null",
+            "null",
+            "null",
+            "1",
+          ]
+        `)
+        assertType<
+            Exact<
+                typeof row,
+                {
+                    plus: Temporal.Instant
+                    minus: Temporal.Instant
+                    nextMonth: Temporal.PlainDate
+                    nextMonths: Temporal.PlainYearMonth
+                    previousMonths: Temporal.PlainYearMonth
+                    at: Temporal.PlainDateTime
+                    years: number
+                    clock: boolean
+                    nothing?: Temporal.Instant
+                }
+            >
+        >()
+        const { nothing, ...values } = row
+        expect(nothing).toBeUndefined()
+        expect(Object.entries(values).map(([name, value]) => [name, value.toString()])).toEqual(
+            Object.entries(expected).map(([name, value]) => [name, value.toString()]),
+        )
+        // As the same duration given as a value: checked when the query is built
+        expect(rejectionOf(() => tInstantValue.instantAt.add(connection.duration({ days: 1 })))).toBe('INVALID_VALUE_TO_SEND_TO_DATABASE')
+    })
+
     test('an-instant-plus-and-minus-a-duration-of-a-column', async () => {
         // duration_value row 3 is PT90M, in span and in span_text
         const span = Temporal.Duration.from('PT90M')
@@ -259,7 +350,7 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select dbo.tsq_duration_text(0, 0, 0, 0, 0, 0, cast((datediff(day, cast(cast(@1 as datetime2) as date), cast(cast(@0 as datetime2) as date)) * cast(864000000000 as bigint) + (datediff_big(nanosecond, cast(cast(@2 as datetime2) as time), cast(cast(@3 as datetime2) as time)) / 100)) as decimal(38)) * 100, 'second') as seconds, dbo.tsq_duration_text(0, 0, 0, 0, 0, 0, cast((datediff(day, cast(cast(@5 as datetime2) as date), cast(cast(@4 as datetime2) as date)) * cast(864000000000 as bigint) + (datediff_big(nanosecond, cast(cast(@6 as datetime2) as time), cast(cast(@7 as datetime2) as time)) / 100)) as decimal(38)) * 100, 'hour') as hours, dbo.tsq_duration_text(0, 0, 0, 0, 0, 0, cast(-(select sign(tsq_r.t) * ((2 * abs(tsq_r.t) + 600000000) / 1200000000 - case when (2 * abs(tsq_r.t) + 600000000) % cast(2400000000 as bigint) = 1200000000 then 1 else 0 end) * 600000000 from (select (datediff(day, cast(cast(@9 as datetime2) as date), cast(cast(@8 as datetime2) as date)) * cast(864000000000 as bigint) + (datediff_big(nanosecond, cast(cast(@10 as datetime2) as time), cast(cast(@11 as datetime2) as time)) / 100)) as t) tsq_r) as decimal(38)) * 100, 'minute') as minutes, dbo.tsq_duration_total(0, 0, 0, (datediff(day, cast(cast(@13 as datetime2) as date), cast(cast(@12 as datetime2) as date)) * cast(864000000000 as bigint) + (datediff_big(nanosecond, cast(cast(@14 as datetime2) as time), cast(cast(@15 as datetime2) as time)) / 100)) / 10000000, ((datediff(day, cast(cast(@17 as datetime2) as date), cast(cast(@16 as datetime2) as date)) * cast(864000000000 as bigint) + (datediff_big(nanosecond, cast(cast(@18 as datetime2) as time), cast(cast(@19 as datetime2) as time)) / 100)) % 10000000) * 100, 0, 0, 0, 'hour') as total, dbo.tsq_duration_text(0, 0, 0, 0, 0, 0, cast((datediff(day, cast(@21 as date), cast(@20 as date)) * cast(864000000000 as bigint) + (datediff_big(nanosecond, cast(@21 as time), cast(@20 as time)) / 100)) as decimal(38)) * 100, 'day') as days"`,
+            `"select dbo.tsq_duration_text(0, 0, 0, 0, 0, 0, cast((datediff(day, cast(cast(@1 as datetime2) as date), cast(cast(@0 as datetime2) as date)) * cast(864000000000 as bigint) + (datediff_big(nanosecond, cast(cast(@2 as datetime2) as time), cast(cast(@3 as datetime2) as time)) / 100)) as decimal(38)) * 100, 'second') as seconds, dbo.tsq_duration_text(0, 0, 0, 0, 0, 0, cast((datediff(day, cast(cast(@5 as datetime2) as date), cast(cast(@4 as datetime2) as date)) * cast(864000000000 as bigint) + (datediff_big(nanosecond, cast(cast(@6 as datetime2) as time), cast(cast(@7 as datetime2) as time)) / 100)) as decimal(38)) * 100, 'hour') as hours, dbo.tsq_duration_text(0, 0, 0, 0, 0, 0, cast(-(select sign(_ticks_._value_) * ((2 * abs(_ticks_._value_) + 600000000) / 1200000000 - case when (2 * abs(_ticks_._value_) + 600000000) % cast(2400000000 as bigint) = 1200000000 then 1 else 0 end) * 600000000 from (select (datediff(day, cast(cast(@9 as datetime2) as date), cast(cast(@8 as datetime2) as date)) * cast(864000000000 as bigint) + (datediff_big(nanosecond, cast(cast(@10 as datetime2) as time), cast(cast(@11 as datetime2) as time)) / 100)) as _value_) _ticks_) as decimal(38)) * 100, 'minute') as minutes, dbo.tsq_duration_total(0, 0, 0, (datediff(day, cast(cast(@13 as datetime2) as date), cast(cast(@12 as datetime2) as date)) * cast(864000000000 as bigint) + (datediff_big(nanosecond, cast(cast(@14 as datetime2) as time), cast(cast(@15 as datetime2) as time)) / 100)) / 10000000, ((datediff(day, cast(cast(@17 as datetime2) as date), cast(cast(@16 as datetime2) as date)) * cast(864000000000 as bigint) + (datediff_big(nanosecond, cast(cast(@18 as datetime2) as time), cast(cast(@19 as datetime2) as time)) / 100)) % 10000000) * 100, 0, 0, 0, 'hour') as total, dbo.tsq_duration_text(0, 0, 0, 0, 0, 0, cast((datediff(day, cast(@21 as date), cast(@20 as date)) * cast(864000000000 as bigint) + (datediff_big(nanosecond, cast(@21 as time), cast(@20 as time)) / 100)) as decimal(38)) * 100, 'day') as days"`,
         )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [

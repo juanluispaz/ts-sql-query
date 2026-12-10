@@ -61,7 +61,7 @@ describe(ctx.label, () => {
             .orderBy('projectId')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select project_id as "projectId", count(*) as "issues" from issue outer apply (select (select name as "result" from project where id = :0) as v from dual) g_1_ group by g_1_.v, project_id order by "projectId""`,
+            `"select project_id as "projectId", count(*) as "issues" from issue outer apply (select (select name as "result" from project where id = :0) as "_value_" from dual) "_apply_1_" group by "_apply_1_"."_value_", project_id order by "projectId""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

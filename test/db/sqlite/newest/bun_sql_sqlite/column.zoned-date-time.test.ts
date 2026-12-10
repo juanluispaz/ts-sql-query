@@ -233,6 +233,43 @@ describe(ctx.label, () => {
     */
 
     // NOT-APPLICABLE: this database keeps a zonedDateTime as its text and computes no time zone with the rules of IANA: what needs them is not offered here
+
+    //     test('an-instant-computed-in-the-query-in-a-zone', async () => {
+    //         // An instant computed by a function of the database and by SQL of a fragment, with comments that hold an
+    //         // apostrophe, taken to a zone: each one is the whole operand of the conversion
+    //         const later = Temporal.Instant.from('2030-01-01T00:00:00Z')
+    //         ctx.mockNext(
+    //             zoned.map((value, i) => ({
+    //                 id: i + 1,
+    //                 orLater: value.toInstant().toString() + ' AD[ASIA/TOKYO]',
+    //                 anHourLater: value.toInstant().add({ hours: 1 }).toString() + ' AD[ASIA/TOKYO]',
+    //             })),
+    //         )
+    //         const rows = await ctx.conn
+    //             .selectFrom(tZonedValue)
+    //             .select({
+    //                 id: tZonedValue.id,
+    //                 orLater: tZonedValue.instantAt.valueWhenNull(later).toZonedDateTimeISO('Asia/Tokyo'),
+    //                 anHourLater: ctx.conn.fragmentWithType('instant', 'required')
+    //                     .sql`coalesce(/* the instant's column */ ${tZonedValue.instantAt}) + make_interval(/* an hour's */ hours => 1)`.toZonedDateTimeISO(
+    //                     'Asia/Tokyo',
+    //                 ),
+    //             })
+    //             .orderBy('id')
+    //             .executeSelectMany()
+    //         expect(ctx.lastSql).toMatchInlineSnapshot()
+    //         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot()
+    //         assertType<Exact<typeof rows, Array<{ id: number; orLater: Temporal.ZonedDateTime; anHourLater: Temporal.ZonedDateTime }>>>()
+    //         expect(rows.map((row) => [row.id, row.orLater.toString(), row.anHourLater.toString()])).toEqual(
+    //             zoned.map((value, i) => [
+    //                 i + 1,
+    //                 value.withTimeZone('Asia/Tokyo').toString(),
+    //                 value.toInstant().add({ hours: 1 }).toZonedDateTimeISO('Asia/Tokyo').toString(),
+    //             ]),
+    //         )
+    //     })
+
+    // NOT-APPLICABLE: this database keeps a zonedDateTime as its text and computes no time zone with the rules of IANA: what needs them is not offered here
     /*
     test('a-wall-clock-in-a-zone-with-each-disambiguation', async () => {
         // Row 1's wall clock is repeated in Madrid, row 2's skipped: compatible takes the earlier of a repeated one and
@@ -698,7 +735,7 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
         const row = await ctx.conn.selectFromNoTable().select({ ats }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select json_group_array(json_object('id', a_1_.id, 'at', a_1_.at)) from (select id as id, zoned_at as at from zoned_value order by id) as a_1_) as ats"`,
+            `"select (select json_group_array(json_object('id', _array_1_.id, 'at', _array_1_.at)) from (select id as id, zoned_at as at from zoned_value order by id) as _array_1_) as ats"`,
         )
         expect(row.ats.map((entry) => [entry.id, entry.at?.toString()])).toEqual(zoned.map((value, i) => [i + 1, value.toString()]))
     })

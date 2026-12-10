@@ -166,7 +166,7 @@ describe(ctx.label, () => {
         const result = await a.union(b).intersect(c).executeSelectMany()
         assertType<Exact<typeof result, Array<{ status: string }>>>()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select status as status from issue where id <= ? union select status as status from issue where id = ?) as _t_1_ intersect select status as status from issue where id <= ?"`,
+            `"select * from (select status as status from issue where id <= ? union select status as status from issue where id = ?) as _compound_1_ intersect select status as status from issue where id <= ?"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -191,7 +191,7 @@ describe(ctx.label, () => {
         const result = await a.union(b).intersectAll(c).executeSelectMany()
         assertType<Exact<typeof result, Array<{ status: string }>>>()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select status as status from issue where id <= ? union select status as status from issue where id = ?) as _t_1_ intersect all select status as status from issue where id <= ?"`,
+            `"select * from (select status as status from issue where id <= ? union select status as status from issue where id = ?) as _compound_1_ intersect all select status as status from issue where id <= ?"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -264,7 +264,7 @@ describe(ctx.label, () => {
         const c = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ status: tIssue.status })
         const result = await a.union(b).intersect(c).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select status as status from issue where id = ? union select status as status from issue where id = ?) as _t_1_ intersect select status as status from issue where id = ?"`,
+            `"select * from (select status as status from issue where id = ? union select status as status from issue where id = ?) as _compound_1_ intersect select status as status from issue where id = ?"`,
         )
         expect(result).toEqual(expected)
     })
@@ -283,7 +283,7 @@ describe(ctx.label, () => {
         const c = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ status: tIssue.status })
         const result = await a.except(b.union(c)).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select status as status from issue where id in (?, ?, ?) except select * from (select status as status from issue where id = ? union select status as status from issue where id = ?) as _t_1_"`,
+            `"select status as status from issue where id in (?, ?, ?) except select * from (select status as status from issue where id = ? union select status as status from issue where id = ?) as _compound_1_"`,
         )
         expect(result).toEqual(expected)
     })
@@ -298,7 +298,7 @@ describe(ctx.label, () => {
         const c = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ status: tIssue.status })
         const result = await a.intersect(b.union(c)).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select status as status from issue where id = ? intersect select * from (select status as status from issue where id = ? union select status as status from issue where id = ?) as _t_1_"`,
+            `"select status as status from issue where id = ? intersect select * from (select status as status from issue where id = ? union select status as status from issue where id = ?) as _compound_1_"`,
         )
         expect(result).toEqual([])
     })
@@ -326,7 +326,7 @@ describe(ctx.label, () => {
         const c = ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(4)).select({ status: tIssue.status })
         const result = await a.union(b.union(c)).orderBy('status').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select status as status from issue where id = ? union select * from (select status as status from issue where id = ? union select status as status from issue where id = ?) as _t_1_ order by status"`,
+            `"select status as status from issue where id = ? union select * from (select status as status from issue where id = ? union select status as status from issue where id = ?) as _compound_1_ order by status"`,
         )
         expect(result).toEqual(expected)
     })

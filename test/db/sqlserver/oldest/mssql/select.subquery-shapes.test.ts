@@ -101,7 +101,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select g_1_.v as orgId, count(id) as total from issue outer apply (select (select organization_id as result from project where id = issue.project_id) as v) as g_1_ group by g_1_.v order by orgId"`,
+            `"select _apply_1_._value_ as orgId, count(id) as total from issue outer apply (select (select organization_id as result from project where id = issue.project_id) as _value_) as _apply_1_ group by _apply_1_._value_ order by orgId"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         // `orgId` is `number | undefined` at the type level because
@@ -140,7 +140,7 @@ describe(ctx.label, () => {
             .orderBy('organizationId')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select g_1_.v as organizationId, count(*) as issues from issue outer apply (select (select organization_id as result from project where id = issue.project_id) as v) as g_1_ where priority >= @0 group by g_1_.v having g_1_.v > @1 order by organizationId"`,
+            `"select _apply_1_._value_ as organizationId, count(*) as issues from issue outer apply (select (select organization_id as result from project where id = issue.project_id) as _value_) as _apply_1_ where priority >= @0 group by _apply_1_._value_ having _apply_1_._value_ > @1 order by organizationId"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -150,6 +150,46 @@ describe(ctx.label, () => {
         `)
         assertType<Exact<typeof rows, Array<{ organizationId?: number; issues: number }>>>()
         expect(rows).toEqual(expected)
+    })
+
+    test('group-by-a-select-that-refers-to-the-outer-query-under-as-optional', async () => {
+        // The select of the group by written in the select list with another optionality, and the other way round: the
+        // same value for the query
+        const expected = [
+            { organizationId: 1, issues: 3 },
+            { organizationId: 2, issues: 1 },
+        ]
+        const connection = ctx.conn
+        const organizationId = connection
+            .subSelectUsing(tIssue)
+            .from(tProject)
+            .where(tProject.id.equals(tIssue.projectId))
+            .selectOneColumn(tProject.organizationId)
+            .forUseAsInlineQueryValue()
+        ctx.mockNext(expected)
+        const rows = await connection
+            .selectFrom(tIssue)
+            .select({ organizationId: organizationId.asOptional(), issues: connection.countAll() })
+            .groupBy(organizationId)
+            .orderBy('organizationId')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select _apply_1_._value_ as organizationId, count(*) as issues from issue outer apply (select (select organization_id as result from project where id = issue.project_id) as _value_) as _apply_1_ group by _apply_1_._value_ order by organizationId"`,
+        )
+        expect(rows).toEqual(expected)
+
+        ctx.mockNext(expected)
+        const others = await connection
+            .selectFrom(tIssue)
+            .select({ organizationId, issues: connection.countAll() })
+            .groupBy(organizationId.asOptional())
+            .orderBy('organizationId')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select _apply_1_._value_ as organizationId, count(*) as issues from issue outer apply (select (select organization_id as result from project where id = issue.project_id) as _value_) as _apply_1_ group by _apply_1_._value_ order by organizationId"`,
+        )
+        assertType<Exact<typeof others, Array<{ organizationId?: number; issues: number }>>>()
+        expect(others).toEqual(expected)
     })
 
     test('group-by-an-expression-with-a-select-that-refers-to-the-outer-query', async () => {
@@ -178,7 +218,7 @@ describe(ctx.label, () => {
             .orderBy('level')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select g_1_.v as level, count(*) as issues from issue outer apply (select (select organization_id as result from project where id = issue.project_id) + @0 as v) as g_1_ group by g_1_.v having (g_1_.v) < @1 order by level"`,
+            `"select _apply_1_._value_ as level, count(*) as issues from issue outer apply (select (select organization_id as result from project where id = issue.project_id) + @0 as _value_) as _apply_1_ group by _apply_1_._value_ having (_apply_1_._value_) < @1 order by level"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -216,7 +256,7 @@ describe(ctx.label, () => {
             .orderBy(level)
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select g_1_.v as level, count(*) as issues from issue outer apply (select (select organization_id as result from project where id = issue.project_id) + @0 as v) as g_1_ group by g_1_.v order by g_1_.v"`,
+            `"select _apply_1_._value_ as level, count(*) as issues from issue outer apply (select (select organization_id as result from project where id = issue.project_id) + @0 as _value_) as _apply_1_ group by _apply_1_._value_ order by _apply_1_._value_"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -247,7 +287,7 @@ describe(ctx.label, () => {
             .having((columns) => columns.inFirstOrganization)
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select g_1_.v as inFirstOrganization, count(*) as issues from issue outer apply (select (select cast(case when organization_id = @0 then 1 else 0 end as bit) as result from project where id = issue.project_id) as v) as g_1_ group by g_1_.v having (g_1_.v = 1)"`,
+            `"select _apply_1_._value_ as inFirstOrganization, count(*) as issues from issue outer apply (select (select cast(case when organization_id = @0 then 1 else 0 end as bit) as result from project where id = issue.project_id) as _value_) as _apply_1_ group by _apply_1_._value_ having (_apply_1_._value_ = 1)"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -493,7 +533,7 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
         const rows = await ctx.conn.selectFromNoTable().select({ statuses: statusArray }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select status as result from issue where status = @0 union select status as result from issue where status = @1) as a_1_) as statuses"`,
+            `"select (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select status as result from issue where status = @0 union select status as result from issue where status = @1) as _array_1_) as statuses"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -614,7 +654,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select issue.id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select other.title as result from issue as other where other.assignee_id = app_user.id union select other.title as result from issue as other where other.status = @0) as a_1_) as related from issue left join app_user on app_user.id = issue.assignee_id order by id"`,
+            `"select issue.id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select other.title as result from issue as other where other.assignee_id = app_user.id union select other.title as result from issue as other where other.status = @0) as _array_1_) as related from issue left join app_user on app_user.id = issue.assignee_id order by id"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

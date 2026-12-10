@@ -33,7 +33,7 @@ describe(ctx.label, () => {
             0,
           ]
         `)
-        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"select count(*) from (select distinct status as status from issue) as result_for_count"`)
+        expect(ctx.history[1]!.sql).toMatchInlineSnapshot(`"select count(*) from (select distinct status as status from issue) as _count_"`)
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`[]`)
         assertType<
             Exact<
@@ -80,7 +80,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"select count(*) from (select status as status, count(id) as total from issue group by status) as result_for_count"`,
+            `"select count(*) from (select status as status, count(id) as total from issue group by status) as _count_"`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`[]`)
         assertType<
@@ -127,7 +127,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"select count(*) from (select distinct status as status, priority as priority from issue group by status, priority) as result_for_count"`,
+            `"select count(*) from (select distinct status as status, priority as priority from issue group by status, priority) as _count_"`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`[]`)
         assertType<

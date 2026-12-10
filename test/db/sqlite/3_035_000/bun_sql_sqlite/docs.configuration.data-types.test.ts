@@ -66,7 +66,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, amount as amount, (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select case when amount is null then null else decimal_add(amount, ?1) end as tsq_v)) as next from exact_amount where decimal_cmp(price, ?2) > 0 order by id"`,
+            `"select id as id, amount as amount, (select case when typeof(_value_) <> 'text' then _value_ when instr(_value_, '.') = 0 then (case when _value_ = '-0' then '0' else _value_ end) when rtrim(rtrim(_value_, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(_value_, '0'), '.') end from (select case when amount is null then null else decimal_add(amount, ?1) end as _value_)) as next from exact_amount where decimal_cmp(price, ?2) > 0 order by id"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -102,7 +102,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, price as price, (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select decimal_mul(price, ?1) as tsq_v)) as twice from exact_amount where decimal_cmp(price, ?2) >= 0 order by id"`,
+            `"select id as id, price as price, (select case when typeof(_value_) <> 'text' then _value_ when instr(_value_, '.') = 0 then (case when _value_ = '-0' then '0' else _value_ end) when rtrim(rtrim(_value_, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(_value_, '0'), '.') end from (select decimal_mul(price, ?1) as _value_)) as twice from exact_amount where decimal_cmp(price, ?2) >= 0 order by id"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -139,7 +139,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
         // doc-end
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, price as price, (select case when typeof(tsq_v) <> 'text' then tsq_v when instr(tsq_v, '.') = 0 then (case when tsq_v = '-0' then '0' else tsq_v end) when rtrim(rtrim(tsq_v, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(tsq_v, '0'), '.') end from (select case when price is null then null else decimal_add(price, ?1) end as tsq_v)) as next from exact_amount where decimal_cmp(price, ?2) >= 0 order by id"`,
+            `"select id as id, price as price, (select case when typeof(_value_) <> 'text' then _value_ when instr(_value_, '.') = 0 then (case when _value_ = '-0' then '0' else _value_ end) when rtrim(rtrim(_value_, '0'), '.') in ('-0', '-', '') then '0' else rtrim(rtrim(_value_, '0'), '.') end from (select case when price is null then null else decimal_add(price, ?1) end as _value_)) as next from exact_amount where decimal_cmp(price, ?2) >= 0 order by id"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

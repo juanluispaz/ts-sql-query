@@ -583,7 +583,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by iif(project.name is null, 1, 0), result asc offset 0 rows) as a_1_) as projectNames from organization where id = @0"`,
+            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by iif(project.name is null, 1, 0), result asc offset 0 rows) as _array_1_) as projectNames from organization where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -626,7 +626,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by iif(project.name is not null, 1, 0), result desc offset 0 rows) as a_1_) as projectNames from organization where id = @0"`,
+            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by iif(project.name is not null, 1, 0), result desc offset 0 rows) as _array_1_) as projectNames from organization where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -669,7 +669,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by lower(name) asc offset 0 rows) as a_1_) as projectNames from organization where id = @0"`,
+            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by lower(name) asc offset 0 rows) as _array_1_) as projectNames from organization where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -712,7 +712,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by iif(project.name is null, 1, 0), lower(name) asc offset 0 rows) as a_1_) as projectNames from organization where id = @0"`,
+            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by iif(project.name is null, 1, 0), lower(name) asc offset 0 rows) as _array_1_) as projectNames from organization where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -808,7 +808,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, name as name, (select a_1_.id as id, a_1_.name as name from (select id as id, name as name from project where organization_id = organization.id and archived_at is null union select id as id, name as name from project where organization_id = organization.id and archived_at is not null) as a_1_ for json path) as projects from organization where id = @0"`,
+            `"select id as id, name as name, (select _array_1_.id as id, _array_1_.name as name from (select id as id, name as name from project where organization_id = organization.id and archived_at is null union select id as id, name as name from project where organization_id = organization.id and archived_at is not null) as _array_1_ for json path) as projects from organization where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -878,7 +878,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, name as name, (select a_1_.id as id, a_1_.name as name from (select id as id, name as name from project where organization_id = organization.id and archived_at is null union select id as id, name as name from project where organization_id = organization.id and archived_at is not null order by name offset 0 rows) as a_1_ order by name for json path) as projects from organization where id = @0"`,
+            `"select id as id, name as name, (select _array_1_.id as id, _array_1_.name as name from (select id as id, name as name from project where organization_id = organization.id and archived_at is null union select id as id, name as name from project where organization_id = organization.id and archived_at is not null order by name offset 0 rows) as _array_1_ order by name for json path) as projects from organization where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -941,7 +941,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select name + @0 + slug as result from project where organization_id = organization.id and archived_at is null union select name + @1 + slug as result from project where organization_id = organization.id and archived_at is not null order by result offset 0 rows) as a_1_) as projects from organization where id = @2"`,
+            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select name + @0 + slug as result from project where organization_id = organization.id and archived_at is null union select name + @1 + slug as result from project where organization_id = organization.id and archived_at is not null order by result offset 0 rows) as _array_1_) as projects from organization where id = @2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1064,7 +1064,7 @@ describe(ctx.label, () => {
                 .executeSelectOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"with recursive_select_1 as (select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue where parentIssue.id = @0 union all select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue join recursive_select_1 on recursive_select_1.parentId = parentIssue.id) select id as id, parent_id as parentId, (select id as id, title as title, parentId as parentId from recursive_select_1 for json path) as ancestors from issue where id = @1"`,
+                `"with _recursive_1_ as (select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue where parentIssue.id = @0 union all select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue join _recursive_1_ on _recursive_1_.parentId = parentIssue.id) select id as id, parent_id as parentId, (select id as id, title as title, parentId as parentId from _recursive_1_ for json path) as ancestors from issue where id = @1"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -1215,7 +1215,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, name as name, (select a_1_.id as id, a_1_.name as name from (/* agg-head */  select id as id, name as name from project where organization_id = organization.id and archived_at is null union select id as id, name as name from project where organization_id = organization.id and archived_at is not null  /* agg-tail */) as a_1_ for json path) as projects from organization where id = @0"`,
+            `"select id as id, name as name, (select _array_1_.id as id, _array_1_.name as name from (/* agg-head */  select id as id, name as name from project where organization_id = organization.id and archived_at is null union select id as id, name as name from project where organization_id = organization.id and archived_at is not null  /* agg-tail */) as _array_1_ for json path) as projects from organization where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1251,7 +1251,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, statuses: distinctStatuses }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select distinct status as result from issue where project_id = project.id) as a_1_) as statuses from project where id = @0"`,
+            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select distinct status as result from issue where project_id = project.id) as _array_1_) as statuses from project where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1517,7 +1517,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive_select_1 as (select id as id, title as title, body as body from issue where id = @0 union all select issue.id as id, issue.title as title, issue.body as body from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as id, (select id as id, title as title, body as body from recursive_select_1 for json path) as tree from project where id = @1"`,
+            `"with _recursive_1_ as (select id as id, title as title, body as body from issue where id = @0 union all select issue.id as id, issue.title as title, issue.body as body from issue join _recursive_1_ on issue.parent_id = _recursive_1_.id) select id as id, (select id as id, title as title, body as body from _recursive_1_ for json path) as tree from project where id = @1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1574,7 +1574,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as pid, (select a_1_.title as title, a_1_.body as body from (select title as title, body as body from issue where project_id = project.id and id = @0 union select title as title, body as body from issue where project_id = project.id and id = @1) as a_1_ for json path) as issues from project where id = @2"`,
+            `"select id as pid, (select _array_1_.title as title, _array_1_.body as body from (select title as title, body as body from issue where project_id = project.id and id = @0 union select title as title, body as body from issue where project_id = project.id and id = @1) as _array_1_ for json path) as issues from project where id = @2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1636,7 +1636,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select a_1_.name as name from (select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = @0 union select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = @1) as a_1_ for json path) as names"`,
+            `"select (select _array_1_.name as name from (select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = @0 union select app_user.full_name as name from issue left join app_user on app_user.id = issue.assignee_id where issue.id = @1) as _array_1_ for json path) as names"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1693,7 +1693,7 @@ describe(ctx.label, () => {
             >
         >()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select (select a_1_.ref as ref, a_1_.assigneeId as assigneeId from (select body as ref, assignee_id as assigneeId from issue where id = @0 union select body as ref, assignee_id as assigneeId from issue where id = @1) as a_1_ for json path) as items"`,
+            `"select (select _array_1_.ref as ref, _array_1_.assigneeId as assigneeId from (select body as ref, assignee_id as assigneeId from issue where id = @0 union select body as ref, assignee_id as assigneeId from issue where id = @1) as _array_1_ for json path) as items"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1827,7 +1827,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by result asc offset 0 rows) as a_1_) as projectNames from organization where id = @0"`,
+            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by result asc offset 0 rows) as _array_1_) as projectNames from organization where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1855,7 +1855,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by result asc offset 0 rows) as a_1_) as projectNames from organization where id = @0"`,
+            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by result asc offset 0 rows) as _array_1_) as projectNames from organization where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1883,7 +1883,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by result desc offset 0 rows) as a_1_) as projectNames from organization where id = @0"`,
+            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by result desc offset 0 rows) as _array_1_) as projectNames from organization where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1911,7 +1911,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by result desc offset 0 rows) as a_1_) as projectNames from organization where id = @0"`,
+            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by result desc offset 0 rows) as _array_1_) as projectNames from organization where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1939,7 +1939,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by lower(name) offset 0 rows) as a_1_) as projectNames from organization where id = @0"`,
+            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by lower(name) offset 0 rows) as _array_1_) as projectNames from organization where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1967,7 +1967,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by lower(name) desc offset 0 rows) as a_1_) as projectNames from organization where id = @0"`,
+            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by lower(name) desc offset 0 rows) as _array_1_) as projectNames from organization where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1995,7 +1995,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by lower(name) desc offset 0 rows) as a_1_) as projectNames from organization where id = @0"`,
+            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by lower(name) desc offset 0 rows) as _array_1_) as projectNames from organization where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -2023,7 +2023,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by iif(project.name is not null, 1, 0), lower(name) desc offset 0 rows) as a_1_) as projectNames from organization where id = @0"`,
+            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by iif(project.name is not null, 1, 0), lower(name) desc offset 0 rows) as _array_1_) as projectNames from organization where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -2054,7 +2054,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by 1 offset 0 rows fetch next @0 rows only) as a_1_) as projectNames from organization where id = @1"`,
+            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select name as result from project where organization_id = organization.id order by 1 offset 0 rows fetch next @0 rows only) as _array_1_) as projectNames from organization where id = @1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -2084,7 +2084,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, titles }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select title as result from issue where project_id = project.id order by issue.priority desc, issue.id offset 0 rows) as a_1_) as titles from project where id = @0"`,
+            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select title as result from issue where project_id = project.id order by issue.priority desc, issue.id offset 0 rows) as _array_1_) as titles from project where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -2114,7 +2114,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, titles }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select title as result from issue where project_id = project.id order by issue.priority desc, issue.id offset 0 rows) as a_1_) as titles from project where id = @0"`,
+            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select title as result from issue where project_id = project.id order by issue.priority desc, issue.id offset 0 rows) as _array_1_) as titles from project where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -2145,7 +2145,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, titles }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), a_1_.result), 'json') + '"', ','), ']') from (select title as result from issue where project_id = project.id order by issue.priority desc, result, issue.id offset 0 rows) as a_1_) as titles from project where id = @0"`,
+            `"select id as id, (select concat('[', string_agg('"' + string_escape(convert(nvarchar(max), _array_1_.result), 'json') + '"', ','), ']') from (select title as result from issue where project_id = project.id order by issue.priority desc, result, issue.id offset 0 rows) as _array_1_) as titles from project where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -2220,7 +2220,7 @@ describe(ctx.label, () => {
         assertType<Exact<typeof row, { id: number; projectCounts: number[] }>>()
         expect(row).toEqual({ id: 1, projectCounts: [2] })
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg(convert(nvarchar(41), a_1_.result), ','), ']') from (select count(id) as result from project where organization_id = organization.id) as a_1_) as projectCounts from organization where id = @0"`,
+            `"select id as id, (select concat('[', string_agg(convert(nvarchar(41), _array_1_.result), ','), ']') from (select count(id) as result from project where organization_id = organization.id) as _array_1_) as projectCounts from organization where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -2296,7 +2296,7 @@ describe(ctx.label, () => {
         assertType<Exact<typeof row, { id: number; highestIds: number[] }>>()
         expect(row).toEqual({ id: 1, highestIds: [] })
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg(isnull(convert(nvarchar(41), a_1_.result), 'null'), ','), ']') from (select max(id) as result from project where organization_id = organization.id and id > @0) as a_1_) as highestIds from organization where id = @1"`,
+            `"select id as id, (select concat('[', string_agg(isnull(convert(nvarchar(41), _array_1_.result), 'null'), ','), ']') from (select max(id) as result from project where organization_id = organization.id and id > @0) as _array_1_) as highestIds from organization where id = @1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

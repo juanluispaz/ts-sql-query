@@ -352,7 +352,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"with result_for_count as (select status as status, count(*) as issues from issue group by status) select count(*) from result_for_count"`,
+            `"with _count_ as (select status as status, count(*) as issues from issue group by status) select count(*) from _count_"`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`[]`)
         assertType<
@@ -403,7 +403,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"with result_for_count as (select name as name from organization union select name as name from project) select count(*) from result_for_count"`,
+            `"with _count_ as (select name as name from organization union select name as name from project) select count(*) from _count_"`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`[]`)
         assertType<

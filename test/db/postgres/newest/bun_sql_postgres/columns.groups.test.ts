@@ -664,7 +664,7 @@ describe(ctx.label, () => {
             .orderBy(tCountryGrouped.info.name, 'insensitive')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select distinct code as code, name as "info.name", region as "info.region" from country) as o_1_ order by lower("info.name")"`,
+            `"select * from (select distinct code as code, name as "info.name", region as "info.region" from country) as _sorted_1_ order by lower("info.name")"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof countries, Array<{ code: string; info: { name: string; region: string } }>>>()
@@ -706,7 +706,7 @@ describe(ctx.label, () => {
         )
         const byText = await ctx.conn.selectDistinctFrom(values).select(values).orderBy(values.after, 'desc insensitive').executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with valuesGrouped(id, "location.projectId", "location.number", after) as (values ($1::int4, $2::int4, $3::int4, $4::text), ($5::int4, $6::int4, $7::int4, $8::text)) select * from (select distinct id as id, "location.projectId" as "location.projectId", "location.number" as "location.number", after as after from valuesGrouped) as o_1_ order by lower(after) desc"`,
+            `"with valuesGrouped(id, "location.projectId", "location.number", after) as (values ($1::int4, $2::int4, $3::int4, $4::text), ($5::int4, $6::int4, $7::int4, $8::text)) select * from (select distinct id as id, "location.projectId" as "location.projectId", "location.number" as "location.number", after as after from valuesGrouped) as _sorted_1_ order by lower(after) desc"`,
         )
         expect(byText).toEqual(expectedValues)
     })

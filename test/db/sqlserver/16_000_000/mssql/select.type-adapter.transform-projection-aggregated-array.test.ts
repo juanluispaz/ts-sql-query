@@ -311,7 +311,7 @@ describe(ctx.label, () => {
         const months = ctx.conn.selectDistinctFrom(tWorkMonth).select({ month: tWorkMonth.workDate }).forUseAsInlineAggregatedArrayValue()
         const row = await ctx.conn.selectFrom(tProjectOf).where(tProjectOf.id.equals(1)).select({ id: tProjectOf.id, months }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg(concat('{', '"month": ', '"' + string_escape(convert(nvarchar(max), right(convert(varchar(10), a_1_.month, 103), 7)), 'json') + '"', '}'), ','), ']') from (select distinct work_date as month from issue_worklog) as a_1_) as months from project where id = @0"`,
+            `"select id as id, (select concat('[', string_agg(concat('{', '"month": ', '"' + string_escape(convert(nvarchar(max), right(convert(varchar(10), _array_1_.month, 103), 7)), 'json') + '"', '}'), ','), ']') from (select distinct work_date as month from issue_worklog) as _array_1_) as months from project where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -351,7 +351,7 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
         const row = await ctx.conn.selectFrom(tProjectOf).where(tProjectOf.id.equals(1)).select({ id: tProjectOf.id, months }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select right(convert(varchar(10), a_1_.month, 103), 7) as month from (select work_date as month from issue_worklog where id = @0 union select work_date as month from issue_worklog where id = @1) as a_1_ for json path) as months from project where id = @2"`,
+            `"select id as id, (select right(convert(varchar(10), _array_1_.month, 103), 7) as month from (select work_date as month from issue_worklog where id = @0 union select work_date as month from issue_worklog where id = @1) as _array_1_ for json path) as months from project where id = @2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -381,7 +381,7 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
         const row = await ctx.conn.selectFrom(tProjectOf).where(tProjectOf.id.equals(1)).select({ id: tProjectOf.id, firstReleases }).executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select concat('[', string_agg(concat('{', '"id": ', convert(nvarchar(41), a_1_.id), ', "day": ', '"' + string_escape(convert(nvarchar(max), convert(varchar(10), a_1_.day, 103)), 'json') + '"', '}'), ','), ']') from (select id as id, released_on as day from project_release order by day offset 0 rows fetch next @0 rows only) as a_1_) as firstReleases from project where id = @1"`,
+            `"select id as id, (select concat('[', string_agg(concat('{', '"id": ', convert(nvarchar(41), _array_1_.id), ', "day": ', '"' + string_escape(convert(nvarchar(max), convert(varchar(10), _array_1_.day, 103)), 'json') + '"', '}'), ','), ']') from (select id as id, released_on as day from project_release order by day offset 0 rows fetch next @0 rows only) as _array_1_) as firstReleases from project where id = @1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

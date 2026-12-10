@@ -1506,7 +1506,7 @@ describe(ctx.label, () => {
         const row = await ctx.conn.selectFromNoTable().select({ result: titlesByProject }).executeSelectOne()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select ((select json_agg(a_1_.result) from (select (select json_agg(title) from issue where project_id = project.id) as result from project where organization_id = $1 order by project.id) as a_1_))::text as result"`,
+            `"select ((select json_agg(_array_1_.result) from (select (select json_agg(title) from issue where project_id = project.id) as result from project where organization_id = $1 order by project.id) as _array_1_))::text as result"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

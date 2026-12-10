@@ -54,7 +54,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update project as _new_ set name = _new_.name || $1 from (select _old_.*, organization.name as organization__name, organization.plan as organization__plan from project as _old_, organization where _old_.id = $2 and _old_.organization_id = organization.id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", _new_.name as "newName", _old_.organization__name as "orgName", _old_.organization__plan as "orgPlan""`,
+                `"update project as _new_ set name = _new_.name || $1 from (select _old_.*, organization.name as _organization__name_, organization.plan as _organization__plan_ from project as _old_, organization where _old_.id = $2 and _old_.organization_id = organization.id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", _new_.name as "newName", _old_._organization__name_ as "orgName", _old_._organization__plan_ as "orgPlan""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -118,7 +118,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update issue as _new_ set title = _new_.title || $1 from (select _old_.*, app_user.full_name as app_user__full_name, organization.name as organization__name from issue as _old_, app_user, organization, project where _old_.id = $2 and _old_.assignee_id = app_user.id and _old_.project_id = project.id and project.organization_id = organization.id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.title as "oldTitle", _new_.title as "newTitle", _old_.app_user__full_name as assignee, _old_.organization__name as "orgName""`,
+                `"update issue as _new_ set title = _new_.title || $1 from (select _old_.*, app_user.full_name as _app_user__full_name_, organization.name as _organization__name_ from issue as _old_, app_user, organization, project where _old_.id = $2 and _old_.assignee_id = app_user.id and _old_.project_id = project.id and project.organization_id = organization.id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.title as "oldTitle", _new_.title as "newTitle", _old_._app_user__full_name_ as assignee, _old_._organization__name_ as "orgName""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

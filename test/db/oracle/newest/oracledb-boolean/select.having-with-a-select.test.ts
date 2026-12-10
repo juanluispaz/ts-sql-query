@@ -38,7 +38,7 @@ describe(ctx.label, () => {
             .orderBy('name')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."name" as "name", h_1_."issues" as "issues" from (select id + :0 as "name", count(*) as "issues" from issue group by id + :0, id) h_1_ where exists(select id as "result" from project where id = (h_1_."name")) order by "name""`,
+            `"select "_grouped_1_"."name" as "name", "_grouped_1_"."issues" as "issues" from (select id + :0 as "name", count(*) as "issues" from issue group by id + :0, id) "_grouped_1_" where exists(select id as "result" from project where id = ("_grouped_1_"."name")) order by "name""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -73,7 +73,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."id" as "id", h_1_."projects" as "projects" from (select name as "id", count(*) as "projects" from project group by name) h_1_ where exists(select other.id as "result" from project other where other.name > h_1_."id") order by "id""`,
+            `"select "_grouped_1_"."id" as "id", "_grouped_1_"."projects" as "projects" from (select name as "id", count(*) as "projects" from project group by name) "_grouped_1_" where exists(select other.id as "result" from project other where other.name > "_grouped_1_"."id") order by "id""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: string; projects: number }>>>()
@@ -100,7 +100,7 @@ describe(ctx.label, () => {
             .orderBy('title')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."title" as "title", h_1_."issues" as "issues" from (select status as "title", count(*) as "issues" from issue group by status) h_1_ where exists(select id as "result" from project where slug < h_1_."title") order by "title""`,
+            `"select "_grouped_1_"."title" as "title", "_grouped_1_"."issues" as "issues" from (select status as "title", count(*) as "issues" from issue group by status) "_grouped_1_" where exists(select id as "result" from project where slug < "_grouped_1_"."title") order by "title""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ title: string; issues: number }>>>()
@@ -172,7 +172,7 @@ describe(ctx.label, () => {
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."id" as "id", h_1_."status" as "status" from (select count(*) as "id", status as "status" from issue group by status) h_1_ where h_1_."id" = nvl((select h_1_."id" + :0 as "result" from project where id = :1), :2) order by "status""`,
+            `"select "_grouped_1_"."id" as "id", "_grouped_1_"."status" as "status" from (select count(*) as "id", status as "status" from issue group by status) "_grouped_1_" where "_grouped_1_"."id" = nvl((select "_grouped_1_"."id" + :0 as "result" from project where id = :1), :2) order by "status""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -217,7 +217,7 @@ describe(ctx.label, () => {
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."status" as "status", h_1_."issues" as "issues" from (select status as "status", count(*) as "issues" from issue group by status) h_1_ where h_1_."issues" = nvl((select count(*) as "result" from project where id = :0 and name <> h_1_."status"), :1) order by "status""`,
+            `"select "_grouped_1_"."status" as "status", "_grouped_1_"."issues" as "issues" from (select status as "status", count(*) as "issues" from issue group by status) "_grouped_1_" where "_grouped_1_"."issues" = nvl((select count(*) as "result" from project where id = :0 and name <> "_grouped_1_"."status"), :1) order by "status""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -262,7 +262,7 @@ describe(ctx.label, () => {
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."status" as "status", h_1_."issues" as "issues" from (select status as "status", count(*) as "issues", count(*) as "v_1_" from issue group by status) h_1_ where h_1_."issues" = nvl((select count(*) as "result" from project where id = :0 and name <> h_1_."status"), :1) order by h_1_."v_1_" desc, "status""`,
+            `"select "_grouped_1_"."status" as "status", "_grouped_1_"."issues" as "issues" from (select status as "status", count(*) as "issues", count(*) as "_value_1_" from issue group by status) "_grouped_1_" where "_grouped_1_"."issues" = nvl((select count(*) as "result" from project where id = :0 and name <> "_grouped_1_"."status"), :1) order by "_grouped_1_"."_value_1_" desc, "status""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -318,7 +318,7 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", (select json_arrayagg(json_object('id' value a_1_.id, 'status' value a_1_.status)) from (select h_2_.id as id, h_2_.status as status from (select count(*) as id, status as status from issue group by status) h_2_ where h_2_.id = nvl((select h_2_.id + :0 as result from project where id = :1), :2) order by status offset 0 rows) a_1_) as "statuses" from "organization" where id = :3"`,
+            `"select id as "id", (select json_arrayagg(json_object('id' value "_array_1_".id, 'status' value "_array_1_".status)) from (select "_grouped_2_".id as id, "_grouped_2_".status as status from (select count(*) as id, status as status from issue group by status) "_grouped_2_" where "_grouped_2_".id = nvl((select "_grouped_2_".id + :0 as result from project where id = :1), :2) order by status offset 0 rows) "_array_1_") as "statuses" from "organization" where id = :3"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -363,7 +363,7 @@ describe(ctx.label, () => {
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."issues" as "issues", h_1_."status" as "status" from (select count(id) as "issues", status as "status" from issue group by status) h_1_ where h_1_."issues" = nvl((select h_1_."issues" + :0 as "result" from project where id = :1), :2) order by "status""`,
+            `"select "_grouped_1_"."issues" as "issues", "_grouped_1_"."status" as "status" from (select count(id) as "issues", status as "status" from issue group by status) "_grouped_1_" where "_grouped_1_"."issues" = nvl((select "_grouped_1_"."issues" + :0 as "result" from project where id = :1), :2) order by "status""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -410,7 +410,7 @@ describe(ctx.label, () => {
             .orderBy(highestPriority, 'desc')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."status" as "status", h_1_."total" as "total" from (select status as "status", count(*) as "total", max(priority) as "v_1_" from issue group by status) h_1_ where h_1_."total" = nvl((select h_1_."total" + :0 as "result" from project where id = :1), :2) and h_1_."v_1_" > :3 order by h_1_."v_1_" desc"`,
+            `"select "_grouped_1_"."status" as "status", "_grouped_1_"."total" as "total" from (select status as "status", count(*) as "total", max(priority) as "_value_1_" from issue group by status) "_grouped_1_" where "_grouped_1_"."total" = nvl((select "_grouped_1_"."total" + :0 as "result" from project where id = :1), :2) and "_grouped_1_"."_value_1_" > :3 order by "_grouped_1_"."_value_1_" desc"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -455,7 +455,7 @@ describe(ctx.label, () => {
             .executeSelectPage()
         expect(ctx.history.length).toBe(2)
         expect(ctx.history[0]!.sql).toMatchInlineSnapshot(
-            `"select h_1_."status" as "status", h_1_."total" as "total" from (select status as "status", count(*) as "total", max(priority) as "v_1_" from issue group by status) h_1_ where h_1_."total" = nvl((select h_1_."total" + :0 as "result" from project where id = :1), :2) and h_1_."v_1_" > :3 order by h_1_."v_1_" desc fetch next :4 rows only"`,
+            `"select "_grouped_1_"."status" as "status", "_grouped_1_"."total" as "total" from (select status as "status", count(*) as "total", max(priority) as "_value_1_" from issue group by status) "_grouped_1_" where "_grouped_1_"."total" = nvl((select "_grouped_1_"."total" + :0 as "result" from project where id = :1), :2) and "_grouped_1_"."_value_1_" > :3 order by "_grouped_1_"."_value_1_" desc fetch next :4 rows only"`,
         )
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
           [
@@ -467,7 +467,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"with result_for_count as (select h_1_.status as status, h_1_.total as total from (select status as status, count(*) as total, max(priority) as v_1_ from issue group by status) h_1_ where h_1_.total = nvl((select h_1_.total + :0 as "result" from project where id = :1), :2) and h_1_.v_1_ > :3) select count(*) from result_for_count"`,
+            `"with "_count_" as (select "_grouped_1_".status as status, "_grouped_1_".total as total from (select status as status, count(*) as total, max(priority) as "_value_1_" from issue group by status) "_grouped_1_" where "_grouped_1_".total = nvl((select "_grouped_1_".total + :0 as "result" from project where id = :1), :2) and "_grouped_1_"."_value_1_" > :3) select count(*) from "_count_""`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
@@ -523,7 +523,7 @@ describe(ctx.label, () => {
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."status" as "status", h_1_."total" as "total" from (select status as "status", count(*) as "total", max(priority) as "v_1_" from issue group by status) h_1_ where h_1_."total" = nvl((select h_1_."total" + :0 as "result" from project where id = :1), :2) and h_1_."v_1_" > :3 union select status as "status", count(*) as "total" from issue where status = :4 group by status order by 1"`,
+            `"select "_grouped_1_"."status" as "status", "_grouped_1_"."total" as "total" from (select status as "status", count(*) as "total", max(priority) as "_value_1_" from issue group by status) "_grouped_1_" where "_grouped_1_"."total" = nvl((select "_grouped_1_"."total" + :0 as "result" from project where id = :1), :2) and "_grouped_1_"."_value_1_" > :3 union select status as "status", count(*) as "total" from issue where status = :4 group by status order by 1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -573,7 +573,7 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"/* before the query */ select /* after select */ h_1_."status" as "status", h_1_."total" as "total" from (select status as "status", count(*) as "total" from issue group by status) h_1_ where h_1_."total" = nvl((select h_1_."total" + :0 as "result" from project where id = :1), :2) order by "status" /* after the query */"`,
+            `"/* before the query */ select /* after select */ "_grouped_1_"."status" as "status", "_grouped_1_"."total" as "total" from (select status as "status", count(*) as "total" from issue group by status) "_grouped_1_" where "_grouped_1_"."total" = nvl((select "_grouped_1_"."total" + :0 as "result" from project where id = :1), :2) order by "status" /* after the query */"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -622,7 +622,7 @@ describe(ctx.label, () => {
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with counts as (select h_1_.status as status, h_1_.total as total from (select status as status, count(*) as total from issue group by status) h_1_ where h_1_.total = nvl((select h_1_.total + :0 as "result" from project where id = :1), :2)) select status as "status", total as "total" from counts order by "status""`,
+            `"with counts as (select "_grouped_1_".status as status, "_grouped_1_".total as total from (select status as status, count(*) as total from issue group by status) "_grouped_1_" where "_grouped_1_".total = nvl((select "_grouped_1_".total + :0 as "result" from project where id = :1), :2)) select status as "status", total as "total" from counts order by "status""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -665,7 +665,7 @@ describe(ctx.label, () => {
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."status" as "status", h_1_."total" as "total" from (select status as "status", count(*) as "total" from issue group by status) h_1_ where (h_1_."total") = nvl((select (h_1_."total") + :0 as "result" from project where id = :1), :2) order by "status""`,
+            `"select "_grouped_1_"."status" as "status", "_grouped_1_"."total" as "total" from (select status as "status", count(*) as "total" from issue group by status) "_grouped_1_" where ("_grouped_1_"."total") = nvl((select ("_grouped_1_"."total") + :0 as "result" from project where id = :1), :2) order by "status""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -716,7 +716,7 @@ describe(ctx.label, () => {
                 )
                 .executeInsert()
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"insert into issue (project_id, "number", title, status, priority) select h_1_."projectId" as "projectId", h_1_."number" as "number", h_1_."title" as "title", h_1_."status" as "status", h_1_."priority" as "priority" from (select :0 as "projectId", nvl(max(id) + :1, :2) as "number", status as "title", status as "status", count(*) as "priority" from issue group by status) h_1_ where nvl((select h_1_."priority" + :3 as "result" from project where id = :4), :5) = :6"`,
+                `"insert into issue (project_id, "number", title, status, priority) select "_grouped_1_"."projectId" as "projectId", "_grouped_1_"."number" as "number", "_grouped_1_"."title" as "title", "_grouped_1_"."status" as "status", "_grouped_1_"."priority" as "priority" from (select :0 as "projectId", nvl(max(id) + :1, :2) as "number", status as "title", status as "status", count(*) as "priority" from issue group by status) "_grouped_1_" where nvl((select "_grouped_1_"."priority" + :3 as "result" from project where id = :4), :5) = :6"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -769,7 +769,7 @@ describe(ctx.label, () => {
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."status" as "status", h_1_."issues" as "issues" from (select status as "status", count(*) as "issues" from issue group by status) h_1_ where exists(select id as "result" from issue where status = h_1_."status" and priority = :0) order by "status""`,
+            `"select "_grouped_1_"."status" as "status", "_grouped_1_"."issues" as "issues" from (select status as "status", count(*) as "issues" from issue group by status) "_grouped_1_" where exists(select id as "result" from issue where status = "_grouped_1_"."status" and priority = :0) order by "status""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -810,7 +810,7 @@ describe(ctx.label, () => {
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."status" as "status", h_1_."issues" as "issues" from (select status as "status", count(id) as "issues" from issue group by status) h_1_ where h_1_."issues" = nvl((select h_1_."issues" + :0 as "result" from issue where id = :1), :2) order by "status""`,
+            `"select "_grouped_1_"."status" as "status", "_grouped_1_"."issues" as "issues" from (select status as "status", count(id) as "issues" from issue group by status) "_grouped_1_" where "_grouped_1_"."issues" = nvl((select "_grouped_1_"."issues" + :0 as "result" from issue where id = :1), :2) order by "status""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -853,7 +853,7 @@ describe(ctx.label, () => {
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."status" as "status", h_1_."total" as "total" from (select status as "status", nvl(sum(:0), :1) as "total" from issue group by status) h_1_ where h_1_."total" = nvl((select h_1_."total" + :2 as "result" from project where id = :3), :4) order by "status""`,
+            `"select "_grouped_1_"."status" as "status", "_grouped_1_"."total" as "total" from (select status as "status", nvl(sum(:0), :1) as "total" from issue group by status) "_grouped_1_" where "_grouped_1_"."total" = nvl((select "_grouped_1_"."total" + :2 as "result" from project where id = :3), :4) order by "status""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -906,7 +906,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id" from project where exists(select h_1_."status" as "status", h_1_."total" as "total" from (select status as "status", count(*) as "total" from issue where project_id = project.id group by status) h_1_ where h_1_."total" = nvl((select h_1_."total" + :0 as "result" from project where id = :1), :2)) order by "id""`,
+            `"select id as "id" from project where exists(select "_grouped_1_"."status" as "status", "_grouped_1_"."total" as "total" from (select status as "status", count(*) as "total" from issue where project_id = project.id group by status) "_grouped_1_" where "_grouped_1_"."total" = nvl((select "_grouped_1_"."total" + :0 as "result" from project where id = :1), :2)) order by "id""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -955,7 +955,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id" from project where exists(select h_1_."status" as "status", h_1_."total" as "total" from (select status as "status", count(*) as "total" from issue where project_id = project.id group by status) h_1_ where (h_1_."total") = nvl((select (h_1_."total") + :0 as "result" from project where id = :1), :2)) order by "id""`,
+            `"select id as "id" from project where exists(select "_grouped_1_"."status" as "status", "_grouped_1_"."total" as "total" from (select status as "status", count(*) as "total" from issue where project_id = project.id group by status) "_grouped_1_" where ("_grouped_1_"."total") = nvl((select ("_grouped_1_"."total") + :0 as "result" from project where id = :1), :2)) order by "id""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1009,7 +1009,7 @@ describe(ctx.label, () => {
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."status" as "status", h_1_."total" as "total" from (select status as "status", count(*) as "total" from issue group by status) h_1_ where exists(select h_2_."organizationId" as "organizationId", h_2_."projects" as "projects" from (select organization_id as "organizationId", count(id) as "projects" from project group by organization_id) h_2_ where nvl((select h_1_."total" + :0 as "result" from "organization" where id = :1), :2) = :3) order by "status""`,
+            `"select "_grouped_1_"."status" as "status", "_grouped_1_"."total" as "total" from (select status as "status", count(*) as "total" from issue group by status) "_grouped_1_" where exists(select "_grouped_2_"."organizationId" as "organizationId", "_grouped_2_"."projects" as "projects" from (select organization_id as "organizationId", count(id) as "projects" from project group by organization_id) "_grouped_2_" where nvl((select "_grouped_1_"."total" + :0 as "result" from "organization" where id = :1), :2) = :3) order by "status""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1090,7 +1090,7 @@ describe(ctx.label, () => {
             .orderBy('issues')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."issues" as "issues" from (select count(*) as "issues", status as issue__status from issue group by status) h_1_ where h_1_."issues" = nvl((select h_1_."issues" + :0 as "result" from project where id = :1), :2) and exists(select id as "result" from project where id = :3 and h_1_.issue__status <> :4) order by "issues""`,
+            `"select "_grouped_1_"."issues" as "issues" from (select count(*) as "issues", status as "_issue__status_" from issue group by status) "_grouped_1_" where "_grouped_1_"."issues" = nvl((select "_grouped_1_"."issues" + :0 as "result" from project where id = :1), :2) and exists(select id as "result" from project where id = :3 and "_grouped_1_"."_issue__status_" <> :4) order by "issues""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1127,7 +1127,7 @@ describe(ctx.label, () => {
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."status" as "status", h_1_."total" as "total" from (select status as "status", count(*) as "total" from issue group by status) h_1_ where h_1_."total" in (select h_1_."total" as "result" from project where id < :0) order by "status""`,
+            `"select "_grouped_1_"."status" as "status", "_grouped_1_"."total" as "total" from (select status as "status", count(*) as "total" from issue group by status) "_grouped_1_" where "_grouped_1_"."total" in (select "_grouped_1_"."total" as "result" from project where id < :0) order by "status""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1153,7 +1153,7 @@ describe(ctx.label, () => {
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."status" as "status", h_1_."total" as "total" from (select status as "status", count(*) as "total" from issue group by status) h_1_ where h_1_."total" not in (select h_1_."total" as "result" from project where id < :0) order by "status""`,
+            `"select "_grouped_1_"."status" as "status", "_grouped_1_"."total" as "total" from (select status as "status", count(*) as "total" from issue group by status) "_grouped_1_" where "_grouped_1_"."total" not in (select "_grouped_1_"."total" as "result" from project where id < :0) order by "status""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1201,7 +1201,7 @@ describe(ctx.label, () => {
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."status" as "status", h_1_."issues" as "issues" from (select status as "status", count(*) as "issues" from issue group by status) h_1_ where exists(select id as "result" from issue where status = h_1_."status" and exists(select id as "result" from issue where status <> h_1_."status" and priority = :0)) order by "status""`,
+            `"select "_grouped_1_"."status" as "status", "_grouped_1_"."issues" as "issues" from (select status as "status", count(*) as "issues" from issue group by status) "_grouped_1_" where exists(select id as "result" from issue where status = "_grouped_1_"."status" and exists(select id as "result" from issue where status <> "_grouped_1_"."status" and priority = :0)) order by "status""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1237,7 +1237,7 @@ describe(ctx.label, () => {
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."status" as "status", h_1_."issues" as "issues" from (select status as "status", count(id) as "issues" from issue group by status) h_1_ where h_1_."issues" in (select h_1_."issues" as "result" from project where id < :0) order by "status""`,
+            `"select "_grouped_1_"."status" as "status", "_grouped_1_"."issues" as "issues" from (select status as "status", count(id) as "issues" from issue group by status) "_grouped_1_" where "_grouped_1_"."issues" in (select "_grouped_1_"."issues" as "result" from project where id < :0) order by "status""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1287,7 +1287,7 @@ describe(ctx.label, () => {
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."status" as "status", h_1_."issues" as "issues" from (select status as "status", count(id) as "issues", max(priority) as "v_1_" from issue group by status) h_1_ where h_1_."issues" = nvl((select h_1_."issues" as "result" from project where id = :0), :1) and nvl((select h_1_."v_1_" as "result" from project where id = :2), :3) > :4 order by "status""`,
+            `"select "_grouped_1_"."status" as "status", "_grouped_1_"."issues" as "issues" from (select status as "status", count(id) as "issues", max(priority) as "_value_1_" from issue group by status) "_grouped_1_" where "_grouped_1_"."issues" = nvl((select "_grouped_1_"."issues" as "result" from project where id = :0), :1) and nvl((select "_grouped_1_"."_value_1_" as "result" from project where id = :2), :3) > :4 order by "status""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1324,7 +1324,7 @@ describe(ctx.label, () => {
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."status" as "status", h_1_."v_1_" in (select h_1_."v_1_" as "result" from project where id < :0) as "matches" from (select status as "status", count(id) as "v_1_" from issue group by status) h_1_ order by "status""`,
+            `"select "_grouped_1_"."status" as "status", "_grouped_1_"."_value_1_" in (select "_grouped_1_"."_value_1_" as "result" from project where id < :0) as "matches" from (select status as "status", count(id) as "_value_1_" from issue group by status) "_grouped_1_" order by "status""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1366,7 +1366,7 @@ describe(ctx.label, () => {
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."status" as "status", h_1_."issues" as "issues" from (select status as "status", count(id) as "issues" from issue group by status) h_1_ order by h_1_."issues" = :0 and h_1_."issues" in (select h_1_."issues" as "result" from project where id < :1) desc nulls last, "status""`,
+            `"select "_grouped_1_"."status" as "status", "_grouped_1_"."issues" as "issues" from (select status as "status", count(id) as "issues" from issue group by status) "_grouped_1_" order by "_grouped_1_"."issues" = :0 and "_grouped_1_"."issues" in (select "_grouped_1_"."issues" as "result" from project where id < :1) desc nulls last, "status""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1407,7 +1407,7 @@ describe(ctx.label, () => {
             .orderBy('status')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select h_1_."status" as "status", h_1_."issues" as "issues" from (select status as "status", count(id) as "issues", max(priority) as "v_1_" from issue group by status) h_1_ order by (nvl((select h_1_."issues" as "result" from project where id = :0), :1) * :2) - h_1_."v_1_" asc nulls last, "status""`,
+            `"select "_grouped_1_"."status" as "status", "_grouped_1_"."issues" as "issues" from (select status as "status", count(id) as "issues", max(priority) as "_value_1_" from issue group by status) "_grouped_1_" order by (nvl((select "_grouped_1_"."issues" as "result" from project where id = :0), :1) * :2) - "_grouped_1_"."_value_1_" asc nulls last, "status""`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

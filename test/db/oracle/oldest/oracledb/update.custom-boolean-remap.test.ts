@@ -54,7 +54,7 @@ describe(ctx.label, () => {
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"merge into "organization" using (select "organization".rowid as rid_, app_user.verified as v_1_ from "organization", app_user where "organization".id = :0 and app_user.id = :1) m_1_ on ("organization".rowid = m_1_.rid_) when matched then update set "organization".verified = m_1_.v_1_"`,
+                `"merge into "organization" using (select "organization".rowid as "_rowid_", app_user.verified as "_value_1_" from "organization", app_user where "organization".id = :0 and app_user.id = :1) "_merge_1_" on ("organization".rowid = "_merge_1_"."_rowid_") when matched then update set "organization".verified = "_merge_1_"."_value_1_""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -108,7 +108,7 @@ describe(ctx.label, () => {
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"merge into "organization" using (select "organization".rowid as rid_, case when col_matrix.m_bool = 1 then 'Y' else 'N' end as v_1_ from "organization", col_matrix where "organization".id = :0 and col_matrix.id = :1) m_1_ on ("organization".rowid = m_1_.rid_) when matched then update set "organization".verified = m_1_.v_1_"`,
+                `"merge into "organization" using (select "organization".rowid as "_rowid_", case when col_matrix.m_bool = 1 then 'Y' else 'N' end as "_value_1_" from "organization", col_matrix where "organization".id = :0 and col_matrix.id = :1) "_merge_1_" on ("organization".rowid = "_merge_1_"."_rowid_") when matched then update set "organization".verified = "_merge_1_"."_value_1_""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -141,7 +141,7 @@ describe(ctx.label, () => {
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"merge into issue_worklog using (select issue_worklog.rowid as rid_, case col_matrix.m_bool when 1 then 'A' when 0 then 'R' else null end as v_1_ from issue_worklog, col_matrix where issue_worklog.id in (:0, :1) and col_matrix.id = :2) m_1_ on (issue_worklog.rowid = m_1_.rid_) when matched then update set issue_worklog.approved = m_1_.v_1_"`,
+                `"merge into issue_worklog using (select issue_worklog.rowid as "_rowid_", case col_matrix.m_bool when 1 then 'A' when 0 then 'R' else null end as "_value_1_" from issue_worklog, col_matrix where issue_worklog.id in (:0, :1) and col_matrix.id = :2) "_merge_1_" on (issue_worklog.rowid = "_merge_1_"."_rowid_") when matched then update set issue_worklog.approved = "_merge_1_"."_value_1_""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -457,7 +457,7 @@ describe(ctx.label, () => {
                 .executeUpdate()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"merge into col_matrix using (select col_matrix.rowid as rid_, case when "organization".verified = 'Y' then 1 else 0 end as v_1_ from col_matrix, "organization" where col_matrix.id = :0 and "organization".id = :1) m_1_ on (col_matrix.rowid = m_1_.rid_) when matched then update set col_matrix.m_bool = m_1_.v_1_"`,
+                `"merge into col_matrix using (select col_matrix.rowid as "_rowid_", case when "organization".verified = 'Y' then 1 else 0 end as "_value_1_" from col_matrix, "organization" where col_matrix.id = :0 and "organization".id = :1) "_merge_1_" on (col_matrix.rowid = "_merge_1_"."_rowid_") when matched then update set col_matrix.m_bool = "_merge_1_"."_value_1_""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

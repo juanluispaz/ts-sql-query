@@ -244,6 +244,47 @@ describe(ctx.label, () => {
         )
     })
 
+    test('an-instant-computed-in-the-query-in-a-zone', async () => {
+        // An instant computed by a function of the database and by SQL of a fragment, with comments that hold an
+        // apostrophe, taken to a zone: each one is the whole operand of the conversion
+        const later = Temporal.Instant.from('2030-01-01T00:00:00Z')
+        ctx.mockNext(
+            zoned.map((value, i) => ({
+                id: i + 1,
+                orLater: value.toInstant().toString() + ' AD[ASIA/TOKYO]',
+                anHourLater: value.toInstant().add({ hours: 1 }).toString() + ' AD[ASIA/TOKYO]',
+            })),
+        )
+        const rows = await ctx.conn
+            .selectFrom(tZonedValue)
+            .select({
+                id: tZonedValue.id,
+                orLater: tZonedValue.instantAt.valueWhenNull(later).toZonedDateTimeISO('Asia/Tokyo'),
+                anHourLater: ctx.conn.fragmentWithType('instant', 'required')
+                    .sql`coalesce(/* the instant's column */ ${tZonedValue.instantAt}) + make_interval(/* an hour's */ hours => 1)`.toZonedDateTimeISO(
+                    'Asia/Tokyo',
+                ),
+            })
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, to_char((coalesce(instant_at, $1)::timestamptz) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z" BC') || '[Asia/Tokyo]' as "orLater", to_char(((coalesce(/* the instant's column */ instant_at) + make_interval(/* an hour's */ hours => 1))::timestamptz) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z" BC') || '[Asia/Tokyo]' as "anHourLater" from zoned_value order by id"`,
+        )
+        expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
+          [
+            "2030-01-01T00:00:00Z",
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number; orLater: Temporal.ZonedDateTime; anHourLater: Temporal.ZonedDateTime }>>>()
+        expect(rows.map((row) => [row.id, row.orLater.toString(), row.anHourLater.toString()])).toEqual(
+            zoned.map((value, i) => [
+                i + 1,
+                value.withTimeZone('Asia/Tokyo').toString(),
+                value.toInstant().add({ hours: 1 }).toZonedDateTimeISO('Asia/Tokyo').toString(),
+            ]),
+        )
+    })
+
     test('a-wall-clock-in-a-zone-with-each-disambiguation', async () => {
         // Row 1's wall clock is repeated in Madrid, row 2's skipped: compatible takes the earlier of a repeated one and
         // the later of a skipped one, earlier and later what they say; in the zone of a column, compatible

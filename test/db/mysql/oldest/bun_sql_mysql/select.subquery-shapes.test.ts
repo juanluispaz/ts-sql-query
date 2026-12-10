@@ -155,6 +155,49 @@ describe(ctx.label, () => {
     })
     */
 
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MySQL (only_full_group_by) doesn't recognise a select of the group by inside another expression (error 1055).
+    /*
+    test('group-by-a-select-that-refers-to-the-outer-query-under-as-optional', async () => {
+        // The select of the group by written in the select list with another optionality, and the other way round: the
+        // same value for the query
+        const expected = [
+            { organizationId: 1, issues: 3 },
+            { organizationId: 2, issues: 1 },
+        ]
+        const connection = ctx.conn
+        const organizationId = connection
+            .subSelectUsing(tIssue)
+            .from(tProject)
+            .where(tProject.id.equals(tIssue.projectId))
+            .selectOneColumn(tProject.organizationId)
+            .forUseAsInlineQueryValue()
+        ctx.mockNext(expected)
+        const rows = await connection
+            .selectFrom(tIssue)
+            .select({ organizationId: organizationId.asOptional(), issues: connection.countAll() })
+            .groupBy(organizationId)
+            .orderBy('organizationId')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (select organization_id as result from project where id = issue.project_id) as organizationId, count(*) as issues from issue group by (select organization_id as result from project where id = issue.project_id) order by organizationId"`,
+        )
+        expect(rows).toEqual(expected)
+
+        ctx.mockNext(expected)
+        const others = await connection
+            .selectFrom(tIssue)
+            .select({ organizationId, issues: connection.countAll() })
+            .groupBy(organizationId.asOptional())
+            .orderBy('organizationId')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select (select organization_id as result from project where id = issue.project_id) as organizationId, count(*) as issues from issue group by (select organization_id as result from project where id = issue.project_id) order by organizationId"`,
+        )
+        assertType<Exact<typeof others, Array<{ organizationId?: number; issues: number }>>>()
+        expect(others).toEqual(expected)
+    })
+    */
+
     test('group-by-an-expression-with-a-select-that-refers-to-the-outer-query', async () => {
         // The organization of the project of each issue shifted by 100, an expression over a select that refers to
         // the issue, grouped by its name: 101 for issues 1, 2 and 3, 102 for issue 4
@@ -496,7 +539,7 @@ describe(ctx.label, () => {
             .forUseAsInlineAggregatedArrayValue()
         const rows = await ctx.conn.selectFromNoTable().select({ statuses: statusArray }).executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select cast((select json_arrayagg(a_1_.result) from (select status as result from issue where status = ? union select status as result from issue where status = ?) as a_1_) as char) as statuses"`,
+            `"select cast((select json_arrayagg(_array_1_.result) from (select status as result from issue where status = ? union select status as result from issue where status = ?) as _array_1_) as char) as statuses"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

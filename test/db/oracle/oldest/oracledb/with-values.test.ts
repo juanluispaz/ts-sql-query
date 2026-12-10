@@ -53,7 +53,7 @@ describe(ctx.label, () => {
             const patch = Values.create(VProjectPatch, 'projectPatch', [{ id: 1, name: 'renamed' }])
             const affected = await ctx.conn.update(tProject).from(patch).set({ name: patch.name }).where(tProject.id.equals(patch.id)).executeUpdate()
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"merge into project using (with projectPatch(id, name) as (select :0, :1 from dual) select project.rowid as rid_, projectPatch.name as v_1_ from project, projectPatch where project.id = projectPatch.id) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_"`,
+                `"merge into project using (with projectPatch(id, name) as (select :0, :1 from dual) select project.rowid as "_rowid_", projectPatch.name as "_value_1_" from project, projectPatch where project.id = projectPatch.id) "_merge_1_" on (project.rowid = "_merge_1_"."_rowid_") when matched then update set project.name = "_merge_1_"."_value_1_""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

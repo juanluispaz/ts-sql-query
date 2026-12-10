@@ -46,7 +46,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive recursive_select_1 as (select id as id, number as "header.num", title as "header.title" from issue where id = ?1 union all select issue.id as id, issue.number as "header.num", issue.title as "header.title" from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as id, "header.num" as "header.num", "header.title" as "header.title" from recursive_select_1"`,
+            `"with recursive _recursive_1_ as (select id as id, number as "header.num", title as "header.title" from issue where id = ?1 union all select issue.id as id, issue.number as "header.num", issue.title as "header.title" from issue join _recursive_1_ on issue.parent_id = _recursive_1_.id) select id as id, "header.num" as "header.num", "header.title" as "header.title" from _recursive_1_"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -108,7 +108,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive recursive_select_1 as (select id as id, number as "header.num", title as "header.title" from issue where id in (?1, ?2, ?3) union all select issue.id as id, issue.number as "header.num", issue.title as "header.title" from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as id, "header.num" as "header.num", "header.title" as "header.title" from recursive_select_1 order by id"`,
+            `"with recursive _recursive_1_ as (select id as id, number as "header.num", title as "header.title" from issue where id in (?1, ?2, ?3) union all select issue.id as id, issue.number as "header.num", issue.title as "header.title" from issue join _recursive_1_ on issue.parent_id = _recursive_1_.id) select id as id, "header.num" as "header.num", "header.title" as "header.title" from _recursive_1_ order by id"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

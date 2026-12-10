@@ -73,7 +73,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update project as _new_ set name = _new_.name || $1 || coalesce((select full_name as result from app_user where id = _old_.issue__assignee_id), $2) from (select _old_.*, issue.assignee_id as issue__assignee_id from project as _old_, issue where issue.id = $3 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", _new_.name as "newName""`,
+                `"update project as _new_ set name = _new_.name || $1 || coalesce((select full_name as result from app_user where id = _old_._issue__assignee_id_), $2) from (select _old_.*, issue.assignee_id as _issue__assignee_id_ from project as _old_, issue where issue.id = $3 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", _new_.name as "newName""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -114,7 +114,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update issue as _new_ set title = _new_.title || $1 from (select _old_.*, project.organization_id as project__organization_id from issue as _old_, project where _old_.id = $2 and project.id = _old_.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.title as "oldTitle", (with project_organizations as (select name as name from organization where id = _old_.project__organization_id) select name as result from project_organizations) as "orgName""`,
+                `"update issue as _new_ set title = _new_.title || $1 from (select _old_.*, project.organization_id as _project__organization_id_ from issue as _old_, project where _old_.id = $2 and project.id = _old_.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.title as "oldTitle", (with project_organizations as (select name as name from organization where id = _old_._project__organization_id_) select name as result from project_organizations) as "orgName""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -158,7 +158,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update project as _new_ set name = $1 from (select _old_.*, issue.id as issue__id from project as _old_, issue where issue.id = $2 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", (select activity as result from issue_worklog where issue_id = _old_.issue__id order by issue_worklog.work_date desc limit $3) as "lastActivity""`,
+                `"update project as _new_ set name = $1 from (select _old_.*, issue.id as _issue__id_ from project as _old_, issue where issue.id = $2 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", (select activity as result from issue_worklog where issue_id = _old_._issue__id_ order by issue_worklog.work_date desc limit $3) as "lastActivity""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -202,7 +202,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update project as _new_ set name = $1 from (select _old_.*, issue.title as issue__title from project as _old_, issue where issue.id = $2 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", (select activity as result from issue_worklog where issue_id = $3 order by _old_.issue__title desc limit $4) as "lastActivity""`,
+                `"update project as _new_ set name = $1 from (select _old_.*, issue.title as _issue__title_ from project as _old_, issue where issue.id = $2 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", (select activity as result from issue_worklog where issue_id = $3 order by _old_._issue__title_ desc limit $4) as "lastActivity""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -258,7 +258,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update project as _new_ set name = $1 from (select _old_.*, issue.assignee_id as issue__assignee_id, issue.id as issue__id from project as _old_, issue where issue.id = $2 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", (select issue_worklog.activity as result from app_user left join issue_worklog on issue_worklog.issue_id = _old_.issue__id where app_user.id = _old_.issue__assignee_id) as "assigneeActivity", (select full_name as result from app_user where id = _old_.issue__assignee_id) as "assigneeName""`,
+                `"update project as _new_ set name = $1 from (select _old_.*, issue.assignee_id as _issue__assignee_id_, issue.id as _issue__id_ from project as _old_, issue where issue.id = $2 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", (select issue_worklog.activity as result from app_user left join issue_worklog on issue_worklog.issue_id = _old_._issue__id_ where app_user.id = _old_._issue__assignee_id_) as "assigneeActivity", (select full_name as result from app_user where id = _old_._issue__assignee_id_) as "assigneeName""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -320,7 +320,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update project as _new_ set name = $1 from (select _old_.*, issue.assignee_id as issue__assignee_id from project as _old_, issue where issue.id = $2 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", (select email as result from app_user where id = _old_.issue__assignee_id and (verified = 'Y') = $3 union select full_name as result from app_user where id = _old_.issue__assignee_id and (verified = 'Y') = $4) as contact"`,
+                `"update project as _new_ set name = $1 from (select _old_.*, issue.assignee_id as _issue__assignee_id_ from project as _old_, issue where issue.id = $2 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", (select email as result from app_user where id = _old_._issue__assignee_id_ and (verified = 'Y') = $3 union select full_name as result from app_user where id = _old_._issue__assignee_id_ and (verified = 'Y') = $4) as contact"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -405,7 +405,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update project as _new_ set name = $1 from (select _old_.*, issue.id as issue__id from project as _old_, issue where issue.id = $2 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", ((select json_agg(json_build_object('id', a_1_.id, 'activity', a_1_.activity)) from (select id as id, activity as activity from issue_worklog where issue_id = _old_.issue__id order by id) as a_1_))::text as worklogs, ((select json_agg(json_build_object('id', a_2_.id, 'detail.activity', a_2_."detail.activity")) from (select id as id, activity as "detail.activity" from issue_worklog where issue_id = _old_.issue__id order by id) as a_2_))::text as entries, ((select json_agg(json_build_object('activity', a_3_.activity, 'logged', a_3_.logged)) from (select activity as activity, count(id) as logged from issue_worklog where issue_id = _old_.issue__id group by activity) as a_3_))::text as "perActivity", (null)::text as skipped"`,
+                `"update project as _new_ set name = $1 from (select _old_.*, issue.id as _issue__id_ from project as _old_, issue where issue.id = $2 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", ((select json_agg(json_build_object('id', _array_1_.id, 'activity', _array_1_.activity)) from (select id as id, activity as activity from issue_worklog where issue_id = _old_._issue__id_ order by id) as _array_1_))::text as worklogs, ((select json_agg(json_build_object('id', _array_2_.id, 'detail.activity', _array_2_."detail.activity")) from (select id as id, activity as "detail.activity" from issue_worklog where issue_id = _old_._issue__id_ order by id) as _array_2_))::text as entries, ((select json_agg(json_build_object('activity', _array_3_.activity, 'logged', _array_3_.logged)) from (select activity as activity, count(id) as logged from issue_worklog where issue_id = _old_._issue__id_ group by activity) as _array_3_))::text as "perActivity", (null)::text as skipped"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -504,7 +504,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update project as _new_ set name = $1 from (select _old_.*, issue.assignee_id as issue__assignee_id, issue.id as issue__id from project as _old_, issue where issue.id = $2 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", (select count(id) as result from issue where project_id = _new_.id) as "issueCount", (select count(id) as result from issue_worklog where issue_id = _old_.issue__id) as "worklogCount", (select string_agg(full_name, $3) as result from app_user where id = _old_.issue__assignee_id) as "assigneeNames", ((select json_agg(json_build_object('id', id, 'activity', activity)) as result from issue_worklog where issue_id = _old_.issue__id))::text as "worklogEntries", ((select json_agg(activity) as result from issue_worklog where issue_id = _old_.issue__id))::text as activities, ((select null as result from issue_worklog where issue_id = _old_.issue__id))::text as "noEntries""`,
+                `"update project as _new_ set name = $1 from (select _old_.*, issue.assignee_id as _issue__assignee_id_, issue.id as _issue__id_ from project as _old_, issue where issue.id = $2 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", (select count(id) as result from issue where project_id = _new_.id) as "issueCount", (select count(id) as result from issue_worklog where issue_id = _old_._issue__id_) as "worklogCount", (select string_agg(full_name, $3) as result from app_user where id = _old_._issue__assignee_id_) as "assigneeNames", ((select json_agg(json_build_object('id', id, 'activity', activity)) as result from issue_worklog where issue_id = _old_._issue__id_))::text as "worklogEntries", ((select json_agg(activity) as result from issue_worklog where issue_id = _old_._issue__id_))::text as activities, ((select null as result from issue_worklog where issue_id = _old_._issue__id_))::text as "noEntries""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -610,7 +610,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"with statusLabel(status, label) as (values ($1, $2), ($3, $4)), verifiedUser as (select id as id, full_name as fullName from app_user where (verified = 'Y') = $5) update project as _new_ set name = $6 from (select _old_.*, issue.assignee_id as issue__assignee_id, issue.priority as issue__priority, issue.project_id as issue__project_id, issue.status as issue__status from project as _old_, issue where issue.id = $7 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", (select organization_name as result from project_overview where id = _old_.issue__project_id) as "orgName", (select label as result from statusLabel where status = _old_.issue__status) as "statusLabel", (select fullName as result from verifiedUser where id = _old_.issue__assignee_id) as "verifiedAssignee", (select email as result from /*+ hint */ app_user  where id = _old_.issue__assignee_id) as "hintedAssignee", (select full_name as result from app_user where id = _old_.issue__assignee_id  /* priority _old_.issue__priority */) as "taggedAssignee""`,
+                `"with statusLabel(status, label) as (values ($1, $2), ($3, $4)), verifiedUser as (select id as id, full_name as fullName from app_user where (verified = 'Y') = $5) update project as _new_ set name = $6 from (select _old_.*, issue.assignee_id as _issue__assignee_id_, issue.priority as _issue__priority_, issue.project_id as _issue__project_id_, issue.status as _issue__status_ from project as _old_, issue where issue.id = $7 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", (select organization_name as result from project_overview where id = _old_._issue__project_id_) as "orgName", (select label as result from statusLabel where status = _old_._issue__status_) as "statusLabel", (select fullName as result from verifiedUser where id = _old_._issue__assignee_id_) as "verifiedAssignee", (select email as result from /*+ hint */ app_user  where id = _old_._issue__assignee_id_) as "hintedAssignee", (select full_name as result from app_user where id = _old_._issue__assignee_id_  /* priority _old_._issue__priority_ */) as "taggedAssignee""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -694,7 +694,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update project as _new_ set name = $1 from (select _old_.*, issue.assignee_id as issue__assignee_id, issue.body as issue__body, issue.id as issue__id, issue.number as issue__number, issue.priority as issue__priority, issue.status as issue__status, issue.title as issue__title from project as _old_, issue where issue.id = $2 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", _old_.issue__status = $3 as "statusMatches", _old_.issue__status = $4 as "titleOrInProgress", true as "projectOrAny", exists(select id as result from issue_worklog where issue_id = _old_.issue__id) as "hasWorklog", _old_.issue__body is null as "withoutBody", _old_.issue__status in ($5, $6) as "isActive", _old_.issue__assignee_id in (select id as result from app_user where (verified = 'Y') = $7) as "assignedToVerified", _new_.name is distinct from _old_.issue__title as "titleDiffers", _old_.issue__priority in ($8, $9) as "urgentPriority", true as "anyPriority", _old_.issue__priority between $10 and _old_.issue__number as "inTriageRange""`,
+                `"update project as _new_ set name = $1 from (select _old_.*, issue.assignee_id as _issue__assignee_id_, issue.body as _issue__body_, issue.id as _issue__id_, issue.number as _issue__number_, issue.priority as _issue__priority_, issue.status as _issue__status_, issue.title as _issue__title_ from project as _old_, issue where issue.id = $2 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", _old_._issue__status_ = $3 as "statusMatches", _old_._issue__status_ = $4 as "titleOrInProgress", true as "projectOrAny", exists(select id as result from issue_worklog where issue_id = _old_._issue__id_) as "hasWorklog", _old_._issue__body_ is null as "withoutBody", _old_._issue__status_ in ($5, $6) as "isActive", _old_._issue__assignee_id_ in (select id as result from app_user where (verified = 'Y') = $7) as "assignedToVerified", _new_.name is distinct from _old_._issue__title_ as "titleDiffers", _old_._issue__priority_ in ($8, $9) as "urgentPriority", true as "anyPriority", _old_._issue__priority_ between $10 and _old_._issue__number_ as "inTriageRange""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -778,7 +778,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update project as _new_ set slug = $1, name = lower(_old_.issue__title) from (select _old_.*, issue.body as issue__body, issue.status as issue__status, issue.title as issue__title from project as _old_, issue where issue.id = $2 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", _new_.slug as "newSlug", _new_.name as "newName", _old_.issue__title collate "C" as "sortTitle", coalesce(_old_.issue__body, _old_.issue__title) as summary, _old_.issue__title || $3 as label, replace(_old_.issue__title, $4, $5) as "shortTitle", _old_.issue__title as "maybeTitle", _old_.issue__status as status"`,
+                `"update project as _new_ set slug = $1, name = lower(_old_._issue__title_) from (select _old_.*, issue.body as _issue__body_, issue.status as _issue__status_, issue.title as _issue__title_ from project as _old_, issue where issue.id = $2 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", _new_.slug as "newSlug", _new_.name as "newName", _old_._issue__title_ collate "C" as "sortTitle", coalesce(_old_._issue__body_, _old_._issue__title_) as summary, _old_._issue__title_ || $3 as label, replace(_old_._issue__title_, $4, $5) as "shortTitle", _old_._issue__title_ as "maybeTitle", _old_._issue__status_ as status"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -839,7 +839,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update issue as _new_ set title = _new_.title || $1 || (upper(_old_.issue_worklog__activity)) from (select _old_.*, issue_worklog.activity as issue_worklog__activity from issue as _old_, issue_worklog where issue_worklog.id = $2 and _old_.id = issue_worklog.issue_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.title as "oldTitle", _new_.title as "newTitle", upper(_old_.issue_worklog__activity) as "activityTag""`,
+                `"update issue as _new_ set title = _new_.title || $1 || (upper(_old_._issue_worklog__activity_)) from (select _old_.*, issue_worklog.activity as _issue_worklog__activity_ from issue as _old_, issue_worklog where issue_worklog.id = $2 and _old_.id = issue_worklog.issue_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.title as "oldTitle", _new_.title as "newTitle", upper(_old_._issue_worklog__activity_) as "activityTag""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -883,7 +883,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update project as _new_ set slug = coalesce((select email as result from app_user where id = _old_.issue__assignee_id  /* delete from issue_worklog where issue_id = $1 | update issue set status = $2 where id = $3 | insert into webhook_event (issue_id, event_type) values ($4, $5) */), $6) from (select _old_.*, issue.assignee_id as issue__assignee_id from project as _old_, issue where issue.id = $7 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.slug as "oldSlug""`,
+                `"update project as _new_ set slug = coalesce((select email as result from app_user where id = _old_._issue__assignee_id_  /* delete from issue_worklog where issue_id = $1 | update issue set status = $2 where id = $3 | insert into webhook_event (issue_id, event_type) values ($4, $5) */), $6) from (select _old_.*, issue.assignee_id as _issue__assignee_id_ from project as _old_, issue where issue.id = $7 and _old_.id = issue.project_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.slug as "oldSlug""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -931,7 +931,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update project as _new_ set name = $1 from (select _old_.*, issue.assignee_id as issue__assignee_id, organization.name as organization__name from project as _old_, issue, organization where issue.id = $2 and _old_.id = issue.project_id and organization.id = _old_.organization_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", (select full_name || $3 || _old_.organization__name as result from app_user where id = _old_.issue__assignee_id) as "assigneeOfOrg""`,
+                `"update project as _new_ set name = $1 from (select _old_.*, issue.assignee_id as _issue__assignee_id_, organization.name as _organization__name_ from project as _old_, issue, organization where issue.id = $2 and _old_.id = issue.project_id and organization.id = _old_.organization_id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", (select full_name || $3 || _old_._organization__name_ as result from app_user where id = _old_._issue__assignee_id_) as "assigneeOfOrg""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

@@ -184,7 +184,7 @@ describe(ctx.label, () => {
             // doc-end
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"merge into project using (select project.rowid as rid_, project.name || :0 || "organization".name as v_1_ from project, "organization" where project.organization_id = "organization".id and lower("organization".name) like lower('%' || :1 || '%') escape '\\') m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_"`,
+                `"merge into project using (select project.rowid as "_rowid_", project.name || :0 || "organization".name as "_value_1_" from project, "organization" where project.organization_id = "organization".id and lower("organization".name) like lower('%' || :1 || '%') escape '\\') "_merge_1_" on (project.rowid = "_merge_1_"."_rowid_") when matched then update set project.name = "_merge_1_"."_value_1_""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

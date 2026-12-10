@@ -296,7 +296,7 @@ describe(ctx.label, () => {
         const result = await connection.selectFrom(tree).select({ id: tree.id }).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive_select_1(id, parentId) as (/* head */  select id as id, parent_id as parentId from issue where id = :0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on issue.id = recursive_select_1.parentId  /* tail */), tree as (select /* hint */ /* cols */  id as id, parentId as parentId from recursive_select_1 window w1 as (partition by id) order by parentId asc, id offset 0 rows) select id as "id" from tree"`,
+            `"with "_recursive_1_"(id, parentId) as (/* head */  select id as id, parent_id as parentId from issue where id = :0 union all select issue.id as id, issue.parent_id as parentId from issue join "_recursive_1_" on issue.id = "_recursive_1_".parentId  /* tail */), tree as (select /* hint */ /* cols */  id as id, parentId as parentId from "_recursive_1_" window w1 as (partition by id) order by parentId asc, id offset 0 rows) select id as "id" from tree"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -336,7 +336,7 @@ describe(ctx.label, () => {
         const result = await connection.selectFrom(tree).select({ id: tree.id }).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive_select_1(id, parentId) as (/* head */  select id as id, parent_id as parentId from issue where id = :0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on issue.id = recursive_select_1.parentId  /* tail */), tree as (select /* hint */ /* cols */  id as id, parentId as parentId from recursive_select_1 window w1 as (partition by id) fetch next :1 rows only) select id as "id" from tree"`,
+            `"with "_recursive_1_"(id, parentId) as (/* head */  select id as id, parent_id as parentId from issue where id = :0 union all select issue.id as id, issue.parent_id as parentId from issue join "_recursive_1_" on issue.id = "_recursive_1_".parentId  /* tail */), tree as (select /* hint */ /* cols */  id as id, parentId as parentId from "_recursive_1_" window w1 as (partition by id) fetch next :1 rows only) select id as "id" from tree"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -376,7 +376,7 @@ describe(ctx.label, () => {
         const result = await connection.selectFrom(tree).select({ id: tree.id }).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive_select_1(id, parentId) as (/* head */  select id as id, parent_id as parentId from issue where id = :0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on issue.id = recursive_select_1.parentId  /* tail */), tree as (select /* hint */ /* cols */  id as id, parentId as parentId from recursive_select_1 window w1 as (partition by id) offset :1 rows fetch next :2 rows only) select id as "id" from tree"`,
+            `"with "_recursive_1_"(id, parentId) as (/* head */  select id as id, parent_id as parentId from issue where id = :0 union all select issue.id as id, issue.parent_id as parentId from issue join "_recursive_1_" on issue.id = "_recursive_1_".parentId  /* tail */), tree as (select /* hint */ /* cols */  id as id, parentId as parentId from "_recursive_1_" window w1 as (partition by id) offset :1 rows fetch next :2 rows only) select id as "id" from tree"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -420,7 +420,7 @@ describe(ctx.label, () => {
         const result = await connection.selectFrom(tree).select({ id: tree.id }).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive_select_1(id, parentId) as (/* head */  select id as id, parent_id as parentId from issue where id = :0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on issue.id = recursive_select_1.parentId  /* tail */), tree as (select /* hint */ /* cols */  id as id, parentId as parentId from recursive_select_1 window w1 as (partition by id) order by parentId asc, id fetch next :1 rows only) select id as "id" from tree"`,
+            `"with "_recursive_1_"(id, parentId) as (/* head */  select id as id, parent_id as parentId from issue where id = :0 union all select issue.id as id, issue.parent_id as parentId from issue join "_recursive_1_" on issue.id = "_recursive_1_".parentId  /* tail */), tree as (select /* hint */ /* cols */  id as id, parentId as parentId from "_recursive_1_" window w1 as (partition by id) order by parentId asc, id fetch next :1 rows only) select id as "id" from tree"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -622,7 +622,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"with result_for_count as (/* head */  select id as id, name as name from project where id <= :0  /* tail */) select count(*) from result_for_count"`,
+            `"with "_count_" as (/* head */  select id as id, name as name from project where id <= :0  /* tail */) select count(*) from "_count_""`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
@@ -686,7 +686,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"with result_for_count as (select /* hint */ /* cols */  id as id, name as name from project where id <= :0 window w1 as (partition by organization_id)) select count(*) from result_for_count"`,
+            `"with "_count_" as (select /* hint */ /* cols */  id as id, name as name from project where id <= :0 window w1 as (partition by organization_id)) select count(*) from "_count_""`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
@@ -738,7 +738,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"with result_for_count as (/* head */  select distinct id as id from project where id <= :0  /* tail */) select count(*) from result_for_count"`,
+            `"with "_count_" as (/* head */  select distinct id as id from project where id <= :0  /* tail */) select count(*) from "_count_""`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [
@@ -796,7 +796,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"with result_for_count as (/* head */  select status as status, count(id) as total from issue group by status  /* tail */) select count(*) from result_for_count"`,
+            `"with "_count_" as (/* head */  select status as status, count(id) as total from issue group by status  /* tail */) select count(*) from "_count_""`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`[]`)
         assertType<
@@ -840,7 +840,7 @@ describe(ctx.label, () => {
         const result = await connection.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, root: rootIssueId }).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive_select_1(result) as /* warmup */ (select id as result from issue where id = :0 union all select issue.id as result from issue join recursive_select_1 on issue.parent_id = recursive_select_1.result) /* end-of-with */ select id as "id", (/* head */  select /* hint */ /* cols */  result as "result" from recursive_select_1  /* tail */) as "root" from project where id = :1"`,
+            `"with "_recursive_1_"(result) as /* warmup */ (select id as result from issue where id = :0 union all select issue.id as result from issue join "_recursive_1_" on issue.parent_id = "_recursive_1_".result) /* end-of-with */ select id as "id", (/* head */  select /* hint */ /* cols */  result as "result" from "_recursive_1_"  /* tail */) as "root" from project where id = :1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -878,7 +878,7 @@ describe(ctx.label, () => {
         const result = await connection.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, tree }).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive_select_1(result) as /* warmup */ (select id as result from issue where id = :0 union all select issue.id as result from issue join recursive_select_1 on issue.parent_id = recursive_select_1.result) /* end-of-with */ select id as "id", (/* head */  select /* hint */ /* cols */  json_arrayagg(result) from recursive_select_1  /* tail */) as "tree" from project where id = :1"`,
+            `"with "_recursive_1_"(result) as /* warmup */ (select id as result from issue where id = :0 union all select issue.id as result from issue join "_recursive_1_" on issue.parent_id = "_recursive_1_".result) /* end-of-with */ select id as "id", (/* head */  select /* hint */ /* cols */  json_arrayagg(result) from "_recursive_1_"  /* tail */) as "tree" from project where id = :1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -914,7 +914,7 @@ describe(ctx.label, () => {
         const result = await connection.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, root: rootIssueId }).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive_select_1(result) as (select id as result from issue where id = :0 union all select issue.id as result from issue join recursive_select_1 on issue.parent_id = recursive_select_1.result) select id as "id", (select /* hint */ /* cols */  result as "result" from recursive_select_1 window w1 as (partition by result)) as "root" from project where id = :1"`,
+            `"with "_recursive_1_"(result) as (select id as result from issue where id = :0 union all select issue.id as result from issue join "_recursive_1_" on issue.parent_id = "_recursive_1_".result) select id as "id", (select /* hint */ /* cols */  result as "result" from "_recursive_1_" window w1 as (partition by result)) as "root" from project where id = :1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -953,7 +953,7 @@ describe(ctx.label, () => {
         const result = await connection.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, root: rootIssueId }).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive_select_1(result) as (select id as result from issue where id = :0 union all select issue.id as result from issue join recursive_select_1 on issue.parent_id = recursive_select_1.result) select id as "id", (select /* hint */ /* cols */  result as "result" from recursive_select_1 window w1 as (partition by result) order by "result" offset 0 rows) as "root" from project where id = :1"`,
+            `"with "_recursive_1_"(result) as (select id as result from issue where id = :0 union all select issue.id as result from issue join "_recursive_1_" on issue.parent_id = "_recursive_1_".result) select id as "id", (select /* hint */ /* cols */  result as "result" from "_recursive_1_" window w1 as (partition by result) order by "result" offset 0 rows) as "root" from project where id = :1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -990,7 +990,7 @@ describe(ctx.label, () => {
         const result = await connection.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, tree }).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive_select_1(result) as (select id as result from issue where id = :0 union all select issue.id as result from issue join recursive_select_1 on issue.parent_id = recursive_select_1.result) select id as "id", (select json_arrayagg(a_2_.result) from (select /* hint */ /* cols */  result as result from recursive_select_1 window w1 as (partition by result) order by result offset 0 rows) a_2_) as "tree" from project where id = :1"`,
+            `"with "_recursive_1_"(result) as (select id as result from issue where id = :0 union all select issue.id as result from issue join "_recursive_1_" on issue.parent_id = "_recursive_1_".result) select id as "id", (select json_arrayagg("_array_2_".result) from (select /* hint */ /* cols */  result as result from "_recursive_1_" window w1 as (partition by result) order by result offset 0 rows) "_array_2_") as "tree" from project where id = :1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1023,7 +1023,7 @@ describe(ctx.label, () => {
         const result = await connection.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, tree }).executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive_select_1(result) as (select id as result from issue where id = :0 union all select issue.id as result from issue join recursive_select_1 on issue.parent_id = recursive_select_1.result) select id as "id", (select json_arrayagg(a_2_.result) from (select result as result from recursive_select_1 order by result offset 0 rows) a_2_) as "tree" from project where id = :1"`,
+            `"with "_recursive_1_"(result) as (select id as result from issue where id = :0 union all select issue.id as result from issue join "_recursive_1_" on issue.parent_id = "_recursive_1_".result) select id as "id", (select json_arrayagg("_array_2_".result) from (select result as result from "_recursive_1_" order by result offset 0 rows) "_array_2_") as "tree" from project where id = :1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1063,7 +1063,7 @@ describe(ctx.label, () => {
 
         expect(ctx.history.length).toBe(2)
         expect(ctx.history[0]!.sql).toMatchInlineSnapshot(
-            `"with recursive_select_1(id, parentId) as (select id as id, parent_id as parentId from issue where project_id = :0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on issue.id = recursive_select_1.parentId) select id as "id", parentId as "parentId" from recursive_select_1 order by id asc, parentId asc"`,
+            `"with "_recursive_1_"(id, parentId) as (select id as id, parent_id as parentId from issue where project_id = :0 union all select issue.id as id, issue.parent_id as parentId from issue join "_recursive_1_" on issue.id = "_recursive_1_".parentId) select id as "id", parentId as "parentId" from "_recursive_1_" order by id asc, parentId asc"`,
         )
         expect(ctx.history[0]!.params).toMatchInlineSnapshot(`
           [
@@ -1071,7 +1071,7 @@ describe(ctx.label, () => {
           ]
         `)
         expect(ctx.history[1]!.sql).toMatchInlineSnapshot(
-            `"with recursive_select_1(id, parentId) as (select id as id, parent_id as parentId from issue where project_id = :0 union all select issue.id as id, issue.parent_id as parentId from issue join recursive_select_1 on issue.id = recursive_select_1.parentId), result_for_count as (select id as id, parentId as parentId from recursive_select_1) select count(*) from result_for_count"`,
+            `"with "_recursive_1_"(id, parentId) as (select id as id, parent_id as parentId from issue where project_id = :0 union all select issue.id as id, issue.parent_id as parentId from issue join "_recursive_1_" on issue.id = "_recursive_1_".parentId), "_count_" as (select id as id, parentId as parentId from "_recursive_1_") select count(*) from "_count_""`,
         )
         expect(ctx.history[1]!.params).toMatchInlineSnapshot(`
           [

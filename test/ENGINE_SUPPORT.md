@@ -546,9 +546,11 @@ from issue group by (select organization_id as result from project where id = is
 ```
 
 MySQL 5.7, 8.0 and 26.10 reject it with 1055 (`Expression #1 of SELECT list is not in GROUP BY clause and contains
-nonaggregated column '….issue.project_id'`, 2026-12-10). The test
-`group-by-a-select-that-refers-to-the-outer-query-used-in-a-fragment` of `select.group-by-alias` is `NOT-SUPPORTED` in
-the MySQL cells and runs in the other databases.
+nonaggregated column '….issue.project_id'`, 2026-12-10), and the same with the select under an `asOptional()`, which
+the library writes again in the group by. The tests
+`group-by-a-select-that-refers-to-the-outer-query-used-in-a-fragment` of `select.group-by-alias` and
+`group-by-a-select-that-refers-to-the-outer-query-under-as-optional` of `select.subquery-shapes` are `NOT-SUPPORTED` in
+the MySQL cells and run in the other databases.
 
 ### MariaDB until 10.5 gives no group when a select of the having repeats the one of the group by
 

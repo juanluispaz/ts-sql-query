@@ -255,6 +255,8 @@ describe(ctx.label, () => {
         expect(rows).toEqual(expected)
     })
 
+    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — the `<<` / `>>` bit-shift operators require SQL Server 2022+; 2019 rejects them (Incorrect syntax near '<').
+    /*
     test('build-fragment-with-args-takes-a-required-column-of-a-left-join', async () => {
         // The id of the assignee is required in app_user and reached with a left join: a required argument takes it, and
         // the result is optional, as assignee.id.add(1) is; issue 3 has no assignee. Inside the object of the assignee,
@@ -298,6 +300,7 @@ describe(ctx.label, () => {
         assertType<Exact<typeof rows, Array<{ id: number; shifted?: number; operation?: number; assignee?: { id: number; shifted: number } }>>>()
         expect(rows).toEqual(expected)
     })
+    */
 
     test('build-fragment-with-args-if-value-takes-a-required-column-of-a-left-join', async () => {
         // The condition over the id of the assignee, reached with a left join, keeps the issue assigned to user 2

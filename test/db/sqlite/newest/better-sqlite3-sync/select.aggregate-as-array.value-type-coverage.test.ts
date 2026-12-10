@@ -421,7 +421,7 @@ describe(ctx.label, () => {
             const row = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(2)).select({ id: tProject.id, issues }).executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select id as id, (select json_group_array(json_object('id', a_1_.id, 'hours', case when typeof(a_1_.hours) in ('real', 'integer') and abs(a_1_.hours) < 9e999 then json(printf('%!.17g', a_1_.hours)) else a_1_.hours end)) from (select id as id, estimated_hours as hours from issue where project_id <= project.id order by hours) as a_1_) as issues from project where id = ?1"`,
+                `"select id as id, (select json_group_array(json_object('id', _array_1_.id, 'hours', case when typeof(_array_1_.hours) in ('real', 'integer') and abs(_array_1_.hours) < 9e999 then json(printf('%!.17g', _array_1_.hours)) else _array_1_.hours end)) from (select id as id, estimated_hours as hours from issue where project_id <= project.id order by hours) as _array_1_) as issues from project where id = ?1"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -893,7 +893,7 @@ describe(ctx.label, () => {
             const row = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, hours }).executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select id as id, (select json_group_array(case when typeof(a_1_.result) in ('real', 'integer') and abs(a_1_.result) < 9e999 then json(printf('%!.17g', a_1_.result)) else a_1_.result end) from (select estimated_hours as result from issue where project_id = project.id order by result) as a_1_) as hours from project where id = ?1"`,
+                `"select id as id, (select json_group_array(case when typeof(_array_1_.result) in ('real', 'integer') and abs(_array_1_.result) < 9e999 then json(printf('%!.17g', _array_1_.result)) else _array_1_.result end) from (select estimated_hours as result from issue where project_id = project.id order by result) as _array_1_) as hours from project where id = ?1"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -930,7 +930,7 @@ describe(ctx.label, () => {
             const row = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, views }).executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select id as id, (select json_group_array(a_1_.result) from (select view_count as result from issue where project_id = project.id order by result) as a_1_) as views from project where id = ?1"`,
+                `"select id as id, (select json_group_array(_array_1_.result) from (select view_count as result from issue where project_id = project.id order by result) as _array_1_) as views from project where id = ?1"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -967,7 +967,7 @@ describe(ctx.label, () => {
             const row = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, refs }).executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select id as id, (select json_group_array(a_1_.result) from (select external_ref as result from issue where project_id = project.id order by result) as a_1_) as refs from project where id = ?1"`,
+                `"select id as id, (select json_group_array(_array_1_.result) from (select external_ref as result from issue where project_id = project.id order by result) as _array_1_) as refs from project where id = ?1"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -1016,7 +1016,7 @@ describe(ctx.label, () => {
             const row = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, stamps }).executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select id as id, (select json_group_array(a_1_.result) from (select created_at as result from issue where project_id = project.id order by result) as a_1_) as stamps from project where id = ?1"`,
+                `"select id as id, (select json_group_array(_array_1_.result) from (select created_at as result from issue where project_id = project.id order by result) as _array_1_) as stamps from project where id = ?1"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -1052,7 +1052,7 @@ describe(ctx.label, () => {
             const row = sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ id: tIssue.id, flags }).executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select id as id, (select json_group_array(a_1_.result) from (select billable as result from issue_worklog where issue_id = issue.id order by result) as a_1_) as flags from issue where id = ?1"`,
+                `"select id as id, (select json_group_array(_array_1_.result) from (select billable as result from issue_worklog where issue_id = issue.id order by result) as _array_1_) as flags from issue where id = ?1"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -1082,7 +1082,7 @@ describe(ctx.label, () => {
         const row = sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ id: tIssue.id, dates }).executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select json_group_array(a_1_.result) from (select work_date as result from issue_worklog where issue_id = issue.id order by result) as a_1_) as dates from issue where id = ?1"`,
+            `"select id as id, (select json_group_array(_array_1_.result) from (select work_date as result from issue_worklog where issue_id = issue.id order by result) as _array_1_) as dates from issue where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1111,7 +1111,7 @@ describe(ctx.label, () => {
         const row = sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ id: tIssue.id, amounts }).executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select json_group_array(case when typeof(a_1_.result) in ('real', 'integer') and abs(a_1_.result) < 9e999 then json(printf('%!.17g', a_1_.result)) else a_1_.result end) from (select billed_amount as result from issue_worklog where issue_id = issue.id order by result) as a_1_) as amounts from issue where id = ?1"`,
+            `"select id as id, (select json_group_array(case when typeof(_array_1_.result) in ('real', 'integer') and abs(_array_1_.result) < 9e999 then json(printf('%!.17g', _array_1_.result)) else _array_1_.result end) from (select billed_amount as result from issue_worklog where issue_id = issue.id order by result) as _array_1_) as amounts from issue where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1167,7 +1167,7 @@ describe(ctx.label, () => {
         const row = sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ id: tIssue.id, clocks }).executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select json_group_array(a_1_.result) from (select started_at as result from issue_worklog where issue_id = issue.id order by result) as a_1_) as clocks from issue where id = ?1"`,
+            `"select id as id, (select json_group_array(_array_1_.result) from (select started_at as result from issue_worklog where issue_id = issue.id order by result) as _array_1_) as clocks from issue where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1196,7 +1196,7 @@ describe(ctx.label, () => {
         const row = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, keys }).executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select json_group_array(a_1_.result) from (select signing_key as result from project_release where project_id = project.id order by result) as a_1_) as keys from project where id = ?1"`,
+            `"select id as id, (select json_group_array(_array_1_.result) from (select signing_key as result from project_release where project_id = project.id order by result) as _array_1_) as keys from project where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1223,7 +1223,7 @@ describe(ctx.label, () => {
         const row = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, days }).executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select json_group_array(a_1_.result) from (select released_on as result from project_release where project_id = project.id order by result) as a_1_) as days from project where id = ?1"`,
+            `"select id as id, (select json_group_array(_array_1_.result) from (select released_on as result from project_release where project_id = project.id order by result) as _array_1_) as days from project where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1251,7 +1251,7 @@ describe(ctx.label, () => {
         const row = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, cutoffs }).executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select json_group_array(a_1_.result) from (select cutoff_time as result from project_release where project_id = project.id order by result) as a_1_) as cutoffs from project where id = ?1"`,
+            `"select id as id, (select json_group_array(_array_1_.result) from (select cutoff_time as result from project_release where project_id = project.id order by result) as _array_1_) as cutoffs from project where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1280,7 +1280,7 @@ describe(ctx.label, () => {
         const row = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, signoffs }).executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select json_group_array(a_1_.result) from (select signed_off_at as result from project_release where project_id = project.id order by result) as a_1_) as signoffs from project where id = ?1"`,
+            `"select id as id, (select json_group_array(_array_1_.result) from (select signed_off_at as result from project_release where project_id = project.id order by result) as _array_1_) as signoffs from project where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1318,7 +1318,7 @@ describe(ctx.label, () => {
             const row = sync(ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ id: tProject.id, refs }).executeSelectOne())
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"select id as id, (select json_group_array(json_object('ref', a_1_.ref, 'cnt', a_1_.cnt)) from (select external_ref as ref, count(id) as cnt from issue where project_id = project.id group by external_ref) as a_1_) as refs from project where id = ?1"`,
+                `"select id as id, (select json_group_array(json_object('ref', _array_1_.ref, 'cnt', _array_1_.cnt)) from (select external_ref as ref, count(id) as cnt from issue where project_id = project.id group by external_ref) as _array_1_) as refs from project where id = ?1"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
@@ -1383,7 +1383,7 @@ describe(ctx.label, () => {
         const row = sync(ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(2)).select({ id: tIssue.id, events }).executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, (select json_group_array(a_1_.result) from (select event_type as result from webhook_event where issue_id = issue.id order by result) as a_1_) as events from issue where id = ?1"`,
+            `"select id as id, (select json_group_array(_array_1_.result) from (select event_type as result from webhook_event where issue_id = issue.id order by result) as _array_1_) as events from issue where id = ?1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -1633,7 +1633,7 @@ describe(ctx.label, () => {
         const row = sync(ctx.conn.selectFromNoTable().select({ data: flags }).executeSelectOne())
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with flagsCte as (select id as id, (approved = 'A') as approved, (invoiced = 1) as invoiced, approved = 'A' and invoiced = 1 as ands from issue_worklog) select (select json_group_array(json_object('id', a_1_.id, 'billable', a_1_.billable, 'approved', a_1_.approved, 'invoiced', a_1_.invoiced, 'ands', a_1_.ands, 'ors', a_1_.ors, 'cteApproved', a_1_.cteApproved, 'cteInvoiced', a_1_.cteInvoiced, 'cteAnds', a_1_.cteAnds, 'inlineApproved', a_1_.inlineApproved, 'inlineInvoiced', a_1_.inlineInvoiced)) from (select issue_worklog.id as id, issue_worklog.billable as billable, (issue_worklog.approved = 'A') as approved, (issue_worklog.invoiced = 1) as invoiced, issue_worklog.approved = 'A' and issue_worklog.billable and issue_worklog.invoiced = 1 as ands, issue_worklog.approved = 'A' or issue_worklog.billable or issue_worklog.invoiced = 1 as ors, flagsCte.approved as cteApproved, flagsCte.invoiced as cteInvoiced, flagsCte.ands as cteAnds, (select (otherWorklog.approved = 'A') as result from issue_worklog as otherWorklog where otherWorklog.id = issue_worklog.id) as inlineApproved, (select (otherWorklog.invoiced = 1) as result from issue_worklog as otherWorklog where otherWorklog.id = issue_worklog.id) as inlineInvoiced from issue_worklog inner join flagsCte on flagsCte.id = issue_worklog.id order by id) as a_1_) as data"`,
+            `"with flagsCte as (select id as id, (approved = 'A') as approved, (invoiced = 1) as invoiced, approved = 'A' and invoiced = 1 as ands from issue_worklog) select (select json_group_array(json_object('id', _array_1_.id, 'billable', _array_1_.billable, 'approved', _array_1_.approved, 'invoiced', _array_1_.invoiced, 'ands', _array_1_.ands, 'ors', _array_1_.ors, 'cteApproved', _array_1_.cteApproved, 'cteInvoiced', _array_1_.cteInvoiced, 'cteAnds', _array_1_.cteAnds, 'inlineApproved', _array_1_.inlineApproved, 'inlineInvoiced', _array_1_.inlineInvoiced)) from (select issue_worklog.id as id, issue_worklog.billable as billable, (issue_worklog.approved = 'A') as approved, (issue_worklog.invoiced = 1) as invoiced, issue_worklog.approved = 'A' and issue_worklog.billable and issue_worklog.invoiced = 1 as ands, issue_worklog.approved = 'A' or issue_worklog.billable or issue_worklog.invoiced = 1 as ors, flagsCte.approved as cteApproved, flagsCte.invoiced as cteInvoiced, flagsCte.ands as cteAnds, (select (otherWorklog.approved = 'A') as result from issue_worklog as otherWorklog where otherWorklog.id = issue_worklog.id) as inlineApproved, (select (otherWorklog.invoiced = 1) as result from issue_worklog as otherWorklog where otherWorklog.id = issue_worklog.id) as inlineInvoiced from issue_worklog inner join flagsCte on flagsCte.id = issue_worklog.id order by id) as _array_1_) as data"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<

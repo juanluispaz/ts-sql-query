@@ -141,7 +141,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update project as _new_ set name = _new_.name || $1 || _old_.organization__name from (select _old_.*, organization.name as organization__name from project as _old_, organization where _old_.id = $2 and _old_.organization_id = organization.id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", _new_.name as "newName", (_old_.name || ' (was) vs ' || _old_.organization__name) as stamp"`,
+                `"update project as _new_ set name = _new_.name || $1 || _old_._organization__name_ from (select _old_.*, organization.name as _organization__name_ from project as _old_, organization where _old_.id = $2 and _old_.organization_id = organization.id for no key update of _old_) as _old_ where _new_.id = _old_.id returning _new_.id as id, _old_.name as "oldName", _new_.name as "newName", (_old_.name || ' (was) vs ' || _old_._organization__name_) as stamp"`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

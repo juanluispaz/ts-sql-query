@@ -591,7 +591,7 @@ describe(ctx.label, () => {
                 .executeUpdateOne()
 
             expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update project set name = $1 where id = $2 returning id as id, exists(select id as result from issue where project_id = project.id) as "hasIssues", (select name as result from organization where id = project.organization_id) as "orgName", ((select json_agg(json_build_object('id', a_1_.id, 'title', a_1_.title)) from (select id as id, title as title from issue where project_id = project.id order by id) as a_1_))::text as issues, (null)::text as "noIssues", old.name as "oldName""`,
+                `"update project set name = $1 where id = $2 returning id as id, exists(select id as result from issue where project_id = project.id) as "hasIssues", (select name as result from organization where id = project.organization_id) as "orgName", ((select json_agg(json_build_object('id', _array_1_.id, 'title', _array_1_.title)) from (select id as id, title as title from issue where project_id = project.id order by id) as _array_1_))::text as issues, (null)::text as "noIssues", old.name as "oldName""`,
             )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [

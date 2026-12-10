@@ -170,7 +170,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, name as name, cast((select json_arrayagg(json_object('id', a_1_.id, 'name', a_1_.name)) from (select id as id, name as name from project where organization_id = organization.id order by id limit 2147483647) as a_1_) as char) as projects from organization where id = ?"`,
+            `"select id as id, name as name, cast((select json_arrayagg(json_object('id', _array_1_.id, 'name', _array_1_.name)) from (select id as id, name as name from project where organization_id = organization.id order by id limit 2147483647) as _array_1_) as char) as projects from organization where id = ?"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -225,7 +225,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, name as name, cast((select json_arrayagg(a_1_.result) from (select concat(name, ?, slug) as result from project where organization_id = organization.id order by result limit 2147483647) as a_1_) as char) as projectNames from organization where id = ?"`,
+            `"select id as id, name as name, cast((select json_arrayagg(_array_1_.result) from (select concat(name, ?, slug) as result from project where organization_id = organization.id order by result limit 2147483647) as _array_1_) as char) as projectNames from organization where id = ?"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -322,7 +322,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, title as title, parent_id as parentId, cast((with recursive recursive_select_1 as (select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue where parentIssue.id = issue.parent_id union all select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue join recursive_select_1 on recursive_select_1.parentId = parentIssue.id) select json_arrayagg(json_object('id', id, 'title', title, 'parentId', parentId)) from recursive_select_1) as char) as ancestors from issue where id = ?"`,
+            `"select id as id, title as title, parent_id as parentId, cast((with recursive _recursive_1_ as (select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue where parentIssue.id = issue.parent_id union all select parentIssue.id as id, parentIssue.title as title, parentIssue.parent_id as parentId from issue as parentIssue join _recursive_1_ on _recursive_1_.parentId = parentIssue.id) select json_arrayagg(json_object('id', id, 'title', title, 'parentId', parentId)) from _recursive_1_) as char) as ancestors from issue where id = ?"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -384,7 +384,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, name as name, cast((select json_arrayagg(json_object('id', a_1_.id, 'title', a_1_.title)) from (select id as id, title as title from issue where project_id = project.id order by id desc limit ?) as a_1_) as char) as lastIssues from project where id = ?"`,
+            `"select id as id, name as name, cast((select json_arrayagg(json_object('id', _array_1_.id, 'title', _array_1_.title)) from (select id as id, title as title from issue where project_id = project.id order by id desc limit ?) as _array_1_) as char) as lastIssues from project where id = ?"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -625,7 +625,7 @@ describe(ctx.label, () => {
         // doc-end
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, cast((select json_arrayagg(json_object('id', a_1_.id, 'body', a_1_.body)) from (select id as id, body as body from issue where project_id = project.id order by id limit 2147483647) as a_1_) as char) as issues from project where id = ?"`,
+            `"select id as id, cast((select json_arrayagg(json_object('id', _array_1_.id, 'body', _array_1_.body)) from (select id as id, body as body from issue where project_id = project.id order by id limit 2147483647) as _array_1_) as char) as issues from project where id = ?"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

@@ -20,10 +20,10 @@ import { ctx } from './setup.js'
 
 // The disallow rules throw a `TsSqlProcessingError` (an `Error`) onto which
 // the InsertQueryBuilder attaches the runtime-only `disallowedProperty` /
-// `disallowedIndex` fields (set via direct assignment in src, not part of the
+// `disallowedRowIndex` fields (set via direct assignment in src, not part of the
 // public typed surface). This shape narrows the caught `unknown` so the
 // assertions read those fields without an `any` local.
-type DisallowError = Error & { disallowedProperty?: unknown; disallowedIndex?: unknown }
+type DisallowError = Error & { disallowedProperty?: unknown; disallowedRowIndex?: unknown }
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -106,7 +106,7 @@ describe(ctx.label, () => {
     test('disallow-if-set-throws-on-second-row-with-disallowed-index', () => {
         // Multi-row branch of `disallowIfSet`. Row 0 omits `body`; row 1
         // stages it. The throw must carry `disallowedProperty: 'body'` AND
-        // `disallowedIndex: 1`.
+        // `disallowedRowIndex: 1`.
         let thrown: unknown
         try {
             ctx.conn
@@ -123,14 +123,14 @@ describe(ctx.label, () => {
         const err = thrown as DisallowError
         expect(err.message).toContain('body must never be staged from the API')
         expect(err.disallowedProperty).toBe('body')
-        expect(err.disallowedIndex).toBe(1)
+        expect(err.disallowedRowIndex).toBe(1)
         expect(thrown instanceof TsSqlError ? thrown.errorReason.reason : undefined).toBe('DISALLOWED_BY_QUERY_RULE')
     })
 
     test('disallow-if-not-set-throws-when-row-is-missing-required-key', () => {
         // Multi-row branch of `disallowIfNotSet`. Row 0 has `title`; row 1
         // omits it. The first missing key on the second row triggers the
-        // throw, carrying `disallowedIndex: 1`.
+        // throw, carrying `disallowedRowIndex: 1`.
         let thrown: unknown
         try {
             ctx.conn
@@ -147,7 +147,7 @@ describe(ctx.label, () => {
         const err = thrown as DisallowError
         expect(err.message).toContain('title is mandatory in bulk import')
         expect(err.disallowedProperty).toBe('title')
-        expect(err.disallowedIndex).toBe(1)
+        expect(err.disallowedRowIndex).toBe(1)
     })
 
     test('disallow-if-value-throws-when-any-row-passes-the-value-gate', () => {
@@ -170,7 +170,7 @@ describe(ctx.label, () => {
         const err = thrown as DisallowError
         expect(err.message).toContain('body must be staged by the workflow')
         expect(err.disallowedProperty).toBe('body')
-        expect(err.disallowedIndex).toBe(1)
+        expect(err.disallowedRowIndex).toBe(1)
     })
 
     test('disallow-if-no-value-throws-when-any-row-fails-the-value-gate', () => {
@@ -193,14 +193,14 @@ describe(ctx.label, () => {
         const err = thrown as DisallowError
         expect(err.message).toContain('body is required for every row')
         expect(err.disallowedProperty).toBe('body')
-        expect(err.disallowedIndex).toBe(1)
+        expect(err.disallowedRowIndex).toBe(1)
     })
 
     test('disallow-any-other-set-throws-on-row-with-extra-column', () => {
         // Multi-row branch of `disallowAnyOtherSet`. Row 0 only stages
         // allowed columns; row 1 sneaks in `published`, which is not in the
         // allow-list → throws with `disallowedProperty: 'published'`,
-        // `disallowedIndex: 1`.
+        // `disallowedRowIndex: 1`.
         let thrown: unknown
         try {
             ctx.conn
@@ -217,7 +217,7 @@ describe(ctx.label, () => {
         const err = thrown as DisallowError
         expect(err.message).toContain('only org/name/slug may be bulk-imported')
         expect(err.disallowedProperty).toBe('published')
-        expect(err.disallowedIndex).toBe(1)
+        expect(err.disallowedRowIndex).toBe(1)
     })
 
     test('disallow-any-other-set-permits-rows-when-every-set-is-allowed', async () => {
@@ -299,7 +299,7 @@ describe(ctx.label, () => {
         // The Error-INSTANCE overload of `disallowIfValue` on the plain
         // multi-row chain. Passing an `Error` object instead of a message throws
         // THAT SAME instance as-is — not wrapped in a TsSqlError — carrying
-        // `disallowedProperty` and the per-row `disallowedIndex`. Row 0 has
+        // `disallowedProperty` and the per-row `disallowedRowIndex`. Row 0 has
         // `body: null` (fails the value gate); row 1 has `body: 'real'` (passes)
         // → the guard fires on row 1.
         const sentinel = new Error('body must be staged by the workflow')
@@ -318,14 +318,14 @@ describe(ctx.label, () => {
         expect(caught).toBe(sentinel)
         const err = caught as DisallowError
         expect(err.disallowedProperty).toBe('body')
-        expect(err.disallowedIndex).toBe(1)
+        expect(err.disallowedRowIndex).toBe(1)
     })
 
     test('multi-row-disallow-set-not-set-no-value-and-any-other-set-error-instances-thrown-as-is', () => {
         // The Error-INSTANCE overload on the MULTI-ROW branch of the four disallow
         // guards. Each throws the caller's own instance as-is and decorates it with
-        // BOTH `disallowedProperty` and the per-row `disallowedIndex`. Every row 0
-        // is clean and every row 1 carries the violation, so `disallowedIndex` is 1
+        // BOTH `disallowedProperty` and the per-row `disallowedRowIndex`. Every row 0
+        // is clean and every row 1 carries the violation, so `disallowedRowIndex` is 1
         // in all four cases: that field is the only observable separating this
         // branch from the single-row one.
         const setSentinel = new Error('body must never be staged from the API')
@@ -344,7 +344,7 @@ describe(ctx.label, () => {
         expect(caughtSet).toBe(setSentinel)
         const setErr = caughtSet as DisallowError
         expect(setErr.disallowedProperty).toBe('body')
-        expect(setErr.disallowedIndex).toBe(1)
+        expect(setErr.disallowedRowIndex).toBe(1)
 
         const notSetSentinel = new Error('body is mandatory in bulk import')
         let caughtNotSet: unknown
@@ -362,7 +362,7 @@ describe(ctx.label, () => {
         expect(caughtNotSet).toBe(notSetSentinel)
         const notSetErr = caughtNotSet as DisallowError
         expect(notSetErr.disallowedProperty).toBe('body')
-        expect(notSetErr.disallowedIndex).toBe(1)
+        expect(notSetErr.disallowedRowIndex).toBe(1)
 
         const noValueSentinel = new Error('body is required for every row')
         let caughtNoValue: unknown
@@ -380,7 +380,7 @@ describe(ctx.label, () => {
         expect(caughtNoValue).toBe(noValueSentinel)
         const noValueErr = caughtNoValue as DisallowError
         expect(noValueErr.disallowedProperty).toBe('body')
-        expect(noValueErr.disallowedIndex).toBe(1)
+        expect(noValueErr.disallowedRowIndex).toBe(1)
 
         const anyOtherSentinel = new Error('only core fields may be bulk-imported')
         let caughtAnyOther: unknown
@@ -398,7 +398,7 @@ describe(ctx.label, () => {
         expect(caughtAnyOther).toBe(anyOtherSentinel)
         const anyOtherErr = caughtAnyOther as DisallowError
         expect(anyOtherErr.disallowedProperty).toBe('body')
-        expect(anyOtherErr.disallowedIndex).toBe(1)
+        expect(anyOtherErr.disallowedRowIndex).toBe(1)
     })
 
     test('multi-row-disallow-any-other-set-ignores-payload-keys-that-are-not-columns', async () => {

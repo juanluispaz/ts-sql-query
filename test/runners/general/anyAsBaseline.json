@@ -109,7 +109,7 @@
     "sqlBuilders/oracle/OracleSqlBuilder.ts": { "any": 0, "instanceof": 30, "predicate": 0, "bridgeCall": 0 },
     "sqlBuilders/postgreSql/PostgreSqlSqlBuilder.ts": { "any": 0, "instanceof": 16, "predicate": 0, "bridgeCall": 0 },
     "sqlBuilders/queryData.ts": { "any": 0, "instanceof": 4, "predicate": 1, "bridgeCall": 0 },
-    "sqlBuilders/sqlServer/SqlServerSqlBuilder.ts": { "any": 0, "instanceof": 19, "predicate": 0, "bridgeCall": 0 },
+    "sqlBuilders/sqlServer/SqlServerSqlBuilder.ts": { "any": 0, "instanceof": 20, "predicate": 0, "bridgeCall": 0 },
     "sqlBuilders/sqlite/SqliteSqlBuilder.ts": { "any": 0, "instanceof": 18, "predicate": 0, "bridgeCall": 0 },
     "sqlBuilders/temporalSql.ts": { "any": 0, "instanceof": 5, "predicate": 0, "bridgeCall": 0 },
     "sqlBuilders/uuidTextSql.ts": { "any": 0, "instanceof": 2, "predicate": 1, "bridgeCall": 0 },

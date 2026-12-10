@@ -12,10 +12,10 @@ import { ctx } from './setup.js'
 
 // The disallow rules throw a `TsSqlProcessingError` (an `Error`) onto which
 // the InsertQueryBuilder attaches the runtime-only `disallowedProperty` /
-// `disallowedIndex` fields (set via direct assignment in src, not part of the
+// `disallowedRowIndex` fields (set via direct assignment in src, not part of the
 // public typed surface). This shape narrows the caught `unknown` so the
 // assertions read those fields without an `any` local.
-type DisallowError = Error & { disallowedProperty?: unknown; disallowedIndex?: unknown }
+type DisallowError = Error & { disallowedProperty?: unknown; disallowedRowIndex?: unknown }
 
 describe(ctx.label, () => {
     beforeAll(() => ctx.up(), ctx.timeoutMs)
@@ -2124,7 +2124,7 @@ describe(ctx.label, () => {
         // Multi-row branch of the shaped `disallowIfSet`. Row 0 omits the renamed
         // `archived` (its column is optional); row 1 stages it → throws with the
         // renamed key as `disallowedProperty` and the row index as
-        // `disallowedIndex`.
+        // `disallowedRowIndex`.
         let thrown: unknown
         try {
             ctx.conn
@@ -2142,7 +2142,7 @@ describe(ctx.label, () => {
         const err = thrown as DisallowError
         expect(err.message).toContain('archived must never be staged in bulk import')
         expect(err.disallowedProperty).toBe('archived')
-        expect(err.disallowedIndex).toBe(1)
+        expect(err.disallowedRowIndex).toBe(1)
         expect(thrown instanceof TsSqlError ? thrown.errorReason.reason : undefined).toBe('DISALLOWED_BY_QUERY_RULE')
     })
 
@@ -2170,7 +2170,7 @@ describe(ctx.label, () => {
         const err = thrown as DisallowError
         expect(err.message).toContain('slug is mandatory in bulk import')
         expect(err.disallowedProperty).toBe('projectSlug')
-        expect(err.disallowedIndex).toBe(1)
+        expect(err.disallowedRowIndex).toBe(1)
     })
 
     test('shaped-multi-row-disallow-if-value', () => {
@@ -2194,7 +2194,7 @@ describe(ctx.label, () => {
         const err = thrown as DisallowError
         expect(err.message).toContain('archived must be set by the workflow')
         expect(err.disallowedProperty).toBe('archived')
-        expect(err.disallowedIndex).toBe(1)
+        expect(err.disallowedRowIndex).toBe(1)
     })
 
     test('shaped-multi-row-disallow-if-no-value', () => {
@@ -2218,14 +2218,14 @@ describe(ctx.label, () => {
         const err = thrown as DisallowError
         expect(err.message).toContain('archived is required for every row')
         expect(err.disallowedProperty).toBe('archived')
-        expect(err.disallowedIndex).toBe(1)
+        expect(err.disallowedRowIndex).toBe(1)
     })
 
     test('shaped-multi-row-disallow-any-other-set', () => {
         // Multi-row branch of the shaped `disallowAnyOtherSet`. Row 0 stages only
         // allowed renamed keys; row 1 stages the renamed `isPublished`, not in the
         // allow-list → throws with the renamed key as `disallowedProperty` and the
-        // row index as `disallowedIndex`.
+        // row index as `disallowedRowIndex`.
         let thrown: unknown
         try {
             ctx.conn
@@ -2243,7 +2243,7 @@ describe(ctx.label, () => {
         const err = thrown as DisallowError
         expect(err.message).toContain('only org/name/slug may be bulk-imported')
         expect(err.disallowedProperty).toBe('isPublished')
-        expect(err.disallowedIndex).toBe(1)
+        expect(err.disallowedRowIndex).toBe(1)
     })
 
     test('shaped-multi-row-disallow-if-value-error-instance', () => {
@@ -2251,7 +2251,7 @@ describe(ctx.label, () => {
         // multi-row chain. Passing an `Error` object instead of a message throws
         // THAT SAME instance as-is — not wrapped in a TsSqlError — with the
         // tripped renamed key as `disallowedProperty` and the row index as
-        // `disallowedIndex`. Row 1 stages the renamed `archived` with a value,
+        // `disallowedRowIndex`. Row 1 stages the renamed `archived` with a value,
         // so the guard fires on row 1.
         const sentinel = new Error('archived must be set by the workflow')
         let caught: unknown
@@ -2270,7 +2270,7 @@ describe(ctx.label, () => {
         expect(caught).toBe(sentinel)
         const err = caught as DisallowError
         expect(err.disallowedProperty).toBe('archived')
-        expect(err.disallowedIndex).toBe(1)
+        expect(err.disallowedRowIndex).toBe(1)
     })
 
     // A shaped `.setIfValue({k: null})` where the renamed key maps a defaulted,

@@ -1013,7 +1013,7 @@ describe(ctx.label, () => {
         // one, handed an `Error` object instead of a message, throws THAT SAME
         // instance rather than wrapping it in a library error; the only mutation is
         // decorating the caller's own object with `disallowedProperty`. No
-        // `disallowedIndex` is set on the single-row branch — that field is the
+        // `disallowedRowIndex` is set on the single-row branch — that field is the
         // multi-row branch's signature.
         //
         // Nothing is inserted: every chain throws before `executeInsert`.
@@ -1032,7 +1032,7 @@ describe(ctx.label, () => {
         }
         expect(caughtSet).toBe(setSentinel)
         expect((caughtSet as { disallowedProperty?: unknown }).disallowedProperty).toBe('body')
-        expect((caughtSet as { disallowedIndex?: unknown }).disallowedIndex).toBeUndefined()
+        expect((caughtSet as { disallowedRowIndex?: unknown }).disallowedRowIndex).toBeUndefined()
 
         // `body` is NOT staged -> fires.
         const notSetSentinel = new Error('body is mandatory on this endpoint')
@@ -1047,7 +1047,7 @@ describe(ctx.label, () => {
         }
         expect(caughtNotSet).toBe(notSetSentinel)
         expect((caughtNotSet as { disallowedProperty?: unknown }).disallowedProperty).toBe('body')
-        expect((caughtNotSet as { disallowedIndex?: unknown }).disallowedIndex).toBeUndefined()
+        expect((caughtNotSet as { disallowedRowIndex?: unknown }).disallowedRowIndex).toBeUndefined()
 
         // `body` is staged as null, so it fails the value gate -> fires.
         const noValueSentinel = new Error('body must carry a value')
@@ -1062,7 +1062,7 @@ describe(ctx.label, () => {
         }
         expect(caughtNoValue).toBe(noValueSentinel)
         expect((caughtNoValue as { disallowedProperty?: unknown }).disallowedProperty).toBe('body')
-        expect((caughtNoValue as { disallowedIndex?: unknown }).disallowedIndex).toBeUndefined()
+        expect((caughtNoValue as { disallowedRowIndex?: unknown }).disallowedRowIndex).toBeUndefined()
 
         // `body` is a real column outside the allow-list -> fires.
         const anyOtherSentinel = new Error('only core fields may be set here')
@@ -1077,7 +1077,7 @@ describe(ctx.label, () => {
         }
         expect(caughtAnyOther).toBe(anyOtherSentinel)
         expect((caughtAnyOther as { disallowedProperty?: unknown }).disallowedProperty).toBe('body')
-        expect((caughtAnyOther as { disallowedIndex?: unknown }).disallowedIndex).toBeUndefined()
+        expect((caughtAnyOther as { disallowedRowIndex?: unknown }).disallowedRowIndex).toBeUndefined()
     })
 
     test('disallow-any-other-set-ignores-a-payload-key-that-is-not-a-column', async () => {

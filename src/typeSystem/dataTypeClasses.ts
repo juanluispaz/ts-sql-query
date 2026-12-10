@@ -1,12 +1,19 @@
 import type { DataTypeClass } from './dataTypeClass.js'
 import { sameTypeClassOf } from '../nodes/dataTypeClassOf.js'
-import { conditionDataType, registeredDataType } from './dataTypeRegistry.js'
+import { conditionDataType, registeredDataType, unknownDataType } from './dataTypeRegistry.js'
 import { unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
 import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
 
 /** The class a method that takes a data type gets: the class itself, or the class of a built-in data type by its name */
 export function dataTypeClassFrom(type: string | DataTypeClass): DataTypeClass {
-    return typeof type === 'string' ? registeredDataType(type) : type
+    if (typeof type === 'string') {
+        return registeredDataType(type)
+    }
+    if (typeof type !== 'function') {
+        // From JavaScript, or a class that a cycle of imports leaves undefined
+        throw unknownDataType(type)
+    }
+    return type
 }
 
 /**

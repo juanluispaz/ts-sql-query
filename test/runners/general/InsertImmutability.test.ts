@@ -48,7 +48,7 @@ function built(query: { query(): string; params(): unknown[] }): Built {
 
 const noValue: number | null = null
 
-type DisallowedError = Error & { disallowedProperty?: string; disallowedIndex?: number }
+type DisallowedError = Error & { disallowedProperty?: string; disallowedRowIndex?: number }
 
 function thrownBy(fn: () => unknown): unknown {
     try {
@@ -267,7 +267,7 @@ describe('InsertImmutability', () => {
         })
 
         expect(thrownBy(() => base.disallowIfValue(error, 'note'))).toBe(error)
-        expect(error).toMatchObject({ disallowedProperty: 'note', disallowedIndex: 1 })
+        expect(error).toMatchObject({ disallowedProperty: 'note', disallowedRowIndex: 1 })
         expect(base.query()).toBe(sql)
         expect(base.params()).toBe(params)
         expect(params).toEqual(['a', 1, null, 'b', null, 'x'])

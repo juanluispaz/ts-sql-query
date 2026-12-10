@@ -938,6 +938,9 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
             return sqlBuilder.queryRunner
                 .executeQuery('executeFunction', query, queryParams, executionContext)
                 .then((value) => {
+                    if (value === undefined) {
+                        throw new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
+                    }
                     let result
                     try {
                         result = sqlBuilder.transformValueFromDB(value, functionCall, 'resultColumn', resultColumns[0])
@@ -947,9 +950,6 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
                         } else {
                             throw new TsSqlProcessingError({ reason: 'INVALID_VALUE_RECEIVED_FROM_DATABASE', value, typeName: type }, e)
                         }
-                    }
-                    if (value === undefined) {
-                        throw new TsSqlProcessingError({ reason: 'NO_RESULT' }, 'No result returned by the database')
                     }
                     if (result === null && required !== 'optional') {
                         throw new TsSqlProcessingError(

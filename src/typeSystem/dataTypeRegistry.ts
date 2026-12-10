@@ -60,14 +60,19 @@ export function registerDataTypeOfPatternName(resolver: (name: string) => DataTy
 export function registeredDataType(name: string): DataTypeClass {
     const result = dataTypes[name] ?? dataTypeOfPatternName?.(name)
     if (!result) {
-        throw new TsSqlProcessingError(
-            { reason: 'UNKNOWN_DATA_TYPE', typeName: name },
-            'Unknown data type: ' +
-                valueForMessage(name) +
-                '; a data type of yours is given by its class, or by its type name once registered with registerDataType',
-        )
+        throw unknownDataType(name)
     }
     return result
+}
+
+/** The error of a data type given by a name nobody registered, or by something that is neither a name nor a class */
+export function unknownDataType(type: unknown): TsSqlProcessingError {
+    return new TsSqlProcessingError(
+        { reason: 'UNKNOWN_DATA_TYPE', typeName: typeof type === 'string' ? type : undefined },
+        'Unknown data type: ' +
+            valueForMessage(type) +
+            '; a data type of yours is given by its class, or by its type name once registered with registerDataType',
+    )
 }
 
 /** The class of the boolean of a condition (BooleanConditionType), a data type only the run time knows: no type name */

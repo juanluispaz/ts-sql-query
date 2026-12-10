@@ -514,7 +514,7 @@ change the object they are given, in place: **the caller gives them a copy** (`c
 same one ([`InsertImmutability.test.ts`](../../test/runners/general/InsertImmutability.test.ts)).
 
 The `disallow*` methods check the values already set when they are called and throw `DISALLOWED_BY_QUERY_RULE` (or
-the error given, with `disallowedProperty` and, for a row of a multiple insert, `disallowedIndex`). They change
+the error given, with `disallowedProperty` and, for a row of an insert of several rows, `disallowedRowIndex`, from 0). They change
 nothing and return the same query. The `*When(when, ...)` forms of `AbstractSetsQueryBuilder` call the method only
 when `when` is true.
 

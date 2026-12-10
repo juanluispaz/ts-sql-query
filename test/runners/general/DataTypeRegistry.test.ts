@@ -176,6 +176,11 @@ describe('DataTypeRegistry', () => {
 
     test('a-type-name-nobody-registered-is-an-error', () => {
         expect(reasonOf(() => conn.const(1, 'Nobody' as any))).toBe('UNKNOWN_DATA_TYPE')
+        // Neither a name nor a class, like a class that a cycle of imports leaves undefined
+        for (const type of [undefined, null, 5, {}] as any[]) {
+            expect(reasonOf(() => conn.const(1, type))).toBe('UNKNOWN_DATA_TYPE')
+            expect(reasonOf(() => conn.fragmentWithType(type, 'required'))).toBe('UNKNOWN_DATA_TYPE')
+        }
         expect(
             reasonOf(
                 () =>

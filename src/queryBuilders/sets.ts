@@ -1,3 +1,4 @@
+import { valueForMessage } from '../errors/valueForMessage.js'
 import type { SqlBuilderForWalks } from '../sqlBuilders/SqlBuilder.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { isObjectLike } from '../objects/plainObjects.js'
@@ -155,17 +156,11 @@ export function disallowOtherSets(error: string | Error, sets: Sets, shape: obje
 }
 
 function throwDisallowed(error: string | Error, property: string, rowIndex: number | undefined): never {
-    if (rowIndex === undefined) {
-        if (typeof error === 'string') {
-            error = new TsSqlProcessingError({ reason: 'DISALLOWED_BY_QUERY_RULE', message: error, disallowedProperty: property }, error)
-        }
-        throw Object.assign(error, { disallowedProperty: property })
-    }
+    const details = rowIndex === undefined ? { disallowedProperty: property } : { disallowedProperty: property, disallowedRowIndex: rowIndex }
     if (typeof error === 'string') {
-        error = new TsSqlProcessingError(
-            { reason: 'DISALLOWED_BY_QUERY_RULE', message: error, disallowedProperty: property, disallowedRowIndex: rowIndex },
-            error,
-        )
+        // What is read in a log says the property, and which row
+        const where = ' (property ' + valueForMessage(property) + (rowIndex === undefined ? '' : ' of the row at index ' + rowIndex) + ')'
+        error = new TsSqlProcessingError({ reason: 'DISALLOWED_BY_QUERY_RULE', message: error, ...details }, error + where)
     }
-    throw Object.assign(error, { disallowedProperty: property, disallowedIndex: rowIndex })
+    throw Object.assign(error, details)
 }

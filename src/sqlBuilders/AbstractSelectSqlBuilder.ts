@@ -2376,9 +2376,11 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             // The value is the user's, in a set or a row: classified here, where the SQL builder reads it
             return this.appendValueForColumn(column, operandOf(value), context, forceTypeCast)
         } catch (e) {
-            if (e instanceof TsSqlError && e.errorReason.reason === 'INVALID_VALUE_TO_SEND_TO_DATABASE') {
+            if (e instanceof TsSqlError && e.errorReason.reason === 'INVALID_VALUE_TO_SEND_TO_DATABASE' && e.errorReason.columnPath === undefined) {
                 e.errorReason.columnPath = columnPath
                 e.errorReason.rowIndex = rowIndex
+                // What is read in a log says the column, and which row
+                e.message += ' (column ' + columnPath + (rowIndex === undefined ? '' : ' of the row at index ' + rowIndex) + ')'
                 // The name in the database of the table, view or values the value goes to, as a database error names it
                 e.errorReason.tableName = tableOrViewImplOf(asDBColumnValueSource(column)[impl].tableOrView).name
             }

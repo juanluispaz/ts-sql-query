@@ -266,7 +266,8 @@ jobs:
   publish-v1:
     if: inputs.release_type == 'v1'
     name: build & publish (v1 legacy)
-    runs-on: ubuntu-latest
+    # Prisma 4.5.0 does not support OpenSSL 3.5, included in newer Ubuntu versions
+    runs-on: ubuntu-24.04
     environment: npm-release
 
     steps:

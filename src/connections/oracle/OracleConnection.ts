@@ -199,8 +199,8 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
 
     /**
      * Minimum Oracle Database version the generated SQL must support, encoded as
-     * `major * 1_000_000 + minor * 1_000 + patch` (e.g. `23_009_000` for Oracle
-     * Database 23.9). Defaults to `Number.POSITIVE_INFINITY` (latest). Recognized
+     * `major * 1_000_000 + minor * 1_000 + patch` with the version number, not the one
+     * in the name: `21_003_000` for Oracle 21c, `23_026_000` for Oracle 26ai (23.26). Defaults to `Number.POSITIVE_INFINITY` (latest). Recognized
      * breakpoints:
      *   - `>= 23_004_000` (Oracle Database 23ai) — `Values` emits
      *     the SQL-standard `WITH name(cols) AS (VALUES (…), …)` table constructor

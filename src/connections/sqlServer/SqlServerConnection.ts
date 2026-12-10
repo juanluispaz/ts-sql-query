@@ -75,8 +75,9 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractC
 
     /**
      * Minimum SQL Server version the generated SQL must support, encoded as
-     * `major * 1_000_000 + minor * 1_000 + patch` (e.g. `16_000_000` for SQL
-     * Server 2022, whose internal version is 16.0). Defaults to
+     * `major * 1_000_000 + minor * 1_000 + patch` with the version number of the
+     * server, not the year of its name nor the compatibility level of the database: `15_000_000` for SQL Server 2019
+     * (15.0), `16_000_000` for 2022 (16.0), `17_000_000` for 2025 (17.0). Defaults to
      * `Number.POSITIVE_INFINITY` (latest). Recognized breakpoints:
      *   - `>= 16_000_000` (SQL Server 2022) — `minValue` / `maxValue` use the
      *     native `LEAST(a, b)` / `GREATEST(a, b)` as the inner expression instead

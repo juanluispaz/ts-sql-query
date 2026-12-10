@@ -36,15 +36,15 @@ What isn't offered doesn't compile on this connection. On a version older than t
 
 ## Compatibility version
 
-The `compatibilityVersion` property says which Oracle Database version the SQL must work on, encoded as the integer `major * 1_000_000 + minor * 1_000 + patch` — e.g. `23_009_000` for Oracle Database 23.9. The default is `Number.POSITIVE_INFINITY` (latest).
+The `compatibilityVersion` property says which Oracle Database version the SQL must work on, encoded as the integer `major * 1_000_000 + minor * 1_000 + patch` — with **the version number, not the one of its name**: Oracle 21c is `21_003_000`, and Oracle 26ai is the version 23.26 (see [The name and the number of a version](versions.md#the-name-and-the-number-of-a-version)). The default is `Number.POSITIVE_INFINITY` (latest).
 
-It changes something on Oracle older than 23ai: [What `compatibilityVersion` changes](versions.md#what-compatibilityversion-changes). You can set it to your real version even where nothing changes today: a later version of ts-sql-query may use it. The versions ts-sql-query is tested on, and the limits of each one, are in [Versions and limitations](versions.md).
+It changes something on Oracle older than 23ai (23.4): [What `compatibilityVersion` changes](versions.md#what-compatibilityversion-changes). You can set it to your real version even where nothing changes today: a later version of ts-sql-query may use it. The versions ts-sql-query is tested on, and the limits of each one, are in [Versions and limitations](versions.md).
 
 ```ts
 import { OracleConnection } from "ts-sql-query/oracle";
 
 class DBConnection extends OracleConnection<'DBConnection'> {
-    protected override compatibilityVersion = 23_009_000
+    protected override compatibilityVersion = 21_003_000 // Oracle 21c
 }
 ```
 

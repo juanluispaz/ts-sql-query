@@ -260,7 +260,8 @@ interface Connection {
     insensitiveCollation?: string | undefined
     /**
      * Protected property with the minimum version of the database the SQL must support: major * 1_000_000 + minor * 1_000 + patch.
-     * For example, 10_005_000 for MariaDB 10.5. By default, the latest version.
+     * For example, 10_005_000 for MariaDB 10.5, or 16_000_000 for SQL Server 2022, whose version number is 16.0.
+     * By default, the latest version.
      */
     compatibilityVersion: number
     /**

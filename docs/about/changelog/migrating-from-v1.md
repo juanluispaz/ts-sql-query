@@ -309,16 +309,16 @@ Everything in this section compiles, and nothing warns you about it. Each item s
 
 ### Set the version of your database
 
-Every connection has one `compatibilityVersion`, and its default is the latest version of each database: the library emits the most modern SQL, whatever your server runs. **On an older server, queries that worked in v1 now fail**, until you declare the version. It is encoded as `major * 1_000_000 + minor * 1_000 + patch`:
+Every connection has one `compatibilityVersion`, and its default is the latest version of each database: the library emits the most modern SQL, whatever your server runs. **On an older server, queries that worked in v1 now fail**, until you declare the version. It is encoded as `major * 1_000_000 + minor * 1_000 + patch`, with the version number of the database, which on SQL Server and Oracle isn't the one in its name: SQL Server 2022 is the version 16.0, and Oracle 26ai is the 23.26.
 
 <!-- doc-code-snippet-template: sqlserver -->
 ```ts
 class DBConnection extends SqlServerConnection<'DBConnection'> {
-    protected override compatibilityVersion = 16_000_000 // SQL Server 2022
+    protected override compatibilityVersion = 16_000_000 // SQL Server 2022, whose version number is 16.0
 }
 ```
 
-| If your database is older than | Value for that version | What the default emits and it doesn't accept |
+| If your database is older than | Set `compatibilityVersion` to | What the default emits and it doesn't accept |
 |---|---|---|
 | [PostgreSQL](../../databases/postgresql/index.md#compatibility-version) 18 | `17_000_000` | `oldValues()` as `returning old.column` |
 | [MySQL](../../databases/mysql/index.md#compatibility-version) 9 | `8_004_000` | An `in` of several times, for which MySQL 8 gives other rows with Bun SQL or with a subquery among them |
@@ -333,9 +333,9 @@ class DBConnection extends SqlServerConnection<'DBConnection'> {
 | SQLite 3.38 | `3_037_000` | `unixepoch(x)` |
 | SQLite 3.35 | `3_034_000` | `insert ... returning` to read the last inserted id |
 | SQLite 3.30 | `3_029_000` | `nulls first`, `nulls last` |
-| [SQL Server](../../databases/sqlserver/index.md#compatibility-version) 2025 | `16_000_000` | `current_date`, `json_arrayagg`, `json_object`, `substring` without a length |
-| SQL Server 2022 | `15_000_000` | `greatest`, `least` |
-| [Oracle](../../databases/oracle/index.md#compatibility-version) 23ai | `19_000_000` | `Values` written with the `values` table constructor, `from` in an update, `using` in a delete |
+| [SQL Server](../../databases/sqlserver/versions.md#the-name-and-the-number-of-a-version) 2025 (17.0) | `16_000_000`, which is SQL Server 2022 | `current_date`, `json_arrayagg`, `json_object`, `substring` without a length |
+| SQL Server 2022 (16.0) | `15_000_000`, which is SQL Server 2019 | `greatest`, `least` |
+| [Oracle](../../databases/oracle/versions.md#the-name-and-the-number-of-a-version) 23ai (23.4) | `21_003_000`, which is Oracle 21c, or `19_000_000`, 19c | `Values` written with the `values` table constructor, `from` in an update, `using` in a delete |
 
 This only chooses the syntax. The changes in values and transactions apply whatever the version.
 

@@ -36,7 +36,7 @@ What isn't offered doesn't compile on this connection. On a version older than t
 
 ## Compatibility version
 
-The `compatibilityVersion` property says which PostgreSQL version the SQL must work on, encoded as the integer `major * 1_000_000 + minor * 1_000 + patch` — e.g. `18_000_000` for PostgreSQL 18, `17_000_000` for PostgreSQL 17. The numeric separator `_` is for readability only (`18_000_000 === 18000000`). The default is `Number.POSITIVE_INFINITY` (latest).
+The `compatibilityVersion` property says which PostgreSQL version the SQL must work on, encoded as the integer `major * 1_000_000 + minor * 1_000 + patch` — e.g. `18_000_000` for PostgreSQL 18, `17_000_000` for PostgreSQL 17. The numeric separator `_` is for readability only (`18_000_000 === 18000000`). The number `server_version_num` gives (`170005` for 17.5) is written another way: it isn't this value. The default is `Number.POSITIVE_INFINITY` (latest).
 
 It changes something on PostgreSQL older than 18: [What `compatibilityVersion` changes](versions.md#what-compatibilityversion-changes). You can set it to your real version even where nothing changes today: a later version of ts-sql-query may use it. The versions ts-sql-query is tested on, and the limits of each one, are in [Versions and limitations](versions.md).
 

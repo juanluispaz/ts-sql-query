@@ -2,18 +2,39 @@
 
 The SQL Server versions ts-sql-query is tested on, and what a query that compiles can meet when it runs on one of them: an error of the database, or a result you don't expect. Read it to choose a version, or when the database rejects a query.
 
-**The minimum version tested is SQL Server 2019.**
+**The minimum version tested is SQL Server 2019, whose version number is 15.0.**
+
+## The name and the number of a version
+
+SQL Server is sold with a year, like SQL Server 2022, but its version number is another one, 16.0. Microsoft's documentation uses the year, and so does this page. **`compatibilityVersion` takes the number, not the year:**
+
+| Name | Version number | `compatibilityVersion` |
+|---|---|---|
+| SQL Server 2025 | 17.0 | Not needed: it's the newest one. `17_000_000`, if you set it |
+| SQL Server 2022 | 16.0 | `16_000_000` |
+| SQL Server 2019 | 15.0 | `15_000_000` |
+
+To know the one of your server, ask for its number. It gives something like `17.0.4075.5`, where the first part, 17, says it's SQL Server 2025:
+
+```sql
+select serverproperty('ProductVersion')
+```
+
+!!! warning "Two numbers that aren't the version"
+
+    - **The year**: `compatibilityVersion = 2022` means a version older than every other one, and the library writes the SQL of the oldest, without an error.
+    - **The compatibility level of the database** (150, 160, 170), which SQL Server sets apart for each database, and can be older than the server: it isn't the value of `compatibilityVersion` either. What the library writes for a version also runs in a database with an older level, at least from 150; only `customWindow` needs the level 160.
 
 ## Versions tested
 
-ts-sql-query is tested against real databases of SQL Server 2019, 2022 and 2025. A version older than 2019 isn't run.
+ts-sql-query is tested against real databases of SQL Server 2019 (15.0), 2022 (16.0) and 2025 (17.0). A version older than 2019 isn't run.
 
 ## What needs a newer version
 
 | What | From SQL Server | On an older version | What to do there |
 |---|---|---|---|
-| [`customWindow`](../../queries/sql-fragments.md#customizing-a-select), the `window` clause of a select | 2022 | *Incorrect syntax near 'window'* | Write the window in each fragment, after its `over` |
-| [`replaceAll('', …)`](../../configuration/connection.md#an-empty-text-written-in-the-query), with an empty text to look for | 2025 | With the `compatibilityVersion` of an older version, `UNSUPPORTED_QUERY`, and nothing is sent; a text to look for that the query computes, like a column, and is empty gives the text as it is | Replace the text in your code |
+| [`customWindow`](../../queries/sql-fragments.md#customizing-a-select), the `window` clause of a select | 2022 (16.0), in a database with the compatibility level 160 | *Incorrect syntax near …* | Write the window in each fragment, after its `over` |
+| [`replaceAll('', …)`](../../configuration/connection.md#an-empty-text-written-in-the-query), with an empty text to look for | 2025 (17.0) | With a `compatibilityVersion` below `17_000_000`, `UNSUPPORTED_QUERY`, and nothing is sent; a text to look for that the query computes, like a column, and is empty gives the text as it is | Replace the text in your code |
 
 With [`compatibilityVersion`](#what-compatibilityversion-changes) set to your version, the rest of what the library writes runs on the three.
 
@@ -30,9 +51,11 @@ With [`compatibilityVersion`](#what-compatibilityversion-changes) set to your ve
 
 ## What `compatibilityVersion` changes
 
-The library doesn't ask the database its version: it writes the SQL of the newest one unless [`compatibilityVersion`](index.md#compatibility-version) says which one you have. With the property, the same query is written with what that version has, and gives the same result.
+The library doesn't ask the database its version: it writes the SQL of the newest one unless [`compatibilityVersion`](index.md#compatibility-version) says which one you have, with [its number](#the-name-and-the-number-of-a-version). With the property, the same query is written with what that version has, and gives the same result.
 
-| If your SQL Server is older than | Without `compatibilityVersion`, the database rejects |
-|---|---|
-| 2025 | `aggregateAsArray` and the other arrays of an aggregate, `currentDate()`, `substrToEnd` and `substringToEnd` |
-| 2022 | `minValue` and `maxValue` too |
+| Your SQL Server | Set `compatibilityVersion` to | Without it, the database rejects |
+|---|---|---|
+| 2022 (16.0) | `16_000_000` | `aggregateAsArray` and the other arrays of an aggregate, `currentDate()`, `substrToEnd` and `substringToEnd` |
+| 2019 (15.0) | `15_000_000` | `minValue` and `maxValue` too |
+
+On SQL Server 2025 (17.0) you don't need it.

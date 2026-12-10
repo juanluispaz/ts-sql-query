@@ -41,15 +41,15 @@ What isn't offered doesn't compile on this connection. On a version older than t
 
 ## Compatibility version
 
-The `compatibilityVersion` property says which SQL Server version the SQL must work on, encoded as the integer `major * 1_000_000 + minor * 1_000 + patch` — e.g. `16_000_000` for SQL Server 2022 (whose internal version is 16.0). The default is `Number.POSITIVE_INFINITY` (latest).
+The `compatibilityVersion` property says which SQL Server version the SQL must work on, encoded as the integer `major * 1_000_000 + minor * 1_000 + patch` — with **the version number, not the year of its name**: SQL Server 2022 is the version 16.0, so `16_000_000` (see [The name and the number of a version](versions.md#the-name-and-the-number-of-a-version)). The default is `Number.POSITIVE_INFINITY` (latest).
 
-It changes something on SQL Server older than 2025: [What `compatibilityVersion` changes](versions.md#what-compatibilityversion-changes). You can set it to your real version even where nothing changes today: a later version of ts-sql-query may use it. The versions ts-sql-query is tested on, and the limits of each one, are in [Versions and limitations](versions.md).
+It changes something on SQL Server older than 2025 (17.0): [What `compatibilityVersion` changes](versions.md#what-compatibilityversion-changes). You can set it to your real version even where nothing changes today: a later version of ts-sql-query may use it. The versions ts-sql-query is tested on, and the limits of each one, are in [Versions and limitations](versions.md).
 
 ```ts
 import { SqlServerConnection } from "ts-sql-query/sqlserver";
 
 class DBConnection extends SqlServerConnection<'DBConnection'> {
-    protected override compatibilityVersion = 16_000_000
+    protected override compatibilityVersion = 16_000_000 // SQL Server 2022
 }
 ```
 
@@ -315,7 +315,7 @@ class DBConnection extends SqlServerConnection<'DBConnection'> {
 }
 ```
 
-`value.minValue(x)` then emits the bare `greatest(value, x)` again (or the `iif` form below compatibility version 2022).
+`value.minValue(x)` then emits the bare `greatest(value, x)` again (or the `iif` form before SQL Server 2022, with a `compatibilityVersion` below `16_000_000`).
 
 ### Propagating NULL through a function instead of a `CASE`
 

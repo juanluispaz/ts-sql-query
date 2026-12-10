@@ -9,7 +9,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { Table } from '#ts-sql-query'
-import { DBConnection, tProject } from '../../domain/connection.js'
+import { DBConnection, tProject, tOrganization } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 // The project table declared without its primary key
@@ -106,20 +106,21 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword (ORA-00933).
-    /*
     test('an-update-from-another-table-reads-the-row-before-the-update', async () => {
         // With a second table, `name` takes the name of the organization and
         // `slug` the name of the project before the update.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            await ctx.conn.update(tProject)
+            await ctx.conn
+                .update(tProject)
                 .from(tOrganization)
                 .set({ name: tOrganization.name, slug: tProject.name })
                 .where(tProject.organizationId.equals(tOrganization.id))
                 .where(tProject.id.equals(1))
                 .executeUpdate()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set project.name = "organization".name, project.slug = project.name from "organization" where project.organization_id = "organization".id and project.id = :0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into project using (select project.rowid as rid_, "organization".name as v_1_, project.name as v_2_ from project, "organization" where project.organization_id = "organization".id and project.id = :0) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_, project.slug = m_1_.v_2_"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -128,14 +129,10 @@ describe(ctx.label, () => {
 
             const expected = { name: 'Acme Corp', slug: 'Marketing site' }
             ctx.mockNext(expected)
-            const row = await ctx.conn.selectFrom(tProject)
-                .where(tProject.id.equals(1))
-                .select({ name: tProject.name, slug: tProject.slug })
-                .executeSelectOne()
+            const row = await ctx.conn.selectFrom(tProject).where(tProject.id.equals(1)).select({ name: tProject.name, slug: tProject.slug }).executeSelectOne()
             expect(row).toEqual(expected)
         })
     })
-    */
 
     test('a-set-that-swaps-two-columns-returns-them-swapped', async () => {
         await ctx.withRollback(async () => {

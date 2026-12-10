@@ -17,14 +17,13 @@ import { isWithValuesData, withDataOf } from '../queryData.js'
 import { propertyOf } from '../../objects/plainObjects.js'
 import { getQueryColumn } from '../../tables/queryColumns.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
-import { AbstractSqlBuilder } from '../AbstractSqlBuilder.js'
+import { AbstractSqlBuilder, type UpdateAssignment } from '../AbstractSqlBuilder.js'
 import { endOfQuotedNamePart } from '../AbstractSqlBuilderCore.js'
 import { uuidTextAsTextValue } from '../uuidTextSql.js'
 import { ZonedTextInstantOperand, withChangesOnlyWholeTime, zonedTextInstantValue, type PlainTemporalDifferenceSql } from '../temporalSql.js'
 import { type DBColumn, getColumnOfObject } from '../../tables/Column.js'
 import { columnPathsOf } from '../../tables/columnPaths.js'
 import type { AnyTableOrView } from '../../tables/TableOrViewLike.js'
-import { isColumn } from '../../nodes/nodeQuestions.js'
 import { AllowWhenNode } from '../../nodes/allowWhen.js'
 import { NoopNode } from '../../nodes/operations.js'
 import { ColumnNode, asDBColumnValueSource } from '../../nodes/column.js'
@@ -77,12 +76,6 @@ export function columnWrittenBy(value: AnyValueSource): ColumnNode | undefined {
         node = node.receiver
     }
     return node instanceof ColumnNode ? node : undefined
-}
-
-interface UpdateAssignment {
-    readonly property: string
-    readonly column: DBColumn
-    readonly value: unknown
 }
 
 export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfiguration = ConnectionConfiguration> extends AbstractSqlBuilder<CONFIG> {
@@ -640,30 +633,6 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
             )
         }
         return { oldRowColumns }
-    }
-    /**
-     * The assignments of the set of an update that are columns of the table, in the order given: the properties of
-     * the shape that the set has, or the properties of the set
-     */
-    protected updateAssignmentsOf(query: UpdateData): UpdateAssignment[] {
-        const table = query.table
-        const sets = query.sets
-        const shape = query.shape
-        const result: UpdateAssignment[] = []
-        const properties = Object.getOwnPropertyNames(shape || sets)
-        for (let i = 0, length = properties.length; i < length; i++) {
-            const property = properties[i]!
-            if (shape && !(property in sets)) {
-                continue
-            }
-            const target = shape ? shape[property] : property
-            const column = typeof target === 'string' ? getColumnOfObject(table, target) : target
-            if (!isColumn(column)) {
-                continue
-            }
-            result.push({ property, column, value: sets[property] })
-        }
-        return result
     }
     /**
      * The assignments in an order where each one that reads a column goes before the one that writes it, keeping the

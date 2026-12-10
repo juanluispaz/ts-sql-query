@@ -4,7 +4,18 @@ import { dateOfStoredTimesOf } from '../../values/temporal/temporalReference.js'
 import type { PlainTemporalConstantFields } from '../../typeSystem/temporalOptions/plainTemporalFields.js'
 import type { SelectColumnSql, SqlBuildContext } from '../SqlBuildContext.js'
 import { oracleOperationsThatNeedParenthesis } from './oracleOperationsThatNeedParenthesis.js'
-import type { InsertData, SelectData, JoinData, QueryColumns, FlatQueryColumns, WithSelectData, OrderByEntry, SqlOperation } from '../SqlBuilder.js'
+import type {
+    InsertData,
+    SelectData,
+    JoinData,
+    QueryColumns,
+    FlatQueryColumns,
+    WithSelectData,
+    OrderByEntry,
+    SqlOperation,
+    UpdateData,
+    DeleteData,
+} from '../SqlBuilder.js'
 import { flattenQueryColumns, queryColumnPosition } from '../../tables/queryColumns.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
 import { CustomBooleanTypeAdapter } from '../../typeAdapters/TypeAdapter.js'
@@ -146,6 +157,92 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
     }
     protected override usesInsertSupportWith(): boolean {
         return false
+    }
+    /** Oracle before 23 has no from in an update nor using in a delete */
+    private changesTheRowsOfASelect(others: readonly AnyTableOrView[] | undefined, joins: readonly JoinData[] | undefined): boolean {
+        if (this.connectionConfiguration.compatibilityVersion >= 23_000_000) {
+            return false
+        }
+        return (others !== undefined && others.length > 0) || (joins !== undefined && joins.length > 0)
+    }
+    /** The rows of the table of an update or a delete, with the other tables it reads */
+    private rowsOfTheTable(
+        table: AnyTableOrView,
+        others: readonly AnyTableOrView[] | undefined,
+        joins: JoinData[] | undefined,
+        context: SqlBuildContext,
+    ): string {
+        return this.buildFromJoins(others ? [table, ...others] : [table], joins, undefined, context)
+    }
+    private rowidOf(table: AnyTableOrView, context: SqlBuildContext): string {
+        const tableImpl = tableOrViewImplOf(table)
+        return (tableImpl.as ? this.escapedTableOrViewAlias(tableImpl, tableImpl.as) : this.escapedTableOrViewName(tableImpl, context)) + '.rowid'
+    }
+    protected override buildDeleteUsing(query: DeleteData, context: SqlBuildContext): string {
+        if (!this.changesTheRowsOfASelect(query.using, query.joins)) {
+            return super.buildDeleteUsing(query, context)
+        }
+        return ' where rowid in (select ' + this.rowidOf(query.table, context) + ' from ' + this.rowsOfTheTable(query.table, query.using, query.joins, context)
+    }
+    protected override buildDeleteAfterWhere(query: DeleteData): string {
+        return this.changesTheRowsOfASelect(query.using, query.joins) ? ')' : ''
+    }
+    override buildUpdate(query: UpdateData, context: SqlBuildContext): string {
+        if (this.changesTheRowsOfASelect(query.froms, query.joins)) {
+            return this.buildUpdateAsMerge(query, context)
+        }
+        return super.buildUpdate(query, context)
+    }
+    /** An update with from as a merge of the table with the select of its rows and of the values that come from the other tables */
+    private buildUpdateAsMerge(query: UpdateData, context: SqlBuildContext): string {
+        this.ensureRootQuery(query, context)
+        const oldSafeTableOrView = context.safeTableOrView
+        const oldFakeNameOf = context.fakeNamesOf
+        context.fakeNamesOf = undefined
+        this.setSafeTableOrView(context, undefined)
+
+        const table = query.table
+        const customization = query.customization
+        const rowid = this.rowidOf(table, context)
+        const alias = 'm_' + context.generateUnique() + '_'
+        let result = ''
+        if (customization && customization.beforeQuery) {
+            result += this.appendRawFragment(customization.beforeQuery, context) + ' '
+        }
+        result += 'merge '
+        if (customization && customization.afterUpdateKeyword) {
+            result += this.appendRawFragment(customization.afterUpdateKeyword, context) + ' '
+        }
+        result += 'into ' + this.appendTableOrViewName(table, context) + ' using (' + this.buildWith(query, context) + 'select ' + rowid + ' as rid_'
+        const assignments = this.updateAssignmentsOf(query)
+        // The parameters go in the order of the text: the ones of the select first
+        for (let i = 0, length = assignments.length; i < length; i++) {
+            const { property, column, value } = assignments[i]!
+            if (isValueSource(value)) {
+                result += ', ' + this.appendSetValue(property, undefined, column, value, context) + ' as v_' + (i + 1) + '_'
+            }
+        }
+        result += ' from ' + this.rowsOfTheTable(table, query.froms, query.joins, context)
+        const whereCondition = query.where ? this.appendConditionSql(query.where, context, false) : ''
+        if (whereCondition) {
+            result += ' where ' + whereCondition
+        } else if (!query.allowNoWhere) {
+            throw new TsSqlProcessingError({ reason: 'MISSING_WHERE' }, 'No where defined for the update operation')
+        }
+        result += ') ' + alias + ' on (' + rowid + ' = ' + alias + '.rid_) when matched then update set '
+        for (let i = 0, length = assignments.length; i < length; i++) {
+            const { property, column, value } = assignments[i]!
+            result += (i > 0 ? ', ' : '') + this.appendColumnNameForUpdate(column, context) + ' = '
+            result += isValueSource(value) ? alias + '.v_' + (i + 1) + '_' : this.appendSetValue(property, undefined, column, value, context)
+        }
+        result += this.buildUpdateReturning(query, context)
+        if (customization && customization.afterQuery) {
+            result += ' ' + this.appendRawFragment(customization.afterQuery, context)
+        }
+        this.setSafeTableOrView(context, oldSafeTableOrView)
+        context.fakeNamesOf = oldFakeNameOf
+        this.resetRootQuery(query, context)
+        return result
     }
     // In an `update … from` (Oracle 23ai), a column of the set whose name is also a column of another table of the from
     // is `ORA-00918: column ambiguously specified`, where the other databases take the target: with a from or joins

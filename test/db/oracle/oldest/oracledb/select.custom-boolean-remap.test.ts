@@ -139,10 +139,6 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('update from: custom boolean column from a different-adapter column', async () => {
         // The column-to-column SET remap (the isColumn branch of
         // `update ... from`) makes another table's column available in
@@ -151,17 +147,19 @@ describe(ctx.label, () => {
         // forces the case-based remap on the assigned value.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tOrganization)
                 .set({ published: tOrganization.verified })
                 .where(tProject.organizationId.equals(tOrganization.id))
                 .executeUpdate()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set project.published = case when "organization".verified = 'Y' then 't' else 'f' end from "organization" where project.organization_id = "organization".id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into project using (select project.rowid as rid_, case when "organization".verified = 'Y' then 't' else 'f' end as v_1_ from project, "organization" where project.organization_id = "organization".id) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.published = m_1_.v_1_"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             if (!ctx.realDbEnabled) expect(affected).toBe(2)
         })
     })
-    */
 
     test('insert set: custom boolean column from a boolean expression', async () => {
         // The same remap of the value of a column, reached through the INSERT

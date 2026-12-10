@@ -35,10 +35,6 @@ describe(ctx.label, () => {
         ctx.reset()
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('update-from-with-set-to-column-only', async () => {
         // The SET assigns a bare column reference from the FROM table
         // (no concat, no expression). Pins the simplest shape of
@@ -46,14 +42,17 @@ describe(ctx.label, () => {
         // table.
         ctx.mockNext(2)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tOrganization)
                 .set({ name: tOrganization.name })
                 .where(tProject.organizationId.equals(tOrganization.id))
                 .where(tOrganization.plan.equals('pro'))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set project.name = "organization".name from "organization" where project.organization_id = "organization".id and "organization"."plan" = :0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into project using (select project.rowid as rid_, "organization".name as v_1_ from project, "organization" where project.organization_id = "organization".id and "organization"."plan" = :0) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "pro",
@@ -64,19 +63,15 @@ describe(ctx.label, () => {
             else expect(typeof affected).toBe('number')
         })
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('update-from-multiple-source-tables', async () => {
         // Two `.from(...)` calls chained. The USING-list grows and the
         // emitted SQL must list both auxiliary tables. The WHERE clause
         // wires the join conditions for both.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tIssue)
+            const affected = await ctx.conn
+                .update(tIssue)
                 .from(tProject)
                 .from(tOrganization)
                 .set({ status: ctx.conn.const('archived', 'string') })
@@ -85,7 +80,9 @@ describe(ctx.label, () => {
                 .where(tOrganization.id.equals(99999))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set issue.status = :0 from project, "organization" where issue.project_id = project.id and project.organization_id = "organization".id and "organization".id = :1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into issue using (select issue.rowid as rid_, :0 as v_1_ from issue, project, "organization" where issue.project_id = project.id and project.organization_id = "organization".id and "organization".id = :1) m_1_ on (issue.rowid = m_1_.rid_) when matched then update set issue.status = m_1_.v_1_"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "archived",
@@ -97,7 +94,6 @@ describe(ctx.label, () => {
             else expect(typeof affected).toBe('number')
         })
     })
-    */
 
     // NOT-APPLICABLE: Oracle rejects the `WITH cte AS (...) UPDATE … FROM cte …` form (ORA-00928); WITH is only a SELECT prefix on Oracle
     /*

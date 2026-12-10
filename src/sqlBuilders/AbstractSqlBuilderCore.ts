@@ -333,7 +333,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
         return this.keptEscape(kept, node.name, true)
     }
     /** The alias of the table or view escaped (strict), kept in its `[impl]` */
-    private escapedTableOrViewAlias(tableOrViewImpl: TableOrViewImpl, as: string): string {
+    protected escapedTableOrViewAlias(tableOrViewImpl: TableOrViewImpl, as: string): string {
         if (!this.keepsEscapedNames) {
             return this.escape(as, true)
         }

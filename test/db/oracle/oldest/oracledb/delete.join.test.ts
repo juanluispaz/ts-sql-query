@@ -39,10 +39,6 @@ describe(ctx.label, () => {
         ctx.reset()
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('delete-using-table-then-inner-join-on-using-tables', async () => {
         // `deleteFrom(t).using(u1).innerJoin(u2).on(...)` — a JOIN after `.using()`.
         // The join links the two USING tables to each other (project ↔ organization)
@@ -50,14 +46,18 @@ describe(ctx.label, () => {
         // only issue (issue 3): project 2 → issue 3 → 1 row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = await ctx.conn
+                .deleteFrom(tIssue)
                 .using(tProject)
-                .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
+                .innerJoin(tOrganization)
+                .on(tOrganization.id.equals(tProject.organizationId))
                 .where(tIssue.projectId.equals(tProject.id))
-                    .where(tProject.id.equals(2))
+                .where(tProject.id.equals(2))
                 .executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using project inner join "organization" on "organization".id = project.organization_id where issue.project_id = project.id and project.id = :0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue where rowid in (select issue.rowid from issue, project inner join "organization" on "organization".id = project.organization_id where issue.project_id = project.id and project.id = :0)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 2,
@@ -68,7 +68,6 @@ describe(ctx.label, () => {
             else expect(affected).toBe(1)
         })
     })
-    */
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
     // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
@@ -123,10 +122,6 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('delete-using-table-then-left-join-on-using-tables', async () => {
         // `deleteFrom(t).using(u1).leftJoin(u2).on(...)` — the LEFT-join twin of the
         // inner-join-after-using test above. Emits `left join` on the USING limb.
@@ -135,14 +130,18 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const tOrg = tOrganization.forUseInLeftJoin()
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = await ctx.conn
+                .deleteFrom(tIssue)
                 .using(tProject)
-                .leftJoin(tOrg).on(tOrg.id.equals(tProject.organizationId))
+                .leftJoin(tOrg)
+                .on(tOrg.id.equals(tProject.organizationId))
                 .where(tIssue.projectId.equals(tProject.id))
-                    .where(tProject.id.equals(2))
+                .where(tProject.id.equals(2))
                 .executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using project left join "organization" on "organization".id = project.organization_id where issue.project_id = project.id and project.id = :0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue where rowid in (select issue.rowid from issue, project left join "organization" on "organization".id = project.organization_id where issue.project_id = project.id and project.id = :0)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 2,
@@ -153,12 +152,7 @@ describe(ctx.label, () => {
             else expect(affected).toBe(1)
         })
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('delete-using-table-then-left-outer-join-on-using-tables', async () => {
         // `deleteFrom(t).using(u1).leftOuterJoin(u2).on(...)` — a LEFT OUTER JOIN on
         // the DELETE … USING limb, emitting the explicit `left outer join` keyword.
@@ -167,14 +161,18 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const tOrg = tOrganization.forUseInLeftJoin()
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = await ctx.conn
+                .deleteFrom(tIssue)
                 .using(tProject)
-                .leftOuterJoin(tOrg).on(tOrg.id.equals(tProject.organizationId))
+                .leftOuterJoin(tOrg)
+                .on(tOrg.id.equals(tProject.organizationId))
                 .where(tIssue.projectId.equals(tProject.id))
-                    .where(tProject.id.equals(2))
+                .where(tProject.id.equals(2))
                 .executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using project left outer join "organization" on "organization".id = project.organization_id where issue.project_id = project.id and project.id = :0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue where rowid in (select issue.rowid from issue, project left outer join "organization" on "organization".id = project.organization_id where issue.project_id = project.id and project.id = :0)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 2,
@@ -185,7 +183,6 @@ describe(ctx.label, () => {
             else expect(affected).toBe(1)
         })
     })
-    */
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
     // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
@@ -290,10 +287,6 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('delete-using-table-then-inner-join-repeated-on-compound-join-condition', async () => {
         // `.on(c).on(c2)` on the using-then-join limb: the second `on` is joined
         // with `and` into the join predicate, not into the WHERE. Restrict the
@@ -301,27 +294,31 @@ describe(ctx.label, () => {
         // issue (issue 3) is still deleted → 1 row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = await ctx.conn
+                .deleteFrom(tIssue)
                 .using(tProject)
-                .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
+                .innerJoin(tOrganization)
+                .on(tOrganization.id.equals(tProject.organizationId))
                 .on(tOrganization.name.equals('Acme Corp'))
                 .where(tIssue.projectId.equals(tProject.id))
                 .where(tProject.id.equals(2))
                 .executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot()
-            expect(ctx.lastParams).toMatchInlineSnapshot()
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue where rowid in (select issue.rowid from issue, project inner join "organization" on "organization".id = project.organization_id and "organization".name = :0 where issue.project_id = project.id and project.id = :1)"`,
+            )
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                "Acme Corp",
+                2,
+              ]
+            `)
             assertType<Exact<typeof affected, number>>()
             if (ctx.realDbEnabled) expect(typeof affected).toBe('number')
             else expect(affected).toBe(1)
         })
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('delete-using-table-then-inner-join-on-condition-built-in-variable', async () => {
         // The join condition is built in a variable with
         // `dynamicBooleanExpressionUsing` and given to `on`: the first `and`
@@ -333,26 +330,29 @@ describe(ctx.label, () => {
             let joinCondition = ctx.conn.dynamicBooleanExpressionUsing(tOrganization, tProject)
             joinCondition = joinCondition.and(tOrganization.id.equals(tProject.organizationId))
 
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = await ctx.conn
+                .deleteFrom(tIssue)
                 .using(tProject)
-                .innerJoin(tOrganization).on(joinCondition)
+                .innerJoin(tOrganization)
+                .on(joinCondition)
                 .where(tIssue.projectId.equals(tProject.id))
                 .where(tProject.id.equals(2))
                 .executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot()
-            expect(ctx.lastParams).toMatchInlineSnapshot()
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue where rowid in (select issue.rowid from issue, project inner join "organization" on "organization".id = project.organization_id where issue.project_id = project.id and project.id = :0)"`,
+            )
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                2,
+              ]
+            `)
             assertType<Exact<typeof affected, number>>()
             if (ctx.realDbEnabled) expect(typeof affected).toBe('number')
             else expect(affected).toBe(1)
         })
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('delete-using-table-then-inner-join-on-or-compound-join-condition', async () => {
         // `.on(c1.or(c2))` on the using-then-join limb: the `or` stays inside the
         // join predicate, not in the WHERE. The predicate matches when the org
@@ -360,21 +360,29 @@ describe(ctx.label, () => {
         // → org matches → its issue (issue 3) is deleted → 1 row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = await ctx.conn
+                .deleteFrom(tIssue)
                 .using(tProject)
-                .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId).or(tOrganization.name.equals('never-matches')))
+                .innerJoin(tOrganization)
+                .on(tOrganization.id.equals(tProject.organizationId).or(tOrganization.name.equals('never-matches')))
                 .where(tIssue.projectId.equals(tProject.id))
                 .where(tProject.id.equals(2))
                 .executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot()
-            expect(ctx.lastParams).toMatchInlineSnapshot()
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue where rowid in (select issue.rowid from issue, project inner join "organization" on "organization".id = project.organization_id or "organization".name = :0 where issue.project_id = project.id and project.id = :1)"`,
+            )
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                "never-matches",
+                2,
+              ]
+            `)
             assertType<Exact<typeof affected, number>>()
             if (ctx.realDbEnabled) expect(typeof affected).toBe('number')
             else expect(affected).toBe(1)
         })
     })
-    */
 
     // NOT-APPLICABLE: Oracle has no DELETE/UPDATE … JOIN grammar (use WHERE id IN (SELECT …) / UPDATE … FROM)
     /*
@@ -651,10 +659,6 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('delete-allowing-no-where-using-table-then-inner-join-removes-all-rows', async () => {
         // `deleteAllowingNoWhereFrom(t).using(u1).innerJoin(u2).on(...)` — the
         // using-then-join DELETE limb reached through the allowing-no-where entry
@@ -664,24 +668,23 @@ describe(ctx.label, () => {
         // emitted no-WHERE SQL; the real DB confirms the statement runs.
         ctx.mockNext(3)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.deleteAllowingNoWhereFrom(tProjectRelease)
+            const affected = await ctx.conn
+                .deleteAllowingNoWhereFrom(tProjectRelease)
                 .using(tProject)
-                .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
+                .innerJoin(tOrganization)
+                .on(tOrganization.id.equals(tProject.organizationId))
                 .executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from project_release using project inner join "organization" on "organization".id = project.organization_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from project_release where rowid in (select project_release.rowid from project_release, project inner join "organization" on "organization".id = project.organization_id)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof affected, number>>()
             if (ctx.realDbEnabled) expect(typeof affected).toBe('number')
             else expect(affected).toBe(3)
         })
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('delete-using-table-then-join-on-using-tables', async () => {
         // The bare `.join` alias (not `.innerJoin`) after `.using()` — emits the plain
         // ` join ` keyword instead of ` inner join `, otherwise identical to
@@ -689,14 +692,18 @@ describe(ctx.label, () => {
         // issue (issue 3) → 1 row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = await ctx.conn
+                .deleteFrom(tIssue)
                 .using(tProject)
-                .join(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
+                .join(tOrganization)
+                .on(tOrganization.id.equals(tProject.organizationId))
                 .where(tIssue.projectId.equals(tProject.id))
-                    .where(tProject.id.equals(2))
+                .where(tProject.id.equals(2))
                 .executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using project join "organization" on "organization".id = project.organization_id where issue.project_id = project.id and project.id = :0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue where rowid in (select issue.rowid from issue, project join "organization" on "organization".id = project.organization_id where issue.project_id = project.id and project.id = :0)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 2,
@@ -707,10 +714,7 @@ describe(ctx.label, () => {
             else expect(affected).toBe(1)
         })
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    /*
     test('delete-using-table-then-two-inner-joins-on-using-tables', async () => {
         // Two joins after `.using(...)`: the SECOND `.on(...)` finds the joins already
         // populated by the first join's `on` and takes its FALSE arm — the branch a
@@ -719,20 +723,28 @@ describe(ctx.label, () => {
         // deleted and the affected count is a deterministic 0.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = await ctx.conn
+                .deleteFrom(tIssue)
                 .using(tProject)
-                .innerJoin(tOrganization).on(tOrganization.id.equals(tProject.organizationId))
-                .innerJoin(tProjectRelease).on(tProjectRelease.projectId.equals(tProject.id))
+                .innerJoin(tOrganization)
+                .on(tOrganization.id.equals(tProject.organizationId))
+                .innerJoin(tProjectRelease)
+                .on(tProjectRelease.projectId.equals(tProject.id))
                 .where(tIssue.projectId.equals(tProject.id))
-                    .where(tIssue.id.equals(99999))
+                .where(tIssue.id.equals(99999))
                 .executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot()
-            expect(ctx.lastParams).toMatchInlineSnapshot()
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue where rowid in (select issue.rowid from issue, project inner join "organization" on "organization".id = project.organization_id inner join project_release on project_release.project_id = project.id where issue.project_id = project.id and issue.id = :0)"`,
+            )
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                99999,
+              ]
+            `)
             assertType<Exact<typeof affected, number>>()
             if (ctx.realDbEnabled) expect(typeof affected).toBe('number')
             else expect(affected).toBe(0)
         })
     })
-    */
 })

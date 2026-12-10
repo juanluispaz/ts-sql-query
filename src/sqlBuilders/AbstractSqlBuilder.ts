@@ -26,6 +26,13 @@ import { impl } from '../nodes/impl.js'
 import { nodeOf, type NodeValueSource } from '../nodes/ValueSourceNode.js'
 import type { ConnectionConfiguration } from '../queryRunners/QueryRunner.js'
 
+/** A column the set of an update assigns, with the property of the set and its value */
+export interface UpdateAssignment {
+    readonly property: string
+    readonly column: DBColumn
+    readonly value: unknown
+}
+
 export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = ConnectionConfiguration>
     extends AbstractSelectSqlBuilder<CONFIG>
     implements SqlBuilder
@@ -298,7 +305,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         setColumns: { [columnName: string]: unknown } | undefined,
         nextValues: boolean,
         context: SqlBuildContext,
-        idColumn?: DBColumn | undefined,
+        idColumn?: DBColumn,
     ): string {
         let result = ''
         const columnPaths = columnPathsOf(table)
@@ -691,28 +698,9 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         const properties = orderedProperties || Object.getOwnPropertyNames(shape || sets)
         for (let i = 0, length = properties.length; i < length; i++) {
             const property = properties[i]!
-            let column
-            if (shape) {
-                const shapePropertyValue = shape[property]!
-                if (typeof shapePropertyValue === 'string') {
-                    column = getColumnOfObject(table, shapePropertyValue)
-                    if (!column) {
-                        throw new TsSqlProcessingError(
-                            { reason: 'MAPPED_SHAPED_COLUMN_NOT_IN_TABLE', shapeProperty: property, mappedTo: shapePropertyValue },
-                            'Unable to find the column "' + shapePropertyValue + '" in the table indicated in the provided shape property "' + property + '"',
-                        )
-                    }
-                } else {
-                    column = shapePropertyValue
-                }
-                if (!isColumn(column) || !(property in sets)) {
-                    continue
-                }
-            } else {
-                column = getColumnOfObject(table, property)
-                if (!column) {
-                    continue
-                }
+            const column = this.columnOfTheSet(query, property)
+            if (!column) {
+                continue
             }
 
             const nodeColumn = asDBColumnValueSource(column)
@@ -872,6 +860,40 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
     }
     protected updateNewAlias(): string {
         return '_new_'
+    }
+    /** The column that a property of the set of an update, or of its shape, assigns; undefined when it assigns none */
+    private columnOfTheSet(query: UpdateData, property: string): DBColumn | undefined {
+        const shape = query.shape
+        if (!shape) {
+            return getColumnOfObject(query.table, property)
+        }
+        let column = shape[property]
+        if (typeof column === 'string') {
+            const mappedTo = column
+            column = getColumnOfObject(query.table, mappedTo)
+            if (!column) {
+                throw new TsSqlProcessingError(
+                    { reason: 'MAPPED_SHAPED_COLUMN_NOT_IN_TABLE', shapeProperty: property, mappedTo },
+                    'Unable to find the column "' + mappedTo + '" in the table indicated in the provided shape property "' + property + '"',
+                )
+            }
+        }
+        return isColumn(column) && property in query.sets ? column : undefined
+    }
+    /** The columns the set of an update assigns, in its order */
+    protected updateAssignmentsOf(query: UpdateData): UpdateAssignment[] {
+        const sets = query.sets
+        const result: UpdateAssignment[] = []
+        const properties = Object.getOwnPropertyNames(query.shape || sets)
+        for (let i = 0, length = properties.length; i < length; i++) {
+            const property = properties[i]!
+            const column = this.columnOfTheSet(query, property)
+            if (!column) {
+                continue
+            }
+            result.push({ property, column, value: sets[property] })
+        }
+        return result
     }
     protected usesUpdateOldValueInFrom(): boolean {
         return true
@@ -1068,6 +1090,7 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
             throw new TsSqlProcessingError({ reason: 'MISSING_WHERE' }, 'No where defined for the delete operation')
         }
 
+        deleteQuery += this.buildDeleteAfterWhere(query)
         deleteQuery += this.buildDeleteReturning(query, context)
 
         if (customization && customization.afterQuery) {
@@ -1084,6 +1107,10 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
         if (result) {
             return ' using ' + result
         }
+        return ''
+    }
+    /** The end of what buildDeleteUsing began, after the where */
+    protected buildDeleteAfterWhere(_query: DeleteData): string {
         return ''
     }
     protected buildDeleteOutput(_query: DeleteData, _context: SqlBuildContext): string {

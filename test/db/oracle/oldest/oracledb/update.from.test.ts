@@ -23,23 +23,20 @@ describe(ctx.label, () => {
         ctx.reset()
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('update-from-other-table', async () => {
         // Acme Corp is the only `pro` org; its projects are 1 and 2.
         const updatedProjects = [
             { id: 1, name: 'Marketing site / Acme Corp' },
             { id: 2, name: 'Internal tools / Acme Corp' },
         ]
-        ctx.mockNext(2)               // affected rows from the UPDATE
+        ctx.mockNext(2) // affected rows from the UPDATE
         ctx.mockNext(updatedProjects) // rows from the verification SELECT
 
         await ctx.withRollback(async () => {
             // Append the organization name to each project's name where
             // the organization's plan = 'pro'.
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tOrganization)
                 .set({
                     name: tProject.name.concat(' / ').concat(tOrganization.name),
@@ -48,7 +45,9 @@ describe(ctx.label, () => {
                 .where(tOrganization.plan.equals('pro'))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set project.name = project.name || :0 || "organization".name from "organization" where project.organization_id = "organization".id and "organization"."plan" = :1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into project using (select project.rowid as rid_, project.name || :0 || "organization".name as v_1_ from project, "organization" where project.organization_id = "organization".id and "organization"."plan" = :1) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 " / ",
@@ -63,7 +62,8 @@ describe(ctx.label, () => {
             } else {
                 expect(affected).toBe(2)
             }
-            const projects = await ctx.conn.selectFrom(tProject)
+            const projects = await ctx.conn
+                .selectFrom(tProject)
                 .where(tProject.organizationId.equals(1))
                 .select({ id: tProject.id, name: tProject.name })
                 .orderBy('id')
@@ -71,7 +71,6 @@ describe(ctx.label, () => {
             expect(projects).toEqual(updatedProjects)
         })
     })
-    */
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
     // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
@@ -125,10 +124,6 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('update-from-minmax-poison-case-qualifies-operands', async () => {
         // A minValue/maxValue poison CASE in an UPDATE … FROM SET value: because a FROM
         // table is present, the target's own columns are TABLE-QUALIFIED, so the poison
@@ -137,14 +132,17 @@ describe(ctx.label, () => {
         // poisons to NULL, which we read back.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.update(tIssue)
+            const affected = await ctx.conn
+                .update(tIssue)
                 .from(tProject)
                 .set({ assigneeId: tIssue.assigneeId.maxValue(tIssue.parentId) })
                 .where(tIssue.projectId.equals(tProject.id))
-                    .where(tIssue.id.equals(1))
+                .where(tIssue.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set issue.assignee_id = least(issue.assignee_id, issue.parent_id) from project where issue.project_id = project.id and issue.id = :0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into issue using (select issue.rowid as rid_, least(issue.assignee_id, issue.parent_id) as v_1_ from issue, project where issue.project_id = project.id and issue.id = :0) m_1_ on (issue.rowid = m_1_.rid_) when matched then update set issue.assignee_id = m_1_.v_1_"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -154,15 +152,11 @@ describe(ctx.label, () => {
             expect(affected).toBe(1)
 
             ctx.mockNext({ id: 1 })
-            const row = await ctx.conn.selectFrom(tIssue)
-                .where(tIssue.id.equals(1))
-                .select({ id: tIssue.id, assigneeId: tIssue.assigneeId })
-                .executeSelectOne()
+            const row = await ctx.conn.selectFrom(tIssue).where(tIssue.id.equals(1)).select({ id: tIssue.id, assigneeId: tIssue.assigneeId }).executeSelectOne()
             expect(row).toEqual({ id: 1 })
             expect('assigneeId' in row).toBe(false)
         })
     })
-    */
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
     /*

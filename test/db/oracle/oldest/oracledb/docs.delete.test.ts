@@ -105,10 +105,6 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('docs:delete/delete-using', async () => {
         // The seeded 'Public API' project has one issue.
         ctx.mockNext(1)
@@ -117,20 +113,26 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const deletePublicApiIssues = await connection.deleteFrom(tIssue)
+            const deletePublicApiIssues = await connection
+                .deleteFrom(tIssue)
                 .using(tProject)
                 .where(tIssue.projectId.equals(tProject.id))
                 .where(tProject.name.containsInsensitive('PUBLIC'))
                 .executeDelete()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot()
-            expect(ctx.lastParams).toMatchInlineSnapshot()
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue where rowid in (select issue.rowid from issue, project where issue.project_id = project.id and lower(project.name) like lower('%' || :0 || '%') escape '\\')"`,
+            )
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                "PUBLIC",
+              ]
+            `)
             assertType<Exact<typeof deletePublicApiIssues, number>>()
             expect(deletePublicApiIssues).toBe(1)
         })
     })
-    */
 
     // NOT-APPLICABLE: Oracle accepts WITH only as a prefix to SELECT, so DELETE … USING <Values> (ORA-00928) is not emittable
     /*

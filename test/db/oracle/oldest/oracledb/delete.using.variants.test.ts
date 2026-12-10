@@ -41,10 +41,6 @@ describe(ctx.label, () => {
         ctx.reset()
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('delete-using-with-extra-filter-on-using', async () => {
         // Delete every issue whose project belongs to a `free`-plan
         // organisation. The USING table appears twice: once for the
@@ -52,7 +48,8 @@ describe(ctx.label, () => {
         // by filtering on an org id that does not exist.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = await ctx.conn
+                .deleteFrom(tIssue)
                 .using(tProject)
                 .using(tOrganization)
                 .where(tIssue.projectId.equals(tProject.id))
@@ -60,7 +57,9 @@ describe(ctx.label, () => {
                 .where(tOrganization.id.equals(99999))
                 .executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using project, "organization" where issue.project_id = project.id and project.organization_id = "organization".id and "organization".id = :0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue where rowid in (select issue.rowid from issue, project, "organization" where issue.project_id = project.id and project.organization_id = "organization".id and "organization".id = :0)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 99999,
@@ -71,12 +70,7 @@ describe(ctx.label, () => {
             else expect(typeof affected).toBe('number')
         })
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('delete-using-multiple-source-tables', async () => {
         // Two chained `.using(...)` calls — equivalent to a USING-list
         // with two auxiliary tables. The body is identical to test 1;
@@ -86,7 +80,8 @@ describe(ctx.label, () => {
         // grep-able.
         ctx.mockNext(0)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = await ctx.conn
+                .deleteFrom(tIssue)
                 .using(tProject)
                 .using(tOrganization)
                 .where(tIssue.projectId.equals(tProject.id))
@@ -94,7 +89,9 @@ describe(ctx.label, () => {
                 .where(tIssue.priority.equals(99999))
                 .executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using project, "organization" where issue.project_id = project.id and project.organization_id = "organization".id and issue.priority = :0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue where rowid in (select issue.rowid from issue, project, "organization" where issue.project_id = project.id and project.organization_id = "organization".id and issue.priority = :0)"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 99999,
@@ -105,7 +102,6 @@ describe(ctx.label, () => {
             else expect(typeof affected).toBe('number')
         })
     })
-    */
 
     // Oracle rejects the `WITH cte AS (...) DELETE FROM a USING cte ...`
     // form with ORA-00928 "SELECT keyword missing": Oracle accepts WITH
@@ -196,27 +192,20 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('delete-allowing-no-where-using-without-where-removes-all-rows', async () => {
         // `deleteAllowingNoWhereFrom(t).using(j)` is executable with no WHERE:
         // the cartesian `DELETE ... USING project` removes every seeded issue
         // (the worklog and webhook rows that reference issue cascade ON DELETE).
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.deleteAllowingNoWhereFrom(tIssue)
-                .using(tProject)
-                .executeDelete()
+            const affected = await ctx.conn.deleteAllowingNoWhereFrom(tIssue).using(tProject).executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using project"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue where rowid in (select issue.rowid from issue, project)"`)
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof affected, number>>()
             expect(affected).toBe(4)
         })
     })
-    */
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
     // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword

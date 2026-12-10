@@ -1598,10 +1598,6 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('has-aggregation/update-without-a-customization-reports-false', async () => {
         // The UPDATE twin: the portable control's statement — set, from, join
         // `on` and where all populated and none aggregating — with no
@@ -1611,18 +1607,22 @@ describe(ctx.label, () => {
         await ctx.withRollback(async () => {
             const connection = ctx.conn
 
-            const query = connection.update(tProject)
+            const query = connection
+                .update(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
+                .innerJoin(tAppUser)
+                .on(tAppUser.id.equals(tIssue.assigneeId))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
-                    .where(tIssue.id.equals(1))
+                .where(tIssue.id.equals(1))
 
             expect(queryHasAggregation(query)).toBe(false)
 
             const affected = await query.executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set project.name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = :0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into project using (select project.rowid as rid_, app_user.full_name as v_1_ from project, issue inner join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = :0) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -1632,7 +1632,6 @@ describe(ctx.label, () => {
             expect(affected).toBe(1)
         })
     })
-    */
 
     test('has-aggregation/delete-without-a-customization-reports-false', async () => {
         // The DELETE twin. Issue 4 carries no worklog and no webhook event, so

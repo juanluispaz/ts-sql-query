@@ -64,10 +64,6 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('update-allowing-no-where-from-with-a-correlated-join', async () => {
         // The `.from()` limb of the AllowingNoWhere join/from/using quartet (the
         // twin of `update(...).from(...)`): a CORRELATED UPDATE...FROM reachable on
@@ -77,24 +73,22 @@ describe(ctx.label, () => {
         // 4 rows are updated once.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.updateAllowingNoWhere(tIssue)
+            const affected = await ctx.conn
+                .updateAllowingNoWhere(tIssue)
                 .from(tProject)
                 .set({ status: tProject.slug })
                 .where(tProject.id.equals(tIssue.projectId))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set issue.status = project.slug from project where project.id = issue.project_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into issue using (select issue.rowid as rid_, project.slug as v_1_ from issue, project where project.id = issue.project_id) m_1_ on (issue.rowid = m_1_.rid_) when matched then update set issue.status = m_1_.v_1_"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof affected, number>>()
             expect(affected).toBe(4)
         })
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('update-allowing-no-where-from-then-left-join-touches-all-rows', async () => {
         // The LEFT-join limb of the AllowingNoWhere from/join family: an
         // `updateAllowingNoWhere(t).from(j).leftJoin(k).on(...)` reachable on the
@@ -107,21 +101,24 @@ describe(ctx.label, () => {
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
             const tOrg = tOrganization.forUseInLeftJoin()
-            const affected = await ctx.conn.updateAllowingNoWhere(tIssue)
+            const affected = await ctx.conn
+                .updateAllowingNoWhere(tIssue)
                 .from(tProject)
-                .leftJoin(tOrg).on(tOrg.id.equals(tProject.organizationId))
+                .leftJoin(tOrg)
+                .on(tOrg.id.equals(tProject.organizationId))
                 .set({ status: tOrg.name.valueWhenNull(tProject.slug) })
                 .where(tProject.id.equals(tIssue.projectId))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue set issue.status = nvl("organization".name, project.slug) from project left join "organization" on "organization".id = project.organization_id where project.id = issue.project_id"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into issue using (select issue.rowid as rid_, nvl("organization".name, project.slug) as v_1_ from issue, project left join "organization" on "organization".id = project.organization_id where project.id = issue.project_id) m_1_ on (issue.rowid = m_1_.rid_) when matched then update set issue.status = m_1_.v_1_"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof affected, number>>()
             if (ctx.realDbEnabled) expect(typeof affected).toBe('number')
             else expect(affected).toBe(4)
         })
     })
-    */
 
     test('update-allowing-no-where-dynamic-set-touches-all-rows', async () => {
         // `dynamicSet({...})` on the allowing-no-where builder is executable

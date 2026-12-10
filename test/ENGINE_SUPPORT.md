@@ -1013,26 +1013,17 @@ are exposed on `OracleConnection` for **all** versions and documented as
 requiring 23ai on the [update](../docs/queries/update.md) /
 [delete](../docs/queries/delete.md) pages.
 
-Per the **Library policy on engine feature support** at the top of this
-file, the `OracleSqlBuilder` emits **one form on every
-`compatibilityVersion`** — the same standard `update t set … from …` /
-`delete from t using …` the other dialects produce — and does **not**
-emulate an older-Oracle rewrite (a correlated subquery / `MERGE`). The
-docs point users who target pre-23ai at writing a `MERGE` or a correlated
-subquery themselves. This is deliberately **not** a `compatibilityVersion`
-breakpoint: unlike the `Values` feature (native `VALUES` vs `SELECT … FROM
-dual UNION ALL` — two valid forms of the same result), there is no
-alternative valid form to switch to, so there is nothing to gate.
+With a `compatibilityVersion` below 23 the library writes the delete as `delete
+from t where rowid in (select t.rowid from t, … where …)` and the update as a
+`merge` of the table with the select of its rows and of the values that read the
+tables (`merge into t using (select t.rowid as rid_, <value> as v_1_ from t, …
+where …) m_1_ on (t.rowid = m_1_.rid_) when matched then update set …`),
+verified on 21c and 26ai: two rows for the same one are ORA-30926, as in 23ai.
 
 **What this means for tests** — at the `oracle/oldest` cell
-(`compatibilityVersion 21_000_000`, run against `gvenzl/oracle-xe:21`
-under `--docker-version closest`) every multi-table `update.from(...)` /
-`deleteFrom.using(...)` test is commented out with `// NOT-SUPPORTED:
-see ENGINE_SUPPORT.md`. The emitted SQL is **byte-identical** to the
-`oracle/newest` cell (verified in mock at `compatibilityVersion
-21_000_000`), so the SQL builder is validated by the live `newest`
-(23ai) cell; the `oldest` cell simply cannot execute it on a real 21c
-engine.
+(`compatibilityVersion 21_000_000`) the tests with a `returning` over them are
+commented out with `// NOT-SUPPORTED`: a merge has no returning in 21c, and the
+one of a delete reads only its table.
 
 This stays `NOT-SUPPORTED` rather than `NOT-APPLICABLE` because the
 methods are callable on `OracleConnection` (no type-level narrowing) and

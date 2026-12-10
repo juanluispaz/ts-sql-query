@@ -1688,7 +1688,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * `''`), while SQL either rejects a negative length outright (PostgreSQL: "negative
      * substring length not allowed") or reads it as something else entirely (`left(x, -1)`
      * means "all but the last character"). A literal count is clamped here, at build time.
-     * A value-source count keeps its own value: see LIMITATIONS.md.
+     * A count the query computes is clamped in the SQL (appendSubstrCount).
      */
     protected clampSubstrCount(count: unknown): unknown {
         count = this.knownIndexOf(count)

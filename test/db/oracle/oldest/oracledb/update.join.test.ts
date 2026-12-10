@@ -18,7 +18,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
-import { tAppUser, tIssue, tProject } from '../../domain/connection.js'
+import { tAppUser, tIssue, tProject, tProjectReview } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 // Every test in this cell is commented out (see the blocks below); these
@@ -38,10 +38,6 @@ describe(ctx.label, () => {
         ctx.reset()
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('update-from-table-then-inner-join-on-from-tables', async () => {
         // `update(t).from(j1).innerJoin(j2).on(...)` — a JOIN after `.from()`. The
         // join links the two FROM tables to each other (app_user ↔ issue) while the
@@ -51,15 +47,19 @@ describe(ctx.label, () => {
         // assignee 1 → 1 row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
+                .innerJoin(tAppUser)
+                .on(tAppUser.id.equals(tIssue.assigneeId))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
-                    .where(tIssue.id.equals(1))
+                .where(tIssue.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set project.name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = :0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into project using (select project.rowid as rid_, app_user.full_name as v_1_ from project, issue inner join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = :0) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -70,7 +70,6 @@ describe(ctx.label, () => {
             else expect(affected).toBe(1)
         })
     })
-    */
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
     // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
@@ -127,10 +126,6 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('update-from-table-then-left-join-on-from-tables', async () => {
         // `update(t).from(j1).leftJoin(j2).on(...)` — the LEFT-join twin of the
         // inner-join-after-from test above. leftJoin keeps every issue even when
@@ -140,15 +135,19 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const tAssignee = tAppUser.forUseInLeftJoin()
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .leftJoin(tAssignee).on(tAssignee.id.equals(tIssue.assigneeId))
+                .leftJoin(tAssignee)
+                .on(tAssignee.id.equals(tIssue.assigneeId))
                 .set({ name: tAssignee.fullName.valueWhenNull('Unassigned') })
                 .where(tProject.id.equals(tIssue.projectId))
-                    .where(tIssue.id.equals(3))
+                .where(tIssue.id.equals(3))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set project.name = nvl(app_user.full_name, :0) from issue left join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = :1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into project using (select project.rowid as rid_, nvl(app_user.full_name, :0) as v_1_ from project, issue left join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = :1) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Unassigned",
@@ -160,12 +159,7 @@ describe(ctx.label, () => {
             else expect(affected).toBe(1)
         })
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('update-from-table-then-left-outer-join-on-from-tables', async () => {
         // `update(t).from(j1).leftOuterJoin(j2).on(...)` — a LEFT OUTER JOIN after
         // the UPDATE … FROM limb, emitting the explicit `left outer join` keyword.
@@ -175,15 +169,19 @@ describe(ctx.label, () => {
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
             const tAssignee = tAppUser.forUseInLeftJoin()
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .leftOuterJoin(tAssignee).on(tAssignee.id.equals(tIssue.assigneeId))
+                .leftOuterJoin(tAssignee)
+                .on(tAssignee.id.equals(tIssue.assigneeId))
                 .set({ name: tAssignee.fullName.valueWhenNull('Unassigned') })
                 .where(tProject.id.equals(tIssue.projectId))
-                    .where(tIssue.id.equals(3))
+                .where(tIssue.id.equals(3))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set project.name = nvl(app_user.full_name, :0) from issue left outer join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = :1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into project using (select project.rowid as rid_, nvl(app_user.full_name, :0) as v_1_ from project, issue left outer join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = :1) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Unassigned",
@@ -195,7 +193,6 @@ describe(ctx.label, () => {
             else expect(affected).toBe(1)
         })
     })
-    */
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
     // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
@@ -303,10 +300,6 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('update-from-table-then-inner-join-repeated-on-compound-join-condition', async () => {
         // `.on(c).on(c2)` on the from-then-join limb: the second `on` is joined
         // with `and` into the join predicate, not into the WHERE. Restrict the
@@ -314,28 +307,32 @@ describe(ctx.label, () => {
         // project 1's name still updates → 1 row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
+                .innerJoin(tAppUser)
+                .on(tAppUser.id.equals(tIssue.assigneeId))
                 .on(tAppUser.fullName.equals('Ada Lovelace'))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tIssue.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot()
-            expect(ctx.lastParams).toMatchInlineSnapshot()
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into project using (select project.rowid as rid_, app_user.full_name as v_1_ from project, issue inner join app_user on app_user.id = issue.assignee_id and app_user.full_name = :0 where project.id = issue.project_id and issue.id = :1) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_"`,
+            )
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                "Ada Lovelace",
+                1,
+              ]
+            `)
             assertType<Exact<typeof affected, number>>()
             if (ctx.realDbEnabled) expect(typeof affected).toBe('number')
             else expect(affected).toBe(1)
         })
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('update-from-table-then-inner-join-on-condition-built-in-variable', async () => {
         // The join condition is built in a variable with
         // `dynamicBooleanExpressionUsing` and given to `on`: the first `and`
@@ -347,27 +344,30 @@ describe(ctx.label, () => {
             let joinCondition = ctx.conn.dynamicBooleanExpressionUsing(tAppUser, tIssue)
             joinCondition = joinCondition.and(tAppUser.id.equals(tIssue.assigneeId))
 
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).on(joinCondition)
+                .innerJoin(tAppUser)
+                .on(joinCondition)
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tIssue.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot()
-            expect(ctx.lastParams).toMatchInlineSnapshot()
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into project using (select project.rowid as rid_, app_user.full_name as v_1_ from project, issue inner join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = :0) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_"`,
+            )
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                1,
+              ]
+            `)
             assertType<Exact<typeof affected, number>>()
             if (ctx.realDbEnabled) expect(typeof affected).toBe('number')
             else expect(affected).toBe(1)
         })
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('update-from-table-then-inner-join-on-or-compound-join-condition', async () => {
         // `.on(c1.or(c2))` on the from-then-join limb: the `or` stays inside the
         // join predicate, not in the WHERE. The predicate matches when the
@@ -375,22 +375,30 @@ describe(ctx.label, () => {
         // Ada, so project 1 updates → 1 row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId).or(tAppUser.fullName.equals('never-matches')))
+                .innerJoin(tAppUser)
+                .on(tAppUser.id.equals(tIssue.assigneeId).or(tAppUser.fullName.equals('never-matches')))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
                 .where(tIssue.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot()
-            expect(ctx.lastParams).toMatchInlineSnapshot()
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into project using (select project.rowid as rid_, app_user.full_name as v_1_ from project, issue inner join app_user on app_user.id = issue.assignee_id or app_user.full_name = :0 where project.id = issue.project_id and issue.id = :1) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_"`,
+            )
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                "never-matches",
+                1,
+              ]
+            `)
             assertType<Exact<typeof affected, number>>()
             if (ctx.realDbEnabled) expect(typeof affected).toBe('number')
             else expect(affected).toBe(1)
         })
     })
-    */
 
     // NOT-APPLICABLE: Oracle has no DELETE/UPDATE … JOIN grammar (use WHERE id IN (SELECT …) / UPDATE … FROM)
     /*
@@ -706,10 +714,6 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('update-allowing-no-where-from-table-then-inner-join-touches-all-rows', async () => {
         // `updateAllowingNoWhere(t).from(j1).innerJoin(j2).on(...)` — the from-then-join
         // UPDATE limb reached through the allowing-no-where entry point, executable
@@ -719,13 +723,18 @@ describe(ctx.label, () => {
         // confirms the statement runs and returns a count.
         ctx.mockNext(4)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.updateAllowingNoWhere(tProject)
+            const affected = await ctx.conn
+                .updateAllowingNoWhere(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId)).and(tIssue.id.equals(1))
+                .innerJoin(tAppUser)
+                .on(tAppUser.id.equals(tIssue.assigneeId))
+                .on(tIssue.id.equals(1))
                 .set({ name: tAppUser.fullName })
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set project.name = app_user.full_name from issue inner join app_user on app_user.id = issue.assignee_id and issue.id = :0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into project using (select project.rowid as rid_, app_user.full_name as v_1_ from project, issue inner join app_user on app_user.id = issue.assignee_id and issue.id = :0) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -736,12 +745,7 @@ describe(ctx.label, () => {
             else expect(affected).toBe(4)
         })
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('update-from-table-then-join-on-from-tables', async () => {
         // The bare `.join` alias (not `.innerJoin`) after `.from()` — emits the plain
         // ` join ` keyword instead of ` inner join `, otherwise identical to
@@ -749,15 +753,19 @@ describe(ctx.label, () => {
         // its issue-1 assignee's name → 1 row.
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .join(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
+                .join(tAppUser)
+                .on(tAppUser.id.equals(tIssue.assigneeId))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
-                    .where(tIssue.id.equals(1))
+                .where(tIssue.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set project.name = app_user.full_name from issue join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = :0"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into project using (select project.rowid as rid_, app_user.full_name as v_1_ from project, issue join app_user on app_user.id = issue.assignee_id where project.id = issue.project_id and issue.id = :0) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -768,7 +776,6 @@ describe(ctx.label, () => {
             else expect(affected).toBe(1)
         })
     })
-    */
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
     // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
@@ -878,8 +885,6 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    /*
     test('update-from-table-then-two-inner-joins-on-from-tables', async () => {
         // Two joins after `.from(...)`: the SECOND `.on(...)` finds the joins already
         // populated by the first join's `on` and takes its FALSE arm — the branch a
@@ -889,21 +894,29 @@ describe(ctx.label, () => {
         // project 1, assignee 1, and project 1 has a review row → 1 row updated).
         ctx.mockNext(1)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tIssue)
-                .innerJoin(tAppUser).on(tAppUser.id.equals(tIssue.assigneeId))
-                .innerJoin(tProjectReview).on(tProjectReview.projectId.equals(tIssue.projectId))
+                .innerJoin(tAppUser)
+                .on(tAppUser.id.equals(tIssue.assigneeId))
+                .innerJoin(tProjectReview)
+                .on(tProjectReview.projectId.equals(tIssue.projectId))
                 .set({ name: tAppUser.fullName })
                 .where(tProject.id.equals(tIssue.projectId))
-                    .where(tIssue.id.equals(1))
+                .where(tIssue.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot()
-            expect(ctx.lastParams).toMatchInlineSnapshot()
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into project using (select project.rowid as rid_, app_user.full_name as v_1_ from project, issue inner join app_user on app_user.id = issue.assignee_id inner join project_review on project_review.project_id = issue.project_id where project.id = issue.project_id and issue.id = :0) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_"`,
+            )
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                1,
+              ]
+            `)
             assertType<Exact<typeof affected, number>>()
             if (ctx.realDbEnabled) expect(typeof affected).toBe('number')
             else expect(affected).toBe(1)
         })
     })
-    */
 })

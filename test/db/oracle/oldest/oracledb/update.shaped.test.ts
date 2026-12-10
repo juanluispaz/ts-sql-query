@@ -397,10 +397,6 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('shaped-from-references-from-table-column', async () => {
         // The shaped × `from` seam: `update(tProject).from(tOrganization)` joins in
         // the organization, then `.shapedAs({...})` renames the SET keys and the
@@ -415,14 +411,17 @@ describe(ctx.label, () => {
         ctx.mockNext(2)
         ctx.mockNext(updatedProjects)
         await ctx.withRollback(async () => {
-            const affected = await ctx.conn.update(tProject)
+            const affected = await ctx.conn
+                .update(tProject)
                 .from(tOrganization)
                 .shapedAs({ projectName: 'name' })
                 .set({ projectName: tProject.name.concat(' / ').concat(tOrganization.name) })
                 .where(tProject.organizationId.equals(tOrganization.id))
                 .where(tOrganization.plan.equals('pro'))
                 .executeUpdate()
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update project set project.name = project.name || :0 || "organization".name from "organization" where project.organization_id = "organization".id and "organization"."plan" = :1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into project using (select project.rowid as rid_, project.name || :0 || "organization".name as v_1_ from project, "organization" where project.organization_id = "organization".id and "organization"."plan" = :1) m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 " / ",
@@ -432,7 +431,8 @@ describe(ctx.label, () => {
             assertType<Exact<typeof affected, number>>()
             expect(affected).toBe(2)
 
-            const projects = await ctx.conn.selectFrom(tProject)
+            const projects = await ctx.conn
+                .selectFrom(tProject)
                 .where(tProject.organizationId.equals(1))
                 .select({ id: tProject.id, name: tProject.name })
                 .orderBy('id')
@@ -440,7 +440,6 @@ describe(ctx.label, () => {
             expect(projects).toEqual(updatedProjects)
         })
     })
-    */
 
     test('shaped-set-when-returning-one-row', async () => {
         // shaped-set-`*When` × returning: a shaped `setWhen(true, {...})` followed by

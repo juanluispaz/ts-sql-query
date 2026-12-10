@@ -36,10 +36,6 @@ describe(ctx.label, () => {
         ctx.reset()
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('custom-boolean-remap/a-column-with-the-same-literals-emits-the-raw-column-name', async () => {
         // organization.verified and app_user.verified are two different columns
         // that store the same 'Y' / 'N' pair, so the source value is already in
@@ -49,14 +45,17 @@ describe(ctx.label, () => {
         // ('N') takes user 1's 'Y'.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.update(tOrganization)
+            const affected = await ctx.conn
+                .update(tOrganization)
                 .from(tAppUser)
                 .set({ verified: tAppUser.verified })
                 .where(tOrganization.id.equals(2))
                 .where(tAppUser.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update "organization" set "organization".verified = app_user.verified from app_user where "organization".id = :0 and app_user.id = :1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into "organization" using (select "organization".rowid as rid_, app_user.verified as v_1_ from "organization", app_user where "organization".id = :0 and app_user.id = :1) m_1_ on ("organization".rowid = m_1_.rid_) when matched then update set "organization".verified = m_1_.v_1_"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 2,
@@ -67,7 +66,6 @@ describe(ctx.label, () => {
             expect(affected).toBe(1)
         })
     })
-    */
 
     test('custom-boolean-remap/a-column-with-different-literals-to-an-optional-target-maps-true-and-the-rest-keeping-null', async () => {
         // The optional target is the true value where the source is its true value,
@@ -92,10 +90,6 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('custom-boolean-remap/a-plain-boolean-column-to-a-required-target-emits-case-when-value-then-true-else-false', async () => {
         // A plain boolean column carries no adapter, so it is already a truth
         // value: it is tested as a condition and the target's literals are picked
@@ -105,14 +99,17 @@ describe(ctx.label, () => {
         // column. Its m_bool is true, so organization 2 goes from 'N' to 'Y'.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.update(tOrganization)
+            const affected = await ctx.conn
+                .update(tOrganization)
                 .from(tColMatrixColumn)
                 .set({ verified: tColMatrixColumn.mBool })
                 .where(tOrganization.id.equals(2))
                 .where(tColMatrixColumn.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update "organization" set "organization".verified = case when (col_matrix.m_bool = 1) then 'Y' else 'N' end from col_matrix where "organization".id = :0 and col_matrix.id = :1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into "organization" using (select "organization".rowid as rid_, case when col_matrix.m_bool = 1 then 'Y' else 'N' end as v_1_ from "organization", col_matrix where "organization".id = :0 and col_matrix.id = :1) m_1_ on ("organization".rowid = m_1_.rid_) when matched then update set "organization".verified = m_1_.v_1_"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 2,
@@ -123,12 +120,7 @@ describe(ctx.label, () => {
             expect(affected).toBe(1)
         })
     })
-    */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('custom-boolean-remap/a-plain-boolean-column-to-an-optional-target-emits-case-value-when-true-value-else-null', async () => {
         // The optional target compares the plain boolean column against the
         // dialect's own true / false spelling and falls through to NULL, so a NULL
@@ -140,14 +132,17 @@ describe(ctx.label, () => {
         // separates the rewritten rows from the untouched one.
         await ctx.withRollback(async () => {
             ctx.mockNext(2)
-            const affected = await ctx.conn.update(tIssueWorklog)
+            const affected = await ctx.conn
+                .update(tIssueWorklog)
                 .from(tColMatrixColumn)
                 .set({ approved: tColMatrixColumn.mBool })
                 .where(tIssueWorklog.id.in([2, 3]))
                 .where(tColMatrixColumn.id.equals(1))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update issue_worklog set issue_worklog.approved = case col_matrix.m_bool when 1 then 'A' when 0 then 'R' else null end from col_matrix where issue_worklog.id in (:0, :1) and col_matrix.id = :2"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into issue_worklog using (select issue_worklog.rowid as rid_, case col_matrix.m_bool when 1 then 'A' when 0 then 'R' else null end as v_1_ from issue_worklog, col_matrix where issue_worklog.id in (:0, :1) and col_matrix.id = :2) m_1_ on (issue_worklog.rowid = m_1_.rid_) when matched then update set issue_worklog.approved = m_1_.v_1_"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 2,
@@ -164,18 +159,20 @@ describe(ctx.label, () => {
                 { id: 3, approved: true },
             ]
             ctx.mockNext(expected)
-            const rows = await ctx.conn.selectFrom(tIssueWorklog)
+            const rows = await ctx.conn
+                .selectFrom(tIssueWorklog)
                 .select({ id: tIssueWorklog.id, approved: tIssueWorklog.approved })
                 .orderBy('id')
                 .executeSelectMany()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as "id", case approved when 'A' then 1 when 'R' then 0 else null end as "approved" from issue_worklog order by "id""`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"select id as "id", case when approved = 'A' then 1 when approved <> 'A' then 0 end as "approved" from issue_worklog order by "id""`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
             assertType<Exact<typeof rows, Array<{ id: number; approved?: boolean }>>>()
             expect(rows).toEqual(expected)
         })
     })
-    */
 
     test('custom-boolean-remap/a-parenthesised-boolean-expression-to-an-optional-target-emits-case-when-expression-when-not-expression-else-null', async () => {
         // The optional target renders the expression TWICE — plainly for the true
@@ -445,22 +442,23 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword (ORA-00933).
-    /*
     test('custom-boolean-remap/a-custom-column-into-a-required-plain-boolean-target-stores-its-truth-value', async () => {
         // col_matrix.m_bool (a required plain boolean, true in its only row) takes
         // the verified of organization 2 ('N'), so it becomes false. The two tables
         // share no key: the rows are picked by id.
         await ctx.withRollback(async () => {
             ctx.mockNext(1)
-            const affected = await ctx.conn.update(tColMatrixColumn)
+            const affected = await ctx.conn
+                .update(tColMatrixColumn)
                 .from(tOrganization)
                 .set({ mBool: tOrganization.verified })
                 .where(tColMatrixColumn.id.equals(1))
                 .where(tOrganization.id.equals(2))
                 .executeUpdate()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"update col_matrix set col_matrix.m_bool = case when "organization".verified = 'Y' then 1 else 0 end from "organization" where col_matrix.id = :0 and "organization".id = :1"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into col_matrix using (select col_matrix.rowid as rid_, case when "organization".verified = 'Y' then 1 else 0 end as v_1_ from col_matrix, "organization" where col_matrix.id = :0 and "organization".id = :1) m_1_ on (col_matrix.rowid = m_1_.rid_) when matched then update set col_matrix.m_bool = m_1_.v_1_"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 1,
@@ -472,7 +470,8 @@ describe(ctx.label, () => {
 
             const expected = { mBool: false }
             ctx.mockNext(expected)
-            const row = await ctx.conn.selectFrom(tColMatrixColumn)
+            const row = await ctx.conn
+                .selectFrom(tColMatrixColumn)
                 .where(tColMatrixColumn.id.equals(1))
                 .select({ mBool: tColMatrixColumn.mBool })
                 .executeSelectOne()
@@ -486,7 +485,6 @@ describe(ctx.label, () => {
             expect(row).toEqual(expected)
         })
     })
-    */
 
     test('custom-boolean-remap/null-into-an-optional-custom-column-stores-null', async () => {
         // approved of worklog 1 goes from 'A' to NULL, read back as an absent key.

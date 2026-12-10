@@ -164,10 +164,6 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('docs:update/update-from-other-table', async () => {
         // The seeded 'Acme Corp' owns two projects.
         ctx.mockNext(2)
@@ -176,7 +172,8 @@ describe(ctx.label, () => {
             const connection = ctx.conn
 
             // doc-start
-            const addAcmeNameToProjectName = await connection.update(tProject)
+            const addAcmeNameToProjectName = await connection
+                .update(tProject)
                 .from(tOrganization)
                 .set({
                     name: tProject.name.concat(' - ').concat(tOrganization.name),
@@ -186,13 +183,19 @@ describe(ctx.label, () => {
                 .executeUpdate()
             // doc-end
 
-            expect(ctx.lastSql).toMatchInlineSnapshot()
-            expect(ctx.lastParams).toMatchInlineSnapshot()
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"merge into project using (select project.rowid as rid_, project.name || :0 || "organization".name as v_1_ from project, "organization" where project.organization_id = "organization".id and lower("organization".name) like lower('%' || :1 || '%') escape '\\') m_1_ on (project.rowid = m_1_.rid_) when matched then update set project.name = m_1_.v_1_"`,
+            )
+            expect(ctx.lastParams).toMatchInlineSnapshot(`
+              [
+                " - ",
+                "ACME",
+              ]
+            `)
             assertType<Exact<typeof addAcmeNameToProjectName, number>>()
             expect(addAcmeNameToProjectName).toBe(2)
         })
     })
-    */
 
     // NOT-APPLICABLE: Oracle accepts WITH only as a prefix to SELECT, so UPDATE … FROM <Values> (ORA-00928) is not emittable
     /*

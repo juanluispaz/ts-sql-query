@@ -23,22 +23,21 @@ describe(ctx.label, () => {
         ctx.reset()
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — Oracle multi-table UPDATE…FROM / DELETE…USING
-    // requires Oracle Database 23ai; earlier Oracle (this cell) rejects the FROM/USING keyword
-    // at the parser (ORA-00933). Emission is the same standard form on all versions by design.
-    /*
     test('delete-using-other-table', async () => {
         ctx.mockNext(2)
 
         await ctx.withRollback(async () => {
             // Delete issues whose project's name contains 'Marketing'.
-            const affected = await ctx.conn.deleteFrom(tIssue)
+            const affected = await ctx.conn
+                .deleteFrom(tIssue)
                 .using(tProject)
                 .where(tIssue.projectId.equals(tProject.id))
                 .where(tProject.name.containsInsensitive('Marketing'))
                 .executeDelete()
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(`"delete from issue using project where issue.project_id = project.id and lower(project.name) like lower('%' || :0 || '%') escape '\\'"`)
+            expect(ctx.lastSql).toMatchInlineSnapshot(
+                `"delete from issue where rowid in (select issue.rowid from issue, project where issue.project_id = project.id and lower(project.name) like lower('%' || :0 || '%') escape '\\')"`,
+            )
             expect(ctx.lastParams).toMatchInlineSnapshot(`
               [
                 "Marketing",
@@ -54,5 +53,4 @@ describe(ctx.label, () => {
             }
         })
     })
-    */
 })

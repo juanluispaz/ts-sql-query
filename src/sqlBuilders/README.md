@@ -1162,7 +1162,8 @@ itself, `writesAConditionAsACase`).
 - **The version folders** test each `compatibilityVersion` branch (see above).
 - **No reading of SQL text**: `test/runners/general/SqlTextReading.test.ts` finds in `src/` a regular expression
   tested on a variable of SQL, a look at its characters or a comparison with a piece of SQL; each one that stays is
-  listed there with its reason (the structure of the template of a fragment, and the readings a later round removes),
+  listed there with its reason (the structure of the template of a fragment, the true and the false of a condition, the
+  instant in UTC of Oracle, the several statements of SQLite),
   and the test fails on a new one and on a listed one that is gone.
 - **[`test/runners/general/`](../../test/runners/general/)**: focused tests of the builder over a `MockQueryRunner`,
   such as `OrderByOfWrapper` (a select inside the order by of a wrapper), `RecursiveSelectNames`

@@ -1,6 +1,6 @@
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import { isPlainObject, propertyOf } from '../../objects/plainObjects.js'
-import { severalStatementsReadError } from '../ManagedTransactionQueryRunner.js'
+import { oneColumnOfOneRowOf, severalStatementsReadError } from '../ManagedTransactionQueryRunner.js'
 
 /**
  * The rows of a query, as mysql2 and mariadb give them: an object per row. SQL of several statements (written by hand,
@@ -27,10 +27,21 @@ export function mySqlMariaDBAffectedRowsOf(result: unknown): number {
  * The id the insert generated, read from the property of the result the driver gives it in (mysql2 and mariadb
  * `insertId`, Bun SQL `lastInsertRowid`), or null when it inserted no row: a suppressed `insert ignore` reports insert
  * id 0 (null is the same absence the RETURNING path reports). SQL of several statements gives the one of the last
- * statement, and a last statement that gives no count rejects, as mySqlMariaDBAffectedRowsOf
+ * statement, and a last statement that gives no count rejects, as mySqlMariaDBAffectedRowsOf. An insert of one statement
+ * written by hand with a returning gives rows: the id is the only column of its row
  */
 export function mySqlMariaDBInsertIdOf(result: unknown, idProperty: 'insertId' | 'lastInsertRowid'): unknown {
-    const statement = lastStatementOf(result)
+    if (hasSeveralResults(result)) {
+        return insertIdOfTheStatement(result[result.length - 1], idProperty)
+    }
+    // Bun SQL gives an empty array with its count for an insert without rows
+    if (Array.isArray(result) && (result.length > 0 || propertyOf(result, 'affectedRows') === undefined)) {
+        return oneColumnOfOneRowOf(result) ?? null
+    }
+    return insertIdOfTheStatement(result, idProperty)
+}
+
+function insertIdOfTheStatement(statement: unknown, idProperty: 'insertId' | 'lastInsertRowid'): unknown {
     return affectedRowsOfTheStatement(statement) === 0 ? null : propertyOf(statement, idProperty)
 }
 

@@ -922,6 +922,19 @@ export function describeRunnerContract(opts: RunnerContractOptions): void {
             ).toBeGreaterThan(0)
         })
 
+        test.skipIf(dialect.database !== 'sqlite' && dialect.database !== 'mySql' && dialect.database !== 'mariaDB')(
+            'insert-written-by-hand-gives-the-id-the-driver-says',
+            async () => {
+                // The driver, and not the text, says whether the statement has a returning clause
+                const insert = (sql: string) => r().executeQuery('insertReturningLastInsertedId', sql, [], queryContextWithoutConnection())
+                const first = Number(await insert("insert into rt_auto (name) values (' returning ')"))
+                expect(first).toBeGreaterThan(0)
+                if (dialect.insertReturningIdWithClause) {
+                    expect(Number(await insert("insert into rt_auto (name) values ('upper case') RETURNING id + 1000"))).toBe(first + 1001)
+                }
+            },
+        )
+
         test.skipIf(!dialect.insertNothing)('insert-of-no-row-returns-no-id', async () => {
             const p1: any[] = []
             const id = await r().executeQuery('insertReturningLastInsertedId', dialect.insertReturningId(r(), p1, 'first'), p1, contextOf(p1))

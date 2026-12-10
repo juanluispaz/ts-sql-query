@@ -76,7 +76,7 @@ export class MySql2QueryRunner extends DelegatedSetTransactionQueryRunner {
         return this.query(query, params, context, this.typeCastAlways, nothing)
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
-        if (this.containsInsertReturningClause(query, context)) {
+        if (this.containsInsertReturningClause(context)) {
             return super.executeInsertReturningLastInsertedId(query, params, context)
         }
         return this.query(query, params, context, this.typeCastAlways, mySql2InsertIdOf)

@@ -446,7 +446,8 @@ their own queries.
 | `Sqlite3WasmOO1QueryRunner` | `selectObjects` | objects; numbers, and a `bigint` for an integer beyond the safe range | `test/runners/sqlite/Sqlite3WasmOO1Numbers.test.ts` |
 | `MockQueryRunner` | — | what the user's executor returns, checked for the shape of the query: for each type of query, what isn't `null`, `undefined` or the shape it needs (a plain object, an array of plain objects, an array, a number) is rejected with `INVALID_MOCKED_VALUE`, also a `null` inside the rows; then the reading tolerance of §3.3 applies to the values | `test/runners/general/MockQueryRunner.test.ts` |
 
-The id of an inserted row (no `returning`): mysql2 `insertId`, mariadb `insertId` (a bigint), Bun SQL
+The id of an inserted row (no `returning`; of SQL written by hand, the driver says whether it gives rows, and
+`NodeSqliteQueryRunner` rejects it with `UNSUPPORTED_QUERY` before Node 22.16, whose driver doesn't): mysql2 `insertId`, mariadb `insertId` (a bigint), Bun SQL
 `lastInsertRowid`, better-sqlite3/bun:sqlite/node:sqlite `lastInsertRowid`; `null` when no row was inserted. It goes
 through `transformValueFromDB` of the id column like any value. SQL of several statements gives the id of the last
 statement on mysql2 and mariadb with `multipleStatements` (a last `select` rejects with `UNSUPPORTED_QUERY` after the

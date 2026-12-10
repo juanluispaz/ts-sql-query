@@ -37,37 +37,11 @@ const KEPT: Readonly<Record<string, { readonly lines: readonly string[]; readonl
             'if (!sql || sql === this.trueValueForCondition()) {',
             'if (!sql || sql === this.falseValueForCondition()) {',
         ],
-        reason: 'sql[0] and sql.length: the strings of the template of a fragment, its structure, not SQL. The comparisons with the true and false of a condition (negate, and, or): pending, with the redesign of the walks of the query, which adds the question "writes nothing" (DISENO-RECORRIDOS)',
-    },
-    'sqlBuilders/oracle/OracleSqlBuilder.ts': {
-        lines: ['} else if (sql === this.trueValue()) {', '} else if (sql === this.falseValue()) {'],
-        reason: 'the condition of a boolean written as its bit: pending, with the comparisons of AbstractExpressionsSqlBuilder',
-    },
-    'sqlBuilders/sqlServer/SqlServerSqlBuilder.ts': {
-        lines: ['} else if (sql === this.trueValue()) {', '} else if (sql === this.falseValue()) {'],
-        reason: 'the condition of a boolean written as its bit: pending, with the comparisons of AbstractExpressionsSqlBuilder',
-    },
-    'sqlBuilders/postgreSql/PostgreSqlSqlBuilder.ts': {
-        lines: [
-            `const bracketed = zone.startsWith("'") ? "'[" + zone.slice(1, -1) + "]'" : "'[' || " + zone + " || ']'"`,
-            `return zone.startsWith("interval '") ? zone.slice('interval '.length) : zone`,
-            `if (zone.startsWith("'") || zone.startsWith("interval '")) {`,
-            `const bracketed = zone.startsWith("'") ? "'[" + zone.slice(1, -1) + "]'" : "'[' || " + zone + " || ']'"`,
-            `if (!zone.startsWith("'") && !zone.startsWith("interval '") && ofWrapper) {`,
-        ],
-        reason: 'whether the zone is a text the library wrote (a name or an offset Temporal checked) or SQL of the query: pending, zonedTimeZoneSql should give that apart from the SQL',
+        reason: 'sql[0] and sql.length: the strings of the template of a fragment, its structure, not SQL. The comparisons with the true and false of a condition (negate, and, or): they simplify the conditions of a dynamic query. The text is the one the SQL builder writes for a true or a false, which a node can write for many reasons (an empty list, a null known when the query is built, an and of them): saying it apart needs a question to every node that writes a condition',
     },
     'sqlBuilders/oracle/oracleInstantSql.ts': {
         lines: ['if (!sql.startsWith(start) || !sql.endsWith(end)) {'],
-        reason: "the instant of a date and time in UTC, from_tz(<it>, '+00:00'), read back to give <it>: pending, the operation that ends in instantOfUtc should give its form in UTC",
-    },
-    'connections/oracle/OracleConnection.ts': {
-        lines: ["sql === 'localtimestamp' || (sql.startsWith('cast(') && sql.endsWith(' as timestamp(9))')) ? sql : 'cast(' + sql + ' as timestamp(9))'"],
-        reason: 'a value that is already a timestamp(9), not cast again: pending, the SQL builder should say it in the context of the projection',
-    },
-    'queryRunners/ManagedTransactionQueryRunner.ts': {
-        lines: [String.raw`return /\sreturning\s/.test(query)`],
-        reason: 'an insert written by hand, without the context of the library, executed as insertReturningLastInsertedId: pending, what each driver says of the statement (rows or an id)',
+        reason: "the instant of a date and time in UTC, from_tz(<it>, '+00:00'), read back to give <it>: the projection of the connection receives only the SQL, and the select list would have to write another one for it",
     },
     'queryRunners/sqlite/sqliteStatements.ts': {
         lines: [
@@ -81,7 +55,7 @@ const KEPT: Readonly<Record<string, { readonly lines: readonly string[]; readonl
             'while (i < length && isIdentifierChar(sql.charCodeAt(i))) {',
             'if ((sql.charCodeAt(start + i) | 0x20) !== keyword.charCodeAt(i)) {',
         ],
-        reason: 'SQL of several statements written by hand, which Bun SQL and sqlite-wasm run whole: pending, the context for the queries of the library, the tail sqlite-wasm gives, and what Bun SQL does',
+        reason: 'SQL of several statements written by hand, which the drivers run whole (Bun SQL, sqlite-wasm) or whose first one alone they run (node:sqlite, bun:sqlite), none of them with an error: refused before, reading the statements as SQLite separates them (sqlite3_complete), not guessing',
     },
 }
 

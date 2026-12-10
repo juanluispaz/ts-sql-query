@@ -31,6 +31,9 @@ export class BunSqliteQueryRunner extends AbstractSqliteStatementQueryRunner<Dat
     protected queryRows(query: string, params: readonly unknown[]): unknown[] {
         return this.connection.prepare(query).all(...bunSqliteParams(params))
     }
+    protected givesRows(query: string): boolean {
+        return this.connection.prepare(query).columnNames.length > 0
+    }
     protected runStatement(query: string, params: readonly unknown[]): SqliteRunResult {
         return this.connection.prepare(query).run(...bunSqliteParams(params))
     }

@@ -81,6 +81,8 @@ export interface SqliteRunResult {
 export abstract class AbstractSqliteStatementQueryRunner<CONNECTION extends SqliteExecConnection> extends AbstractSqliteQueryRunner<CONNECTION> {
     /** The rows of the query, with its params */
     protected abstract queryRows(query: string, params: readonly unknown[]): unknown[]
+    /** Whether the statement gives rows: an insert written by hand has a returning */
+    protected abstract givesRows(query: string): boolean
     /** Runs the statement with its params */
     protected abstract runStatement(query: string, params: readonly unknown[]): SqliteRunResult
 
@@ -138,7 +140,7 @@ export abstract class AbstractSqliteStatementQueryRunner<CONNECTION extends Sqli
         }
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
-        if (this.containsInsertReturningClause(query, context)) {
+        if (this.containsInsertReturningClause(context)) {
             return super.executeInsertReturningLastInsertedId(query, params, context)
         }
         if (hasSeveralSqliteStatements(query)) {
@@ -150,6 +152,10 @@ export abstract class AbstractSqliteStatementQueryRunner<CONNECTION extends Sqli
             return rejected
         }
         try {
+            // Of an insert written by hand, the driver says whether it has a returning
+            if (this.containsInsertReturningClause(context) === undefined && this.givesRows(query)) {
+                return super.executeInsertReturningLastInsertedId(query, params, context)
+            }
             const result = this.runStatement(query, params)
             // A suppressed `on conflict do nothing` inserts no row; `lastInsertRowid`
             // then still holds the previous statement's id, so fall back to null (the

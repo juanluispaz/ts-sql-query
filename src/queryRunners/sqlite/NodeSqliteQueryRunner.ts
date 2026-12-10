@@ -36,6 +36,16 @@ export class NodeSqliteQueryRunner extends AbstractSqliteStatementQueryRunner<Da
         statement.setReturnArrays?.(false)
         return statement.all(...nodeSqliteParams(params))
     }
+    protected givesRows(query: string): boolean {
+        const statement = this.connection.prepare(query)
+        if (typeof statement.columns !== 'function') {
+            throw new TsSqlProcessingError(
+                { reason: 'UNSUPPORTED_QUERY' },
+                "The node:sqlite of this version of Node doesn't say whether an insert written by hand has a returning clause, so its id can't be read: use Node 22.16 or later, or execute it as insertReturningOneColumnOneRow (with the clause) or as insert (without it)",
+            )
+        }
+        return statement.columns().length > 0
+    }
     protected runStatement(query: string, params: readonly unknown[]): SqliteRunResult {
         return this.connection.prepare(query).run(...nodeSqliteParams(params))
     }

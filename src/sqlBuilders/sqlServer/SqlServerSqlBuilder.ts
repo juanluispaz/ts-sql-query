@@ -238,9 +238,9 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 const sql = this.appendSql(value, context, forceTypeCast)
                 if (!sql) {
                     return sql
-                } else if (sql === this.trueValue()) {
+                } else if (value.operationName() === 'trueLiteral') {
                     return this.trueValueForCondition()
-                } else if (sql === this.falseValue()) {
+                } else if (value.operationName() === 'falseLiteral') {
                     return this.falseValueForCondition()
                 } else {
                     return '(' + sql + ' = 1)'

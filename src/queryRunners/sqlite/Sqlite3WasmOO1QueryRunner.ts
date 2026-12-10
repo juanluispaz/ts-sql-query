@@ -59,7 +59,7 @@ export class Sqlite3WasmOO1QueryRunner extends AbstractSqliteQueryRunner<Databas
         }
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
-        if (this.containsInsertReturningClause(query, context)) {
+        if (this.containsInsertReturningClause(context)) {
             return super.executeInsertReturningLastInsertedId(query, params, context)
         }
         const rejected = this.rejectWhenRolledBackByTheDatabase()
@@ -67,6 +67,10 @@ export class Sqlite3WasmOO1QueryRunner extends AbstractSqliteQueryRunner<Databas
             return rejected
         }
         try {
+            // Of an insert written by hand, the driver says whether it gives rows
+            if (this.containsInsertReturningClause(context) === undefined && this.givesRows(query)) {
+                return super.executeInsertReturningLastInsertedId(query, params, context)
+            }
             this.connection.exec({ sql: query, bind: sqliteWasmParams(params) })
             // A suppressed `on conflict do nothing` inserts no row; `last_insert_rowid()`
             // then still holds the previous statement's id, so fall back to null (the
@@ -82,6 +86,14 @@ export class Sqlite3WasmOO1QueryRunner extends AbstractSqliteQueryRunner<Databas
             return this.promise.resolve(id)
         } catch (e) {
             return this.statementOfTheTransactionFailed(e)
+        }
+    }
+    private givesRows(query: string): boolean {
+        const statement = this.connection.prepare(query)
+        try {
+            return statement.columnCount > 0
+        } finally {
+            statement.finalize()
         }
     }
     addParam(params: unknown[], value: unknown, type: DataTypeName | DataTypeClass | undefined, context: QueryContext): string {

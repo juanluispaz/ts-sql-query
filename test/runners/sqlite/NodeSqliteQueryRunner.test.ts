@@ -8,7 +8,8 @@ import { SynchronousPromise } from 'synchronous-promise'
 import { NodeSqliteQueryRunner } from '#ts-sql-query/sqlite/node-sqlite'
 import { isRealDbEnabled } from '../../lib/backends.js'
 import { sqliteDialect } from '../lib/dialects.js'
-import { describeRunnerContract } from '../lib/runnerContract.js'
+import type { DatabaseSync } from 'node:sqlite'
+import { describeRunnerContract, reasonOf, rejectionOf } from '../lib/runnerContract.js'
 import { queryContextWithoutConnection } from '../../lib/queryContextWithoutConnection.js'
 
 // node:sqlite is built into Node 22.5+ (and Bun 1.4+); without it the tests are skipped
@@ -76,5 +77,22 @@ describe.skipIf(!(await returnArraysAvailable()))('NodeSqliteQueryRunner: the co
         } finally {
             db.close()
         }
+    })
+})
+
+// The node:sqlite of Node before 22.16 has no columns(): nothing says whether an insert written by hand has a returning
+describe('NodeSqliteQueryRunner over a node:sqlite without columns()', () => {
+    test('the-id-of-an-insert-written-by-hand-is-rejected-before-it-runs', async () => {
+        let ran = false
+        const statement = {
+            run: () => {
+                ran = true
+                return { changes: 1, lastInsertRowid: 7 }
+            },
+        }
+        const runner = new NodeSqliteQueryRunner({ prepare: () => statement } as unknown as DatabaseSync)
+        const error = await rejectionOf(runner.executeQuery('insertReturningLastInsertedId', 'insert into t values (1)', [], queryContextWithoutConnection()))
+        expect(reasonOf(error)).toBe('UNSUPPORTED_QUERY')
+        expect(ran).toBe(false)
     })
 })

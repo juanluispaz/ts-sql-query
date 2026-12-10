@@ -126,18 +126,11 @@ export abstract class ManagedTransactionQueryRunner extends AbstractQueryRunner 
         return this.executeMutation(query, params, context).then(nothing)
     }
     /**
-     * Whether the insert has a returning clause the library wrote, as the context of the query says; for SQL without
-     * context (written by hand and run through the query runner), whether its text has one
+     * Whether the insert has a returning clause, as the context of the query of the library says; undefined for SQL
+     * written by hand and run through the query runner, of which each runner asks what its driver says
      */
-    protected containsInsertReturningClause(query: string, context: QueryContext): boolean {
-        const containsInsertReturningClause = libraryQueryContextOf(context).containsInsertReturningClause
-        if (containsInsertReturningClause === true) {
-            return true
-        } else if (containsInsertReturningClause === false) {
-            return false
-        } else {
-            return /\sreturning\s/.test(query)
-        }
+    protected containsInsertReturningClause(context: QueryContext): boolean | undefined {
+        return libraryQueryContextOf(context).containsInsertReturningClause
     }
 
     executeBeginTransaction(opts: BeginTransactionOpts = [], context: QueryContext): Promise<void> {
@@ -327,7 +320,7 @@ function oneRowOf(rows: readonly unknown[]): unknown {
 }
 
 /** The value of the only column of the only row, whatever its name, or undefined without a row */
-function oneColumnOfOneRowOf(rows: readonly unknown[]): unknown {
+export function oneColumnOfOneRowOf(rows: readonly unknown[]): unknown {
     const row = oneRowOf(rows)
     if (!isRow(row)) {
         return undefined

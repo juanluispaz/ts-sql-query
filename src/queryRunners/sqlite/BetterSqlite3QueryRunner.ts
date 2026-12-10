@@ -31,6 +31,9 @@ export class BetterSqlite3QueryRunner extends AbstractSqliteStatementQueryRunner
     protected queryRows(query: string, params: readonly unknown[]): unknown[] {
         return this.connection.prepare(query).all(this.bindParams(params))
     }
+    protected givesRows(query: string): boolean {
+        return this.connection.prepare(query).reader
+    }
     protected runStatement(query: string, params: readonly unknown[]): SqliteRunResult {
         return this.connection.prepare(query).run(this.bindParams(params))
     }

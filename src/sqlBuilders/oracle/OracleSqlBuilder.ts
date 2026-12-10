@@ -29,7 +29,8 @@ import { type DBColumn, getColumnOfObject } from '../../tables/Column.js'
 import { columnPathsOf } from '../../tables/columnPaths.js'
 import { isColumn, isCondition } from '../../nodes/nodeQuestions.js'
 import { asDBColumnValueSource, ColumnNode } from '../../nodes/column.js'
-import { asNodeValueSource, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
+import { NoopNode, type SqlOperation1BaseNode } from '../../nodes/operations.js'
+import { asNodeValueSource, ReceiverNode, ValueSourceNode, nodeOf } from '../../nodes/ValueSourceNode.js'
 import { isValueSource } from '../../nodes/valueSourceRoot.js'
 import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import {
@@ -65,7 +66,6 @@ import {
     termsInApplySeenFrom,
 } from '../groupByTermsInApply.js'
 import { impl } from '../../nodes/impl.js'
-import type { SqlOperation1BaseNode } from '../../nodes/operations.js'
 import { ConstNode } from '../../nodes/constants.js'
 import type { database } from '../../vocabulary/marks.js'
 import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
@@ -690,9 +690,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
                 const sql = this.appendSql(value, context, forceTypeCast)
                 if (!sql) {
                     return sql
-                } else if (sql === this.trueValue()) {
+                } else if (value.operationName() === 'trueLiteral') {
                     return this.trueValueForCondition()
-                } else if (sql === this.falseValue()) {
+                } else if (value.operationName() === 'falseLiteral') {
                     return this.falseValueForCondition()
                 } else {
                     return '(' + sql + ' = 1)'
@@ -1757,12 +1757,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
     }
     /** The projection of a plainDateTime casts its value to a timestamp, unless the SQL of its operation already is one */
     protected override appendResultColumnProjectionOfValueSource(value: AnyValueSource, sql: string, context: SqlBuildContext): string {
-        if (
-            sql === '' ||
-            !isPlainDateTimeClass(classOf(value)) ||
-            typeAdapterOfValueSource(value)?.transformProjection !== undefined ||
-            !this.writesATimestamp(nodeOf(value))
-        ) {
+        if (sql === '' || typeAdapterOfValueSource(value)?.transformProjection !== undefined || !this.writesATimestamp(nodeOf(value))) {
             return super.appendResultColumnProjectionOfValueSource(value, sql, context)
         }
         const adapterContext = this.typeAdapterContextOf(undefined)

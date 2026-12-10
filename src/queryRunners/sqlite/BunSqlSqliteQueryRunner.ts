@@ -3,7 +3,7 @@ import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { QueryContext } from '../QueryContext.js'
 import type { TsSqlErrorReason } from '../../errors/TsSqlErrorReason.js'
 import { AbstractBunSqlQueryRunner } from '../AbstractBunSqlQueryRunner.js'
-import { nothing } from '../ManagedTransactionQueryRunner.js'
+import { nothing, oneColumnOfOneRowOf } from '../ManagedTransactionQueryRunner.js'
 import type { SQL, TransactionSQL } from 'bun'
 import { getBunSqlSqliteErrorReason, isBunSqlSqliteError } from './errorMappers/BunSqlSqliteErrorMapper.js'
 import { queryRunnerParamBindings } from '../queryRunnerParams.js'
@@ -66,7 +66,7 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
         return this.connection.unsafe(query, params).then(nothing)
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
-        if (this.containsInsertReturningClause(query, context)) {
+        if (this.containsInsertReturningClause(context)) {
             return super.executeInsertReturningLastInsertedId(query, params, context)
         }
         // Bun SQL gives the sum of the rows the statements changed
@@ -92,8 +92,12 @@ export class BunSqlSqliteQueryRunner extends AbstractBunSqlQueryRunner {
 
 /**
  * The id the insert generated, or null when it inserted no row: after a suppressed `on conflict do nothing`,
- * `lastInsertRowid` still holds the id of the statement before (null is the same absence the RETURNING path reports)
+ * `lastInsertRowid` still holds the id of the statement before (null is the same absence the RETURNING path reports). An
+ * insert written by hand with a returning gives rows: the id is the only column of its row
  */
 function insertIdOf(result: unknown): unknown {
+    if (Array.isArray(result) && result.length > 0) {
+        return oneColumnOfOneRowOf(result)
+    }
     return propertyOf(result, 'count') === 0 ? null : propertyOf(result, 'lastInsertRowid')
 }

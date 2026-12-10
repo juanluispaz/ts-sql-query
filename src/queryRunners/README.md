@@ -256,7 +256,7 @@ contract](./CONTRACT.md#4-the-context-of-the-query), and the query builder's sid
    needs in the context it received (and, through `libraryQueryContextOf`, what the library writes only for its own
    runners): the requested types of the
    parameters and of the result columns, whether the insert has a returning clause (`containsInsertReturningClause`,
-   which falls back to the text of SQL without context), the forced count of an Oracle insert of several rows.
+   which of SQL written by hand each runner asks its driver), the forced count of an Oracle insert of several rows.
 6. **The primitive** rejects first, without sending anything, when the database already rolled the transaction back
    (`rejectWhenRolledBackByTheDatabase`); some runners also reject a session not in the zone of the database. It builds
    what the driver receives from the params (`postgreSqlDriverParams`, `sqliteDriverParamsByNumber`, Oracle's

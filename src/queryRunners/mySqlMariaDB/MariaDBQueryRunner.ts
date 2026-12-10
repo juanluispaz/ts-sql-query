@@ -105,7 +105,7 @@ export class MariaDBQueryRunner extends DelegatedSetTransactionQueryRunner {
         return this.query(query, params, context, nothing)
     }
     protected override executeInsertReturningLastInsertedId(query: string, params: readonly unknown[], context: QueryContext): Promise<unknown> {
-        if (this.containsInsertReturningClause(query, context)) {
+        if (this.containsInsertReturningClause(context)) {
             return super.executeInsertReturningLastInsertedId(query, params, context)
         }
         return this.query(query, params, context, mariaDBInsertIdOf)

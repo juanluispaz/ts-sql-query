@@ -27,9 +27,10 @@ import { typeAdapterOf, unadaptedClassOf } from '../nodes/adaptedTypeClass.js'
 /**
  * What the SQL a projection receives is, as an operand: `'timestamptz'`, the value of a timestamptz that needs no
  * parentheses (a parameter of a date and time of PostgreSQL with a database outside UTC, `$1::timestamptz`);
- * `'operand'`, SQL that needs no parentheses (a column); `'needsParenthesis'`, SQL that needs them (an operation)
+ * `'operand'`, SQL that needs no parentheses (a column); `'needsParenthesis'`, SQL that needs them (an operation);
+ * `'timestamp'`, a TIMESTAMP of Oracle, which has a fraction of a second (a DATE hasn't)
  */
-export type ProjectedSqlForm = 'timestamptz' | 'operand' | 'needsParenthesis'
+export type ProjectedSqlForm = 'timestamptz' | 'operand' | 'needsParenthesis' | 'timestamp'
 
 /** Who gives the type a `transformProjection` requests for a value (the SQL builder) */
 interface RequestedTypeOfProjection {

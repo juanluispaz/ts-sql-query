@@ -23,6 +23,7 @@ import { anyValueOf, beginTransactionOptsOf, booleanAsValueOf, stringConcatDisti
 import type { SameDB } from '../../vocabulary/sources.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'
 import type { ProjectionOutput, TypeAdapterProjectionContext, TypeAdapterValueToDBContext, TypeAdapter } from '../../typeAdapters/TypeAdapter.js'
+import { TypeAdapterContextImpl } from '../../sqlBuilders/TypeAdapterContextImpl.js'
 import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
 import {
     isBooleanClass,
@@ -422,10 +423,10 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
                 if (oracleSqlMacrosInstalled(this.libraryFunctions, this.compatibilityVersion)) {
                     return 'tsq_text_of_timestamp(' + sql + ')'
                 }
-                // A DATE has no fraction of a second for 'FF9' (ORA-01821): it is cast to a timestamp, unless it already
-                // is one (the result of toPlainDateTime, or the current date and time)
-                const timestamp =
-                    sql === 'localtimestamp' || (sql.startsWith('cast(') && sql.endsWith(' as timestamp(9))')) ? sql : 'cast(' + sql + ' as timestamp(9))'
+                // A DATE has no fraction of a second for 'FF9' (ORA-01821): it is cast to a timestamp, unless the SQL
+                // builder says that it already is one
+                const isTimestamp = context instanceof TypeAdapterContextImpl && context.projectedSqlForm() === 'timestamp'
+                const timestamp = isTimestamp ? sql : 'cast(' + sql + ' as timestamp(9))'
                 return 'to_char(' + timestamp + ", 'YYYY-MM-DD\"T\"HH24:MI:SS.FF9 BC', 'NLS_DATE_LANGUAGE=AMERICAN')"
             }
         }

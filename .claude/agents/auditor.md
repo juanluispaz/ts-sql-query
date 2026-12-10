@@ -26,5 +26,6 @@ write it:
    and published.
 
 The report, short and in the language of the brief: numbered findings, each with `file:line`, its severity (bug /
-rule / minor) and the fix you propose. Keep apart what you checked (you read it in the code) and what you only
+rule / minor), its triage ([`MAINTAINING.md` § Triage](../../MAINTAINING.md#triage): how often, its effect, the cost of the
+fix) and the fix you propose. Keep apart what you checked (you read it in the code) and what you only
 suspect. If you find nothing, say so.

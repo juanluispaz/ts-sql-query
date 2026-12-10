@@ -487,6 +487,12 @@ const rows = await queryRunner.executeQuery('selectManyRows', `select id as ${id
 
 On PostgreSQL the SQL is `select id as id from customer where birthday = $1`, on MariaDB and MySQL `select id as id from customer where birthday = ?`, on Oracle `select id as "id" from customer where birthday = :0`, on SQL Server `select id as id from customer where birthday = @0`, and on SQLite `select id as id from customer where birthday = ?1`. The parameters are `[ 2024-01-15T00:00:00.000Z ]`, the `Date`: the query runner makes what its driver needs when it executes the statement, the text `'2024-01-15'` on PostgreSQL. On SQLite give the text of the date instead, `'2024-01-15'`, as said above.
 
+SQL of **several statements** without parameters, where the driver executes it:
+
+- Run as an insert, an update or a delete, it gives the rows the last statement changed. The query runners of better-sqlite3, bun:sqlite, node:sqlite and Bun SQL SQLite reject it with `UNSUPPORTED_QUERY` before anything runs.
+- Run as a query that reads rows (a select, or a statement with `returning`), it is rejected with `UNSUPPORTED_QUERY`: on SQLite before anything runs, on the others once it ran. On mssql, a select among statements that give no rows gives its rows.
+- On mysql2 and mariadb, which need `multipleStatements`, a select run as an insert, an update or a delete, alone or as the last statement, is rejected with `UNSUPPORTED_QUERY` after it ran: it has rows and no count.
+
 ## Get what a type adapter kept of the query
 
 `getMetadata(key)` of the context of the query reads what a type adapter kept of the whole query with `context.setQueryMetadata(key, value)`, while the query was built, under the `symbol` the adapter defines, or `undefined`. See [Metadata of a query and its parameters](metadata.md), with an example that writes and reads it.

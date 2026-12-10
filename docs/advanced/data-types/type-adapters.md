@@ -173,6 +173,8 @@ class DBConnection extends PostgreSqlConnection<'DBConnection'> {
 
 Register the conversion of a type of yours whose family converts nothing, like an `EnumType`, an `EqualableType` or a `ComparableType`, and of one whose values in your code aren't those its family converts: without it, the value is converted as the [data type](own-data-types.md#the-families) says.
 
+An object or an array without a conversion, as the value of such a type, is sent on MariaDB and MySQL as its JSON text. On Oracle it is sent as a value, also when it looks like a bind descriptor of oracledb (`{ val, dir, type }`): to bind it with a type of oracledb, use [`driverTypeOf`](../../databases/oracle/query-runners/oracledb.md#the-type-of-the-parameters).
+
 Write it in the connection, as above, so it applies everywhere that type is used:
 
 - `transformValueFromDB`: converts a value that comes from the database.

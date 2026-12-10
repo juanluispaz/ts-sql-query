@@ -207,31 +207,6 @@ every test of `column.duration-total.test.ts` and of `column.duration-arithmetic
 and so is `select.having-select-columns.test.ts` (`having-on-a-constant-date-of-the-select-in-a-computation-of-dates`),
 whose having computes the days between two dates with `tsq_duration_total`.
 
-### SQLite RETURNING can only reference the table being modified, not a FROM/JOIN-ed column
-
-An `UPDATE … FROM …` / `UPDATE … JOIN …` whose `returning(...)` /
-`returningOneColumn(...)` projects a **column of the joined relation** type-checks on
-`SqliteConnection` (full `assertType`, **no** `@ts-expect-error`) and the library
-emits e.g. `returning organization.name`. SQLite's RETURNING clause can only
-reference the row of the table being modified, so the engine rejects it:
-
-```text
-Parse error: no such column: organization.name
-```
-
-PostgreSQL's `UPDATE … FROM … RETURNING` accepts FROM-relation columns, so the same
-call runs live there. The restriction is SQLite's own: closing it needs either SQLite
-widening RETURNING or the library rewriting the projection into a follow-up SELECT —
-a redesign of the RETURNING path, not a deferred decision. The
-affected tests (`update.from` / `update.join` / `update.from.variants`) are commented
-with `NOT-SUPPORTED` (full canonical body preserved) on the SQLite cells and run
-live where the dialect accepts a FROM-relation RETURNING column. Distinct from the
-`.innerJoin` / `.leftJoin`-on-UPDATE **typed-`never`** frontier (a real
-`NOT-APPLICABLE` with a `types.negative` counterpart) and from the from-join
-`returning()`-form-not-available narrowing, both of which stay `NOT-APPLICABLE`.
-
-
-
 ### SQLite's `lower()` / `upper()` fold ASCII only, and `NOCASE` does not rescue them
 
 SQLite's built-in `lower()` / `upper()` only fold the 26 ASCII letters; every
@@ -715,9 +690,11 @@ against a real 13.0.2 container:
   `between`, `case when old_value(col) …` — it is a syntax error
   (`ER_PARSE_ERROR 1064`).
 
-The library emits valid SQL (the same shape PostgreSQL and SQL Server
-accept), so the `newest` tests that use an old value inside an expression
-stay `NOT-SUPPORTED` with a marker citing MDEV-40126.
+So the library rejects (`UNSUPPORTED_QUERY`) a value of the returning computed
+with the old value of a column the set assigns; the old value of a column the
+set doesn't assign is also the new one, so it is written. The `newest` tests
+that use an old value inside an expression stay `NOT-SUPPORTED` with a marker
+citing MDEV-40126.
 
 ### MySQL and MariaDB before 10.5 can't read the row before in an `on duplicate key update`
 

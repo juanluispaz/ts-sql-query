@@ -58,7 +58,7 @@ function parameterMayBeAPosition(typeClass: DataTypeClass): boolean {
 }
 
 /** The column the value is written as: the column itself, or the one under a wrapper that writes its value as it is (`asOptional()`) */
-function columnWrittenBy(value: AnyValueSource): ColumnNode | undefined {
+export function columnWrittenBy(value: AnyValueSource): ColumnNode | undefined {
     let node: SqlPart = nodeOf(value)
     while (node instanceof NoopNode || node instanceof AllowWhenNode) {
         node = node.receiver
@@ -572,7 +572,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
      * The assignments of the set of an update that are columns of the table, in the order given: the properties of
      * the shape that the set has, or the properties of the set
      */
-    private updateAssignmentsOf(query: UpdateData): UpdateAssignment[] {
+    protected updateAssignmentsOf(query: UpdateData): UpdateAssignment[] {
         const table = query.table
         const sets = query.sets
         const shape = query.shape

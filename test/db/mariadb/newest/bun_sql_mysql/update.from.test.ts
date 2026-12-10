@@ -56,7 +56,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('update-from-returning-a-from-table-column-nested', async () => {
         // A plain `update(t).from(j)` (no JOIN) whose RETURNING folds a column of the
@@ -128,7 +128,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('update-from-returning-new-value-expression-and-from-table-column', async () => {
         // An update ... from whose returning computes over the NEW value of the

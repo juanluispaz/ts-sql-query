@@ -101,7 +101,7 @@ test('fragment-with-values-for-insert-column-bubbles-up-in-on-conflict-do-update
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('fragment-from-joined-table-registers-required-column-in-update-from-old-values', async () => {
         // UPDATE … FROM … RETURNING with `oldValues()` and a typed

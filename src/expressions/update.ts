@@ -643,25 +643,37 @@ export interface CustomizableExecutableUpdateProjectableAsNullable<
 }
 
 type ReturningFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'postgreSql' | 'sqlServer' | 'oracle' | 'mariaDB'>
+    TABLE extends OfDB<'postgreSql' | 'sqlServer' | 'oracle'>
         ? <COLUMNS extends UpdateReturningColumns<USING[typeof source] | NOldValuesFrom<TABLE[typeof source]>>>(
               columns: COLUMNS,
           ) => CustomizableExecutableUpdateProjectableAsNullable<TABLE, USING, COLUMNS>
-        : TABLE extends OfDB<'sqlite'>
-          ? <COLUMNS extends UpdateReturningColumns<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>>>(
-                columns: COLUMNS,
-            ) => CustomizableExecutableUpdateProjectableAsNullable<TABLE, USING, COLUMNS>
-          : NotOnThisDatabase<TABLE, 'returning in an update', 'MariaDB, Oracle, PostgreSQL, SQLite and SQL Server'>
+        : TABLE extends OfDB<'mariaDB'>
+          ? USING[typeof source] extends TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>
+              ? <COLUMNS extends UpdateReturningColumns<USING[typeof source] | NOldValuesFrom<TABLE[typeof source]>>>(
+                    columns: COLUMNS,
+                ) => CustomizableExecutableUpdateProjectableAsNullable<TABLE, USING, COLUMNS>
+              : NotOnThisDatabase<TABLE, 'returning in an update with from', 'Oracle, PostgreSQL, SQLite and SQL Server'>
+          : TABLE extends OfDB<'sqlite'>
+            ? <COLUMNS extends UpdateReturningColumns<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>>>(
+                  columns: COLUMNS,
+              ) => CustomizableExecutableUpdateProjectableAsNullable<TABLE, USING, COLUMNS>
+            : NotOnThisDatabase<TABLE, 'returning in an update', 'MariaDB, Oracle, PostgreSQL, SQLite and SQL Server'>
 
 type ReturningOneColumnFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'postgreSql' | 'sqlServer' | 'oracle' | 'mariaDB'>
+    TABLE extends OfDB<'postgreSql' | 'sqlServer' | 'oracle'>
         ? <COLUMN extends ValueSourceOf<USING[typeof source] | NOldValuesFrom<TABLE[typeof source]>>>(
               column: COLUMN,
           ) => CustomizableExecutableUpdateReturning<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
-        : TABLE extends OfDB<'sqlite'>
-          ? <COLUMN extends ValueSourceOf<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>>>(
-                column: COLUMN,
-            ) => CustomizableExecutableUpdateReturning<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
-          : NotOnThisDatabase<TABLE, 'returningOneColumn in an update', 'MariaDB, Oracle, PostgreSQL, SQLite and SQL Server'>
+        : TABLE extends OfDB<'mariaDB'>
+          ? USING[typeof source] extends TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>
+              ? <COLUMN extends ValueSourceOf<USING[typeof source] | NOldValuesFrom<TABLE[typeof source]>>>(
+                    column: COLUMN,
+                ) => CustomizableExecutableUpdateReturning<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
+              : NotOnThisDatabase<TABLE, 'returningOneColumn in an update with from', 'Oracle, PostgreSQL, SQLite and SQL Server'>
+          : TABLE extends OfDB<'sqlite'>
+            ? <COLUMN extends ValueSourceOf<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>>>(
+                  column: COLUMN,
+              ) => CustomizableExecutableUpdateReturning<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
+            : NotOnThisDatabase<TABLE, 'returningOneColumn in an update', 'MariaDB, Oracle, PostgreSQL, SQLite and SQL Server'>
 
 export type UpdateReturningColumns<SOURCE extends NSource> = DataToProject<SOURCE>

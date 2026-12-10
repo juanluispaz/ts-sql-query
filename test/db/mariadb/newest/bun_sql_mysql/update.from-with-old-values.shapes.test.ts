@@ -11,7 +11,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { TsSqlError, Table } from '#ts-sql-query'
-import { tIssue, tOrganization, tProject, type DBConnection } from '../../domain/connection.js'
+import { tIssue, tProject, type DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 function reasonOf(e: unknown): string | undefined {
@@ -38,7 +38,7 @@ describe(ctx.label, () => {
         ctx.reset()
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('old-values-with-aliased-from-table-projects-alias-prefixed-columns', async () => {
         // The aliased FROM table's columns are pre-projected as `org__<column>`
@@ -72,7 +72,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('old-values-with-from-table-only-in-where-projects-no-extra-columns', async () => {
         // organization is only a filter: `_old_` projects `_old_.*` alone.
@@ -104,7 +104,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('old-values-with-two-from-tables-sorts-required-columns-by-table-then-column', async () => {
         // id and name of both project and organization are required: the
@@ -188,6 +188,8 @@ describe(ctx.label, () => {
         })
     })
 
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (ER_NOT_SUPPORTED_YET 1235), so its types reject it
+    /*
     test('old-values-with-from-and-an-empty-where-condition-throws-missing-where', async () => {
         // `equalsIfValue(null)` renders no condition, so the `_old_` subquery
         // would lock and update every project: the guard throws before dispatch.
@@ -208,6 +210,7 @@ describe(ctx.label, () => {
         })
         expect(reasonOf(caught)).toBe('MISSING_WHERE')
     })
+    */
 
     test('old-values-with-an-empty-where-condition-throws-missing-where', async () => {
         // A where whose condition ends up empty (built in a variable, nothing added) carries no predicate.

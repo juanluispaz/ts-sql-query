@@ -17,7 +17,7 @@ describe(ctx.label, () => {
         ctx.reset()
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('update-from-old-values-with-two-columns-from-same-from-table-sorts-by-column-name', async () => {
         // RETURNING references both `organization.name` and
@@ -71,7 +71,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('update-from-old-values-with-columns-from-two-from-tables-sorts-by-table-then-column', async () => {
         // RETURNING references columns from TWO joined-in tables —

@@ -24,7 +24,7 @@ describe(ctx.label, () => {
         ctx.reset()
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('returning-old-and-new-with-from-table-projects-required-columns-in-old-subquery', async () => {
         // Update tProject.name from organization.name; RETURNING the
@@ -83,7 +83,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
 
     //     test('returning-old-and-new-with-from-and-customize-query-three-way-stack', async () => {
     //         // UPDATE … FROM combined with `oldValues()` in RETURNING and `customizeQuery`
@@ -198,7 +198,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('returning-old-new-and-from-column-folded-into-nested-audit-object', async () => {
         // `oldValues()` folded into a nested sub-object, combined with UPDATE … FROM:
@@ -228,7 +228,7 @@ describe(ctx.label, () => {
         })
     })
     */
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('returning-one-column-old-value-with-from-table', async () => {
         // `returningOneColumn(oldProject.name)` on an UPDATE … FROM: the pre-update `name` (via
@@ -253,7 +253,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('returning-old-and-new-with-values-from-source', async () => {
         // UPDATE … FROM a `Values` source with `oldValues()` in RETURNING: the
@@ -288,7 +288,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('returning-old-value-with-from-then-inner-join-projects-join-brought-in-column', async () => {
         // `oldValues()` combined with `.from(j1).innerJoin(j2).on(...)` (a JOIN after
@@ -338,7 +338,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('returning-old-optional-and-assignee-with-from-inner-join-projecting-nullable', async () => {
         // `oldValues()` in RETURNING combined with `UPDATE … FROM(join)` under
@@ -377,7 +377,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('returning-old-value-with-from-then-left-join-drops-nested-object-on-join-miss', async () => {
         // `oldValues()` combined with `.from(issue).leftJoin(app_user).on(...)`. The
@@ -417,7 +417,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('returning-old-value-with-from-then-left-join-projects-nullable-assignee-on-miss', async () => {
         // `oldValues()` × `.from(issue).leftJoin(app_user)` under

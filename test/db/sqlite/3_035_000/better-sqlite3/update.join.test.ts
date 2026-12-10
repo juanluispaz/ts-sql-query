@@ -176,7 +176,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: SQLite RETURNING can only reference the table being modified, not a FROM/joined column; the library emits `returning app_user.full_name`, which SQLite rejects.
+    // NOT-APPLICABLE: the returning of SQLite reads only the table of the update (its RETURNING sees no other), so its types don't take a column of the from.
     /*
     test('update-from-table-then-left-join-returning-nullable-joined-column', async () => {
         // The `.returning({...})` projects the LEFT-joined `app_user.full_name`
@@ -213,7 +213,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: SQLite RETURNING can only reference the table being modified, not a FROM/joined column; the library emits `returning app_user.full_name`, which SQLite rejects.
+    // NOT-APPLICABLE: the returning of SQLite reads only the table of the update (its RETURNING sees no other), so its types don't take a column of the from.
     /*
     test('update-from-table-then-left-join-returning-left-join-optional-column-as-nullable-surfaces-present-null', async () => {
         // The same from-then-left-join UPDATE returning the LEFT-joined

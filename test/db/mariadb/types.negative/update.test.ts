@@ -193,8 +193,19 @@ function _typeNegatives() {
     // @ts-expect-error real column 'title' is not a shaped key on set
     void connection.update(tIssue).shapedAs({ issueTitle: 'title' }).set({ title: 'x' })
 
-    // Rule: returning(...) reads only the tables of the update; a table added with from(...) is readable.
-    void connection.update(tIssue).from(tProject).set({ title: 'x' }).where(tIssue.projectId.equals(tProject.id)).returning({ n: tProject.name })
+    // Rule: MariaDB has no returning in an update with from, so it isn't there.
+    const returningInUpdateFrom = connection.update(tIssue).from(tProject).set({ title: 'x' }).where(tIssue.projectId.equals(tProject.id)).returning
+    assertType<
+        Exact<
+            typeof returningInUpdateFrom,
+            { 'returning in an update with from is not available on MariaDB; it is on Oracle, PostgreSQL, SQLite and SQL Server': never }
+        >
+    >()
+    // @ts-expect-error update(...).from(...) exposes no returning
+    void connection.update(tIssue).from(tProject).set({ title: 'x' }).where(tIssue.projectId.equals(tProject.id)).returning({ n: tIssue.title })
+    // @ts-expect-error update(...).from(...) exposes no returningOneColumn
+    void connection.update(tIssue).from(tProject).set({ title: 'x' }).where(tIssue.projectId.equals(tProject.id)).returningOneColumn(tIssue.title)
+    // Rule: returning(...) reads only the tables of the update.
     // @ts-expect-error tProject is not part of the update, so returning cannot read it
     void connection.update(tIssue).set({ title: 'x' }).where(tIssue.id.equals(1)).returning({ n: tProject.name })
     // @ts-expect-error tProject is not part of the update, so returningOneColumn cannot read it

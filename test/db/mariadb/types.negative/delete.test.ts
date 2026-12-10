@@ -93,8 +93,19 @@ function _typeNegatives() {
     // @ts-expect-error valuesForInsert() columns are not readable in the where of a delete
     void connection.deleteFrom(tIssue).where(tIssue.valuesForInsert().id.equals(1))
 
-    // Rule: returning(...) reads only the tables of the delete; a table added with using(...) is readable.
-    void connection.deleteFrom(tIssue).using(tProject).where(tProject.id.equals(tIssue.projectId)).returning({ n: tProject.name })
+    // Rule: MariaDB has no returning in a delete with using, so it isn't there.
+    const returningInDeleteUsing = connection.deleteFrom(tIssue).using(tProject).where(tProject.id.equals(tIssue.projectId)).returning
+    assertType<
+        Exact<
+            typeof returningInDeleteUsing,
+            { 'returning in a delete with using is not available on MariaDB; it is on Oracle, PostgreSQL, SQLite and SQL Server': never }
+        >
+    >()
+    // @ts-expect-error deleteFrom(...).using(...) exposes no returning
+    void connection.deleteFrom(tIssue).using(tProject).where(tProject.id.equals(tIssue.projectId)).returning({ n: tIssue.title })
+    // @ts-expect-error deleteFrom(...).using(...) exposes no returningOneColumn
+    void connection.deleteFrom(tIssue).using(tProject).where(tProject.id.equals(tIssue.projectId)).returningOneColumn(tIssue.title)
+    // Rule: returning(...) reads only the tables of the delete.
     // @ts-expect-error tProject is not part of the delete, so returning cannot read it
     void connection.deleteFrom(tIssue).where(tIssue.id.equals(1)).returning({ n: tProject.name })
     // @ts-expect-error tProject is not part of the delete, so returningOneColumn cannot read it

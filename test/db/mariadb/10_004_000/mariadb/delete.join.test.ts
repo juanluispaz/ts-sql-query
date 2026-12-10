@@ -58,7 +58,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: MariaDB rejects RETURNING on a multi-table DELETE (delete … using …, ER_PARSE_ERROR 1064); single-table DELETE … RETURNING works. The library types and emits the clause, but the engine has no grammar for it on a multi-table delete.
+    // NOT-APPLICABLE: MariaDB rejects returning in a delete with using (verified on 13.0.2), so its types reject it.
     /*
     test('delete-using-table-then-inner-join-returning-nested', async () => {
         // `.returning({ id, meta: {...} })` composed onto the using-then-join
@@ -155,7 +155,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: MariaDB rejects RETURNING on a multi-table DELETE (delete … using …, ER_PARSE_ERROR 1064); single-table DELETE … RETURNING works. The library types and emits the clause, but the engine has no grammar for it on a multi-table delete.
+    // NOT-APPLICABLE: MariaDB rejects returning in a delete with using (verified on 13.0.2), so its types reject it.
     /*
     test('delete-using-table-then-left-join-returning-nullable-joined-column', async () => {
         // `.returning({...})` projecting the LEFT-joined `organization.name` — a
@@ -189,7 +189,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: MariaDB rejects RETURNING on a multi-table DELETE (delete … using …, ER_PARSE_ERROR 1064); single-table DELETE … RETURNING works. The library types and emits the clause, but the engine has no grammar for it on a multi-table delete.
+    // NOT-APPLICABLE: MariaDB rejects returning in a delete with using (verified on 13.0.2), so its types reject it.
     /*
     test('delete-using-table-then-left-join-returning-left-join-optional-column-as-nullable-surfaces-present-null', async () => {
         // A using-then-left-join DELETE returning a LEFT-joined

@@ -16,20 +16,9 @@
 // to project 1 ('Marketing site', org 1 Acme Corp) and has a single worklog
 // (id 2, activity 'review').
 
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { assertType, type Exact } from '../../../../lib/assertType.js'
+import { afterAll, beforeAll, beforeEach, describe } from '../../../../lib/testRunner.js'
 import { Values } from '#ts-sql-query'
-import {
-    DBConnection,
-    tAppUser,
-    tIssue,
-    tIssueWorklog,
-    tOrganization,
-    tProject,
-    tWebhookEvent,
-    vProjectOverview,
-    type WorklogActivity,
-} from '../../domain/connection.js'
+import { DBConnection, tOrganization, vProjectOverview, type WorklogActivity } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 // Display labels for the issue status codes, joined in through a VALUES source.
@@ -45,7 +34,7 @@ describe(ctx.label, () => {
         ctx.reset()
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('subselect-using-from-table-in-set-reads-the-pre-update-row', async () => {
         // Tag the project with the name of the assignee of issue 2. The subquery
@@ -123,7 +112,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('subselect-using-from-table-in-returning-with-order-by-and-limit', async () => {
         // The latest activity logged on the issue, read in RETURNING. The order by
@@ -166,7 +155,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('subselect-using-from-table-in-returning-ordered-by-a-from-table-column', async () => {
         // The order by of the subquery reads a column of the FROM table that nothing
@@ -207,7 +196,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('subselect-using-from-table-with-optional-left-join-inside-the-subquery', async () => {
         // Two subqueries share an optional left join to the issue's worklog,
@@ -260,7 +249,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('compound-subselect-using-from-table-in-returning', async () => {
         // The notification contact of the assignee: the email for a verified
@@ -392,7 +381,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('aggregating-subselects-using-from-table-in-returning', async () => {
         // Aggregates inside correlated subqueries: the worklog count, the
@@ -476,7 +465,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works. Canonical body kept as line comments below — it contains `*/`, so a /* … */ wrap is impossible.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it. Canonical body kept as line comments below — it contains `*/`, so a /* … */ wrap is impossible.
 
     // test('subselects-using-from-table-over-a-view-values-cte-and-customized-table', async () => {
     //     // Correlated subqueries whose own FROM is a view, a VALUES source, a CTE
@@ -568,7 +557,7 @@ describe(ctx.label, () => {
     //     })
     // })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('predicate-wrappers-over-from-table-columns-in-returning', async () => {
         // Boolean projections over issue 2 next to the pre-update project name.
@@ -660,7 +649,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('value-wrappers-over-from-table-columns-in-set-and-returning', async () => {
         // Text projections over issue 2, and a SET that copies a constant slug
@@ -731,7 +720,7 @@ describe(ctx.label, () => {
     })
     */
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('virtual-columns-of-the-from-table-in-set-and-returning', async () => {
         // A worklog-driven update of its issue: the virtual columns of the FROM
@@ -773,56 +762,58 @@ describe(ctx.label, () => {
     })
     */
 
-    test('subselect-using-from-table-embedding-mutations-in-a-fragment', async () => {
-        // Each statement embedded in the fragment is still walked for the
-        // FROM-table columns it reads. Project 1 ('mktg-site') is the project of
-        // issue 2.
-        // MOCK-ONLY: the embedded statements bind their placeholders inside an SQL
-        // comment, invisible to the server, which then rejects the bind count.
-        ctx.mockOnlyConnection()
-        const expected = { id: 1, oldSlug: 'mktg-site' }
-        ctx.mockNext(expected)
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (ER_NOT_SUPPORTED_YET 1235), so its types reject it
 
-        await ctx.withRollback(async () => {
-            const purge = ctx.conn.deleteFrom(tIssueWorklog).where(tIssueWorklog.issueId.equals(2))
-            const reopen = ctx.conn.update(tIssue).set({ status: 'open' }).where(tIssue.id.equals(2))
-            const notify = ctx.conn.insertInto(tWebhookEvent).set({ issueId: 2, eventType: 'updated' })
-            const assigneeEmail = ctx.conn
-                .subSelectUsing(tIssue)
-                .from(tAppUser)
-                .where(tAppUser.id.equals(tIssue.assigneeId))
-                .selectOneColumn(tAppUser.email)
-                .customizeQuery({ afterQuery: ctx.conn.rawFragment` /* ${purge} | ${reopen} | ${notify} */` })
-                .forUseAsInlineQueryValue()
-            const row = await ctx.conn
-                .update(tProject)
-                .from(tIssue)
-                .set({ slug: assigneeEmail.valueWhenNull('unassigned') })
-                .where(tIssue.id.equals(2))
-                .where(tProject.id.equals(tIssue.projectId))
-                .returning({ id: tProject.id, oldSlug: tProject.oldValues().slug })
-                .executeUpdateOne()
+    //     test('subselect-using-from-table-embedding-mutations-in-a-fragment', async () => {
+    //         // Each statement embedded in the fragment is still walked for the
+    //         // FROM-table columns it reads. Project 1 ('mktg-site') is the project of
+    //         // issue 2.
+    //         // MOCK-ONLY: the embedded statements bind their placeholders inside an SQL
+    //         // comment, invisible to the server, which then rejects the bind count.
+    //         ctx.mockOnlyConnection()
+    //         const expected = { id: 1, oldSlug: 'mktg-site' }
+    //         ctx.mockNext(expected)
+    //
+    //         await ctx.withRollback(async () => {
+    //             const purge = ctx.conn.deleteFrom(tIssueWorklog).where(tIssueWorklog.issueId.equals(2))
+    //             const reopen = ctx.conn.update(tIssue).set({ status: 'open' }).where(tIssue.id.equals(2))
+    //             const notify = ctx.conn.insertInto(tWebhookEvent).set({ issueId: 2, eventType: 'updated' })
+    //             const assigneeEmail = ctx.conn
+    //                 .subSelectUsing(tIssue)
+    //                 .from(tAppUser)
+    //                 .where(tAppUser.id.equals(tIssue.assigneeId))
+    //                 .selectOneColumn(tAppUser.email)
+    //                 .customizeQuery({ afterQuery: ctx.conn.rawFragment` /* ${purge} | ${reopen} | ${notify} */` })
+    //                 .forUseAsInlineQueryValue()
+    //             const row = await ctx.conn
+    //                 .update(tProject)
+    //                 .from(tIssue)
+    //                 .set({ slug: assigneeEmail.valueWhenNull('unassigned') })
+    //                 .where(tIssue.id.equals(2))
+    //                 .where(tProject.id.equals(tIssue.projectId))
+    //                 .returning({ id: tProject.id, oldSlug: tProject.oldValues().slug })
+    //                 .executeUpdateOne()
+    //
+    //             expect(ctx.lastSql).toMatchInlineSnapshot(
+    //                 `"update project, issue set project.slug = ifnull((select email as result from app_user where id = issue.assignee_id  /* delete from issue_worklog where issue_id = ? | update issue set status = ? where id = ? | insert into webhook_event (issue_id, event_type) values (?, ?) */), ?) where issue.id = ? and project.id = issue.project_id returning project.id as id, old_value(slug) as oldSlug"`,
+    //             )
+    //             expect(ctx.lastParams).toMatchInlineSnapshot(`
+    //               [
+    //                 2,
+    //                 "open",
+    //                 2,
+    //                 2,
+    //                 "updated",
+    //                 "unassigned",
+    //                 2,
+    //               ]
+    //             `)
+    //             assertType<Exact<typeof row, { id: number; oldSlug: string }>>()
+    //             expect(row).toEqual(expected)
+    //         })
+    //     })
 
-            expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update project, issue set project.slug = ifnull((select email as result from app_user where id = issue.assignee_id  /* delete from issue_worklog where issue_id = ? | update issue set status = ? where id = ? | insert into webhook_event (issue_id, event_type) values (?, ?) */), ?) where issue.id = ? and project.id = issue.project_id returning project.id as id, old_value(slug) as oldSlug"`,
-            )
-            expect(ctx.lastParams).toMatchInlineSnapshot(`
-              [
-                2,
-                "open",
-                2,
-                2,
-                "updated",
-                "unassigned",
-                2,
-              ]
-            `)
-            assertType<Exact<typeof row, { id: number; oldSlug: string }>>()
-            expect(row).toEqual(expected)
-        })
-    })
-
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('subselect-using-two-from-tables-in-returning', async () => {
         // A FROM list of two tables: the subquery reads both, so a column of

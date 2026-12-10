@@ -269,25 +269,37 @@ export interface CustomizableExecutableDeleteProjectableAsNullable<
 }
 
 type ReturningFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'postgreSql' | 'sqlServer' | 'mariaDB' | 'oracle'>
+    TABLE extends OfDB<'postgreSql' | 'sqlServer' | 'oracle'>
         ? <COLUMNS extends DeleteReturningColumns<USING[typeof source]>>(
               columns: COLUMNS,
           ) => CustomizableExecutableDeleteProjectableAsNullable<TABLE, USING, COLUMNS>
-        : TABLE extends OfDB<'sqlite'>
-          ? <COLUMNS extends DeleteReturningColumns<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>>>(
-                columns: COLUMNS,
-            ) => CustomizableExecutableDeleteProjectableAsNullable<TABLE, USING, COLUMNS>
-          : NotOnThisDatabase<TABLE, 'returning in a delete', 'MariaDB, Oracle, PostgreSQL, SQLite and SQL Server'>
+        : TABLE extends OfDB<'mariaDB'>
+          ? USING[typeof source] extends TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>
+              ? <COLUMNS extends DeleteReturningColumns<USING[typeof source]>>(
+                    columns: COLUMNS,
+                ) => CustomizableExecutableDeleteProjectableAsNullable<TABLE, USING, COLUMNS>
+              : NotOnThisDatabase<TABLE, 'returning in a delete with using', 'Oracle, PostgreSQL, SQLite and SQL Server'>
+          : TABLE extends OfDB<'sqlite'>
+            ? <COLUMNS extends DeleteReturningColumns<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>>>(
+                  columns: COLUMNS,
+              ) => CustomizableExecutableDeleteProjectableAsNullable<TABLE, USING, COLUMNS>
+            : NotOnThisDatabase<TABLE, 'returning in a delete', 'MariaDB, Oracle, PostgreSQL, SQLite and SQL Server'>
 
 type ReturningOneColumnFnType<TABLE extends HasSource<any>, USING extends HasSource<any>> =
-    TABLE extends OfDB<'postgreSql' | 'sqlServer' | 'mariaDB' | 'oracle'>
+    TABLE extends OfDB<'postgreSql' | 'sqlServer' | 'oracle'>
         ? <COLUMN extends ValueSourceOf<USING[typeof source]>>(
               column: COLUMN,
           ) => ComposableCustomizableExecutableDelete<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
-        : TABLE extends OfDB<'sqlite'>
-          ? <COLUMN extends ValueSourceOf<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>>>(
-                column: COLUMN,
-            ) => ComposableCustomizableExecutableDelete<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
-          : NotOnThisDatabase<TABLE, 'returningOneColumn in a delete', 'MariaDB, Oracle, PostgreSQL, SQLite and SQL Server'>
+        : TABLE extends OfDB<'mariaDB'>
+          ? USING[typeof source] extends TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>
+              ? <COLUMN extends ValueSourceOf<USING[typeof source]>>(
+                    column: COLUMN,
+                ) => ComposableCustomizableExecutableDelete<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
+              : NotOnThisDatabase<TABLE, 'returningOneColumn in a delete with using', 'Oracle, PostgreSQL, SQLite and SQL Server'>
+          : TABLE extends OfDB<'sqlite'>
+            ? <COLUMN extends ValueSourceOf<TABLE[typeof source] | NNoTableOrViewRequiredFrom<TABLE[typeof source]>>>(
+                  column: COLUMN,
+              ) => ComposableCustomizableExecutableDelete<TABLE, USING, COLUMN, ValueSourceValueTypeForResult<COLUMN>>
+            : NotOnThisDatabase<TABLE, 'returningOneColumn in a delete', 'MariaDB, Oracle, PostgreSQL, SQLite and SQL Server'>
 
 export type DeleteReturningColumns<SOURCE extends NSource> = DataToProject<SOURCE>

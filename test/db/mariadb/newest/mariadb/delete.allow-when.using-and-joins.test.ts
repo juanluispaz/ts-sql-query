@@ -191,7 +191,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects `RETURNING` on a multi-table `DELETE ... USING ...`; only single-table `DELETE ... RETURNING` is supported (verified on 13.0.2). Snapshot pre-baked; uncomment if a MariaDB release adds it.
+    // NOT-APPLICABLE: MariaDB rejects returning in a delete with using (verified on 13.0.2), so its types reject it.
     /*
     test('delete-using-join-all-gates-open-with-allowed-returning-walks-to-end', async () => {
         // The RETURNING twin of the sibling above: the one limb it omits. With no

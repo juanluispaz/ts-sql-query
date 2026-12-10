@@ -16,20 +16,9 @@
 // to project 1 ('Marketing site', org 1 Acme Corp) and has a single worklog
 // (id 2, activity 'review').
 
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
-import { assertType, type Exact } from '../../../../lib/assertType.js'
+import { afterAll, beforeAll, beforeEach, describe } from '../../../../lib/testRunner.js'
 import { Values } from '#ts-sql-query'
-import {
-    DBConnection,
-    tAppUser,
-    tIssue,
-    tIssueWorklog,
-    tOrganization,
-    tProject,
-    tWebhookEvent,
-    vProjectOverview,
-    type WorklogActivity,
-} from '../../domain/connection.js'
+import { DBConnection, tOrganization, vProjectOverview, type WorklogActivity } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 // Display labels for the issue status codes, joined in through a VALUES source.
@@ -773,54 +762,56 @@ describe(ctx.label, () => {
     })
     */
 
-    test('subselect-using-from-table-embedding-mutations-in-a-fragment', async () => {
-        // Each statement embedded in the fragment is still walked for the
-        // FROM-table columns it reads. Project 1 ('mktg-site') is the project of
-        // issue 2.
-        // MOCK-ONLY: the embedded statements bind their placeholders inside an SQL
-        // comment, invisible to the server, which then rejects the bind count.
-        ctx.mockOnlyConnection()
-        const expected = { id: 1, oldSlug: 'mktg-site' }
-        ctx.mockNext(expected)
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (ER_NOT_SUPPORTED_YET 1235), so its types reject it
 
-        await ctx.withRollback(async () => {
-            const purge = ctx.conn.deleteFrom(tIssueWorklog).where(tIssueWorklog.issueId.equals(2))
-            const reopen = ctx.conn.update(tIssue).set({ status: 'open' }).where(tIssue.id.equals(2))
-            const notify = ctx.conn.insertInto(tWebhookEvent).set({ issueId: 2, eventType: 'updated' })
-            const assigneeEmail = ctx.conn
-                .subSelectUsing(tIssue)
-                .from(tAppUser)
-                .where(tAppUser.id.equals(tIssue.assigneeId))
-                .selectOneColumn(tAppUser.email)
-                .customizeQuery({ afterQuery: ctx.conn.rawFragment` /* ${purge} | ${reopen} | ${notify} */` })
-                .forUseAsInlineQueryValue()
-            const row = await ctx.conn
-                .update(tProject)
-                .from(tIssue)
-                .set({ slug: assigneeEmail.valueWhenNull('unassigned') })
-                .where(tIssue.id.equals(2))
-                .where(tProject.id.equals(tIssue.projectId))
-                .returning({ id: tProject.id, oldSlug: tProject.oldValues().slug })
-                .executeUpdateOne()
-
-            expect(ctx.lastSql).toMatchInlineSnapshot(
-                `"update project, issue set project.slug = ifnull((select email as result from app_user where id = issue.assignee_id  /* delete from issue_worklog where issue_id = ? | update issue set status = ? where id = ? | insert into webhook_event (issue_id, event_type) values (?, ?) */), ?) where issue.id = ? and project.id = issue.project_id returning project.id as id, _old_.slug as oldSlug"`,
-            )
-            expect(ctx.lastParams).toMatchInlineSnapshot(`
-              [
-                2,
-                "open",
-                2,
-                2,
-                "updated",
-                "unassigned",
-                2,
-              ]
-            `)
-            assertType<Exact<typeof row, { id: number; oldSlug: string }>>()
-            expect(row).toEqual(expected)
-        })
-    })
+    //     test('subselect-using-from-table-embedding-mutations-in-a-fragment', async () => {
+    //         // Each statement embedded in the fragment is still walked for the
+    //         // FROM-table columns it reads. Project 1 ('mktg-site') is the project of
+    //         // issue 2.
+    //         // MOCK-ONLY: the embedded statements bind their placeholders inside an SQL
+    //         // comment, invisible to the server, which then rejects the bind count.
+    //         ctx.mockOnlyConnection()
+    //         const expected = { id: 1, oldSlug: 'mktg-site' }
+    //         ctx.mockNext(expected)
+    //
+    //         await ctx.withRollback(async () => {
+    //             const purge = ctx.conn.deleteFrom(tIssueWorklog).where(tIssueWorklog.issueId.equals(2))
+    //             const reopen = ctx.conn.update(tIssue).set({ status: 'open' }).where(tIssue.id.equals(2))
+    //             const notify = ctx.conn.insertInto(tWebhookEvent).set({ issueId: 2, eventType: 'updated' })
+    //             const assigneeEmail = ctx.conn
+    //                 .subSelectUsing(tIssue)
+    //                 .from(tAppUser)
+    //                 .where(tAppUser.id.equals(tIssue.assigneeId))
+    //                 .selectOneColumn(tAppUser.email)
+    //                 .customizeQuery({ afterQuery: ctx.conn.rawFragment` /* ${purge} | ${reopen} | ${notify} */` })
+    //                 .forUseAsInlineQueryValue()
+    //             const row = await ctx.conn
+    //                 .update(tProject)
+    //                 .from(tIssue)
+    //                 .set({ slug: assigneeEmail.valueWhenNull('unassigned') })
+    //                 .where(tIssue.id.equals(2))
+    //                 .where(tProject.id.equals(tIssue.projectId))
+    //                 .returning({ id: tProject.id, oldSlug: tProject.oldValues().slug })
+    //                 .executeUpdateOne()
+    //
+    //             expect(ctx.lastSql).toMatchInlineSnapshot(
+    //                 `"update project, issue set project.slug = ifnull((select email as result from app_user where id = issue.assignee_id  /* delete from issue_worklog where issue_id = ? | update issue set status = ? where id = ? | insert into webhook_event (issue_id, event_type) values (?, ?) */), ?) where issue.id = ? and project.id = issue.project_id returning project.id as id, _old_.slug as oldSlug"`,
+    //             )
+    //             expect(ctx.lastParams).toMatchInlineSnapshot(`
+    //               [
+    //                 2,
+    //                 "open",
+    //                 2,
+    //                 2,
+    //                 "updated",
+    //                 "unassigned",
+    //                 2,
+    //               ]
+    //             `)
+    //             assertType<Exact<typeof row, { id: number; oldSlug: string }>>()
+    //             expect(row).toEqual(expected)
+    //         })
+    //     })
 
     // NOT-SUPPORTED: see ENGINE_SUPPORT.md — `oldValues()` emits `OLD_VALUE(col)`, only supported on MariaDB 13.0.1+ (MDEV-5092), newer than this tier's engine.
     /*

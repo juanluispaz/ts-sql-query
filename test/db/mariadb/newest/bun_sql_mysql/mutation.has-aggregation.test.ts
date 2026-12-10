@@ -1017,7 +1017,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects RETURNING on a multi-table UPDATE (ER_NOT_SUPPORTED_YET 1235, verified on 13.0.2); single-table UPDATE ... RETURNING works.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     // test('has-aggregation/update-returning-plain-columns-reports-false', async () => {
     //     // The update control's statement plus a RETURNING projection of plain
     //     // columns. The walker now has to OPEN that projection — the clause the

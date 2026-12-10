@@ -200,7 +200,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: see ENGINE_SUPPORT.md — MariaDB rejects `RETURNING` on a multi-table `UPDATE a, b SET ...`; single-table `UPDATE ... RETURNING` works from 13.0.1+, but the multi-table form is not accepted on any current MariaDB (verified on 13.0.2). Snapshot pre-baked; uncomment if a MariaDB release adds it.
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (verified on 13.0.2), so its types reject it.
     /*
     test('update-from-join-all-gates-open-with-allowed-returning-walks-to-end', async () => {
         // The same all-open FROM+JOIN as the sibling above, plus an OPEN-gated

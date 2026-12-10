@@ -294,7 +294,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: SQLite's UPDATE … RETURNING can only reference the target table's row, not a FROM-joined table's columns.
+    // NOT-APPLICABLE: the returning of SQLite reads only the table of the update (its RETURNING sees no other), so its types don't take a column of the from.
     /*
     test('update-from-returning-one-column-from-table-column', async () => {
         // `returningOneColumn(organization.name)` returns a column of the FROM-joined table, not

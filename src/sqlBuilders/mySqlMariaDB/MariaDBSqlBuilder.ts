@@ -1,17 +1,23 @@
 import type { SqlBuildContext } from '../SqlBuildContext.js'
 import type { DataTypeClass } from '../../typeSystem/dataTypeClass.js'
-import { AbstractMySqlMariaDBSqlBuilder } from './AbstractMySqlMariaDBSqlBuilder.js'
-import type { FlatQueryColumns, InsertData, SelectData } from '../SqlBuilder.js'
+import { AbstractMySqlMariaDBSqlBuilder, columnWrittenBy } from './AbstractMySqlMariaDBSqlBuilder.js'
+import type { FlatQueryColumns, InsertData, SelectData, UpdateData } from '../SqlBuilder.js'
 import type { DBColumn } from '../../tables/Column.js'
 import { isMariaDBReservedWord } from './mariaDBReservedWords.js'
 import { isUuidText } from '../uuidTextSql.js'
 import { SqlOperation0Node } from '../../nodes/operations.js'
-import { asDBColumnValueSource } from '../../nodes/column.js'
+import { type ColumnNode, asDBColumnValueSource } from '../../nodes/column.js'
+import type { AnyValueSource } from '../../typeSystem/valueSource.js'
 import { tableOrViewImplOf } from '../../tables/TableOrViewImpl.js'
 import type { SqlPart } from '../../nodes/queryPart.js'
 import { impl } from '../../nodes/impl.js'
 import type { database } from '../../vocabulary/marks.js'
 import type { ConnectionConfiguration } from '../../queryRunners/QueryRunner.js'
+import { flattenQueryColumns } from '../../tables/queryColumns.js'
+import { nodeOf } from '../../nodes/ValueSourceNode.js'
+import { FragmentNode } from '../../nodes/fragments.js'
+import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
+import { valueForMessage } from '../../errors/valueForMessage.js'
 
 /** What the connection of MariaDB gives its SQL builder */
 interface MariaDBSqlBuilderConfiguration extends ConnectionConfiguration {
@@ -140,6 +146,56 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBSql
             }
         }
         return super.appendRawColumnName(column, context)
+    }
+    /**
+     * Inside an expression of the returning, old_value() gives the value after the update (MDEV-40126), without an error:
+     * there the old value of a column the set assigns is rejected. A fragment is the user's
+     */
+    protected override buildUpdateReturning(query: UpdateData, context: SqlBuildContext): string {
+        const oldValues = query.oldValues
+        if (query.columns && oldValues) {
+            const columns: FlatQueryColumns = {}
+            flattenQueryColumns(query.columns, columns, '')
+            const oldTable = new Set([oldValues])
+            for (const property in columns) {
+                const node = nodeOf(columns[property]!)
+                const column = columnWrittenBy(node.valueSource)
+                if (node instanceof FragmentNode || (column && this.isReturnedAsItIs(columns[property]!, column, context))) {
+                    continue
+                }
+                const oldColumns = new Set<DBColumn>()
+                node.registerRequiredColumn(this, oldColumns, oldTable, 'all')
+                if (oldColumns.size > 0 && this.assignsSomeOf(query, oldColumns)) {
+                    throw new TsSqlProcessingError(
+                        { reason: 'UNSUPPORTED_QUERY' },
+                        'The column ' +
+                            valueForMessage(property) +
+                            ' of the returning computes a value with an old value of a column the set changes, and there MariaDB gives the new one: return the old value as a column of its own and compute it in your code',
+                    )
+                }
+            }
+        }
+        return super.buildUpdateReturning(query, context)
+    }
+    /** Whether a column of the returning is written alone: neither converted by its type adapter nor compared, as a custom boolean is */
+    private isReturnedAsItIs(value: AnyValueSource, column: ColumnNode, context: SqlBuildContext): boolean {
+        return !this.columnWritesAComparisonAsCondition(column.column()) && this.appendResultColumnProjection(value, '', context) === ''
+    }
+    /** Whether the set of the update assigns some of the columns of its old values, or one is computed by the database */
+    private assignsSomeOf(query: UpdateData, oldColumns: Set<DBColumn>): boolean {
+        const assignments = this.updateAssignmentsOf(query)
+        for (const column of oldColumns) {
+            const { name, isComputed } = asDBColumnValueSource(column)[impl]
+            if (isComputed) {
+                return true
+            }
+            for (let i = 0, length = assignments.length; i < length; i++) {
+                if (asDBColumnValueSource(assignments[i]!.column)[impl].name === name) {
+                    return true
+                }
+            }
+        }
+        return false
     }
     override nextSequenceValue(_context: SqlBuildContext, sequenceName: string, _typeClass: DataTypeClass): string {
         // The function form, not NEXT VALUE FOR: it takes an escaped identifier

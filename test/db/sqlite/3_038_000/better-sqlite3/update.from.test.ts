@@ -56,7 +56,7 @@ describe(ctx.label, () => {
         })
     })
 
-    // NOT-SUPPORTED: SQLite RETURNING can only reference the table being modified, not a FROM-joined column; the library emits `returning organization.name`, which SQLite rejects.
+    // NOT-APPLICABLE: the returning of SQLite reads only the table of the update (its RETURNING sees no other), so its types don't take a column of the from.
     /*
     test('update-from-returning-a-from-table-column-nested', async () => {
         // A plain `update(t).from(j)` (no JOIN) whose RETURNING folds a column of the

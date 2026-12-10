@@ -11,7 +11,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from '../../../../lib/testRunner.js'
 import { assertType, type Exact } from '../../../../lib/assertType.js'
 import { TsSqlError, Table } from '#ts-sql-query'
-import { tIssue, tOrganization, tProject, type DBConnection } from '../../domain/connection.js'
+import { tIssue, tProject, type DBConnection } from '../../domain/connection.js'
 import { ctx } from './setup.js'
 
 function reasonOf(e: unknown): string | undefined {
@@ -190,6 +190,8 @@ describe(ctx.label, () => {
     })
     */
 
+    // NOT-APPLICABLE: MariaDB rejects returning in an update with from (ER_NOT_SUPPORTED_YET 1235), so its types reject it
+    /*
     test('old-values-with-from-and-an-empty-where-condition-throws-missing-where', async () => {
         // `equalsIfValue(null)` renders no condition, so the `_old_` subquery
         // would lock and update every project: the guard throws before dispatch.
@@ -210,6 +212,7 @@ describe(ctx.label, () => {
         })
         expect(reasonOf(caught)).toBe('MISSING_WHERE')
     })
+    */
 
     test('old-values-with-an-empty-where-condition-throws-missing-where', async () => {
         // A where whose condition ends up empty (built in a variable, nothing added) carries no predicate.

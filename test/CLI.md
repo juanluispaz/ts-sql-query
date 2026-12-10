@@ -19,7 +19,6 @@ the `--docker` / `--wasm` flags drive see
 - [Narrowing inside a coordinate](#narrowing-inside-a-coordinate)
 - [Listing cells or tests without running](#listing-cells-or-tests-without-running)
 - [The validation summary](#the-validation-summary)
-- [Coverage](#coverage)
 - [Test-execution report formats](#test-execution-report-formats)
 - [Measuring the cost of the compiler](#measuring-the-cost-of-the-compiler)
 - [Aliases](#aliases)
@@ -73,7 +72,8 @@ once. The heavy set:
 | `bun run validate:tests` (per-connector split with tsrs, each with half the cores as checkers, at least 4) | ~2.1 GB (largest slice); ~4.7 GB with `--compiler tsgo` |
 | `bun run validate:tests:newest` (single tsrs program, the default 4 checkers) | ~6.1 GB |
 | `bun run measure:compiler` (one tsgo program at a time, one checker) | ~1.2 GB per cell |
-| `bun run tests:audit`, `npm run tests:index` / `tests:index:newest` | multi-GB |
+| `bun run tests:audit` (minutes of CPU, which push a test run past its timeouts) | ~1.5 GB |
+| `npm run tests:index` / `tests:index:newest` (it writes the index of its working copy, so nobody queries it meanwhile) | ~5 GB / ~4.3 GB |
 
 Not heavy, and fine next to one of those: `validate`, `validate:tests <coord>` of
 one cell, `build`, `lint` and `lint:types` (the figures are in
@@ -86,7 +86,9 @@ Backgrounding one and launching another "while it runs" is the same violation �
 it is exactly how the OOM happens. Cheap work during the wait (reading files,
 small greps, editing tests or docs) is fine; anything competing for RAM or CPU
 is not. To watch a long run, wait on its PID
-(`while kill -0 $PID; do sleep 15; done`), never with a second workload.
+(`while kill -0 $PID; do sleep 15; done`), never with a second workload, nor with
+`pgrep -f "<text>"`: the waiter's own command line holds that text, so it finds
+itself and never ends.
 
 **Count the engines too.** With `--docker` the containers are a second multi-GB
 consumer of the same budget. Measured at REST immediately after a full matrix
@@ -230,7 +232,7 @@ the main vitest process, see [`COVERAGE.md`](./COVERAGE.md#memory-keep---report-
 | **Reports & coverage** | | |
 | `--report` | Emit test-execution report under `.test-report/`. | off |
 | `--report-format <name>` | Repeatable. See [Test-execution report formats](#test-execution-report-formats). | runtime-dependent |
-| `--coverage` | Emit coverage report under `.test-report/coverage/`. | off |
+| `--coverage` | Emit coverage report under `.test-report/coverage/`. Everything about it: [`COVERAGE.md`](./COVERAGE.md). | off |
 | `--coverage-format <name>` | Repeatable. See [`COVERAGE.md` § Coverage report formats](./COVERAGE.md#coverage-report-formats). | `html` |
 | `--coverage-scope <library\|runners\|mappers\|all>` | Which source the coverage report measures: the library without its query runners, the query runners alone, the error mappers alone, or all of `src/`. See [Scope](./COVERAGE.md#scope-which-source-files-end-up-in-the-report). | `library` |
 | `--open` | After a green run, open the richest available HTML report. | off |
@@ -769,16 +771,6 @@ It takes the same optional filter as `--list-cells-with-mode`
 and is identical in shape (same `cell_mode` projection). It is independent
 of pass/fail and is mutually exclusive with the terminal listing actions
 (those exit before any run could happen).
-
-## Coverage
-
-`--coverage` on any of the test CLIs, with its output under `.test-report/coverage/`; everything about it (the memory
-it takes, the runtime, the formats, which source it measures, the aliases) is in [`COVERAGE.md`](./COVERAGE.md).
-
-### Coverage of the query runners
-
-`bun run coverage:runners`: [`COVERAGE.md` § Coverage of the query runners](./COVERAGE.md#coverage-of-the-query-runners);
-the one of the error mappers is next to it.
 
 ## Test-execution report formats
 

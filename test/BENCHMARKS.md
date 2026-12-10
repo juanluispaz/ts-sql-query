@@ -177,7 +177,7 @@ catastrophic) and gets `--max-old-space-size=8192` on node.
 | The whole matrix as one program (`test/tsconfig.json`) | past 17 GB | stopped at 12.9 GB after 7 min swapping | 19 s / 7.2 GB |
 | `build` | 0.4 s / 0.6 GB | 0.3 s / 0.34 GB | — |
 
-With tsrs, the whole matrix in one program fits in 16 GB; the split stays as it is, which is a decision of its own. The `measure:compiler` programs with tsgo 7.1.1-rc against 7.0.2 (one checker): Types between −0.64 % and +0.05 % and Instantiations between −0.09 % and +0.14 %, Memory used −40 % on `src`, −45 % on `postgres/types.negative` and −52 % on each newest cell, and about half the check time. tsrs counts about 0.1 % fewer Types for the same program and writes no trace, so a baseline of `measure:compiler` is of tsgo and of one version, which `.measure/baseline.compiler` keeps.
+The split, one program per connector, was made when the whole matrix in one program, with tsgo 7.0, killed the 16 GB runners of CI, and SQLite alone was too large for one per database; its peak is the largest slice, not the sum ([`scripts/validate-tests.sh`](../scripts/validate-tests.sh), which generates the configs). With tsrs, the whole matrix in one program fits in 16 GB, but the split stays: it is faster and lighter, and it keeps scaling as the matrix grows. The `measure:compiler` programs with tsgo 7.1.1-rc against 7.0.2 (one checker): Types between −0.64 % and +0.05 % and Instantiations between −0.09 % and +0.14 %, Memory used −40 % on `src`, −45 % on `postgres/types.negative` and −52 % on each newest cell, and about half the check time. tsrs counts about 0.1 % fewer Types for the same program and writes no trace, so a baseline of `measure:compiler` is of tsgo and of one version, which `.measure/baseline.compiler` keeps.
 
 ## `validate:tests`: the checkers of tsc
 
@@ -223,6 +223,13 @@ another file of their database, and 6.2 M test refs become 1.4 M.
 every loop and the lowest memory, and the only runtime that runs the Bun SQL cells
 against their engines. vitest stays fully supported; CI runs both, and the publish
 pipeline stays on npm/Node.
+
+The other scripts run the same under either: `validate*` and `build` start a compiler, a
+native binary, and `tests:where-is` reads the index. Two don't: `bench` keeps a baseline
+per runtime, and `tests:index` prefers `npm run` (Node streams the rows and peaks lower;
+Bun is a little faster and higher). Under `npm run` the `.ts` tools run with tsx: Node alone
+can't, because the imports of the repository end in `.js` and point at `.ts` files, which its
+type stripping doesn't remap, and a resolve hook of our own would buy nothing over tsx.
 
 - **Daily iteration (mocked)**: `bun run tests` (~10 s) or
   `bun run tests --run-versions newest` (~2 s). `bun run tests <coord>` for a

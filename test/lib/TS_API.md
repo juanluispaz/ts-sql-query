@@ -29,6 +29,8 @@ its symbols and its types live in the server and every question is a request.
   API: the two servers gave the same index, row for row. tsrs is 3–4 times faster and holds half the memory.
 - **The asynchronous API, on Bun and Node.** The synchronous one (`typescript/sync`) doesn't start on Bun (it
   reads an internal of the pipes of Node), and these tools run on both.
+- **Nothing else of TypeScript.** The tooling never imports the root module `typescript`, which has no API in version 7
+  (the lint rule `no-restricted-imports` of `test/` and `scripts/` reports it), nor a TypeScript 6.
 - **The options of a program come from the server.** `openProgram` reads the tsconfig with `parseConfigFile`
   and passes what it returns: compiler options written by hand as text (`module: 'nodenext'`) make the
   7.1 RC panic.

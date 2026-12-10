@@ -27,6 +27,11 @@ call resolves to which member, how a type is used, where the same symbol surface
 `test/` matrix and `docs/`. `grep` matches characters. Pick the one that fits the
 *question*, not the habit.
 
+"Textual search" is any means that matches characters instead of resolved symbols: grep, ripgrep, `find` over file
+contents, `awk`/`sed`, a shell pipe, an MCP search, opening files by hand to scan them. What it costs: a fix searched
+textually in the two files its entry of `BUGS.md` named (`View.ts`, `Values.ts`) left a third one (`Table.ts`)
+regressed; `--search virtualColumnFromFragment --declared full` lists the three.
+
 **Reach for `tests:where-is` when the question is semantic or structural:**
 
 - **Existence & visibility** — *does this symbol exist? public, public-surface, or internal?* It knows the
@@ -42,6 +47,7 @@ call resolves to which member, how a type is used, where the same symbol surface
 
 **Reach for textual search (`grep`/`rg`) when the question is lexical or mechanical:**
 
+- **Literal prose and `case` literals** — comments, the body of a document, a `case 'x'` of a `switch`.
 - **Exact occurrence counts & mass-edit anchors** — byte/line positions for a `sed`/`perl` pass, or
   verifying a count dropped to 0. The index resolves and de-duplicates; it is the wrong ruler for "how many
   literal times".
@@ -286,7 +292,7 @@ scope](#index-scope). Examples: `--coord postgres`
 
 `--index <path>` selects which code-index file to read (default
 `test/lib/codeIndexer/generated/code-index.sqlite`, gitignored/disposable) — rarely needed. **Build
-the index once** before the first search and refresh it when stale:
+the index once** per session, before the first search, and refresh it when stale (after changing `src/`):
 
 ```bash
 npm run tests:index:newest    # build / refresh the index — newest cells only (low RAM, the session default)

@@ -1,7 +1,7 @@
 # The linter
 
 `bun run lint` runs [oxlint](https://oxc.rs/docs/guide/usage/linter) over the repository with the configuration of
-[`.oxlintrc.json`](../../../.oxlintrc.json), in about ten seconds (nearly all of them the plugin over `test/db`); `bun run lint:types` adds the rules that need the types,
+[`.oxlintrc.json`](../../../.oxlintrc.json), in about ten seconds (nearly all of them the plugin over `test/db`: `bun run lint src` takes under a second; under npm, the options of oxlint go after `--`, `npm run lint -- -f github`); `bun run lint:types` adds the rules that need the types,
 over `src/` and the tooling (`test/lib`, `test/runners`, `test/environments`, `test/bench`; oxlint `--type-aware`, with
 tsrs as its engine). Both block in CI (`ci.yml`, `release.yml`) and in the
 gates of the agents (CLAUDE.md). A rule enters with the repository clean: the code is fixed, or the exception goes in
@@ -9,7 +9,8 @@ gates of the agents (CLAUDE.md). A rule enters with the repository clean: the co
 cells as it reports an `eslint-disable`).
 
 The rules of the project that oxlint doesn't have are the plugin of this folder, [`plugin.ts`](./plugin.ts), loaded as
-it is (Node strips the types; it imports nothing). Each message says what to do and why. Their tests are
+it is (Node strips the types; it imports nothing): linting needs Node 22.18 or later, a requirement of development, not
+of the users of the library, who need Node 22. Each message says what to do and why. Their tests are
 [`test/runners/general/LintPlugin.test.ts`](../../runners/general/LintPlugin.test.ts): code each rule accepts and code it
 reports, run through the oxlint of the repository (its `RuleTester` doesn't run on Bun).
 
@@ -17,6 +18,19 @@ What needs several files (a graph) is a test next to `FolderLayers.test.ts`, wit
 ([`test/runners/lib/srcModules.ts`](../../runners/lib/srcModules.ts)): `DriversOfThePublicPaths` (a public path that
 isn't of a driver loads no driver), `SideEffects` (`sideEffects` of `package.json` and who imports the registry of the
 data types) and `RecursiveTypes` (no type alias refers to itself, and none that walks a structure, with a mapped type, `T[K]`, `infer` or a template literal, does through an interface, but the listed exceptions; it doesn't see a cycle of interfaces only, as the fluent API has, nor a reference through a re-export; its fixture, `test/runners/general/recursiveTypes/`, holds a case of each kind it must find and the fluent pair it must not).
+
+What needs the checker over the whole of `src/` is a test too, in `test/runners/general/`: `InstanceofRows` (each
+`instanceof` is of a row of `src/CONVENTIONS.md` §5), `AnyWildcards` and `WildcardAliases` (an `any` as a wildcard),
+`OverrideParameters` (an override declares the parameters of its base), `NonNullElements` (an `x[y]!` whose element isn't
+`undefined`) and `AnyAsBaseline`, a ratchet: the `any`, the `instanceof`, the type predicates and the calls to a generic
+bridge (a type parameter only in the return type) of each module of `src/`. It fails when a module has more than its
+line of `anyAsBaseline.json` and when it has fewer, so the line follows each step down
+(`bun test/runners/lib/anyAsCounts.ts --write`); the tool refuses to raise one but with `--raise <module>`, whose reason
+goes in the commit. The casts are counted only by `casts-only-in-bridges`.
+
+The compiler checks the rest: no unreachable code (`allowUnreachableCode: false`) and only syntax that is erased
+(`erasableSyntaxOnly`) in `src/`; and `build` compiles the published declarations as a user does
+([`scripts/check-declarations.sh`](../../../scripts/check-declarations.sh)).
 
 ## The profiles
 
@@ -116,7 +130,7 @@ in [`LintPlugin.test.ts`](../../runners/general/LintPlugin.test.ts): the specifi
 | `ts-sql-query/marks-in-vocabulary` | `declare const x: unique symbol` and `declare static readonly x: unique symbol` outside `src/vocabulary/marks.ts`, and an import of that module without `import type` | CONVENTIONS §4.1. Off in `src/undistributed/`, whose simplified view reads on its own |
 | `ts-sql-query/one-spelling` | `typeof x === 'object' && x !== null` and its truthy forms, a comparison with `Object.prototype` outside `src/objects/plainObjects.ts`, and a class whose name ends with `Type` compared with a value in the cheap forms (an `instanceof`, its constructor, the class itself); a comparison by identity that stays goes in its `allow` list, with its reason, which `test/runners/general/InstanceofRows.test.ts` reads too: that test finds the class with the checker, however it arrives, in every form | CONVENTIONS §5, one spelling per question: `isObjectLike`, `isPlainObject` and the family bits. The family bits are computed with `prototype instanceof base` and the public `static is` with `instanceof this`, which it doesn't report. It reads names |
 | `ts-sql-query/no-object-create` | `Object.create(x)` (also `Object['create']`) with `x` other than `null`, and `Object.create(null)` outside `emptyDictionary` | CONVENTIONS §1.8 and §2.7: an object created from another inherits its `[impl]`. Off for `src/nodes/ValueSourceNode.ts`, whose `copyOfNode` copies a node of any class (a node is an impl, without an `[impl]` of its own) |
-| `ts-sql-query/casts-only-in-bridges` | every cast (`x as T`, `<T>x`; not `as const` nor `as unknown`, whose cast is the `as` after it) and the implementation of overloads that gives back a parameter as it is, outside the bridges of its list, each with its reason and its `count` | CLAUDE.md, "Lint": every cast stays in a closed list, each with its reason; an agent imitates the cast it sees |
+| `ts-sql-query/casts-only-in-bridges` | every cast (`x as T`, `<T>x`; not `as const` nor `as unknown`, whose cast is the `as` after it; `as never` is reported even in a bridge) and the implementation of overloads that gives back a parameter as it is, outside the bridges of its list, each with its reason and its `count` | CLAUDE.md, "Lint": every cast stays in a closed list, each with its reason; an agent imitates the cast it sees |
 | `ts-sql-query/any-only-as-wildcard` | an `any` that is the type of a value; `any` stays only as a wildcard (the argument of a reference to a type that doesn't give it back as a value, the branch of a conditional that detects `any`, a pattern, a constraint of a type, a hole of a template literal type). One that stays goes in its `allow` list, with its reason and its `count`. An alias imported from another module that gives back its argument needs the types: `test/runners/general/AnyWildcards.test.ts` | CLAUDE.md, "Lint": a value of type `any` turns the compiler off wherever it goes, a cast nobody sees |
 | `ts-sql-query/overload-implementation-unknown` | an `any` in the signature of the implementation of overloads: it takes `unknown` or what its body needs, and gives `unknown`; its `allow` list holds the bodies that pass their value on to another overloaded method | `src/COMPILER.md`, "Less branching" |
 | `ts-sql-query/never-only-as-empty` | a parameter declared `never` (or an array or tuple of `never`) in a signature that is called; `never` as the empty type (the rest of the top type of a function in a constraint, a conditional or an alias) isn't reported | `src/COMPILER.md`, "The top of a function parameter is `never`"; `src/CONVENTIONS.md` §6 |

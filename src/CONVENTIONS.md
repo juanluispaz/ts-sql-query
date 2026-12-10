@@ -429,6 +429,11 @@ How the library keeps the work of the TypeScript compiler low, and how to measur
      bridge (a type parameter only in the return type: the caller chooses what it gets); a line only goes down, or up
      with `--raise` and a reason in the commit. The casts are counted once, by `casts-only-in-bridges`, per function.
 
+7. **The JSDoc of an overloaded member goes on each signature.** When the type of a member is a literal with several
+   call signatures (`{ (a): X; (b): Y }`), the hover of a call shows the JSDoc of the signature it resolves to, and the
+   one of the property is lost. Check it with `bun test/lib/signatureDoc.ts <file>:<line>:<column>` (the signature the
+   call resolves to and its JSDoc, from the checker), not by reading.
+
 ## 7. Where each thing lives
 
 1. **The root of `src/` has no `.ts`:** only `README.md`, `GROWING.md`, `CONVENTIONS.md` and `COMPILER.md`. What is
@@ -445,8 +450,9 @@ How the library keeps the work of the TypeScript compiler low, and how to measur
 4. **What belongs to one database lives in `<layer>/<db>/`, inside the layer that uses it.** The layers with something
    of a database are `connections/`, `sqlBuilders/` and `queryRunners/`; the folders are `postgreSql`, `mySqlMariaDB`,
    `sqlServer`, `oracle` and `sqlite`. A piece goes in the layer that uses it, and in the lowest one if several do.
-   What serves several databases goes at the root of the layer. The file carries the name of its database, as
-   [`CLAUDE.md`](../CLAUDE.md#other-library-rules) says for MariaDB and MySQL ("The query runner and the connection").
+   What serves several databases goes at the root of the layer. The file carries the name of its database. MariaDB and
+   MySQL share `mySqlMariaDB/`: what serves both carries both names (`mySqlMariaDB…`), and what serves only one, in the
+   same folder, the name of that one (`mySql…` or `mariaDB…`).
 
    ```
    queryRunners/postgreSql/postgreSqlParamTypes.ts    sqlBuilders/oracle/oracleReservedWords.ts
@@ -480,6 +486,12 @@ How the library keeps the work of the TypeScript compiler low, and how to measur
 8. **Nobody re-exports** outside `src/exports/` and `src/undistributed/testing/`: import from the module that
    declares. Each import then says where the name lives, and the order of the layers is checked on the real
    dependency.
+
+   `src/exports/v1/` only re-exports from the paths of version 2, but for a name version 2 dropped or changed that can go
+   on working without contradicting it, defined in the file of its path of version 1 so the user moves step by step:
+   `DynamicCondition`, whose columns version 1 declared with tuples (`['customInt', T]`). What can't go on working is
+   dropped and listed in `migrating-from-v1.md`: the readers of the query runner of version 1 read the params, which no
+   longer carry the context of the query.
 
 9. **Moving a file is a commit of its own,** with `git mv` and the import paths, nothing else, so the history follows
    it. It updates the README of the folder it leaves and of the one it reaches, the map of

@@ -23,7 +23,7 @@ A database has one name per world, and each folder uses its own spelling. Pick t
 
 Two databases that share a dialect (MariaDB and MySQL) share a SQL builder base and the folder of the database in each
 layer, named with both (`mySqlMariaDB…`); what serves only one carries its own name
-([`CLAUDE.md`](../CLAUDE.md#other-library-rules), "The query runner and the connection").
+([`CONVENTIONS.md` §7](./CONVENTIONS.md#7-where-each-thing-lives)).
 
 ### 1. The type of the database
 
@@ -217,7 +217,22 @@ First what it is, because each one starts in another folder:
 Before writing, check that it doesn't exist already, under another name or overload: `bun run tests:where-is --search
 <name> --declared full` ([`test/CODE_SEARCH.md`](../test/CODE_SEARCH.md)). The rules of [`CLAUDE.md`](../CLAUDE.md)
 decide the design: what compiles is a valid query; never throw to pre-empt an error of the database; the cleanest SQL
-on each database; the same rows everywhere; a Temporal operation follows Temporal's model with all its options.
+on each database; the same rows everywhere; a Temporal operation follows Temporal's model with all its options. Besides:
+
+- **What the library adds is complete**: every database, all its connectors, every capability of the feature, with
+  methods added to the query runners if needed. No "one database first, the rest later": a partial tool makes the user
+  work around it.
+- **A database that lacks it is no reason to leave a feature out**: offer it where the engine has it, with `OfDB` and
+  `NotOnThisDatabase`. Each database gets what it can have, not the part common to all.
+- **The shape of a new method.** A variant is a method, not an options object. Its name follows the words and the order
+  of the SQL it writes (`leftJoin`, `unionAll`), and starts with the name of its base method (`contains`,
+  `containsIfValue`, `containsInsensitive`), so autocompletion shows it.
+- **The database is the user's.** A feature builds on it (mapped tables, typed columns, foreign keys, the library's own
+  queries) and prescribes no way of designing it: where several are common, it offers strategies in the configuration.
+  It doesn't copy tools that keep data in a world of their own.
+- **Before removing an API, find which need it served**, and keep a simple way to meet it. Precedent: `of` of the
+  families, the inline way to make a type used in one column; without it a class and a registration would be needed for
+  each.
 
 ### An operation of a value source
 

@@ -51,7 +51,9 @@ Three places own the work. What decides where a thing goes is **whether it condi
   brackets, for any other type its number, its name when it is a text of letters, digits and `_$#.` (a type of object,
   `[HR.ADDRESS_T]`), or else `~` and a short hash of its text (a class of objects of oracledb, whose text has the name of
   its type), so two types are two statements: nothing of a value, nor a text of a type that isn't validated, reaches
-  the SQL text.
+  the SQL text. The alternatives were **measured** and don't serve: binds with a declared type don't help, because the
+  cache also keeps the types of the columns of the result (and oracledb refuses a text for `DB_TYPE_NUMBER`, NJS-011),
+  and `keepInStmtCache: false` costs 10 to 60 µs per execution.
 - A runner never changes the meaning of a value. A runner that can't do its part does nothing, and the library works
   as before.
 - **The values in the database are in UTC**: a value without zone has the digits of the UTC getters of its `Date`,
@@ -795,8 +797,8 @@ better-sqlite3, bun:sqlite and sqlite-wasm); `docs/configuration/dates-as-date.m
 ## 6. Adding or changing a query runner — checklist
 
 1. `addParam` follows the rule of its database (§2.2), the one `MockQueryRunner` applies with the name of the runner:
-   add the runner to the names `MockQueryRunner` takes. Where a rule shared by a database goes is in `CLAUDE.md` ("The
-   query runner and the connection"). `addParam` writes the placeholder and the cast and checks the value; it pushes
+   add the runner to the names `MockQueryRunner` takes. Where a rule shared by a database goes is in the
+   [README](./README.md#who-owns-what). `addParam` writes the placeholder and the cast and checks the value; it pushes
    the value the connection handed.
 2. What the driver needs and the database doesn't (the UTC text of a `Date`, `1`/`0` for a boolean, a driver type)
    is made at execution, on a copy given to the driver: the params keep the value the connection handed. Never rewrite

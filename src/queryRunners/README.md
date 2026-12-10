@@ -13,8 +13,28 @@ Read the [README of `src/`](../README.md) for the place of this layer in the lib
 [README of the connections](../connections/README.md) for the side that calls it. What each runner sends and delivers,
 per data type and in each direction, what the connection hands over and accepts, the context of the query and the
 checks of the driver object are [`CONTRACT.md`](./CONTRACT.md): this file explains how the runners are built, links
-to it, and doesn't repeat it. The rule of who owns what between the connection and the runner is in
-[`CLAUDE.md`](../../CLAUDE.md#other-library-rules) ("The query runner and the connection").
+to it, and doesn't repeat it.
+
+## Who owns what
+
+The rule between the runner and the connection is in [`CLAUDE.md`](../../CLAUDE.md#other-library-rules) ("The query
+runner and the connection"), and the table of who owns what in [§0 of the contract](./CONTRACT.md#0-the-rule). How it
+is kept:
+
+- **How a parameter reaches the database is the runner's**: its placeholder, the cast in it or the type it is sent with
+  (a cast, a type of the driver, an OID), and the checks of the value sent (an exact decimal too wide for the
+  database). The checks run after the type adapter, so they cover every parameter, also one added to SQL the user
+  writes.
+- **A rule that is the same for every driver of a database is still the runners'**: it lives in one module per
+  database, in its folder here ([The folders](#the-folders)), not in the connection.
+- **The runner decides with the context of the query**, the last argument of its methods: the type requested for each
+  parameter, the one it is sent with (a type adapter can request another than the original one), whether the parameter
+  is the value of a column (`isValueForColumn`), the type requested for each column of the result (`resultColumns`) and
+  the configuration of the connection (`connectionConfiguration`).
+- **Reading without loss is the runner's, the meaning of what is read is the connection's.** The runner sets the options
+  of the query that make the driver deliver the value whole (text instead of a rounded number, a `BigInt` instead of a
+  rounded integer) and gives the rows their shape; the SQL of the result columns and the conversion of each value belong
+  to the SQL builder and the connection.
 
 ## What is public
 
@@ -280,10 +300,12 @@ tell, and the runner acts as if the transaction were open.
 
 ### The SQL text is never rewritten
 
-A runner never changes the SQL it receives; the one exception, and why, is in [CLAUDE.md](../../CLAUDE.md#other-library-rules)
-and [§0 of the contract](./CONTRACT.md#0-the-rule): `OracleDBQueryRunner` adds a comment of the types of the binds at
-the end of the statement it executes (`withBindsComment`: `/* binds: <a letter per bind, followed by the count when it
-repeats three or more times> */`). It is added inside `OracleDBQueryRunner`, after the wrappers and the mocks, so they
+A runner never changes the SQL it receives (the rule is in [CLAUDE.md](../../CLAUDE.md#other-library-rules)). The one
+exception: `OracleDBQueryRunner` adds a comment of the types of the binds at the end of a statement with binds
+(`withBindsComment`: `/* binds: <a letter per bind, followed by the count when it repeats three or more times> */`),
+because oracledb keeps each statement in its statement cache by its text, with the types of the binds and of the columns
+of the result of its first execution: without the comment, the same text executed with binds of other types reads a value
+with the type of an earlier one ([§0 of the contract](./CONTRACT.md#0-the-rule)). It is added inside `OracleDBQueryRunner`, after the wrappers and the mocks, so they
 see the SQL without it. `test/runners/oracle/OracleDBStatementCache.test.ts` keeps it.
 
 ## A parameter, from `addParam` to the driver

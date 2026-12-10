@@ -42,6 +42,8 @@ runners ([queryRunners, "The errors"](../queryRunners/README.md#the-errors)).
 - **A reason is a member of the union, with the fields it fills.** A new reason or a new field changes the public
   types: its member in `TsSqlErrorReason.ts`, with `| undefined` spelled out on an optional field (`exactOptionalPropertyTypes`), its row
   in the documentation of the errors, and a changelog entry.
+- **Nothing of version 1 in the errors.** The errors were redesigned in version 2: no name, field or shape of version 1
+  is kept next to the new one, not even for code being migrated. One name, the one that makes sense.
 
 ## How it is tested
 

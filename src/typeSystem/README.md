@@ -327,6 +327,11 @@ value; only the numbers with decimals are rounded (`ceil`, `floor`, `round`, `ro
 exact decimal gives a `double` for the computations that can't be exact. `sum` and `average` take any of them, by the
 mark of `AdditiveType` (`AdditiveValueSourceLike`).
 
+**The result of an operation must make sense in its dimension**: 4 m / 2 m is 2, m · m isn't m. Never keep the brand of
+the receiver as a mechanical rule. The families are levels the user chooses from, so declaring
+`Units extends IntegersType` is choosing its whole arithmetic, not a bug to fix; a new operation is placed at the level
+where its result makes sense. Changing what one gives today is the maintainer's decision.
+
 ## The class of a value given to an operation
 
 A value given to an operation is sent with the class of the data type of the operation, with its type adapter (a value
@@ -408,6 +413,10 @@ would fix it to what the class declares, and makes TypeScript read the members o
 The types to write the signatures of such methods (`ValueSource`, `SourceOf`, `OptionalityOf`, `DataTypeOf`,
 `CombinedOptionality`, `OperandOf`) are exported by the package; a method can also be exposed to a dynamic filter
 ([`filterOperations.ts`](./filterOperations.ts)).
+
+The names a filter takes are read by other systems, which send filters: an exposed name isn't renamed without an alias.
+A method of two parameters isn't exposed, on purpose: `greaterOrEqual` with `lessOrEqual` already says `between`, and
+the method is the implementation, so a filter has no forms of its own.
 
 ## The imports between the files
 

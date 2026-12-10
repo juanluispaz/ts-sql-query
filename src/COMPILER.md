@@ -116,7 +116,9 @@ type Walk5<T> = { [K in keyof T]: T[K] extends AnyValueSource ? ValueOf<T[K]> : 
 ```
 
 **What it avoids.** A recursive type fails on a model that refers to itself (TS2615), which a JSON column typed with a
-recursive interface can bring; it explodes on a wide model; and it reaches TS2589. A depth counter is recursion too.
+recursive interface can bring; it explodes on a wide model; and it reaches TS2589. A depth counter is recursion too. The
+types over a model or an object the user gives (`DeepPickPaths`, `OrderByForModel`, `DynamicDefinitionForModel`) are the
+most exposed.
 
 **The cap of 5** is the deepest nesting of a complex projection, and the commitment of the library: a structure that
 goes deeper is outside it, and its type goes as far as it can. The cap also bounds the cost: following the groups of a
@@ -132,8 +134,12 @@ cap; a group starts its count again. A cap of 5, 10 or 15 there differs by 45 ty
 `SelectColumnsKinds` together: +0.7 % instantiations and +2.4 % types per cell (6572f010e), almost all of it from one
 test whose `Exact` between two aliases became structural (see [`Exact` in the tests](#exact-in-the-tests)).
 
-The self-references that stay (the fluent interfaces that return themselves, shapes filled from bounded types, the
-run-time data interfaces) are listed in the rule of `CLAUDE.md`; any other needs the maintainer.
+The self-references that stay: the interfaces of the fluent API, whose methods return themselves or a sibling; the
+internal shapes filled from types already bounded (`QueryColumns`, `AggregatedArrayColumnsObject`); and the types
+without type arguments that describe data held at run time (`SelectData` and `CompoundSelectData`, `SqlDataType` with
+`CollectionSqlDataType.of`). `src/undistributed/simplifiedQueryDefinition.ts` isn't distributed and keeps its own. Any
+other needs the maintainer. The test `RecursiveTypes` checks it; what it sees and what it doesn't is in
+[`test/lib/lint/README.md`](../test/lib/lint/README.md).
 
 ## Cheap checks
 

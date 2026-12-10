@@ -356,6 +356,9 @@ Two kinds of names changed, and both keep working:
 - what doesn't fit throws a `TsSqlProcessingError` with a `DYNAMIC_CONDITION_*` reason and the path of the filter. A
   key that is no field throws even when its value is `null`.
 
+The tolerance to a missing value is on purpose: don't reject an empty value nor add an option for it. It isn't a
+security hole: the caller can send no filter at all, so the limits are the conditions written in the code.
+
 ## Invariants and traps
 
 - **Every conditional that decides a member keeps its `any` branch** (`Gate`, `CompileErrorInThisState`), or the
@@ -416,3 +419,5 @@ Two kinds of names changed, and both keep working:
   otherwise, and its line in the `dialect-surface` cell of each database that doesn't have it.
 - **A new operation in the dynamic filters.** Expose the method in `exposeFilterOperations` of its class; the types
   and the run time follow. A renamed operation keeps its old name as an alias.
+- **The `…When` methods stay.** Replacing them with a combinator (`.when(cond, q => …)`) was considered and rejected,
+  because it breaks working code only to have fewer declarations.

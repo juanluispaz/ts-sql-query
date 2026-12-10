@@ -144,27 +144,8 @@ The database rejected these queries, or they always failed, and now the compiler
 
 ## What only changes the SQL text
 
-These affect logs, test snapshots, mocks and interceptors that read the SQL. They mean the same. The parameters can change too, in number and in order.
+The SQL the library writes changes in many places, and means the same. You see it only if something of yours reads the SQL: a test that compares it, a search in your logs, a mock or an interceptor. Run those tests and accept the new text. What can need more than that:
 
-| Database | v1 | v2 |
-|---|---|---|
-| All | The names the library adds: `a_1_`, `recursive_select_1`, `result_for_count` | `_array_1_`, `_recursive_1_`, `_count_`: with an underscore at both ends |
-| All | `avg(x)` | `avg(cast(x as float))`, with the floating-point type of each database |
-| All | `with w as (...)` not used in the query | Left out |
-| All but SQLite | The parameter of a `localTime`, the text `'05:06:07'` | A `Date` on 1970-01-01, whose UTC getters are the time; on Oracle, on 1972-01-01 |
-| All but MySQL and MariaDB | `group by first_name + @1`, with the parameter twice | `group by first_name + @0`, with the parameter once |
-| PostgreSQL | `json_agg(...)` | `(json_agg(...))::text` |
-| PostgreSQL | `update customer as _new_ ... from (select _old_.* ...)` for `oldValues()` | `update customer ... returning old.x` |
-| MySQL, MariaDB | `json_arrayagg(...)` | `cast(json_arrayagg(...) as char)` |
-| MySQL, MariaDB | `order by ln is null, ln asc` | `order by last_name is null, ln asc`, with the column; also on SQL Server |
-| MySQL | `values (?) on duplicate key update x = values(x)` | `values (?) as _new_ on duplicate key update customer.x = _new_.x` |
-| MariaDB | `on duplicate key update x = values(x)` | `on duplicate key update x = value(x)` |
-| MariaDB, SQLite | `insert into ...` | `insert into ... returning id`, to read the last inserted id |
-| SQLite | `where id = ?` | `where id = ?1` |
-| SQLite | `order by ln is null, ln asc` | `order by ln asc nulls last` |
-| SQLite | `where id in ()` | `where 0` |
-| SQL Server, Oracle | `where (invoiced = 1)`, for a boolean column | `where invoiced = 1` |
-| SQL Server | `getdate()` for `currentDate()` | `current_date`, or `cast(getdate() as date)` below 2025 |
-| SQL Server | `isnull(x, @0)` | `coalesce(x, @0)` |
-| SQL Server | `substring(x, @0, len(x) - @1)` for `substrToEnd` and `substringToEnd` | `substring(x, @0)` |
-| SQL Server | `string_agg(...)` for the aggregated arrays | `json_arrayagg(...)` |
+- **The parameters change too**, in number and in order: a value used twice in a query can be one parameter. A `localTime` is sent as a `Date`, where it was a text, on every database but SQLite.
+- **SQLite numbers its placeholders**, `?1` instead of `?`, also with a mock.
+- **The names the library adds are others**, like `_count_` instead of `result_for_count`.

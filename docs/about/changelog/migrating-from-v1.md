@@ -9,7 +9,7 @@ Work through it in this order:
 3. [Fix what stops compiling](#what-stops-compiling): the compiler points at each place.
 4. [Do what is needed although it compiles](#what-to-change-although-it-compiles): nothing warns you about these. Start by setting [the version of your database](#set-the-version-of-your-database).
 5. If you wrote a type adapter, overrode a transform of the connection, wrote a query runner, ran SQL through one, or use `expandTypeFromDynamicPickPaths`, read [If you extended the library](#if-you-extended-the-library).
-6. Read [Behavior changes from v1](behavior-changes-from-v1.md), and update your test snapshots and log searches: the SQL text changes in many places.
+6. Read [Behavior changes from v1](behavior-changes-from-v1.md), and update the tests that compare the SQL.
 
 ## Packaging and imports
 
@@ -98,7 +98,7 @@ A filter written in your code with an old name doesn't compile: write the new on
 
 ### The conditions of a query
 
-`where`, `on` and `having` can be called several times, and the conditions are joined with `and`. The `and(...)` and `or(...)` that continued them are gone, and so are `dynamicWhere()`, `dynamicOn()` and `dynamicHaving()`. This holds in a select, an update, a delete and the conflict of an insert. The SQL is the same.
+`where`, `on` and `having` can be called several times, and the conditions are joined with `and`. The `and(...)` and `or(...)` that continued them are gone, and so are `dynamicWhere()`, `dynamicOn()` and `dynamicHaving()`. This holds in a select, an update, a delete and the conflict of an insert.
 
 | v1 | v2 |
 |---|---|
@@ -233,26 +233,24 @@ class DBConnection extends SqlServerConnection<'DBConnection'> {
 }
 ```
 
-| If your database is older than | Set `compatibilityVersion` to | What the default emits and it doesn't accept |
+| If your database is older than | Set `compatibilityVersion` to | What fails without it |
 |---|---|---|
-| [PostgreSQL](../../databases/postgresql/index.md#compatibility-version) 18 | `17_000_000` | `oldValues()` as `returning old.column` |
-| [MySQL](../../databases/mysql/index.md#compatibility-version) 9 | `8_004_000` | An `in` of several times, for which MySQL 8 gives other rows with Bun SQL or with a subquery among them |
-| MySQL 8.0.19 | `8_000_018` | `insert ... as _new_ on duplicate key update` |
-| MySQL 8.0.17 | `8_000_016` | `cast(x as double)` in `.asDouble()`, `.divide(...)` and `average(...)` |
-| MySQL 8.0 | `5_007_000` | `with`, which is then written inline in the `from` |
-| [MariaDB](../../databases/mariadb/index.md#compatibility-version) 12.3 | `12_002_000` | `with` in an update or a delete that reads a select used as a view or a `Values` |
-| MariaDB 10.5 | `10_004_000` | `insert ... returning` to read the last inserted id |
-| MariaDB 10.4 | `10_003_000` | `cast(x as double)` in `.asDouble()`, `.divide(...)` and `average(...)` |
-| MariaDB 10.3.3 | `10_003_002` | `value(column)` in `on duplicate key update` |
-| [SQLite](../../databases/sqlite/index.md#compatibility-version) 3.42 | `3_041_000` | `unixepoch(x, 'subsec')` |
-| SQLite 3.38 | `3_037_000` | `unixepoch(x)` |
-| SQLite 3.35 | `3_034_000` | `insert ... returning` to read the last inserted id |
-| SQLite 3.30 | `3_029_000` | `nulls first`, `nulls last` |
-| [SQL Server](../../databases/sqlserver/versions.md#the-name-and-the-number-of-a-version) 2025 (17.0) | `16_000_000` | `current_date`, `json_arrayagg`, `json_object`, `substring` without a length |
-| SQL Server 2022 (16.0) | `15_000_000` | `greatest`, `least` |
-| [Oracle](../../databases/oracle/versions.md#the-name-and-the-number-of-a-version) 23ai (23.4) | `21_003_000` for 21c, `19_000_000` for 19c | `Values` written with the `values` table constructor, `from` in an update, `using` in a delete |
-
-This only chooses the syntax.
+| [PostgreSQL](../../databases/postgresql/index.md#compatibility-version) 18 | `17_000_000` | `oldValues()` in an update |
+| [MySQL](../../databases/mysql/index.md#compatibility-version) 9 | `8_004_000` | Nothing fails, but an `in` of several times can give other rows |
+| MySQL 8.0.19 | `8_000_018` | An insert with `onConflictDoUpdateSet` |
+| MySQL 8.0.17 | `8_000_016` | `.asDouble()`, `.divide(...)` and `average(...)` |
+| MySQL 8.0 | `5_007_000` | A query that reads a select used as a view (`forUseInQueryAs`) |
+| [MariaDB](../../databases/mariadb/index.md#compatibility-version) 12.3 | `12_002_000` | An update or a delete that reads a select used as a view or a `Values` |
+| MariaDB 10.5 | `10_004_000` | `returningLastInsertedId()` |
+| MariaDB 10.4 | `10_003_000` | `.asDouble()`, `.divide(...)` and `average(...)` |
+| MariaDB 10.3.3 | `10_003_002` | `valuesForInsert()` in the update of a conflict |
+| [SQLite](../../databases/sqlite/index.md#compatibility-version) 3.42 | `3_041_000` | `getTime()`, and most operations over dates kept as Unix time in milliseconds |
+| SQLite 3.38 | `3_037_000` | The current date and time, with dates kept as Unix time in seconds |
+| SQLite 3.35 | `3_034_000` | `returningLastInsertedId()` |
+| SQLite 3.30 | `3_029_000` | An order with `nulls first` or `nulls last` |
+| [SQL Server](../../databases/sqlserver/versions.md#the-name-and-the-number-of-a-version) 2025 (17.0) | `16_000_000` | `aggregateAsArray` and its siblings, `currentDate()`, `substrToEnd` and `substringToEnd` |
+| SQL Server 2022 (16.0) | `15_000_000` | `minValue` and `maxValue` |
+| [Oracle](../../databases/oracle/versions.md#the-name-and-the-number-of-a-version) 23ai (23.4) | `21_003_000` for 21c, `19_000_000` for 19c | A `Values`, an update with `from`, and a delete with `using` |
 
 ### A query is immutable
 
@@ -535,8 +533,6 @@ A property left in your connection class still compiles and does nothing, unless
 - A branch for `'isTransactionActive'` doesn't compile: remove it, the mock no longer calls it.
 - `params` is `readonly unknown[]`: an annotation `params: any[]` doesn't compile, and neither does `params[0].toFixed()`. Remove the annotation, and check the value first (`typeof params[0] === 'number'`).
 - To accept an error as one of the database, override the method [`isSqlError`](../../configuration/query-runners/general-purpose/MockQueryRunner.md#errors-of-the-database) in a subclass: it is no longer an option.
-
-`NoopQueryRunner` is now a mock: `isMocked` is `true`, an error your code throws in a transaction reaches you as it is, and out parameters are only accepted on Oracle.
 
 ## If you extended the library
 

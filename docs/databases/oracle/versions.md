@@ -21,7 +21,7 @@ ts-sql-query is tested against real databases of Oracle 21c (XE) and 23ai (Free,
 | What | What happens | What to do |
 |---|---|---|
 | A uuid that isn't version 4, with the [uuid strategy](index.md#uuid-strategies) `'built-in'` | `ORA-62432` | `uuidStrategy = 'custom-functions'` |
-| [A select used as a view](../../queries/cte-subqueries.md#a-select-used-as-a-view-the-with-clause), or a [`Values`](../../configuration/mapping.md#mapping-constant-values-as-view), in an update or a delete | `ORA-00928`, except in the `from` of an update before Oracle 23ai | Write the select as a subquery, or send an update for each row |
+| [A select used as a view](../../queries/cte-subqueries.md#a-select-used-as-a-view-the-with-clause), or a [`Values`](../../configuration/mapping.md#mapping-constant-values-as-view), in an update or a delete | `ORA-00928`, except in an update with `from` before Oracle 23ai, with its [`compatibilityVersion`](index.md#compatibility-version) | Write the select as a subquery, or send an update for each row |
 | An empty text, also with [`allowEmptyString`](../../configuration/connection.md#allowing-empty-string) | Oracle stores a null; in a column that doesn't accept it, `ORA-01400` | Take the empty text as no value |
 | [`stringConcat`](../../queries/aggregate-and-group-by.md#concatenating-text) of a very long text | `ORA-01489` | `aggregateAsArrayOfOneColumn`, and join the texts in your code |
 | [A recursive query](../../queries/recursive-select.md#cycles) over data with a cycle, also with a limit on the depth | `ORA-32044` | `startWith` with `connectByNoCycle` |

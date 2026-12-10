@@ -305,6 +305,7 @@ Everything in this section compiles, and nothing warns you about it. Each item s
 9. **A query runner rejects a configuration, or ignores a setting of the driver.** [Query runners](#query-runners).
 10. **`MockQueryRunner` throws outside a transaction.** [Tests with MockQueryRunner](#tests-with-mockqueryrunner).
 11. **A method called on a query without using what it returns changes nothing.** A query is immutable: each method returns a new one. [A query is immutable](#a-query-is-immutable).
+12. **The error of a `disallow…` method has other properties:** `disallowedIndex` is `disallowedRowIndex`, and `disallowedPropery` is `disallowedProperty`. [Errors](#errors).
 
 ### Set the version of your database
 
@@ -393,6 +394,7 @@ const [updated, deleted] = await connection.transaction(async () => {
 | Class | `ChainedError` or `Error` | [`TsSqlQueryExecutionError`, `TsSqlProcessingError`](../../api/error-management/overview.md), which extend `TsSqlError` and `Error` |
 | What failed | Read the message, or the error of the driver | `error.errorReason.reason`, the same on every database |
 | `error.message` | The message of the driver or the library | Starts with the reason. Read `errorReason`, don't parse the message |
+| What a `disallow…` method refused | `error.disallowedPropery`; in an insert of several rows, `error.disallowedIndex` | `error.disallowedProperty`; [`error.disallowedRowIndex`](../../queries/insert.md#the-row-that-failed) |
 | `error.cause` | The error of the driver; in a transaction, a `ChainedError` around it | The error of the driver, once |
 | An error your code throws inside `connection.transaction(...)` | Wrapped: a `ChainedError` with yours in `cause` | Yours, as you threw it |
 

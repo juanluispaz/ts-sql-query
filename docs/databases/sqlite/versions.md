@@ -2,7 +2,7 @@
 
 The SQLite versions ts-sql-query writes SQL for, how far each one is tested, and what a query that compiles can meet when it runs: an error, or a result you don't expect. Read it when you use an old SQLite, or when SQLite rejects a query.
 
-**The minimum version is SQLite 3.29, checked only as SQL.** The queries are run on the newer SQLite each driver brings.
+**The minimum version is SQLite 3.29, checked only as SQL.** The queries are run on the newer SQLite each driver brings. On SQLite older than 3.42, set the [`compatibilityVersion`](#what-compatibilityversion-changes): without it, operations like `getTime()` don't work.
 
 ## Versions tested
 

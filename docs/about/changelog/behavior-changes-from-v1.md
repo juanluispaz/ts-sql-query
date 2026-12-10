@@ -177,6 +177,10 @@ v2 refuses, when your code compiles, queries that the database rejects or that a
 - In the part that repeats of a recursive select: an aggregate, on every database; a `groupBy`, except on MariaDB and PostgreSQL; a select distinct, except on MariaDB, PostgreSQL and SQLite. `recursiveUnionOn` and `recursiveUnionAllOn` of a select with an aggregate among its columns, which they repeat in that part.
 - A table of the selects of a compound in the hooks of its `customizeQuery`: it isn't in scope there.
 
+**Update and delete:**
+
+- MariaDB: `returning` and `returningOneColumn` in a delete with `using`, which MariaDB rejects. Read the rows with a select before the delete, in the same transaction.
+
 **Insert and on conflict:**
 
 - `.onConflictOnConstraint(...)` only takes a raw fragment ([docs](../../queries/insert-on-conflict.md#a-conflict-on-a-named-constraint)). The name as a string or an expression didn't work, and it has been deprecated since v1.68.0 (14 Jun 2026):

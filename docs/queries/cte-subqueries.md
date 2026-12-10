@@ -1670,7 +1670,7 @@ A [recursive select](recursive-select.md) is a CTE that reads its own results, b
 | PostgreSQL | Yes | Yes | Yes |
 | SQLite | Yes | Yes | Yes |
 | SQL Server | Yes | Not offered | Yes |
-| Oracle | Yes | Not offered | Yes |
+| Oracle | Yes; the database rejects it in an update or a delete, except in an update with `from` before Oracle 23ai, with its `compatibilityVersion` | Not offered | Yes |
 | MariaDB | Yes; in an update or a delete before MariaDB 12.3, with its `compatibilityVersion`, it is written as a derived table | Not offered | Not offered |
 | MySQL | From MySQL 8.0; with an older `compatibilityVersion`, the library writes the select in the `from` instead | From MySQL 8.0.14 | Yes |
 

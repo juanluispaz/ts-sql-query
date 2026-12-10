@@ -835,7 +835,7 @@ If you are using [MariaDB](../databases/mariadb/index.md) or [MySQL](../database
 
 A bulk update changes several rows in a single query, each one with its own values, instead of sending one update per row. To do it, [map the constant values as a view](../configuration/mapping.md#mapping-constant-values-as-view) with `Values`, with one row per row to change, and use it in `from` like any other table.
 
-On [Oracle](../databases/oracle/index.md) this isn't possible, not even on Oracle 23ai where `from` is accepted: the query needs a `with` before the `update`, and Oracle rejects it (`ORA-00928`). Use a `MERGE` or a correlated subquery instead.
+On [Oracle](../databases/oracle/index.md) this isn't possible from Oracle 23ai: the query needs a `with` before the `update`, and Oracle rejects it (`ORA-00928`). Use a correlated subquery or an update for each row instead. Before Oracle 23ai, with its [`compatibilityVersion`](../databases/oracle/index.md#compatibility-version), it works: the update is written as a `merge`, which has the `with` inside.
 
 ```ts
 class VCustomerForUpdate extends Values<DBConnection, 'customerForUpdate'> {

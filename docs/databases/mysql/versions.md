@@ -2,7 +2,7 @@
 
 The MySQL versions ts-sql-query is tested on, and what a query that compiles can meet when it runs on one of them: an error of the database, or a result you don't expect. Read it to choose a version, or when the database rejects a query.
 
-**The minimum version tested is MySQL 5.7.**
+**The minimum version tested is MySQL 5.7.** On MySQL older than 9, set the [`compatibilityVersion`](#what-compatibilityversion-changes): without it, a query can fail or give other rows.
 
 ## Versions tested
 
@@ -50,7 +50,7 @@ The library doesn't ask the database its version: it writes the SQL of the newes
 | If your MySQL is older than | Without `compatibilityVersion` |
 |---|---|
 | 9 | An `in` or a `notIn` of several times (a `localTime` or a `plainTime`) gives other rows, with Bun SQL or with a subquery among them |
-| 8.0.19 | The database also rejects an insert with `onConflictDoUpdateSet` |
+| 8.0.19 | The database also rejects an insert with `onConflictDoUpdateSet`, and the operations on the instant of a [zoned date and time](../../configuration/zoned-dates-and-times.md) kept as text (comparing, ordering, `toInstant()`) ignore its offset, without an error |
 | 8.0.17 | It also rejects `divide`, `asDouble()` and the `average` of whole numbers |
 | 8.0 | It also rejects a `where` after `selectFromNoTable()`, and every query with a `with`: with the property, the select goes in the `from` instead |
 

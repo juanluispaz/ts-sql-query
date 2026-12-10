@@ -351,6 +351,7 @@ export interface SqlOperationStatic0 {
     currentDate(context: SqlBuildContext): string
     currentTime(context: SqlBuildContext): string
     currentTimestamp(context: SqlBuildContext): string
+    currentPlainTime(context: SqlBuildContext): string
     currentPlainDateTime(context: SqlBuildContext): string
     currentInstant(context: SqlBuildContext): string
     defaultKeyword(context: SqlBuildContext): string

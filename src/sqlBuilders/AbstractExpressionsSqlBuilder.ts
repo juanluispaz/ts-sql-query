@@ -822,6 +822,10 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     currentTimestamp(_context: SqlBuildContext): string {
         return 'current_timestamp'
     }
+    /** The time of now in the zone of the database, without zone: the current time */
+    currentPlainTime(context: SqlBuildContext): string {
+        return this.currentTime(context)
+    }
     /** The date and time of now in the zone of the database, without zone: the current date and time */
     currentPlainDateTime(context: SqlBuildContext): string {
         return this.currentTimestamp(context)

@@ -1281,8 +1281,10 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
     protected override zonedTextOffsetNanoseconds(context: SqlBuildContext, valueSource: SqlPart): string {
         return '(' + this.mySqlZonedTextOffsetSeconds(context, valueSource) + ' * 1000000000)'
     }
-    protected override datePlusMonths(context: SqlBuildContext, valueSource: SqlPart, months: string): string {
-        return 'date_add(' + this.appendSql(valueSource, context, false) + ', interval ' + months + ' month)'
+    protected override datePlusDurationMonths(context: SqlBuildContext, valueSource: SqlPart, duration: SqlPart, sign: 1 | -1): string {
+        // The date written before the months: its parameters go in the order of the text
+        const date = 'date_add(' + this.appendSql(valueSource, context, false) + ', interval '
+        return date + this.durationMonthsSql(context, duration, registeredDataType('plainYearMonth'), 'date', sign) + ' month)'
     }
     protected override makeDate(_context: SqlBuildContext, year: string, month: string, day: string): string {
         // The first day of the year, plus the months, plus the days: in the order of the text, as the parameters

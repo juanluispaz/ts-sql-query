@@ -436,7 +436,7 @@ describe(ctx.label, () => {
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", tsq_text_of_zoned(tsq_zoned_plus_date(zoned_at, 0, :0, 0)) as "nextDay", tsq_text_of_zoned((zoned_at + numtodsinterval(:1, 'second'))) as "twoHoursBefore", tsq_text_of_zoned((tsq_zoned_plus_date(zoned_at, :3, 0, 0) + numtodsinterval(:2, 'second'))) as "monthAndHour", tsq_text_of_zoned((select (tsq_zoned_plus_date(zoned_at, 0, extract(day from tsq_z.d), 0) + (tsq_z.d - numtodsinterval(extract(day from tsq_z.d), 'day'))) from (select to_dsinterval(:4) as d from dual where rownum = 1) tsq_z)) as "ofDuration" from zoned_value order by "id""`,
+            `"select id as "id", tsq_text_of_zoned(tsq_zoned_plus_date(zoned_at, 0, :0, 0)) as "nextDay", tsq_text_of_zoned((zoned_at + numtodsinterval(:1, 'second'))) as "twoHoursBefore", tsq_text_of_zoned((tsq_zoned_plus_date(zoned_at, :3, 0, 0) + numtodsinterval(:2, 'second'))) as "monthAndHour", tsq_text_of_zoned((tsq_zoned_plus_date(zoned_at, 0, :5, 0) + numtodsinterval(:4, 'second'))) as "ofDuration" from zoned_value order by "id""`,
         )
         expect(ctx.lastParams.map(String)).toMatchInlineSnapshot(`
           [
@@ -444,7 +444,8 @@ describe(ctx.label, () => {
             "-7200",
             "3600",
             "1",
-            "P1DT2H",
+            "7200",
+            "1",
           ]
         `)
         assertType<
@@ -487,19 +488,20 @@ describe(ctx.label, () => {
                     weeksAndHours: tZonedValue.zonedAt.add({ weeks: 2, hours: 3 }),
                     yearBefore: tZonedValue.zonedAt.subtract({ years: 1, days: 1 }),
                     rejecting: tZonedValue.zonedAt.add({ months: 4 }, { overflow: 'reject' }),
-                    ofDuration: tZonedValue.zonedAt.add(conn.const(duration, 'duration')),
+                    // A const alone is added as its value
+                    ofDuration: tZonedValue.zonedAt.add(conn.const(duration, 'duration').negated()),
                 })
                 .orderBy('id')
                 .executeSelectMany()
         ctx.mockNext([])
         const withFunctions = await query(ctx.withLibraryFunctions())
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", tsq_text_of_zoned((tsq_zoned_plus_date(zoned_at, 0, :1, 0) + numtodsinterval(:0, 'second'))) as "weeksAndHours", tsq_text_of_zoned(tsq_zoned_plus_date(zoned_at, :2, :3, 0)) as "yearBefore", tsq_text_of_zoned(tsq_zoned_plus_date(zoned_at, :4, 0, 1)) as "rejecting", tsq_text_of_zoned((select (tsq_zoned_plus_date(zoned_at, 0, extract(day from tsq_z.d), 0) + (tsq_z.d - numtodsinterval(extract(day from tsq_z.d), 'day'))) from (select to_dsinterval(:5) as d from dual where rownum = 1) tsq_z)) as "ofDuration" from zoned_value order by "id""`,
+            `"select id as "id", tsq_text_of_zoned((tsq_zoned_plus_date(zoned_at, 0, :1, 0) + numtodsinterval(:0, 'second'))) as "weeksAndHours", tsq_text_of_zoned(tsq_zoned_plus_date(zoned_at, :2, :3, 0)) as "yearBefore", tsq_text_of_zoned(tsq_zoned_plus_date(zoned_at, :4, 0, 1)) as "rejecting", tsq_text_of_zoned((select (tsq_zoned_plus_date(zoned_at, 0, extract(day from tsq_z.d), 0) + (tsq_z.d - numtodsinterval(extract(day from tsq_z.d), 'day'))) from (select (to_dsinterval(:5) * -1) as d from dual where rownum = 1) tsq_z)) as "ofDuration" from zoned_value order by "id""`,
         )
         ctx.mockNext([])
         const withoutFunctions = await query(ctx.conn)
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as "id", to_char((from_tz((cast(zoned_at as timestamp(9)) + numtodsinterval(:1, 'day')), to_char(zoned_at, 'TZR')) + numtodsinterval(:0, 'second')), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "weeksAndHours", to_char(from_tz((cast((add_months(trunc(cast(zoned_at as timestamp(9))), :2) - greatest(0, extract(day from add_months(trunc(cast(zoned_at as timestamp(9))), :2)) - extract(day from trunc(cast(zoned_at as timestamp(9)))))) as timestamp(9)) + (cast(zoned_at as timestamp(9)) - trunc(cast(zoned_at as timestamp(9)))) + numtodsinterval(:3, 'day')), to_char(zoned_at, 'TZR')), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "yearBefore", to_char(from_tz((cast((add_months(trunc(cast(zoned_at as timestamp(9))), :4) - greatest(0, extract(day from add_months(trunc(cast(zoned_at as timestamp(9))), :4)) - extract(day from trunc(cast(zoned_at as timestamp(9)))))) as timestamp(9)) + (cast(zoned_at as timestamp(9)) - trunc(cast(zoned_at as timestamp(9)))) + numtodsinterval((extract(day from to_date((trunc((extract(year from cast(zoned_at as timestamp(9))) * 12 + extract(month from cast(zoned_at as timestamp(9))) - 1 + :4) / 12)) || '-' || (mod((extract(year from cast(zoned_at as timestamp(9))) * 12 + extract(month from cast(zoned_at as timestamp(9))) - 1 + :4), 12) + 1) || '-' || (extract(day from cast(zoned_at as timestamp(9)))), 'YYYY-MM-DD')) - extract(day from cast(zoned_at as timestamp(9)))), 'day')), to_char(zoned_at, 'TZR')), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "rejecting", to_char((select ((case when extract(day from tsq_z.d) <> 0 then from_tz((cast(zoned_at as timestamp(9)) + numtodsinterval(extract(day from tsq_z.d), 'day')), to_char(zoned_at, 'TZR')) else zoned_at end) + (tsq_z.d - numtodsinterval(extract(day from tsq_z.d), 'day'))) from (select to_dsinterval(:5) as d from dual where rownum = 1) tsq_z), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "ofDuration" from zoned_value order by "id""`,
+            `"select id as "id", to_char((from_tz((cast(zoned_at as timestamp(9)) + numtodsinterval(:1, 'day')), to_char(zoned_at, 'TZR')) + numtodsinterval(:0, 'second')), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "weeksAndHours", to_char(from_tz((cast((add_months(trunc(cast(zoned_at as timestamp(9))), :2) - greatest(0, extract(day from add_months(trunc(cast(zoned_at as timestamp(9))), :2)) - extract(day from trunc(cast(zoned_at as timestamp(9)))))) as timestamp(9)) + (cast(zoned_at as timestamp(9)) - trunc(cast(zoned_at as timestamp(9)))) + numtodsinterval(:3, 'day')), to_char(zoned_at, 'TZR')), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "yearBefore", to_char(from_tz((cast((add_months(trunc(cast(zoned_at as timestamp(9))), :4) - greatest(0, extract(day from add_months(trunc(cast(zoned_at as timestamp(9))), :4)) - extract(day from trunc(cast(zoned_at as timestamp(9)))))) as timestamp(9)) + (cast(zoned_at as timestamp(9)) - trunc(cast(zoned_at as timestamp(9)))) + numtodsinterval((extract(day from to_date((trunc((extract(year from cast(zoned_at as timestamp(9))) * 12 + extract(month from cast(zoned_at as timestamp(9))) - 1 + :4) / 12)) || '-' || (mod((extract(year from cast(zoned_at as timestamp(9))) * 12 + extract(month from cast(zoned_at as timestamp(9))) - 1 + :4), 12) + 1) || '-' || (extract(day from cast(zoned_at as timestamp(9)))), 'YYYY-MM-DD')) - extract(day from cast(zoned_at as timestamp(9)))), 'day')), to_char(zoned_at, 'TZR')), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "rejecting", to_char((select ((case when extract(day from tsq_z.d) <> 0 then from_tz((cast(zoned_at as timestamp(9)) + numtodsinterval(extract(day from tsq_z.d), 'day')), to_char(zoned_at, 'TZR')) else zoned_at end) + (tsq_z.d - numtodsinterval(extract(day from tsq_z.d), 'day'))) from (select (to_dsinterval(:5) * -1) as d from dual where rownum = 1) tsq_z), 'YYYY-MM-DD"T"HH24:MI:SS.FF9TZH:TZM BC"["TZR"]"', 'NLS_DATE_LANGUAGE=AMERICAN') as "ofDuration" from zoned_value order by "id""`,
         )
         expect(withFunctions.length).toBe(ctx.realDbEnabled ? 3 : 0)
         const ofTemporal = zoned.map((value, i) => [
@@ -507,7 +509,7 @@ describe(ctx.label, () => {
             value.add({ weeks: 2, hours: 3 }).toString(),
             value.subtract({ years: 1, days: 1 }).toString(),
             value.add({ months: 4 }, { overflow: 'reject' }).toString(),
-            value.add(duration).toString(),
+            value.add(duration.negated()).toString(),
         ])
         type Row = (typeof withFunctions)[number]
         const read = (row: Row) => [row.id, row.weeksAndHours.toString(), row.yearBefore.toString(), row.rejecting.toString(), row.ofDuration.toString()]

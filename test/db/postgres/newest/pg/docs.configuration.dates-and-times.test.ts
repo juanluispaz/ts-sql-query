@@ -136,7 +136,7 @@ describe(ctx.label, () => {
             .executeSelectOne()
         // doc-end
 
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select current_date as today, current_timestamp as now"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select current_date as today, localtimestamp as now"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof today, Temporal.PlainDate>>()
         assertType<Exact<typeof now, Temporal.PlainDateTime>>()

@@ -653,18 +653,23 @@ export abstract class AbstractTemporalSqlBuilder<
         const day = 'case when ' + condition + ' then 29 else 28 end'
         return this.shiftDays(context, value, '(' + this.validDayOrError(context, '2001', '2', day) + ' - 28)', fields)
     }
+    /** The interval of a duration of the query as an operand: a const (a null) with its type, where one needs it */
+    protected appendDurationOperand(context: SqlBuildContext, duration: SqlPart): string {
+        return this.appendSqlParenthesis(duration, context, this.typesTemporalConsts() && this.isConstOperand(duration))
+    }
     /** The condition that a duration has days, weeks, months or years: of its ISO 8601 text, its months or days aren't 0 */
     protected durationHasDaysSql(context: SqlBuildContext, duration: SqlPart): string {
         if (this.isDurationKeptAsText(duration)) {
             return this.durationTextPart(context, duration, 'M') + ' <> 0 or ' + this.durationTextPart(context, duration, 'D') + ' <> 0'
         }
-        const interval = this.appendSqlParenthesis(duration, context, false)
+        const interval = this.appendDurationOperand(context, duration)
         return 'extract(year from ' + interval + ') <> 0 or extract(month from ' + interval + ') <> 0 or extract(day from ' + interval + ') <> 0'
     }
     toPlainDateTimeAt(context: SqlBuildContext, valueSource: SqlPart, value: unknown, _typeClass: DataTypeClass): string {
         // A date plus a time of the day is the timestamp of that day at that time; a time given as a value is sent with
         // its type, which the operator needs
-        return this.appendSqlParenthesisExcluding(valueSource, context, 'toPlainDateTimeAt', false) + ' + ' + this.appendPlainTimeOperand(context, value)
+        const typed = this.isConstOperand(valueSource)
+        return this.appendSqlParenthesisExcluding(valueSource, context, 'toPlainDateTimeAt', typed) + ' + ' + this.appendPlainTimeOperand(context, value)
     }
     /** The time of the day of `toPlainDateTime(time)`: a value source as it is, a value as a plainTime with its type */
     protected appendPlainTimeOperand(context: SqlBuildContext, value: unknown): string {
@@ -701,9 +706,14 @@ export abstract class AbstractTemporalSqlBuilder<
      */
     private appendYearMonthWithDurationOfQuery(context: SqlBuildContext, valueSource: SqlPart, duration: SqlPart, sign: 1 | -1): string {
         const yearMonth = registeredDataType('plainYearMonth')
-        const date = this.hasDurationMonths(duration, yearMonth, 'date', sign)
-            ? this.datePlusDurationMonths(context, valueSource, duration, sign)
-            : this.appendSql(valueSource, context, false)
+        let date: string
+        if (this.hasDurationMonths(duration, yearMonth, 'date', sign)) {
+            date = this.datePlusDurationMonths(context, valueSource, duration, sign)
+        } else if (this.isOptionalValue(duration)) {
+            date = 'case when ' + this.appendDurationOperand(context, duration) + ' is not null then ' + this.appendSql(valueSource, context, false) + ' end'
+        } else {
+            date = this.appendSql(valueSource, context, false)
+        }
         const belowMonths = this.durationHasUnitsBelowMonthsSql(context, duration)
         return this.withSignOfDurationFieldsChecked(
             context,
@@ -741,7 +751,7 @@ export abstract class AbstractTemporalSqlBuilder<
                 ' <> 0'
             )
         }
-        const interval = this.appendSqlParenthesis(duration, context, false)
+        const interval = this.appendDurationOperand(context, duration)
         return "date_trunc('month', " + interval + ') <> ' + interval
     }
     /**
@@ -823,9 +833,9 @@ export abstract class AbstractTemporalSqlBuilder<
         }
         if (!this.isDurationKeptAsText(duration)) {
             if (fields !== 'date') {
-                return this.appendSqlParenthesis(valueSource, context, typed) + operator + this.appendSqlParenthesis(duration, context, false)
+                return this.appendSqlParenthesis(valueSource, context, typed) + operator + this.appendDurationOperand(context, duration)
             }
-            const interval = this.appendSqlParenthesis(duration, context, false)
+            const interval = this.appendDurationOperand(context, duration)
             const months = '(extract(year from ' + interval + ') * 12 + extract(month from ' + interval + '))::integer'
             const days =
                 '(extract(day from ' + interval + ') + trunc(extract(epoch from ' + interval + " - date_trunc('day', " + interval + ')) / 86400))::integer'
@@ -1223,7 +1233,8 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /** A field of the query multiplied by its factor */
     private durationFieldTerm(context: SqlBuildContext, field: SqlPart, factor: number): string {
-        const sql = this.appendSqlParenthesis(field, context, false)
+        // Negated in some sums: PostgreSQL needs the type of a parameter there
+        const sql = this.appendSqlParenthesis(field, context, this.typesTemporalConsts() && this.isConstOperand(field))
         return factor === 1 ? sql : sql + ' * ' + factor
     }
     /**
@@ -1765,7 +1776,9 @@ export abstract class AbstractTemporalSqlBuilder<
     }
     /** A date plus a number of months, a date in the month they reach (its day taken to the last one of that month when it has fewer) */
     protected datePlusMonths(context: SqlBuildContext, valueSource: SqlPart, months: string): string {
-        return 'cast(' + this.appendSqlParenthesis(valueSource, context, false) + ' + make_interval(months => ' + months + ') as date)'
+        return (
+            'cast(' + this.appendSqlParenthesis(valueSource, context, this.isConstOperand(valueSource)) + ' + make_interval(months => ' + months + ') as date)'
+        )
     }
     protected daysInMonth(_context: SqlBuildContext, year: string, month: string): string {
         return 'extract(day from make_date(' + year + ', ' + month + ", 1) + interval '1 month - 1 day')::integer"
@@ -1878,7 +1891,7 @@ export abstract class AbstractTemporalSqlBuilder<
         if (this.isDurationKeptAsText(duration) || durationFieldsOf(duration)) {
             return this.signedDurationTextPart(context, duration, 'M', sign)
         }
-        const interval = this.appendSqlParenthesis(duration, context, false)
+        const interval = this.appendDurationOperand(context, duration)
         return (sign < 0 ? '-' : '') + 'cast(extract(year from ' + interval + ') * 12 + extract(month from ' + interval + ') as integer)'
     }
     /** The day given, that the month of the year has, or an error of the query when it hasn't: the day of a date of them */

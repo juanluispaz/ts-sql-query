@@ -1,5 +1,8 @@
 import type { SqlDataType } from '../sqlDataTypes/SqlDataType.js'
-import type { NodeValueSource } from '../nodes/ValueSourceNode.js'
+import { nodeOf, type NodeValueSource } from '../nodes/ValueSourceNode.js'
+import { isConstOfAValue } from '../nodes/constants.js'
+import { classOf, typeAdapterOf } from '../nodes/adaptedTypeClass.js'
+import { isDurationValue } from '../values/temporal/durationValues.js'
 import { EqualableTypeWithoutOf } from './equalable.js'
 import type { AnyValueSource, IntOfQuery, CombinedOptionality, CombinedOptionalityOfUnion, OptionalType } from './valueSource.js'
 import type {
@@ -51,10 +54,16 @@ export const yearMonthDurationFieldNames: readonly DurationFieldName[] = ['years
 /**
  * The duration given to an operation that adds it: the value given, or, for fields with a value of the query (an int,
  * like a column), a duration of those fields (see durationOfFields). Its numbers are checked as Temporal checks them
- * (integers of one sign), and its fields are among the ones given (allowed)
+ * (integers of one sign), and its fields are among the ones given (allowed). A const is its Temporal.Duration, which
+ * each database adds by its numbers: sent as a duration, Oracle's would have to fit one interval
  */
 export function durationArgument(duration: unknown, allowed: readonly DurationFieldName[]): unknown {
-    if (!isObjectLike(duration) || isValueSource(duration) || !hasDurationFieldOfTheQuery(duration)) {
+    if (isValueSource(duration)) {
+        const node = nodeOf(duration)
+        const value = isConstOfAValue(node) && typeAdapterOf(classOf(duration)) === undefined ? node.getConstValue() : undefined
+        return isDurationValue(value) ? value : duration
+    }
+    if (!isObjectLike(duration) || !hasDurationFieldOfTheQuery(duration)) {
         return duration
     }
     let sign = 0

@@ -214,6 +214,13 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         }
         return nodeOf(typedConstOf(nodeOperand))
     }
+    /** `current_time` and `current_timestamp` have a zone, and a Temporal value without zone isn't compared with them */
+    override currentPlainTime(_context: SqlBuildContext): string {
+        return 'localtime'
+    }
+    override currentPlainDateTime(_context: SqlBuildContext): string {
+        return 'localtimestamp'
+    }
     protected override typesTemporalConsts(): boolean {
         // The parts of a const are taken with extract, and two dates subtracted: they need its type
         return true
@@ -1159,7 +1166,7 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
                 hasDate: parts.hasDate,
             }
         }
-        const sql = this.isComputedZonedOperand(duration) ? 'tsq_z.d' : this.appendSqlParenthesis(duration, context, false)
+        const sql = this.isComputedZonedOperand(duration) ? 'tsq_z.d' : this.appendDurationOperand(context, duration)
         const negative = sign < 0 ? '-' : ''
         if (this.isDurationKeptAsText(duration)) {
             const months = this.durationPartFunctionName() + '(' + sql + ", 'M')::integer"
@@ -1194,9 +1201,9 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
         // An interval that is its months (else the query fails): added as it is, the day kept in the month
         return (
             'cast(' +
-            this.appendSqlParenthesis(valueSource, context, false) +
+            this.appendSqlParenthesis(valueSource, context, this.isConstOperand(valueSource)) +
             (sign < 0 ? ' - ' : ' + ') +
-            this.appendSqlParenthesis(duration, context, false) +
+            this.appendDurationOperand(context, duration) +
             ' as date)'
         )
     }

@@ -684,7 +684,7 @@ export abstract class AbstractConnection<DB extends NDB> implements ConnectionLi
     /** The time of now in the database, as a Temporal.PlainTime: what `currentTime()` gives, as a plainTime */
     currentPlainTime(): ValueSource<NConstant<DB>, PlainTimeType, 'required'>
     currentPlainTime(): unknown {
-        return newSqlOperationStatic0ValueSource('currentTime', PlainTimeType, 'required')
+        return newSqlOperationStatic0ValueSource('currentPlainTime', PlainTimeType, 'required')
     }
     /**
      * The date and time of now in the database, as a Temporal.PlainDateTime: what `currentDateTime()` gives, as a

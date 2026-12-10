@@ -1538,7 +1538,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
                 ", 'N') / 1000000000, 'second')"
             return { months: negative + months, days: negative + days, seconds, hasDate: months + ' <> 0 or ' + days + ' <> 0' }
         }
-        const interval = this.isComputedZonedOperand(duration) ? sql : this.appendSqlParenthesis(duration, context, false)
+        const interval = this.isComputedZonedOperand(duration) ? sql : this.appendDurationOperand(context, duration)
         if (this.isYearToMonthDuration(duration)) {
             // Only months: always a date (no months adds nothing to the wall clock, taken back to the same instant)
             return {
@@ -1907,10 +1907,10 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
                 if (fields === 'time') {
                     return this.appendSql(valueSource, context, false)
                 }
-                const interval = this.appendSqlParenthesis(duration, context, false)
+                const interval = this.appendDurationOperand(context, duration)
                 months = negative + '(extract(year from ' + interval + ') * 12 + extract(month from ' + interval + '))'
             } else {
-                const interval = this.appendSqlParenthesis(duration, context, false)
+                const interval = this.appendDurationOperand(context, duration)
                 if (fields === 'timestamp') {
                     // A TIMESTAMP plus an interval of days to seconds adds its days and its time
                     return this.appendSqlParenthesis(valueSource, context, false) + (sign < 0 ? ' - ' : ' + ') + interval
@@ -2025,12 +2025,17 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         // A duration of fields of the query is its text, as a difference: an interval keeps days to seconds or years to months
         return isDifference(valueSource) || durationFieldsOf(valueSource) !== undefined || super.isDurationKeptAsText(valueSource)
     }
+    protected override appendDurationOperand(context: SqlBuildContext, duration: SqlPart): string {
+        const sql = super.appendDurationOperand(context, duration)
+        // A null is sent without type, and Oracle reads the fields of an interval alone
+        return this.isNullValue(duration) ? 'to_dsinterval(' + sql + ')' : sql
+    }
     protected override durationHasDaysSql(context: SqlBuildContext, duration: SqlPart): string {
         if (this.isDurationKeptAsText(duration)) {
             return super.durationHasDaysSql(context, duration)
         }
         // An interval of days to seconds has days and no months; one of years to months has years and months
-        const interval = this.appendSqlParenthesis(duration, context, false)
+        const interval = this.appendDurationOperand(context, duration)
         if (this.isYearToMonthDuration(duration)) {
             return 'extract(year from ' + interval + ') <> 0 or extract(month from ' + interval + ') <> 0'
         }
@@ -2044,7 +2049,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
             // An interval of years to months has nothing else
             return undefined
         }
-        return this.appendSqlParenthesis(duration, context, false) + " <> interval '0' second"
+        return this.appendDurationOperand(context, duration) + " <> interval '0' second"
     }
     protected override bigintOfInteger(sql: string): string {
         // A number has every digit
@@ -2057,7 +2062,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
     protected override intervalField(context: SqlBuildContext, valueSource: SqlPart, field: DurationFieldName): string {
         const interval = this.appendSqlParenthesis(valueSource, context, false)
         const yearToMonth = this.isYearToMonthDuration(valueSource)
-        switch (yearToMonth ? (field === 'years' || field === 'months' ? field : 'zero') : field) {
+        switch ((field === 'years' || field === 'months') === yearToMonth ? field : 'zero') {
             case 'years':
             case 'months':
             case 'days':

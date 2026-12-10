@@ -188,7 +188,7 @@ The executed query is:
     ```postgresql
     select 
         current_date as today, 
-        current_timestamp as now
+        localtimestamp as now
     ```
 === "SQLite"
     ```sqlite

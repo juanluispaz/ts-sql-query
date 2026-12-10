@@ -50,7 +50,9 @@ function inUtcOf(valueSource: AnyType | AnyValueSource): NodeValueSource {
  * here, as Temporal rejects it; a value source with them makes the query fail
  */
 function withDuration(valueSource: AnyType, operation: 'instantAddDuration' | 'instantSubtractDuration', duration: unknown): NodeValueSource {
-    const fields = isObjectLike(duration) && !isValueSource(duration) ? duration : undefined
+    // A const is checked as its value
+    const given = isValueSource(duration) ? durationArgument(duration, timeDurationFieldNames) : duration
+    const fields = isObjectLike(given) && !isValueSource(given) ? given : undefined
     if (
         fields &&
         ((propertyOf(fields, 'years') ?? 0) !== 0 ||
@@ -60,11 +62,11 @@ function withDuration(valueSource: AnyType, operation: 'instantAddDuration' | 'i
     ) {
         // As Temporal: an instant has no calendar nor zone to give a day its length
         throw new TsSqlProcessingError(
-            { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: duration, typeName: 'duration' },
-            'An instant only adds or subtracts hours and smaller units, as in Temporal: ' + valueForMessage(duration),
+            { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: given, typeName: 'duration' },
+            'An instant only adds or subtracts hours and smaller units, as in Temporal: ' + valueForMessage(given),
         )
     }
-    return operation1(inUtcOf(valueSource), operation, durationArgument(duration, timeDurationFieldNames), computedTypeClassOf(valueSource))
+    return operation1(inUtcOf(valueSource), operation, durationArgument(given, timeDurationFieldNames), computedTypeClassOf(valueSource))
 }
 
 /**

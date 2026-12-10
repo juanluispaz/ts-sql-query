@@ -3,8 +3,8 @@
 // is. An empty text known when the query is built ('' or a constant '') writes that way alone, whatever allowEmptyString
 // says; a text to look for computed by the query (a column, an expression) writes it in a case when the connection allows
 // the empty string, where the database tells an empty text from null (not Oracle, where an empty text is null). A text to
-// look for that isn't empty, a constant too, writes the replace alone. MySQL before 8.0, SQL Server before 2025 and
-// SQLite without the functions of the library have no way and write replace with the literal ''.
+// look for that isn't empty, a constant too, writes the replace alone. MySQL before 8.0 and SQL Server before 2025 have no
+// way and reject it; SQLite without the functions of the library writes a recursive query.
 
 import { describe, expect, test } from '../../lib/testRunner.js'
 import { MariaDBConnection } from '#ts-sql-query/mariadb'
@@ -157,12 +157,12 @@ describe('ReplaceAllInsensitiveEmptyFind', () => {
                 .query(),
         ).toEqual("select concat(?, regexp_replace(?, '(?s)(.)', concat('$1', ?))) as v")
         const mysql57 = new MySql57DB(runner())
-        expect(
+        expect(() =>
             mysql57
                 .selectFromNoTable()
                 .select({ v: mysql57.const('aBcb', 'string').replaceAll('', 'X') })
                 .query(),
-        ).toEqual("select replace(?, '', ?) as v")
+        ).toThrow('need a database with regexp_replace')
     })
     test('mysql-text-to-look-for-without-value', () => {
         // A parameter null inside the replace that escapes it is a binary text, which regexp_replace rejects
@@ -279,25 +279,30 @@ describe('ReplaceAllInsensitiveEmptyFind', () => {
             "select case when datalength(lower(@0)) = 0 then regexp_replace(@1, '(?:)', @2) else replace(@3 collate Latin1_General_BIN2, lower(@4) collate Latin1_General_BIN2, @5) collate DATABASE_DEFAULT end as v",
         )
         const sqlServer2022 = new SqlServer2022DB(runner())
-        expect(
+        expect(() =>
             sqlServer2022
                 .selectFromNoTable()
                 .select({ v: sqlServer2022.const('aBcb', 'string').replaceAllInsensitive('', 'X') })
                 .query(),
-        ).toEqual("select replace(@0 collate Latin1_General_BIN2, '' collate Latin1_General_BIN2, @1) collate DATABASE_DEFAULT as v")
+        ).toThrow('need a database with regexp_replace')
     })
     test('sqlite', () => {
         const conn = new SqliteDB(runner())
         const text = conn.const('aBcb', 'string')
         const literal = conn.selectFromNoTable().select({ v: text.replaceAll('', 'X') })
-        // Without the functions of the library SQLite has no way: replace gives the text as it is
-        expect([literal.query(), literal.params()]).toEqual(["select replace(?1, '', ?2) as v", ['aBcb', 'X']])
+        // Without the functions of the library, a recursive query
+        expect([literal.query(), literal.params()]).toEqual([
+            "select (with recursive r_1_(t, r, o) as (select ?1, ?2, '' union all select substr(t, 2), r, o || r || substr(t, 1, 1) from r_1_ where t <> '') select o || r from r_1_ where t = '') as v",
+            ['aBcb', 'X'],
+        ])
         expect(
             conn
                 .selectFromNoTable()
                 .select({ v: text.replaceAllInsensitive('b', 'X') })
                 .query(),
-        ).toEqual('select replace(?1, ?2, ?3) as v')
+        ).toEqual(
+            "select (with recursive r_1_(t, f, r, o) as (select ?1, ?2, ?3, '' union all select substr(t, instr(lower(t), lower(f)) + length(f)), f, r, o || substr(t, 1, instr(lower(t), lower(f)) - 1) || r from r_1_ where instr(lower(t), lower(f)) > 0) select o || t from r_1_ where instr(lower(t), lower(f)) = 0) as v",
+        )
         const functions = new SqliteFunctionsDB(runner())
         const functionsText = functions.const('aBcb', 'string')
         expect([

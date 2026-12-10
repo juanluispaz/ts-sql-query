@@ -574,6 +574,29 @@ export class PostgreSqlSqlBuilder extends AbstractSqlBuilder {
     protected override supportRightAndLeft(): boolean {
         return true
     }
+    // A negative count of a substr is an error, and the one of a left counts from the end
+    protected override appendSubstrCount(count: unknown, context: SqlBuildContext): string {
+        return this.appendSubstrCountNotNegative(count, context)
+    }
+    // A start before the text takes the part of the count that is in it
+    protected override substringToEndComputed(context: SqlBuildContext, valueSource: SqlPart, start: unknown): string {
+        return this.appendSubstrFrom(context, valueSource, start, undefined)
+    }
+    protected override substringComputed(context: SqlBuildContext, valueSource: SqlPart, start: unknown, end: unknown): string {
+        return (
+            'substr(' +
+            this.appendSubstrText(valueSource, context) +
+            ', least(' +
+            this.appendIndex(start, context) +
+            ', ' +
+            this.appendIndex(end, context) +
+            ') + 1, abs(' +
+            this.appendIndexParenthesis(start, context) +
+            ' - ' +
+            this.appendIndexParenthesis(end, context) +
+            '))'
+        )
+    }
     /*
      * A zoned date and time: PostgreSQL keeps no zone with a value, so a zoned date and time is computed in the query,
      * never a column: its SQL is its instant, a timestamptz, which compares, orders and groups it as Temporal's compare;

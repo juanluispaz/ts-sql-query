@@ -786,9 +786,13 @@ describe(ctx.label, () => {
             .executeSelectMany()
         assertType<Exact<typeof result, Array<{ id: number; sub: string }>>>()
         expect(result).toEqual(expected)
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(title, priority + 1, ?1 - priority) as sub from issue where id = ?2"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, substr(title, max(min(priority, ?1), 0) + 1, max(priority, ?2, 0) - max(min(priority, ?3), 0)) as sub from issue where id = ?4"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
+            5,
+            5,
             5,
             1,
           ]
@@ -836,7 +840,7 @@ describe(ctx.label, () => {
             .executeSelectMany()
         assertType<Exact<typeof result, Array<{ id: number; sub: string }>>>()
         expect(result).toEqual(expected)
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(title, 1, priority) as sub from issue where id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(title, 1, max(priority, 0)) as sub from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -855,7 +859,7 @@ describe(ctx.label, () => {
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, sub: tIssue.title.substrToEnd(tIssue.priority) })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(title, priority + 1) as sub from issue where id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(title, priority + (priority >= 0)) as sub from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -875,7 +879,7 @@ describe(ctx.label, () => {
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, sub: tIssue.title.substringToEnd(tIssue.priority) })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(title, priority + 1) as sub from issue where id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(title, max(priority, 0) + 1) as sub from issue where id = ?1"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -896,7 +900,9 @@ describe(ctx.label, () => {
             .where(tIssue.id.equals(1))
             .select({ id: tIssue.id, sub: tIssue.title.substr(tIssue.priority, tIssue.id) })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(title, priority + 1, id) as sub from issue where id = ?1"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, case when priority < 0 then substr(substr(title, priority), 1, max(id, 0)) else substr(title, priority + 1, max(id, 0)) end as sub from issue where id = ?1"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -1061,11 +1067,14 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, substr(title, assignee_id + 1) as se, substr(title, assignee_id + 1) as sse, substr(title, assignee_id + 1, ?1) as s2, substr(title, assignee_id + 1, ?2 - assignee_id) as sg from issue where id = ?3"`,
+            `"select id as id, substr(title, assignee_id + (assignee_id >= 0)) as se, substr(title, max(assignee_id, 0) + 1) as sse, case when assignee_id < 0 then substr(substr(title, assignee_id), 1, ?1) else substr(title, assignee_id + 1, ?2) end as s2, substr(title, max(min(assignee_id, ?3), 0) + 1, max(assignee_id, ?4, 0) - max(min(assignee_id, ?5), 0)) as sg from issue where id = ?6"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             3,
+            3,
+            5,
+            5,
             5,
             1,
           ]
@@ -1197,7 +1206,7 @@ describe(ctx.label, () => {
             })
             .executeSelectOne()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, substr(title, ?1, priority) as sc, substr(title, id + 1, priority - id) as ss from issue where id = ?2"`,
+            `"select id as id, substr(title, ?1, max(priority, 0)) as sc, substr(title, max(min(id, priority), 0) + 1, max(id, priority, 0) - max(min(id, priority), 0)) as ss from issue where id = ?2"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

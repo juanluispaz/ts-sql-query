@@ -66,10 +66,13 @@ describe(ctx.label, () => {
                 sub: tIssue.title.substring(1, tIssue.id),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, substr(title, ?, id - ?) as sub from issue where id = ?"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, substr(title, greatest(least(?, id), 0) + 1, greatest(?, id, 0) - greatest(least(?, id), 0)) as sub from issue where id = ?"`,
+        )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
-            2,
+            1,
+            1,
             1,
             4,
           ]

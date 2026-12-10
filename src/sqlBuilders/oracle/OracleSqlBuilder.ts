@@ -1236,13 +1236,31 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
             '))'
         )
     }
+    protected override substrComputed(context: SqlBuildContext, valueSource: SqlPart, start: unknown, count: unknown): string {
+        return (
+            'substr(' +
+            this.appendSubstrText(valueSource, context) +
+            ', case when ' +
+            this.appendIndexParenthesis(start, context) +
+            ' < 0 then greatest(' +
+            this.appendIndex(start, context) +
+            ', -length(' +
+            this.appendSubstrText(valueSource, context) +
+            ')) else ' +
+            this.appendIndexParenthesis(start, context) +
+            ' + 1 end' +
+            (count === undefined ? ')' : ', ' + this.appendSubstrCount(count, context) + ')')
+        )
+    }
     override substrToEnd(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
+        value = this.knownIndexOf(value)
         if (typeof value === 'number' && value < 0) {
             return 'substr(' + this.substrNegativeStart(context, valueSource, value) + ')'
         }
         return super.substrToEnd(context, valueSource, value, typeClass)
     }
     override substr(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
+        value = this.knownIndexOf(value)
         value2 = this.clampSubstrCount(value2)
         if (typeof value === 'number' && value < 0) {
             return (

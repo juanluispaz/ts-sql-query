@@ -89,7 +89,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * Whether the value is known when the query is built (a constant), not one the database resolves; null and undefined
      * are known too (`isNullValue` tells them apart): a null check of such a value is settled while the query is built
      */
-    protected isValueKnownWhenTheQueryIsBuilt(value: unknown): boolean {
+    private isValueKnownWhenTheQueryIsBuilt(value: unknown): boolean {
         if (value === null || value === undefined) {
             return true
         }
@@ -1222,17 +1222,108 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     //   'abcdef'.substring(-2) === 'abcdef'   (clamps the index to 0)
     // The `+ 1` below converts JS's 0-based index to SQL's 1-based one. It is correct for a
     // NON-NEGATIVE index only: for a negative one JS and SQL already agree on the meaning,
-    // so adding 1 shifts the answer by a character. Each negative case is therefore resolved
-    // HERE, at build time, where the sign of a literal is known and the emitted SQL stays as
-    // clean as the common path's.
+    // so adding 1 shifts the answer by a character. The negative case of a number (or of a
+    // constant, `knownIndexOf`) is resolved HERE, at build time, where its sign is known and
+    // the emitted SQL stays as clean as the common path's.
     //
     // This family is written in SQLite's form; a dialect with `right()` and `left()` writes the
     // negative arms with them (`supportRightAndLeft`), and Oracle and SQL Server override the
     // family.
     //
-    // A value-source index cannot be resolved at build time (the sign is unknown until the
-    // query runs) and keeps the `+ 1`: see LIMITATIONS.md.
+    // The sign of an index the query computes is unknown until it runs: the SQL decides (the `…Computed` methods).
+    /** An index of a substr or a substring, the number sent when it is a constant */
+    protected knownIndexOf(value: unknown): unknown {
+        if (value instanceof ValueSourceNode && value.isConstValue()) {
+            const sent = this.transformParamToDB(value.valueSource.getConstValue(), classOf(value.valueSource))
+            if (typeof sent === 'number' || typeof sent === 'bigint') {
+                return Number(sent)
+            }
+        }
+        return value
+    }
+    /** Whether the value is one the query computes, not known when it is built */
+    protected isValueOfTheQuery(value: unknown): boolean {
+        return value instanceof ValueSourceNode && !value.isConstValue()
+    }
+    protected appendIndex(value: unknown, context: SqlBuildContext): string {
+        return this.appendValue(value, context, registeredDataType('int'), false)
+    }
+    protected appendIndexParenthesis(value: unknown, context: SqlBuildContext): string {
+        return this.appendValueParenthesis(value, context, registeredDataType('int'), false)
+    }
+    /** The text a substr or a substring takes a part of */
+    protected appendSubstrText(valueSource: SqlPart, context: SqlBuildContext): string {
+        return this.appendSql(valueSource, context, false)
+    }
+    /** The substr of the dialect with a start that isn't negative, up to the end without a count */
+    protected appendSubstrFrom(context: SqlBuildContext, valueSource: SqlPart, start: unknown, count: unknown): string {
+        return (
+            'substr(' +
+            this.appendSubstrText(valueSource, context) +
+            ', ' +
+            this.appendIndexParenthesis(start, context) +
+            ' + 1' +
+            (count === undefined ? ')' : ', ' + this.appendSubstrCount(count, context) + ')')
+        )
+    }
+    /** The count of a substr, 0 when it is negative: on MariaDB, MySQL and Oracle a negative one gives an empty text too */
+    protected appendSubstrCount(count: unknown, context: SqlBuildContext): string {
+        return this.appendIndex(count, context)
+    }
+    /** `count` where the database rejects a negative one */
+    protected appendSubstrCountNotNegative(count: unknown, context: SqlBuildContext): string {
+        if (!this.isValueOfTheQuery(count)) {
+            return this.appendIndex(count, context)
+        }
+        // Not `greatest(count, 0)`, which gives 0 for a null one
+        return 'case when ' + this.appendIndexParenthesis(count, context) + ' < 0 then 0 else ' + this.appendIndex(count, context) + ' end'
+    }
+    /** A substr whose start the query computes: negative, it counts from the end */
+    protected substrComputed(context: SqlBuildContext, valueSource: SqlPart, start: unknown, count: unknown): string {
+        const condition = 'case when ' + this.appendIndexParenthesis(start, context) + ' < 0 then '
+        let tail = 'right(' + this.appendSubstrText(valueSource, context) + ', abs(' + this.appendIndex(start, context) + '))'
+        if (count !== undefined) {
+            tail = 'left(' + tail + ', ' + this.appendSubstrCount(count, context) + ')'
+        }
+        return condition + tail + ' else ' + this.appendSubstrFrom(context, valueSource, start, count) + ' end'
+    }
+    /** A substring to the end whose start the query computes: negative, it is 0 */
+    protected substringToEndComputed(context: SqlBuildContext, valueSource: SqlPart, start: unknown): string {
+        return 'substr(' + this.appendSubstrText(valueSource, context) + ', ' + this.greatestFunction() + '(' + this.appendIndex(start, context) + ', 0) + 1)'
+    }
+    /** A substring with an index the query computes: a negative one is 0, and they are swapped when start > end */
+    protected substringComputed(context: SqlBuildContext, valueSource: SqlPart, start: unknown, end: unknown): string {
+        return (
+            'substr(' +
+            this.appendSubstrText(valueSource, context) +
+            ', ' +
+            this.lowerIndex(start, end, context) +
+            ' + 1, ' +
+            this.greatestFunction() +
+            '(' +
+            this.appendIndex(start, context) +
+            ', ' +
+            this.appendIndex(end, context) +
+            ', 0) - ' +
+            this.lowerIndex(start, end, context) +
+            ')'
+        )
+    }
+    /** The lower of two indexes, 0 when it is negative; a null one gives null */
+    private lowerIndex(start: unknown, end: unknown, context: SqlBuildContext): string {
+        return this.greatestFunction() + '(' + this.leastFunction() + '(' + this.appendIndex(start, context) + ', ' + this.appendIndex(end, context) + '), 0)'
+    }
+    protected greatestFunction(): string {
+        return 'greatest'
+    }
+    protected leastFunction(): string {
+        return 'least'
+    }
     substrToEnd(context: SqlBuildContext, valueSource: SqlPart, value: unknown, _typeClass: DataTypeClass): string {
+        value = this.knownIndexOf(value)
+        if (this.isValueOfTheQuery(value)) {
+            return this.substrComputed(context, valueSource, value, undefined)
+        }
         if (typeof value === 'number') {
             if (value < 0) {
                 if (this.supportRightAndLeft()) {
@@ -1265,6 +1356,10 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         return 'right(' + receiverSql + ', ' + this.appendValue(-start, context, registeredDataType('int'), false) + ')'
     }
     substringToEnd(context: SqlBuildContext, valueSource: SqlPart, value: unknown, _typeClass: DataTypeClass): string {
+        value = this.knownIndexOf(value)
+        if (this.isValueOfTheQuery(value)) {
+            return this.substringToEndComputed(context, valueSource, value)
+        }
         if (typeof value === 'number') {
             // `String.prototype.substring` clamps a negative index to 0 — unlike `substr`,
             // it never counts from the end — so the clamp is applied before the `+ 1` and
@@ -1596,13 +1691,18 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
      * A value-source count keeps its own value: see LIMITATIONS.md.
      */
     protected clampSubstrCount(count: unknown): unknown {
+        count = this.knownIndexOf(count)
         if (typeof count === 'number' && count < 0) {
             return 0
         }
         return count
     }
     substr(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
+        value = this.knownIndexOf(value)
         value2 = this.clampSubstrCount(value2)
+        if (this.isValueOfTheQuery(value)) {
+            return this.substrComputed(context, valueSource, value, value2)
+        }
         if (typeof value === 'number') {
             if (value < 0) {
                 if (this.supportRightAndLeft()) {
@@ -1610,7 +1710,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
                         'left(' +
                         this.rightOf(this.appendSql(valueSource, context, false), value, context) +
                         ', ' +
-                        this.appendValue(value2, context, registeredDataType('int'), false) +
+                        this.appendSubstrCount(value2, context) +
                         ')'
                     )
                 }
@@ -1626,7 +1726,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
                     ', ' +
                     this.appendValue(value, context, registeredDataType('int'), false) +
                     '), 1, ' +
-                    this.appendValue(value2, context, registeredDataType('int'), false) +
+                    this.appendSubstrCount(value2, context) +
                     ')'
                 )
             }
@@ -1636,7 +1736,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
                 ', ' +
                 this.appendValue(value + 1, context, registeredDataType('int'), false) +
                 ', ' +
-                this.appendValue(value2, context, registeredDataType('int'), false) +
+                this.appendSubstrCount(value2, context) +
                 ')'
             )
         } else {
@@ -1652,6 +1752,8 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         }
     }
     substring(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
+        value = this.knownIndexOf(value)
+        value2 = this.knownIndexOf(value2)
         if (typeof value === 'number' && typeof value2 === 'number') {
             // `String.prototype.substring` clamps both indexes to 0 and swaps them when start > end (`'abcdef'.substring(2, 0)`
             // is 'ab'); a negative length is rejected by PostgreSQL ("negative substring length not allowed")
@@ -1666,41 +1768,27 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
                 ')'
             )
         }
-        if (typeof value === 'number') {
-            const start = value < 0 ? 0 : value
-            if (start === 0) {
-                return (
-                    'substr(' +
-                    this.appendSql(valueSource, context, false) +
-                    ', 1, ' +
-                    this.appendValue(value2, context, registeredDataType('int'), false) +
-                    ')'
-                )
+        if (this.isValueOfTheQuery(value) || this.isValueOfTheQuery(value2)) {
+            value = typeof value === 'number' && value < 0 ? 0 : value
+            value2 = typeof value2 === 'number' && value2 < 0 ? 0 : value2
+            if (value === 0 || value2 === 0) {
+                // From the start to the other one, whichever it is
+                return 'substr(' + this.appendSubstrText(valueSource, context) + ', 1, ' + this.appendSubstrCount(value === 0 ? value2 : value, context) + ')'
             }
-            return (
-                'substr(' +
-                this.appendSql(valueSource, context, false) +
-                ', ' +
-                this.appendValue(start + 1, context, registeredDataType('int'), false) +
-                ', ' +
-                this.appendValue(value2, context, registeredDataType('int'), false) +
-                ' - ' +
-                this.appendValue(start, context, registeredDataType('int'), false) +
-                ')'
-            )
-        } else {
-            return (
-                'substr(' +
-                this.appendSql(valueSource, context, false) +
-                ', ' +
-                this.appendValueParenthesis(value, context, registeredDataType('int'), false) +
-                ' + 1, ' +
-                this.appendValue(value2, context, registeredDataType('int'), false) +
-                ' - ' +
-                this.appendValue(value, context, registeredDataType('int'), false) +
-                ')'
-            )
+            return this.substringComputed(context, valueSource, value, value2)
         }
+        // A constant null
+        return (
+            'substr(' +
+            this.appendSql(valueSource, context, false) +
+            ', ' +
+            this.appendValueParenthesis(value, context, registeredDataType('int'), false) +
+            ' + 1, ' +
+            this.appendValue(value2, context, registeredDataType('int'), false) +
+            ' - ' +
+            this.appendValue(value, context, registeredDataType('int'), false) +
+            ')'
+        )
     }
     /**
      * `String.prototype.substring`'s index handling: each index is clamped to 0, and the two
@@ -1737,8 +1825,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         }
         if (
             this.connectionConfiguration.allowEmptyString &&
-            value instanceof ValueSourceNode &&
-            !this.isValueKnownWhenTheQueryIsBuilt(value) &&
+            this.isValueOfTheQuery(value) &&
             !(insensitive && this.replaceTextInsensitivePutsEmptyFind()) &&
             this.supportReplaceAllEmptyFind()
         ) {

@@ -754,15 +754,11 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableTypeWithoutOf<VA
     /**
      * The part of the text from `start` to its end, as JavaScript's `substr(start)`: `start` counts from 0, and
      * a negative number counts from the end.
-     *
-     * A negative `start` counts from the end only when it is a number, not a value source.
      */
     substrToEnd(start: number): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /**
      * The part of the text from `start` to its end, as JavaScript's `substr(start)`: `start` counts from 0, and
      * a negative number counts from the end.
-     *
-     * A negative `start` counts from the end only when it is a number, not a value source.
      */
     substrToEnd<VALUE extends NumberOperand>(
         start: VALUE,
@@ -788,15 +784,11 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableTypeWithoutOf<VA
     /**
      * The `count` characters of the text from `start`, as JavaScript's `substr(start, count)`: `start` counts
      * from 0, a negative number counts from the end, and a negative `count` is 0.
-     *
-     * A negative `start` counts from the end only when it is a number, not a value source.
      */
     substr(start: number, count: number): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /**
      * The `count` characters of the text from `start`, as JavaScript's `substr(start, count)`: `start` counts
      * from 0, a negative number counts from the end, and a negative `count` is 0.
-     *
-     * A negative `start` counts from the end only when it is a number, not a value source.
      */
     substr<VALUE2 extends NumberOperand>(
         start: number,
@@ -805,8 +797,6 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableTypeWithoutOf<VA
     /**
      * The `count` characters of the text from `start`, as JavaScript's `substr(start, count)`: `start` counts
      * from 0, a negative number counts from the end, and a negative `count` is 0.
-     *
-     * A negative `start` counts from the end only when it is a number, not a value source.
      */
     substr<VALUE extends NumberOperand>(
         start: VALUE,
@@ -815,8 +805,6 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableTypeWithoutOf<VA
     /**
      * The `count` characters of the text from `start`, as JavaScript's `substr(start, count)`: `start` counts
      * from 0, a negative number counts from the end, and a negative `count` is 0.
-     *
-     * A negative `start` counts from the end only when it is a number, not a value source.
      */
     substr<VALUE extends NumberOperand, VALUE2 extends NumberOperand>(
         start: VALUE,
@@ -833,16 +821,14 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableTypeWithoutOf<VA
      * The part of the text from `start` up to `end`, not included, as JavaScript's `substring(start, end)`: the
      * positions count from 0.
      *
-     * When both are numbers, a negative one is 0, and they are swapped when `start` is greater than `end`, as in
-     * JavaScript.
+     * A negative one is 0, and they are swapped when `start` is greater than `end`, as in JavaScript.
      */
     substring(start: number, count: number): ValueSource<SourceOf<this>, DataTypeOf<this>, OptionalityOf<this>>
     /**
      * The part of the text from `start` up to `end`, not included, as JavaScript's `substring(start, end)`: the
      * positions count from 0.
      *
-     * When both are numbers, a negative one is 0, and they are swapped when `start` is greater than `end`, as in
-     * JavaScript.
+     * A negative one is 0, and they are swapped when `start` is greater than `end`, as in JavaScript.
      */
     substring<VALUE2 extends NumberOperand>(
         start: number,
@@ -852,8 +838,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableTypeWithoutOf<VA
      * The part of the text from `start` up to `end`, not included, as JavaScript's `substring(start, end)`: the
      * positions count from 0.
      *
-     * When both are numbers, a negative one is 0, and they are swapped when `start` is greater than `end`, as in
-     * JavaScript.
+     * A negative one is 0, and they are swapped when `start` is greater than `end`, as in JavaScript.
      */
     substring<VALUE extends NumberOperand>(
         start: VALUE,
@@ -863,8 +848,7 @@ export abstract class StringsType<VALUE_TYPE> extends ComparableTypeWithoutOf<VA
      * The part of the text from `start` up to `end`, not included, as JavaScript's `substring(start, end)`: the
      * positions count from 0.
      *
-     * When both are numbers, a negative one is 0, and they are swapped when `start` is greater than `end`, as in
-     * JavaScript.
+     * A negative one is 0, and they are swapped when `start` is greater than `end`, as in JavaScript.
      */
     substring<VALUE extends NumberOperand, VALUE2 extends NumberOperand>(
         start: VALUE,

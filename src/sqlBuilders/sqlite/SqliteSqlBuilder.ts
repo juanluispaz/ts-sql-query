@@ -980,6 +980,44 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
     protected override roundnTruncatesTheScale(): boolean {
         return true
     }
+    // A negative count of a substr takes the characters before its start; `max` gives null for a null one
+    protected override appendSubstrCount(count: unknown, context: SqlBuildContext): string {
+        return this.isValueOfTheQuery(count) ? 'max(' + this.appendIndex(count, context) + ', 0)' : this.appendIndex(count, context)
+    }
+    protected override substrComputed(context: SqlBuildContext, valueSource: SqlPart, start: unknown, count: unknown): string {
+        if (count === undefined) {
+            // A negative start counts from the end, and one before the text takes it whole
+            return (
+                'substr(' +
+                this.appendSubstrText(valueSource, context) +
+                ', ' +
+                this.appendIndexParenthesis(start, context) +
+                ' + (' +
+                this.appendIndexParenthesis(start, context) +
+                ' >= 0))'
+            )
+        }
+        // With a count, the tail is taken first (see `substr`)
+        return (
+            'case when ' +
+            this.appendIndexParenthesis(start, context) +
+            ' < 0 then substr(substr(' +
+            this.appendSubstrText(valueSource, context) +
+            ', ' +
+            this.appendIndex(start, context) +
+            '), 1, ' +
+            this.appendSubstrCount(count, context) +
+            ') else ' +
+            this.appendSubstrFrom(context, valueSource, start, count) +
+            ' end'
+        )
+    }
+    protected override greatestFunction(): string {
+        return 'max'
+    }
+    protected override leastFunction(): string {
+        return 'min'
+    }
     override roundn(context: SqlBuildContext, valueSource: SqlPart, value: unknown, typeClass: DataTypeClass): string {
         if (isExactDecimalSql(typeClass)) {
             if (!this.usesDecimalExtensionFunctions()) {
@@ -1802,6 +1840,25 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
     override zonedKeptAsText(): boolean {
         return true
     }
+    // SQLite has no cot nor reverse
+    override cot(context: SqlBuildContext, valueSource: SqlPart): string {
+        return '1 / tan(' + this.appendSql(valueSource, context, false) + ')'
+    }
+    override reverse(context: SqlBuildContext, valueSource: SqlPart): string {
+        // One character in each step; the text is in a select without a from (README.md, "SQLite: a replace without the functions of the library")
+        const name = 'r_' + context.generateUnique() + '_'
+        return (
+            '(with recursive ' +
+            name +
+            '(t, o) as (select ' +
+            this.appendSql(valueSource, context, false) +
+            ", '' union all select substr(t, 2), substr(t, 1, 1) || o from " +
+            name +
+            " where t <> '') select o from " +
+            name +
+            " where t = '')"
+        )
+    }
     // See README.md, "SQLite: a replace without the functions of the library"
     protected override replaceTextInsensitive(
         context: SqlBuildContext,
@@ -1820,8 +1877,8 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
             return 'tsq_ci_replace(' + operands + ')'
         }
         // A text of the query can be empty, or null
-        const canBeEmpty = value instanceof ValueSourceNode && !this.isValueKnownWhenTheQueryIsBuilt(value)
-        const canBeNull = value2 instanceof ValueSourceNode && (!this.isValueKnownWhenTheQueryIsBuilt(value2) || this.isNullValue(value2))
+        const canBeEmpty = this.isValueOfTheQuery(value)
+        const canBeNull = this.isValueOfTheQuery(value2) || this.isNullValue(value2)
         const name = 'r_' + context.generateUnique() + '_'
         const position = 'instr(lower(t), lower(f))'
         return (

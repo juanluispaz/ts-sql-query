@@ -1974,7 +1974,49 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
             return 'string_agg(distinct ' + this.appendSqlMaybeUuidText(value, context) + ', ' + this.appendUnsafeLiteralValue(separator, context) + ')'
         }
     }
+    protected override appendSubstrText(valueSource: SqlPart, context: SqlBuildContext): string {
+        return this.appendSqlMaybeUuidText(valueSource, context)
+    }
+    // A negative count of a substring or a left is an error
+    protected override appendSubstrCount(count: unknown, context: SqlBuildContext): string {
+        return this.appendSubstrCountNotNegative(count, context)
+    }
+    protected override appendSubstrFrom(context: SqlBuildContext, valueSource: SqlPart, start: unknown, count: unknown): string {
+        const toEnd = this.connectionConfiguration.compatibilityVersion >= 17_000_000 ? ')' : ', 2147483647)'
+        return (
+            'substring(' +
+            this.appendSubstrText(valueSource, context) +
+            ', ' +
+            this.appendIndexParenthesis(start, context) +
+            ' + 1' +
+            (count === undefined ? toEnd : ', ' + this.appendSubstrCount(count, context) + ')')
+        )
+    }
+    // A start before the text takes the part of the count that is in it
+    private substringOfIndexes(context: SqlBuildContext, valueSource: SqlPart, start: unknown, end: unknown): string {
+        return (
+            'substring(' +
+            this.appendSubstrText(valueSource, context) +
+            ', case when ' +
+            this.appendIndexParenthesis(start, context) +
+            ' < ' +
+            this.appendIndexParenthesis(end, context) +
+            ' then ' +
+            this.appendIndex(start, context) +
+            ' else ' +
+            this.appendIndex(end, context) +
+            ' end + 1, abs(' +
+            this.appendIndexParenthesis(start, context) +
+            ' - ' +
+            this.appendIndexParenthesis(end, context) +
+            '))'
+        )
+    }
     override substrToEnd(context: SqlBuildContext, valueSource: SqlPart, value: unknown, _typeClass: DataTypeClass): string {
+        value = this.knownIndexOf(value)
+        if (this.isValueOfTheQuery(value)) {
+            return this.substrComputed(context, valueSource, value, undefined)
+        }
         if (typeof value === 'number' && value < 0) {
             // `substring()` has no negative-start semantics at all on this dialect — it just
             // reads a negative start as 1. `right()` is exactly `String.prototype.substr`'s
@@ -2023,6 +2065,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     override substringToEnd(context: SqlBuildContext, valueSource: SqlPart, value: unknown, _typeClass: DataTypeClass): string {
         // `String.prototype.substring` clamps a negative index to 0 rather than counting from
         // the end, so the clamp lands before the `+ 1` and the SQL is a plain start-of-string.
+        value = this.knownIndexOf(value)
         if (typeof value === 'number' && value < 0) {
             value = 0
         }
@@ -2066,14 +2109,14 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
     }
     override substr(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
+        value = this.knownIndexOf(value)
         value2 = this.clampSubstrCount(value2)
+        if (this.isValueOfTheQuery(value)) {
+            return this.substrComputed(context, valueSource, value, value2)
+        }
         if (typeof value === 'number' && value < 0) {
             return (
-                'left(' +
-                this.rightOf(this.appendSqlMaybeUuidText(valueSource, context), value, context) +
-                ', ' +
-                this.appendValue(value2, context, registeredDataType('int'), false) +
-                ')'
+                'left(' + this.rightOf(this.appendSqlMaybeUuidText(valueSource, context), value, context) + ', ' + this.appendSubstrCount(value2, context) + ')'
             )
         }
         if (typeof value === 'number') {
@@ -2083,7 +2126,7 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 ', ' +
                 this.appendValue(value + 1, context, registeredDataType('int'), false) +
                 ', ' +
-                this.appendValue(value2, context, registeredDataType('int'), false) +
+                this.appendSubstrCount(value2, context) +
                 ')'
             )
         } else {
@@ -2099,6 +2142,8 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
     }
     override substring(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, _typeClass: DataTypeClass): string {
+        value = this.knownIndexOf(value)
+        value2 = this.knownIndexOf(value2)
         if (typeof value === 'number' && typeof value2 === 'number') {
             // `String.prototype.substring` clamps both indexes to 0 and SWAPS them when
             // start > end, so `substring(2, 0)` is a legal call meaning `substring(0, 2)`.
@@ -2113,41 +2158,29 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
                 ')'
             )
         }
-        if (typeof value === 'number') {
-            const start = value < 0 ? 0 : value
-            if (start === 0) {
+        if (this.isValueOfTheQuery(value) || this.isValueOfTheQuery(value2)) {
+            value = typeof value === 'number' && value < 0 ? 0 : value
+            value2 = typeof value2 === 'number' && value2 < 0 ? 0 : value2
+            if (value === 0 || value2 === 0) {
+                // From the start to the other one, whichever it is
                 return (
-                    'substring(' +
-                    this.appendSqlMaybeUuidText(valueSource, context) +
-                    ', 1, ' +
-                    this.appendValue(value2, context, registeredDataType('int'), false) +
-                    ')'
+                    'substring(' + this.appendSubstrText(valueSource, context) + ', 1, ' + this.appendSubstrCount(value === 0 ? value2 : value, context) + ')'
                 )
             }
-            return (
-                'substring(' +
-                this.appendSqlMaybeUuidText(valueSource, context) +
-                ', ' +
-                this.appendValue(start + 1, context, registeredDataType('int'), false) +
-                ', ' +
-                this.appendValue(value2, context, registeredDataType('int'), false) +
-                ' - ' +
-                this.appendValue(start, context, registeredDataType('int'), false) +
-                ')'
-            )
-        } else {
-            return (
-                'substring(' +
-                this.appendSqlMaybeUuidText(valueSource, context) +
-                ', ' +
-                this.appendValueParenthesis(value, context, registeredDataType('int'), false) +
-                ' + 1, ' +
-                this.appendValue(value2, context, registeredDataType('int'), false) +
-                ' - ' +
-                this.appendValue(value, context, registeredDataType('int'), false) +
-                ')'
-            )
+            return this.substringOfIndexes(context, valueSource, value, value2)
         }
+        // A constant null
+        return (
+            'substring(' +
+            this.appendSqlMaybeUuidText(valueSource, context) +
+            ', ' +
+            this.appendValueParenthesis(value, context, registeredDataType('int'), false) +
+            ' + 1, ' +
+            this.appendValue(value2, context, registeredDataType('int'), false) +
+            ' - ' +
+            this.appendValue(value, context, registeredDataType('int'), false) +
+            ')'
+        )
     }
     // SQL Server truncates a fractional scale of round, and its round always takes the scale
     protected override roundnTruncatesTheScale(): boolean {

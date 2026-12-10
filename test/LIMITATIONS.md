@@ -394,32 +394,6 @@ reactivate if `MockQueryRunner.executeInTransaction` chained the rollback error
 the way the managed runners do.
 
 
-## A negative `substr` / `substring` index is only resolved when it is a literal
-
-The four slicing methods mirror JS, where a negative index means "from the end"
-for `substr` and "clamp to 0" for `substring`. Both are resolved **at build
-time** (see `AbstractSqlBuilder.substrToEnd` and its per-dialect overrides), so
-they need the sign of the index to be known while the SQL is built — which is
-true for a number literal and false for a value source:
-
-```ts
-tIssue.title.substrToEnd(-2)              // resolved: emits the dialect's from-the-end idiom
-tIssue.title.substrToEnd(tIssue.priority) // NOT resolved: assumed non-negative
-```
-
-With a **value-source index** the library keeps the `<index> + 1` conversion,
-which is correct for a non-negative index and wrong for a negative one. Closing
-this would mean emitting `case when <index> < 0 then … else <index> + 1 end`
-around every slicing call — taxing the majority of queries, which never pass a
-negative index, to cover an exotic one. The author ruled against paying that
-cost on the common path.
-
-**What this means for tests**: the negative-index coverage in
-`select.string-ops.test.ts` (`negative-index-follows-javascript`) uses literals.
-A value-source index carrying a negative value at runtime is outside the
-contract.
-
-
 ## `.length()` on SQL Server under-reports a string that is exactly at its column's maximum length
 
 `.length()` mirrors JS `String.length`, which counts trailing blanks; T-SQL's

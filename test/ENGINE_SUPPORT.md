@@ -260,36 +260,13 @@ non-ASCII coverage in `select.string-ops.test.ts` stays on `.length()`, which
 
 
 
-### `stringConcat` truncates at `group_concat_max_len` on MySQL / MariaDB
+### `stringConcat` truncates at `group_concat_max_len` before MySQL 8.0
 
-`GROUP_CONCAT()` silently truncates its result at the session's
-`group_concat_max_len`, which defaults to **1024 bytes**. Verified against a
-real engine:
-
-```
-mysql  @@group_concat_max_len = 1024
-       LENGTH(GROUP_CONCAT(6 x 200 chars)) = 1024      (expected 1205)
-       SHOW WARNINGS -> Warning 1260 "Row 6 was cut by GROUP_CONCAT()"
-```
-
-It is a **warning, never an error**: the declared type is `StringValueSource`
-→ `string`, and the caller gets a cleanly truncated string with no signal.
-Oracle (`ORA-01489`) and SQL Server error loudly instead; PostgreSQL and SQLite
-are unlimited. MySQL has no `STRING_AGG`, so `GROUP_CONCAT` is the only vehicle
-and the limit is inherent to it — **there is no library-side fix**.
-
-This is the same shape as the `bigint` case below: session configuration the
-application owns, not something the library should reach into the connection to
-change.
-
-```js
-pool.on('connection', c => c.query('SET SESSION group_concat_max_len = 1000000'))
-```
-
-**Why the suite can't see it**: the aggregate tests concatenate three names
-(~40 bytes), far under the limit.
-
-
+`group_concat()` silently truncates its result at the session's `group_concat_max_len`, with a warning (1260) and never
+an error. On MySQL it is **1024 bytes** by default, and the library raises it in each query that uses `stringConcat`
+with the hint `/*+ SET_VAR(group_concat_max_len=…) */`, from MySQL 8.0. MySQL 5.7 has no such hint: the application
+sets the variable in its connections. On MariaDB the default is 1 MB (measured on 10.3 and 13.0), and there is no hint
+either.
 
 ### MariaDB and Oracle cannot report the running transaction's isolation level
 

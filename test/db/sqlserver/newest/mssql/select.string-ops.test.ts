@@ -431,7 +431,7 @@ describe(ctx.label, () => {
                 len: tAppUser.fullName.length(),
             })
             .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, len(full_name + '.') - 1 as len from app_user where id = @0"`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, len(full_name + cast('.' as varchar(max))) - 1 as len from app_user where id = @0"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
             1,
@@ -462,6 +462,23 @@ describe(ctx.label, () => {
           ]
         `)
         assertType<Exact<typeof result, Array<{ accented: number; cjk: number }>>>()
+        expect(result).toEqual(expected)
+    })
+
+    test('length-of-a-text-at-its-maximum', async () => {
+        // A text of the maximum length of a type that isn't max (4000 characters sent by the driver): the character the
+        // length appends to count the trailing blanks isn't cut off, also in a text computed from it
+        const long = ctx.conn.const('a'.repeat(4000), 'string')
+        const expected = [{ sent: 4000, computed: 4000, short: 2 }]
+        ctx.mockNext(expected)
+        const result = await ctx.conn
+            .selectFromNoTable()
+            .select({ sent: long.length(), computed: long.toUpperCase().length(), short: ctx.conn.const('a ', 'string').length() })
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select len(@0 + cast('.' as varchar(max))) - 1 as sent, len(upper(@1) + cast('.' as varchar(max))) - 1 as computed, len(@2 + '.') - 1 as short"`,
+        )
+        assertType<Exact<typeof result, Array<{ sent: number; computed: number; short: number }>>>()
         expect(result).toEqual(expected)
     })
 
@@ -1017,7 +1034,7 @@ describe(ctx.label, () => {
             })
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select upper(body) as up, lower(body) as lo, len(body + '.') - 1 as len, ltrim(body) as tl, rtrim(body) as tr from issue where id = @0"`,
+            `"select upper(body) as up, lower(body) as lo, len(body + cast('.' as varchar(max))) - 1 as len, ltrim(body) as tl, rtrim(body) as tr from issue where id = @0"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

@@ -32,10 +32,39 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
      * recursive: the selects inside don't write them again (README.md, "`with`")
      */
     private withsWrittenAbove: AnyTableOrView[] | undefined
+    /** The construction that wrote a `stringConcat` whose select hasn't written its hint yet (selectHint) */
+    private stringConcatWrittenIn: SqlBuildContext | undefined
 
     constructor() {
         super()
         this.withsWrittenAbove = undefined
+        this.stringConcatWrittenIn = undefined
+    }
+    override stringConcat(context: SqlBuildContext, separator: string | undefined, value: SqlPart): string {
+        const result = super.stringConcat(context, separator, value)
+        this.stringConcatWrittenIn = context
+        return result
+    }
+    override stringConcatDistinct(context: SqlBuildContext, separator: string | undefined, value: SqlPart): string {
+        const result = super.stringConcatDistinct(context, separator, value)
+        this.stringConcatWrittenIn = context
+        return result
+    }
+    /**
+     * `group_concat` cuts its text at `group_concat_max_len`, 1024 bytes by default, with only a warning: the hint raises
+     * it in this statement, from MySQL 8.0 (in any select of it). The database reads only the first comment after the
+     * keyword, so a select with a customization there, which may be a hint of the user, is left as it is
+     */
+    protected override selectHint(query: PlainSelectData, context: SqlBuildContext): string | undefined {
+        if (
+            this.stringConcatWrittenIn !== context ||
+            this.connectionConfiguration.compatibilityVersion < 8_000_000 ||
+            query.customization?.afterSelectKeyword
+        ) {
+            return undefined
+        }
+        this.stringConcatWrittenIn = undefined
+        return '/*+ SET_VAR(group_concat_max_len=4294967295) */'
     }
     // MySQL 8.0.17 added DOUBLE (and FLOAT / REAL) as cast targets.
     protected override supportCastAsDouble(): boolean {

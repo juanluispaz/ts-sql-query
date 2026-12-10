@@ -1516,6 +1516,12 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             context.orderBySafeTableOrView = oldOrderBySafeTableOrView
             this.setSafeTableOrView(context, oldSafeTableOrViewInOrderBy)
         }
+        const hint = this.selectHint(query, context)
+        if (hint !== undefined) {
+            // After the keyword of the select just written: the only place where the database reads it
+            const afterSelectKeyword = selectStart + 'select '.length
+            selectQuery = selectQuery.substring(0, afterSelectKeyword) + hint + ' ' + selectQuery.substring(afterSelectKeyword)
+        }
         context.resultConversionWithAllColumns = oldResultConversionWithAllColumns
         if (!query.asInlineAggregatedArrayValue || !this.supportLimitWhenAggregateArray() || context.aggregateArrayWrapped) {
             selectQuery += this.buildSelectLimitOffset(query, context)
@@ -1539,6 +1545,10 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         context.orderByOnWrapper = oldOrderByOnWrapper
         context.namesResultColumns = oldNamesResultColumns
         return selectQuery
+    }
+    /** A hint the select just written needs, after its keyword (MySQL) */
+    protected selectHint(_query: PlainSelectData, _context: SqlBuildContext): string | undefined {
+        return undefined
     }
     protected appendSelectColumn(value: AnyValueSource, context: SqlBuildContext, columnForInsert: DBColumn | undefined, isOutermostQuery: boolean): string {
         if (columnForInsert) {

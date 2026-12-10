@@ -1334,9 +1334,25 @@ export class SqlServerSqlBuilder extends AbstractSqlBuilder {
         }
         // `len()` excludes the trailing blanks (`len('Draft  ')` is 5), where `.length()` counts them as JavaScript: a
         // character appended makes them interior, and `- 1` takes it off (`datalength()` counts bytes). A null stays
-        // null. For a value at the maximum length of its column, `+` of two non-`max` types drops the character and
-        // this gives the length minus 1 (LIMITATIONS.md)
-        return 'len(' + this.appendSqlMaybeUuid(valueSource, context) + " + '.') - 1"
+        // null. `+` of two non-`max` types cuts the text at 8000 (4000 for nvarchar): the character is a `max` one,
+        // unless the text is known to be shorter
+        const character = this.isTextShorterThanItsMaximum(valueSource) ? "'.'" : "cast('.' as varchar(max))"
+        return 'len(' + this.appendSqlMaybeUuid(valueSource, context) + ' + ' + character + ') - 1'
+    }
+    /** A uuid, a constant, or a column that declares its length, under the maximum of a text that isn't `max` */
+    private isTextShorterThanItsMaximum(value: SqlPart): boolean {
+        if (this.isUuid(value)) {
+            return true
+        }
+        if (!(value instanceof ValueSourceNode)) {
+            return false
+        }
+        if (value.isConstValue()) {
+            const text: unknown = value.valueSource.getConstValue()
+            return typeof text === 'string' && text.length < 4000
+        }
+        const sqlDataType = isColumn(value.valueSource) ? sqlDataTypeOfPart(value) : undefined
+        return sqlDataType?.family === 'character string' && sqlDataType.length !== undefined && sqlDataType.length < 4000
     }
     override ceil(context: SqlBuildContext, valueSource: SqlPart): string {
         // T-SQL spells the ceiling function `CEILING`, not `CEIL`.

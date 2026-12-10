@@ -424,7 +424,6 @@ interface SqliteConnectionConfiguration {
     uuidStrategy: 'string' | 'string as sent' | 'uuid-extension' // Default: 'uuid-extension'
     decimalStrategy: 'text' | 'canonical text' | 'decimal-functions' | 'decimal-functions with canonical text' | 'decimal-extension and tsq-functions' | 'decimal-extension and tsq-functions with canonical text' // Default: 'decimal-extension and tsq-functions with canonical text'
     usePlatformDependentRound: boolean // Default: false
-    sqliteRunsInApplicationTimeZone: boolean // Default: false
     libraryFunctions: 'installed' | 'not installed' // Default: 'not installed'
     /** Protected method with the format of a date, a time or a date time. By default, 'localdate milliseconds as text' */
     getDateTimeFormat(type: 'date' | 'time' | 'dateTime'): 'localdate seconds as text' | 'localdate milliseconds as text' | 'localdate seconds as text using T separator' | 'localdate milliseconds as text using T separator' | 'UTC seconds as text' | 'UTC milliseconds as text' | 'UTC seconds as text using T separator' | 'UTC milliseconds as text using T separator' | 'UTC seconds as text using Z timezone' | 'UTC milliseconds as text using Z timezone' | 'UTC seconds as text using T separator and Z timezone' | 'UTC milliseconds as text using T separator and Z timezone' | 'Julian day as real number' | 'Unix time seconds as integer' | 'Unix time milliseconds as integer'

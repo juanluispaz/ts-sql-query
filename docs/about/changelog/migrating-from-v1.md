@@ -474,7 +474,7 @@ v2 keeps every date and time of the database in UTC, whatever the zone of the pr
 - **A query runner can reject the connection**, when it's created: `oracledb` needs the environment variable `ORA_SDTZ` set to UTC (or not set, with the process in UTC), or to the `databaseTimeZone` you declare, `pg` and postgres.js a session `TimeZone` in the zone of the database (UTC, or the `databaseTimeZone` you declare) if their configuration sets one, and `mssql` a pool without `useUTC: false` (see [Query runners](#query-runners)).
 - **MySQL and MariaDB `TIMESTAMP`** and Oracle `TIMESTAMP WITH LOCAL TIME ZONE` are converted with the zone of the database session, which must be in UTC.
 
-A column with zone, like `timestamptz` or `datetimeoffset`, keeps its instant, as in v1. On SQLite nothing changes: the strategy of dates decides, as before.
+A column with zone, like `timestamptz` or `datetimeoffset`, keeps its instant, as in v1. On SQLite the strategy of dates decides, and with the default one you don't have to change your getters: see [SQLite: the zone of the dates and times](#sqlite-the-zone-of-the-dates-and-times).
 
 Running the application in UTC (`TZ=UTC`) needs neither `ORA_SDTZ` nor `useUTC`, and is still the advice.
 
@@ -499,6 +499,36 @@ class DBConnection extends OracleConnection<'DBConnection'> {
     protected override uuidStrategy = 'custom-functions' as const
 }
 ```
+
+### SQLite: the zone of the dates and times
+
+On SQLite the [strategy of dates](../../databases/sqlite/index.md#the-date-functions-and-the-time-zone) (`getDateTimeFormat`) decides the zone, as in v1:
+
+- **With a `localdate` strategy, the default**, a `localDateTime` and a `localTime` are still in the zone of the application. Go on reading them with `getHours()`, `getDate()` and the other local getters, and building them with `new Date(2024, 0, 14, 9, 15)`: don't change them to the `getUTC…` ones, as you do on the other databases.
+- **With a `UTC`, Julian day or Unix time strategy**, the rule is the one of v2 on every database: read them with the UTC getters.
+
+You don't have to change the strategy. Do it if your code also runs on another database, or if you need exact instants: a `localdate` text [loses the hour that repeats](../../databases/sqlite/index.md#the-limits-of-localdate) when the summer time ends. Then convert the rows once, with the zone of the application that wrote them, and before v2 writes new ones. The `sqlite3` command line takes the zone from `TZ`: `TZ=Europe/Madrid sqlite3 app.db < convert.sql`.
+
+```sql
+-- A localDateTime or an instant, to 'UTC milliseconds as text': 2024-07-14 14:30:00 becomes 2024-07-14 12:30:00.000
+update release set signed_off_at = strftime('%Y-%m-%d %H:%M:%f', signed_off_at, 'utc');
+
+-- To 'UTC seconds as text'
+update release set signed_off_at = datetime(signed_off_at, 'utc');
+
+-- To 'Unix time milliseconds as integer', in a column of type integer (from SQLite 3.42)
+update release set signed_off_at = cast(round(unixepoch(signed_off_at, 'utc', 'subsec') * 1000) as integer);
+
+-- To 'Julian day as real number', in a column of type real
+update release set signed_off_at = julianday(signed_off_at, 'utc');
+```
+
+For the other `UTC` strategies, change the format of the first one: `'%Y-%m-%dT%H:%M:%fZ'` is `UTC milliseconds as text using T separator and Z timezone`.
+
+- **A statement run twice moves the values twice**: run it in a transaction, and check some rows before you commit.
+- **The hour that repeats can move an hour**: the text doesn't say which of its two times it was, and SQLite takes one of them.
+- **A `localDate` is a calendar day**: its text is the same in every text strategy. To a number, convert it without `'utc'`: `unixepoch(released_on)`, times 1000 for milliseconds, or `julianday(released_on)`.
+- **A `localTime` has no day**, so there is no offset to convert it with. Leave its text as it is: `09:15:00` is still a quarter past nine, now in `getUTCHours()` and `getUTCMinutes()`. Add a `Z` for a strategy with it; to a number, convert it without `'utc'`: `unixepoch('1970-01-01 ' || cutoff_time)`, times 1000 for milliseconds, or `julianday('1970-01-01 ' || cutoff_time) - julianday('1970-01-01')`. Or leave the times in the strategy they have, with a `getDateTimeFormat` that gives it for `'time'`.
 
 ### SQLite: the precision of the dates and times as text
 

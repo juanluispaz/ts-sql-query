@@ -98,7 +98,7 @@ An instant can be kept in any column of a date and a time:
 | SQLite | none: it keeps an instant as it keeps a `localDateTime`, in the [format of its dates](../databases/sqlite/index.md#working-with-date-and-time) | |
 | SQL Server | `datetimeoffset(7)` | `datetime2(7)` |
 
-On SQLite a `localdate` format keeps the wall clock of the instant in the zone of the application. With [`sqliteRunsInApplicationTimeZone`](../databases/sqlite/index.md#the-date-functions-and-the-time-zone), the arithmetic of the instant takes it to UTC and back with the modifiers `'utc'` and `'localtime'`; without it, the zone of the application must be UTC.
+On SQLite a `localdate` format keeps the wall clock of the instant in the zone of the application. The epoch and the arithmetic of the instant take it to UTC, and back, with the modifiers `'utc'` and `'localtime'`. The two instants of the hour that repeats when the summer time ends are the same text there: for exact instants, choose a [UTC or numeric strategy](../databases/sqlite/index.md#which-one-to-choose).
 
 The [four kinds of temporal column](../advanced/dates-and-times/column-kinds-and-session.md#the-four-kinds-of-temporal-column) explain what each one does with the zone. On MySQL and MariaDB a `TIMESTAMP` rejects an instant outside its range, from `1970-01-01T00:00:01Z` to `2038-01-19T03:14:07Z` on MySQL, and to `2106-02-07T06:28:15Z` on MariaDB 13; a `DATETIME(6)` in UTC also holds the instants before and after it.
 

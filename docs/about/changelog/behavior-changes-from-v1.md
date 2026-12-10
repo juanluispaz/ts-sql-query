@@ -152,6 +152,7 @@ These returned a wrong value in v1, or depended on something they shouldn't. If 
 **Dates:**
 
 - `getTime()` on MySQL and MariaDB is right outside 1970 to 2038, where `unix_timestamp` doesn't work. Its SQL also changes on Oracle and SQLite.
+- SQLite: `getTime()` in a `localdate` strategy of dates (the default), with the process outside UTC, is the `getTime()` of the `Date` read. It read the text stored as if it were in UTC, so in Madrid it was one or two hours more.
 - `getMilliseconds()` truncates on MySQL, MariaDB and PostgreSQL, where rounding could reach 1000 or wrap to 0. On SQLite, it rounds the fraction before taking the remainder.
 - PostgreSQL: `getSeconds()` doesn't reach 60.
 - SQL Server: `getDay()` doesn't depend on `SET DATEFIRST`: 0 is always Sunday.

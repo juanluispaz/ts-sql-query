@@ -97,7 +97,7 @@ How to choose the precision:
 
 Reading accepts any of these texts in any of these strategies, with decimals or without, and with a `Z` or without.
 
-The strategies that read the zone of the application have a limitation: `getTime()`, computed by the database, reads the text as if it were in UTC, so it gives another instant when the application doesn't run in UTC, unless you set [`sqliteRunsInApplicationTimeZone`](#the-date-functions-and-the-time-zone).
+The zone of the strategy is also the one of the date functions of a query: see [The date functions and the time zone](#the-date-functions-and-the-time-zone).
 
 ### Strategies as numbers
 
@@ -144,54 +144,61 @@ A value that SQLite writes on its own, like the `default` of a column or a trigg
 
 `current_timestamp` only fits `UTC seconds as text`: in the `localdate` strategies it writes the UTC clock, which is read as the local one, and in the numeric ones it writes a text. `unixepoch()` is from SQLite 3.38 and `'subsec'` from 3.42.
 
-For a date, the library writes the day of the application: `date('now', 'localtime')`. `currentDate()` gives that day in the `localdate` strategies; in the others it gives the UTC day unless you set [`sqliteRunsInApplicationTimeZone`](#the-date-functions-and-the-time-zone).
+For a date, the library writes the day of the application: `date('now', 'localtime')`. `currentDate()` gives that day in the `localdate` strategies, and the UTC day in the others.
 
 ## The date functions and the time zone
 
-The date functions that the database computes, like `getTime()`, `getHours()` or `currentDate()`, work in UTC. When the process doesn't run in UTC, they can give something different from what JavaScript gives for the same value, with no error.
+SQLite runs inside your process, so its zone is the one of your application. The strategy decides which zone a query works in:
 
-These are the results with the process in `Europe/Madrid`, for the value `2024-01-14T23:30:15.250Z`, which there is 00:30:15 of the 15th:
+- **`localdate`** (the default): everything is in the zone of the application. The text stored is what its clock says, and the date functions give what the local getters of the `Date` give.
+- **`UTC`, Julian day and Unix time**: everything is in UTC, as on the other databases. The date functions give what the UTC getters of the `Date` give.
 
-| Expression | Formats | JavaScript gives | By default | With `sqliteRunsInApplicationTimeZone` |
-|---|---|---|---|---|
-| `getTime()` of a date time | `localdate` | `1705275015250` | `1705278615250` | `1705275015250` |
-| `getDate()` of a date time | UTC and numeric | `15` | `14` | `15` |
-| `getHours()` of a date time | UTC and numeric | `0` | `23` | `0` |
-| `getHours()` of a time saved as 18:30 | UTC and numeric | `18` | `17` | `18` |
-| `currentDate()` | UTC and numeric | The local day | The UTC day | The local day |
+The instant of a value, like `getTime()`, is the same in all of them.
 
-The option says that SQLite runs in the same zone as your application:
+This is the `localDateTime` `2024-01-14T23:30:15.250Z` with the process in `Europe/Madrid`, where it is 00:30:15 of the 15th:
 
-```ts
-import { SqliteConnection } from "ts-sql-query/sqlite";
-
-class DBConnection extends SqliteConnection<'DBConnection'> {
-    protected override sqliteRunsInApplicationTimeZone = true
-}
-```
-
-What it changes in the SQL:
-
-| Expression | Formats | By default | With the option |
+| | `localdate` | `UTC` as text | Julian day, Unix time |
 |---|---|---|---|
-| `getTime()` | `localdate` | `round(unixepoch(x, 'subsec') * 1000)` | `round(unixepoch(x, 'utc', 'subsec') * 1000)` |
-| `getFullYear()`, `getMonth()`, `getDate()`, `getDay()`, `getHours()`, `getMinutes()`, `getSeconds()` of a date time | UTC text, Julian day | `strftime('%H', x)` | `strftime('%H', x, 'localtime')` |
-| The same | Unix time | `strftime('%H', x, 'unixepoch')` | `strftime('%H', x, 'unixepoch', 'localtime')` |
-| `getHours()`, `getMinutes()`, `getSeconds()` of a time | UTC text | `strftime('%H', x)` | `strftime('%H', '1970-01-01 ' \|\| x, 'localtime')` |
-| The same | Julian day | `strftime('%H', x + 2440587.5)` | `strftime('%H', x + 2440587.5, 'localtime')` |
-| The same | Unix time | `strftime('%H', x, 'unixepoch')` | `strftime('%H', x, 'unixepoch', 'localtime')` |
-| `currentDate()` | UTC and numeric | `date('now')` | `date('now', 'localtime')` |
+| What is stored | `2024-01-15 00:30:15.250` | `2024-01-14 23:30:15.250` | A number, like `1705275015250` |
+| `getDate()`, `getHours()` | `15`, `0` | `14`, `23` | `14`, `23` |
+| They are the same in JavaScript as | `getDate()`, `getHours()` | `getUTCDate()`, `getUTCHours()` | `getUTCDate()`, `getUTCHours()` |
+| `toPlainDateTime()` | `2024-01-15T00:30:15.25` | `2024-01-14T23:30:15.25` | `2024-01-14T23:30:15.25` |
+| `getTime()` | `1705275015250` | `1705275015250` | `1705275015250` |
 
-It changes nothing else, because nothing else depends on the zone: the getters of a `localDate`, which is a calendar day; the getters of a `localdate` text, which is already what the clock said; `getTime()` in the UTC and numeric formats; `getMilliseconds()`; `currentTime()` and `currentTimestamp()`.
+The rest follows the same rule:
 
-What the option costs:
+| | `localdate` | `UTC` as text, Julian day, Unix time |
+|---|---|---|
+| `getHours()` and the other getters of a `localTime` | The local getters of the `Date` read | The UTC getters of the `Date` read |
+| `currentDate()`, `currentTime()`, `currentDateTime()`, and the `currentPlain…()` ones | What the clock of the application says | What the clock of UTC says |
+| `toPlainDateTime()`, `toPlainDate()` and `toPlainTime()` of an `instant`; `toInstant()` of a `plainDateTime` | The wall clock of the application | The wall clock of UTC |
+| An instant: `toInstant()` of a `localDateTime`, `currentInstant()`, the epoch, the arithmetic and the rounding of an `instant` | The instant | The instant |
+| `getDate()` and the other getters of a `localDate` | The calendar day, in no zone: the UTC getters of the `Date` read | The same |
 
-- Those expressions are slower: about 8 times in `getTime()`, over 300,000 rows.
-- SQLite rejects them in a `check` and in an index, because their result depends on the zone. An index on `unixepoch(x)` isn't used by `unixepoch(x, 'utc')`.
+### Which one to choose
 
-Use it when you read those functions in a process that doesn't run in UTC. If the process runs in UTC, you don't need it: the results are the same.
+- **`localdate`** for an application that always runs in one zone, like a desktop one, and for the data an application with version 1 already wrote with it.
+- **`UTC` or Unix time** for exact instants, for a file that is opened in more than one zone, and for code that also runs on another database: the getters you read a `Date` with are the same there. To move your data to one of them, see [the migration guide](../../about/changelog/migrating-from-v1.md#sqlite-the-zone-of-the-dates-and-times).
 
-The zone must be set when the process starts, with `TZ` or in the operating system. SQLite reads it from the C library, not from JavaScript: on Node, changing `process.env.TZ` afterwards reaches SQLite, and on Bun with `bun:sqlite` it doesn't. So on Bun, in a process started in another zone, `process.env.TZ = 'UTC'` leaves the two zones different: without this option too, `currentTime()` and `currentTimestamp()` in the `localdate` formats are wrong.
+### The limits of `localdate`
+
+A `localdate` text doesn't say its zone, so some things can't be known from it:
+
+- **The hour that repeats.** When the summer time ends, the clock goes through the same hour twice. In Madrid, `2024-10-27T00:30:00Z` and `2024-10-27T01:30:00Z` are both stored as `2024-10-27 02:30:00.000`: an hour of difference is lost. JavaScript reads that text as the first one; SQLite, where a query computes with it (`getTime()`, the arithmetic of an instant), as the first or the second one depending on the zone: the second in Madrid, the first in New York.
+- **A file opened in another zone.** The text is read in the zone of the process that opens it, so it's another instant there.
+- **Before 1970 and after 2037**, SQLite doesn't know the rules of the zones: it applies the ones of the years 2000 to 2003. `getTime()` can be an hour away from what JavaScript gives, or more in old dates.
+
+`getTime()` and the arithmetic of an instant cost more in `localdate`, because the query converts the text to UTC:
+
+| Expression | `localdate` | `UTC` as text | Unix time in milliseconds |
+|---|---|---|---|
+| `x.getTime()` | `round(unixepoch(x, 'utc', 'subsec') * 1000)` | `round(unixepoch(x, 'subsec') * 1000)` | `x` |
+
+Over 300,000 rows it was 7 to 8 times slower. SQLite rejects an expression with `'utc'` in a `check` and in an index, so no index helps it. A comparison of the column itself, like `x.greaterThan(date)`, has no cost: it compares the texts.
+
+### The zone is set when the process starts
+
+Set it with `TZ` or in the operating system. SQLite reads it from the C library, not from JavaScript: on Node, changing `process.env.TZ` afterwards reaches SQLite, and on Bun with `bun:sqlite` it doesn't. So on Bun, in a process started in another zone, `process.env.TZ = 'UTC'` leaves the two zones different, and in the `localdate` strategies `currentTime()`, `currentTimestamp()`, `getTime()` and the arithmetic of an instant are wrong.
 
 !!! warning "A date outside UTC-10 to UTC+13"
 

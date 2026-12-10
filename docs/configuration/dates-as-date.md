@@ -61,7 +61,7 @@ A `localDate` is at 10:00 UTC so that its local getters still give the same day 
 
 ## The date functions of a query give the parts in UTC
 
-`getFullYear()`, `getMonth()`, `getDate()`, `getDay()`, `getHours()`, `getMinutes()`, `getSeconds()` and `getMilliseconds()` of a value in a query are computed by the database, and give the parts in UTC: the same as the `getUTCFullYear()`, `getUTCMonth()`, … of the `Date` you read, not its local getters. `getTime()` gives the same as the `getTime()` of that `Date` (see [What `getTime()` does and does not promise](#what-gettime-does-and-does-not-promise)). In a column without zone the parts are its digits; in a column with zone, the parts of the instant in UTC. On SQLite, `sqliteRunsInApplicationTimeZone` makes them work in the zone of the application instead (see [SQLite](../databases/sqlite/index.md#the-date-functions-and-the-time-zone)).
+`getFullYear()`, `getMonth()`, `getDate()`, `getDay()`, `getHours()`, `getMinutes()`, `getSeconds()` and `getMilliseconds()` of a value in a query are computed by the database, and give the parts in UTC: the same as the `getUTCFullYear()`, `getUTCMonth()`, … of the `Date` you read, not its local getters. `getTime()` gives the same as the `getTime()` of that `Date` (see [What `getTime()` does and does not promise](#what-gettime-does-and-does-not-promise)). In a column without zone the parts are its digits; in a column with zone, the parts of the instant in UTC. On SQLite with a `localdate` strategy, the default, they give the parts in the zone of the application instead, the same as the local getters of the `Date` you read (see [SQLite](../databases/sqlite/index.md#the-date-functions-and-the-time-zone)).
 
 ## From a `Date` to Temporal and back
 
@@ -267,7 +267,7 @@ TZ=Europe/Madrid     value.getTime() = 1705235400000   epoch = 1705235400000
 TZ=America/New_York  value.getTime() = 1705235400000   epoch = 1705235400000
 ```
 
-On a column with zone it counts the instant, the same as the `getTime()` of the `Date` read, whatever offset the value was stored with. On a column of kind 2 the database counts from the wall clock of the session, so `getTime()` is right only with the session in UTC, as the value itself. On SQLite, the `localdate` strategies are read as the zone of the process and `getTime()` reads them as UTC, unless you set [`sqliteRunsInApplicationTimeZone`](../databases/sqlite/index.md#the-date-functions-and-the-time-zone).
+On a column with zone it counts the instant, the same as the `getTime()` of the `Date` read, whatever offset the value was stored with. On a column of kind 2 the database counts from the wall clock of the session, so `getTime()` is right only with the session in UTC, as the value itself. On SQLite, `getTime()` is the one of the `Date` read with every strategy; a `localdate` one can't tell the two instants of [the hour that repeats](../databases/sqlite/index.md#the-limits-of-localdate).
 
 ## A value outside the calendar
 

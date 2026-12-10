@@ -125,7 +125,7 @@ it is.
 The interfaces are the same for every connection; what a database doesn't have is decided by the database the source
 of the query carries. The source of a table or of `REQUIRED` is a string that starts with the type of the database
 (`NDBWithType` in [`vocabulary/sourceName.ts`](../vocabulary/sourceName.ts)), and `OfDB<'postgreSql' | 'sqlite'>` of
-[`tables/TableOrViewLike.ts`](../tables/TableOrViewLike.ts) is "a source of one of these databases". A member that only some
+[`vocabulary/sources.ts`](../vocabulary/sources.ts) is "a source of one of these databases". A member that only some
 databases have is a conditional on it:
 
 ```ts
@@ -162,8 +162,8 @@ exact message (`assertType<Exact<typeof member, { '<message>': never }>>`).
 A compound select needs both selects to have the same columns, with the same data types and the same optionality.
 The first select's `union(select)` takes `SELECT extends CompoundableSelectLike<SOURCE, COLUMNS, RESULT>` with the
 columns of the first one. What is compared is the member `[compoundableColumns]`, built from `ColumnsForCompound` of
-[`complexProjections/compound.ts`](../complexProjections/compound.ts) (it keeps `required` and makes any other
-optionality `any`, and maps nested objects so they are compared column by column).
+[`complexProjections/compound.ts`](../complexProjections/compound.ts) (how it takes each
+optionality is in [complexProjections, "The compound mark"](../complexProjections/README.md#the-run-time-twins)).
 
 It is written as a mapped type in place, `{ [K in keyof ColumnsForCompound<any, COLUMNS>]: ColumnsForCompound<any,
 COLUMNS>[K] }`, not as `ColumnsForCompound<any, COLUMNS>`. Two instantiations of the same alias are compared by
@@ -261,8 +261,8 @@ What each call infers and rejects is pinned in `test/runners/general/FragmentFun
 `fragmentBuilders.ts` ([nodes, "The builders of fragments"](../nodes/README.md#the-builders-of-fragments)). A
 new argument count is a new numbered interface in each family.
 
-**`Default`.** `Default` ([`nodes/Default.ts`](../nodes/Default.ts)) is a brand (`[sourceKind]: 'default'`); `DefaultImpl` is its run time, a `SqlPart` that writes
-`defaultKeyword` of the SQL builder (the keyword `default`). `connection.default()` creates it on every database except
+**`Default`.** `Default` ([`nodes/Default.ts`](../nodes/Default.ts)) is a brand (`[sourceKind]: 'default'`); its run time is one object, `defaultObject`,
+whose `[impl]` (`DefaultPart`, a `SqlPart`) writes `defaultKeyword` of the SQL builder (the keyword `default`). `connection.default()` gives it on every database except
 SQLite. The types accept it only as the value of a column with a default value (`InputOfColumn` and
 `InputOfOptionalColumn` of [`complexProjections/columnGroups.ts`](../complexProjections/columnGroups.ts)). It is not a
 value source: code that converts a value of a column (a type adapter, the boolean of a column) must leave it as it

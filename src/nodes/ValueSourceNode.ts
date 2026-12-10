@@ -64,7 +64,7 @@ export abstract class ValueSourceNode extends SqlPart {
     /**
      * Whether it is an aggregate that writes the same value as the other node, another one (an aggregate function with
      * the same operation of the same value): the derived table of a having gives it once (see
-     * src/sqlBuilders/README.md, "The having over a derived table")
+     * src/sqlBuilders/GROUPING.md, "The having over a derived table")
      */
     isTheSameAggregateAs(_other: ValueSourceNode): boolean {
         return false
@@ -111,7 +111,7 @@ export abstract class ValueSourceNode extends SqlPart {
  * (`aggregatesOfTheSelectFound` of the SQL builder), an aggregate registers itself there, once, when it is one of the
  * select: outside the selects of the having any aggregate; inside one, an aggregate that reads some table, and only
  * tables of the select (`onlyForTablesOrViews` there), which the database would read as an aggregate of that select,
- * also in `aggregatesOfTheSelectFoundInsideASelect`. See src/sqlBuilders/README.md, "The having over a derived table"
+ * also in `aggregatesOfTheSelectFoundInsideASelect`. See src/sqlBuilders/GROUPING.md, "The having over a derived table"
  */
 export function registerAggregateOfTheSelect(
     node: ValueSourceNode,

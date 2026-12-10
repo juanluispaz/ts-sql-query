@@ -158,7 +158,7 @@ more.
 [`TableOrViewLike.ts`](./TableOrViewLike.ts) has the interfaces that tell, for TypeScript, what a source is, by `[sourceKind]`:
 `'table'`, `'view'`, `'values'`, `'with'`, `'tableOrViewAlias'`, and the special ones, `'oldValues'`,
 `'valuesForInsert'`, `'forUseInLeftJoin'`, `'resolvedShape'`, `'rawFragment'`. What the query builders accept is
-written with these (an `insertInto` takes an `TableLike`, never an `ViewLike`).
+written with these (an `insertInto` takes a `TableLike`, never a `ViewLike`).
 
 [`Column.ts`](./Column.ts) answers two separate questions with two marks: whether a value source is a column of a
 source (`DBColumn`, `[sourceKind]: 'column'`), and whether the user gives it a value in an insert, an update or a row of
@@ -225,14 +225,3 @@ accepts).
   `[sourceKind]` interface in `TableOrViewLike.ts`, and, when it has columns derived from a table, its type in
   `tableOrViewTypes.ts`.
 - **What is computed once per object** is a field of its impl, written as `undefined` by the constructor.
-
-## Casts that stay
-
-The casts left in this folder are where the types and the run time differ on purpose:
-
-- `Values.ts` declares its class over a runtime base TypeScript doesn't see (`ValuesRuntime`, like `TableOrViewRuntime`), so it reaches the members of `ValuesRoot`, and gives its columns and rows to them, through casts.
-- `forUseInLeftJoin()` of `Table`, `View` and `Values` returns `forUseInLeftJoinAs('')`, whose public type (`AsAliasedForUseInLeftJoin<this, ''>`) TypeScript doesn't take for `AsForUseInLeftJoin<this>`.
-- `WithViewImpl` is its own columns object for `createColumnsFrom` and `setColumnsForLeftJoin` (typed `QueryColumns`), and returns the copies of `as` and `forUseInLeftJoin*` as the public types of a `with`; `isAllowed` and `contains` of `WithSelectImpl` read methods the `SelectData` doesn't declare (the comment there says why), and its walks add the `with` the user holds to the list of `with`s, typed `WithViewLike`.
-- `tableOrViewImplOf` reads the `[impl]` of a table of the public types, which don't declare it.
-- `TableOrViewRuntime` is the runtime base of `Table` and `View`; `leftJoinCopy` passes the copy as its columns object.
-- `getColumnOfObject` walks a path of groups of columns by name (`Column.ts`).

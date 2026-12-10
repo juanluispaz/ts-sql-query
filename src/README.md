@@ -41,7 +41,7 @@ them. The root of `src/` has no `.ts`: a file is in the folder of its concept, a
 | 8 | [`dynamic/`](./dynamic/) | The public types of the dynamic queries over a model: `FilterOf`, `DynamicDefinitionForModel`, `OrderByForModel`, `DynamicPick` | [dynamic/README.md](./dynamic/README.md); the user documentation, `docs/dynamic/` |
 | 8 | [`extras/`](./extras/) | Helpers for the user outside the query builder: `sync`, `DeepPick`/`DeepOmit`, `SelectedRow`, `extractColumnsFrom` | [extras/README.md](./extras/README.md) |
 | 9 | [`exports/`](./exports/) | The public surface: the only files the `exports` map of `package.json` points at. `v2/` has the paths of version 2 (`index.ts` for `ts-sql-query`, one file per database, one per driver of a database); `v1/` the paths of version 1, which re-export from `v2/` with `@deprecated` and define only the few names version 2 dropped or changed | [CLAUDE.md, "When adding or changing public behavior"](../CLAUDE.md#when-adding-or-changing-public-behavior) |
-| — | [`undistributed/`](./undistributed/) | What the compiler checks with the library but isn't published: `simplifiedQueryDefinition.ts` (a hand-kept map of the public types), `statementConformance.ts` (each class of a statement serves every state of its interfaces) and `testing/` (the internal names the tests import: `index.ts` for a test, `infra.ts` for the shared infrastructure of the tests, each name with its reason). Nothing of the library imports from it | [CLAUDE.md, "Architecture"](../CLAUDE.md#architecture) |
+| — | [`undistributed/`](./undistributed/) | What the compiler checks with the library but isn't published: `simplifiedQueryDefinition.ts` (a hand-kept simplified view of the public types: a map of them, and the base of the reduced API of the documentation, `docs/api/`, so a change of the public API reaches both), `statementConformance.ts` (each class of a statement serves every state of its interfaces) and `testing/` (the internal names the tests import: `index.ts` for a test, `infra.ts` for the shared infrastructure of the tests, each name with its reason). Nothing of the library imports from it | [CLAUDE.md, "Architecture"](../CLAUDE.md#architecture) |
 
 What is of one database lives in `<layer>/<db>/` of the layer that uses it (`connections/`, `sqlBuilders/`,
 `queryRunners/`), with the folders `postgreSql`, `mySqlMariaDB`, `sqlServer`, `oracle` and `sqlite`.
@@ -136,11 +136,8 @@ computed once for an object of the library is a declared field of its `[impl]`, 
 column in its node and the one of a table and its alias in the `[impl]` of the table
 ([sqlBuilders, invariants](./sqlBuilders/README.md#invariants-and-traps), [`CONVENTIONS.md` §2](./CONVENTIONS.md#2-internal-state));
 a value source is its class and a node with its fields written in its constructor, one shape per class of node
-([nodes, "Rules"](./nodes/README.md#rules)); the context of the type adapters of a construction
-(`TypeAdapterContextImpl`) initialises its fields in their declaration (the constants, and `own = new
-QueryParamImpl()` and `state = this.own`), the one exception, with the lint rule off for its whole file: measured,
-writing every field in its constructor made `build.select-joins` 5 to 8 % slower (the other objects of a construction,
-`SqlBuildContext`, the contexts of a query and the data of a query, write them in the constructor at no cost); the handlers of a runner's promises are created once
+([nodes, "Rules"](./nodes/README.md#rules)); the one
+exception, measured, is `TypeAdapterContextImpl` ([`CONVENTIONS.md` §2.3](./CONVENTIONS.md#2-internal-state)); the handlers of a runner's promises are created once
 ([queryRunners, invariants](./queryRunners/README.md#invariants-and-traps)); what a construction keeps lives in its
 `SqlBuildContext`, and a SQL builder reuses its two contexts of the type adapters
 ([sqlBuilders, invariants](./sqlBuilders/README.md#invariants-and-traps)). No closure per call, no temporary spread, no

@@ -79,7 +79,7 @@ A member that the query can't use in its state, or that its database doesn't hav
 an object with the message as its only key. The member stays in the autocompletion, and calling it gives an error that
 reads the message. `CompileErrorInThisState` is `any` where the interface is instantiated with `any`, so the classes
 that implement the fluent interfaces still implement the member. The fluent interfaces that use them are in
-[`src/expressions/`](../expressions/), explained in the [README of the query builders](../queryBuilders/README.md).
+[`src/expressions/`](../expressions/), explained in its [README](../expressions/README.md).
 
 ## Invariants and traps
 
@@ -95,8 +95,6 @@ library.
 
 ## Extending it
 
-- **A new kind of source** gets its `N*` form in `sourceName.ts`, its `[sourceKind]` interface in
-  [`tables/TableOrViewLike.ts`](../tables/TableOrViewLike.ts), and, when it has columns derived from a table, its type in
-  [`tables/tableOrViewTypes.ts`](../tables/tableOrViewTypes.ts).
+- **A new kind of source**: [tables, "Extending it"](../tables/README.md#extending-it).
 - **A new mark** is an `export declare const x: unique symbol` in `marks.ts`, named for how it reads in an error. A key
   the code reads at run time doesn't go here: it is a `Symbol` in the module that reads it.

@@ -41,7 +41,3 @@ query.
 `ZonedDateTimeValues`, `OracleStoredTimes`); the rest is checked through the matrix (`marshalling.*`, the
 `select.*-decimal` and temporal files of each cell) and the environment tests
 ([`test/ENVIRONMENT_TESTS.md`](../../test/ENVIRONMENT_TESTS.md)).
-
-## Casts that stay
-
-- `durationValues.ts` gives Temporal's `Duration.from` an object read from JSON.

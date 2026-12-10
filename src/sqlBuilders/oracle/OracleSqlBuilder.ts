@@ -90,7 +90,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         return true
     }
     declare [database]: 'oracle'
-    /** The terms of the group by of the select being written that go in an outer apply (README.md, "A select in the group by") */
+    /** The terms of the group by of the select being written that go in an outer apply (GROUPING.md, "A select in the group by") */
     private groupByTermsInApply: GroupByTermsInApply | undefined
 
     constructor() {
@@ -291,7 +291,7 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
         const strategy = this.getUuidStrategy()
         return strategy === 'custom-functions' || strategy === 'built-in'
     }
-    // `concat` and null: README.md, "Oracle: `concat` and null"
+    // `concat` and null: OPERATIONS.md, "Oracle: `concat` and null"
     protected override needsParenthesis(value: SqlPart): boolean {
         if (this.oracleConcatFunction() && value.operationName() === 'concat') {
             return false

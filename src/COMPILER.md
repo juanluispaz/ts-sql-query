@@ -15,7 +15,7 @@ that decide are Types and Instantiations.
 
 The library alone is cheap: `src` makes about 0.7 M instantiations. The cost is in the code of the user. A test cell of
 the matrix (some 390 test files of queries) plays a large application, and `postgres/newest/pg` makes 1 376 060 types
-and 6 848 391 instantiations (84c9529bb). Most of it is the machinery of the value sources: each method of a data type
+and 6 848 391 instantiations (8201fe47e). Most of it is the machinery of the value sources: each method of a data type
 reads its receiver with `SourceOf<this>` and `OptionalityOf<this>` (close to 600 uses of each), so those readers and
 `ValueSource` are the types instantiated most (a trace of `postgres/newest/pg`, December 2026). A technique that
 saves 1 % on them saves it in every query of every user.
@@ -72,32 +72,10 @@ column<TYPE extends AnyNullableType>(name: string, type: TypeClass<TYPE>, adapte
 export interface ConnectionLike<DB extends NDB> { [connection]: DB }
 ```
 
-**When a light shape is created.** When the position would compare a type with methods (above all methods over
-`this`, or generic ones); when several classes must go through the same door (a select, a compound select and the query
-builder); when the heavy type is invariant in a parameter the position accepts in a range (`DB`, the data type of a
-number); when the run-time class is hidden from TypeScript (a table's run-time class reaches TypeScript erased). It is
-generic in what must match: the operand NType, not the data type; the NSource, not the class.
+When one is created, how it is named and how it is shown to pay are in
+[`CONVENTIONS.md` §6](./CONVENTIONS.md#6-light-shapes-for-the-compiler).
 
-**How it is named.** By its role, without an `I` prefix:
-
-| Form | When | Example |
-|---|---|---|
-| `<Heavy>Like<…>` | the light shape of a heavy type, with the parameters that must be compared, as `PromiseLike` of TypeScript | `ValueSourceLike`, `TableLike`, `ConnectionLike` |
-| `Any<X>` | only the mark, no parameters | `AnyValueSource`, `AnyTableOrView`, `AnyNullableType` |
-| `<Group>Operand` | an alias of an operand with a fixed NType | `NumberOperand`, `StringOperand`, `LogicalOperand` |
-
-`OperandOfType<NTYPE>` is the operand of any data type with that NType, the one the `<Group>Operand` aliases fix. A
-protocol that classes implement is not a light shape and has a plain name. There is one light shape per heavy type: one
-that is only extended without adding anything is merged into it, and an empty interface that only extends another is an
-alias of it.
-
-**How it is shown to pay.** Measure with the light shape and with the heavy type in its place (or without it):
-`src`, one `newest` cell per database and `postgres/types.negative`, before and after, and count the errors that valid
-code gets without it. It stays if it saves measurable work, or if valid code stops compiling without it (variance, a
-common face of several classes, the hidden run-time class). Otherwise it goes. None is kept just in case: adding one
-where it is needed is cheap. The document of its folder says what it lightens (["The gates"](./typeSystem/README.md#the-gates-what-a-position-accepts)).
-
-**What was measured** (84c9529bb, on 480da5c61, one checker). Each row puts the heavy type where the light shape is;
+**What was measured** (8201fe47e, on 9868807ff, one checker). Each row puts the heavy type where the light shape is;
 the Δ of instantiations is of `postgres/newest/pg`, "neg" of `postgres/types.negative`, and the errors are those valid
 code gets without the light shape, per newest cell:
 

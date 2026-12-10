@@ -28,17 +28,10 @@ type ValueSource<SOURCE, TYPE, OPTIONAL_TYPE> = TYPE & ValueSourceOfType<SOURCE,
   out of a value source. Each answers `any` for `any`: a conditional type over `any` gives the union of its branches,
   so without that an argument of type `any` would give a source `string` and an optionality that is the union of all
   of them, and stop fitting anywhere.
-- A type that detects `any` asks `unknown extends X` first, and `0 extends (1 & X)` only inside it:
-  `unknown extends X ? (0 extends (1 & X) ? <for any> : <what the rest gives for unknown>) : <the rest>`. Only `any`
-  and `unknown` pass the first question, and it creates no type; `1 & X` creates an intersection for each object `X`
-  it is asked with, and these readers are asked with every value source (the figure is in
-  [`COMPILER.md`](../COMPILER.md#cheap-checks)). Where the rest gives for `unknown` what it gives for `any`, the first question alone
-  is enough (`SelectColumnsKinds` of `src/expressions/select.ts`).
-- The types that compute an optionality detect `any` by comparing it with a value that can't be one of the options:
-  `'any' extends OP ? <answer> : ...`, never `OP extends 'any'`, which for `any` gives the union of every branch. The
-  answer is concrete, so the types after it don't open into every possibility, and it may differ per place. A type that
-  makes one optionality of several (`CombinedOptionality`, `MergeRequired` in [`valueSource.ts`](./valueSource.ts))
-  answers the most permissive one, `'optional'`.
+- How a type detects `any` cheaply (`unknown extends X` before `0 extends (1 & X)`), and why one that computes an
+  optionality asks `'any' extends OP` and never `OP extends 'any'`, is in
+  [`COMPILER.md`](../COMPILER.md#cheap-checks). A type that makes one optionality of several (`CombinedOptionality`,
+  `MergeRequired` in [`valueSource.ts`](./valueSource.ts)) answers for `any` the most permissive one, `'optional'`.
 
 A **condition** (`IfValueSource`, `AlwaysIfValueSource`, in [`logical.ts`](./logical.ts)) is its data type plus
 `ConditionOfType`: it has a source and an optionality but **is not a value source** (no `[valueSource]` mark, which exists only in the types). It
@@ -168,8 +161,8 @@ result, the base declares it through a type that asks the data type, like `Coale
   and a month of a year is kept as a date. A few other places ask by the family where the SQL data type would answer
   the same (`isIntClass` of an operand of the epoch, `isDoubleClass` of a column of a result of mysql2).
 - **What every value source has at run time** (its fields, its node, `isConstValue`, `allowWhen`, ...) is
-  `ValueSourceRoot`, in [`src/nodes/`](../nodes/README.md). `BaseType` extends it through a cast that TypeScript doesn't
-  see (`ValueSourceRoot as unknown as abstract new () => object`), so the types and the `.d.ts` are only those of the
+  `ValueSourceRoot`, in [`src/nodes/`](../nodes/README.md). `BaseType` extends it hidden from TypeScript
+  (`rootHiddenFromTypeScript`, [`CONVENTIONS.md` §2.8](../CONVENTIONS.md#2-internal-state)), so the types and the `.d.ts` are only those of the
   classes. A method doesn't read those fields: it passes `this` to the functions of the nodes, which take it as its data
   type (`AnyType`) and read the fields with `asNodeValueSource` (see the README of the nodes).
 - A method gives a value source of the same data type with `typeClassOf(this)` (or `sameTypeClassOf(this)` when the
@@ -202,8 +195,8 @@ result, the base declares it through a type that asks the data type, like `Coale
   result" in the README of the nodes).
 - Outside the classes, the value sources are created with the creation of their node, imported from its file of
   `src/nodes/`, and recognised with [`nodeQuestions.ts`](../nodes/nodeQuestions.ts) (`is*`); the doors to the nodes
-  are listed in the README of the nodes. The creations called from outside the nodes return `any`, because the
-  runtime is not typed by the data type: the code that calls them declares what it creates. They receive the class of
+  are listed in the README of the nodes. The creations return a `NodeValueSource`, because the
+  run time is not typed by the data type. They receive the class of
   the data type: a method that takes a data type turns a name of a built-in one into its class once, with
   `dataTypeClassFrom` of [`dataTypeClasses.ts`](./dataTypeClasses.ts), and a value source of the data type of another
   one takes its class (`typeClassOf`). `dataTypeClasses.ts` also gives the class a value given to an operation is sent
@@ -506,8 +499,8 @@ extend them.
    prototypes on each call: the first time a class is asked, `computeFamilies` checks once which families it extends
    (`extendsClass`) and keeps them as the bits of a number on the class itself, under a hidden symbol together with the
    class they were computed for (a subclass inherits the statics of the class it extends, so it must not take its
-   parent's); a frozen class computes them on each call. A new family needs its constant (a bit: a number holds 31,
-   25 are used), its class in `FamilyClasses` and in the call of `registerFamilyClasses` in `registerDataTypes.ts`, its
+   parent's); a frozen class computes them on each call. A new family needs its constant (a bit: a number holds
+   31), its class in `FamilyClasses` and in the call of `registerFamilyClasses` in `registerDataTypes.ts`, its
    line in `computeFamilies`, and its question with `isOf(typeClass, ITS_BIT)`; without its line in `computeFamilies`
    the question answers no for every class. `familyQuestions.ts` imports no class: the classes of the data types ask
    their questions (the int and the double of the group number, `isIntTypeClass` and `isDoubleTypeClass`), so the
@@ -520,9 +513,3 @@ A family of Temporal values offers what Temporal offers. Each method starts from
 with all its options (`largestUnit`, `smallestUnit`, `roundingIncrement`, every `roundingMode`), so a user follows
 Temporal's model in a query without thinking of the database; drop only what no database can do, and say why. What goes
 beyond it is the user's, with SQL fragments.
-
-## Casts that stay
-
-The casts left in this folder are where the types and the run time differ on purpose:
-
-- `BaseType` (`ValueSourceRuntime`) and `EqualableType.of` (`dataTypeOfName.ts`) extend classes TypeScript knows only as `DataTypeClass` or a family; `familyQuestions.ts` compares a class with an abstract constructor; `exposeFilterOperations` reads the filter operations of a family through its `[filterOperation]` function; the zoned `withPlainTime` calls `startOfDay`, whose `this` is restricted to the databases with the rules of the zones; `asAlwaysIfValueSource` retypes a condition; `getValueSourceOfObject` reads a property of a table by name.

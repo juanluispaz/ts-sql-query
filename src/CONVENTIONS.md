@@ -380,8 +380,10 @@ How the library keeps the work of the TypeScript compiler low, and how to measur
    | `Any<X>` | only the mark, no parameters | `AnyValueSource`, `AnyTableOrView`, `AnyNullableType` |
    | `<Group>Operand` | an alias of an operand with a fixed NType | `NumberOperand`, `StringOperand`, `LogicalOperand` |
 
-   No `I` prefix. A protocol that classes implement is not a light shape and has a plain name (`QueryPart`). One light
-   shape per heavy type: one that is only extended without adding anything is merged into it.
+   No `I` prefix. `OperandOfType<NTYPE>` is the operand of any data type with that NType, the one the `<Group>Operand`
+   aliases fix. A protocol that classes implement is not a light shape and has a plain name (`QueryPart`). One light
+   shape per heavy type: one that is only extended without adding anything is merged into it, and an empty interface that
+   only extends another is an alias of it.
 
 4. **It must pay, measured.** Before creating, removing or reshaping one, measure `src`, one `newest` cell and one
    `types.negative` cell before and after (types, instantiations, memory), with no `@ts-expect-error` that stops
@@ -407,7 +409,8 @@ How the library keeps the work of the TypeScript compiler low, and how to measur
      `return` of its body), only in a named bridge (`nodeOf`, `asPublicValueSource`, `startedIn`…), so the crossings
      between a public type and its run-time object are few and named; a downcast to a class of the library asks with
      `instanceof` instead. A read on the code of each query with its constant key (§4.3) is a bridge of its own,
-     listed. `as never` is reported even in a bridge: `never` is assignable to every type, the cast of `as any` under
+     listed. The list of the bridges, with the reason of each cast that stays, is the one of the rule in
+     `.oxlintrc.json`. `as never` is reported even in a bridge: `never` is assignable to every type, the cast of `as any` under
      another name.
    - `ts-sql-query/never-only-as-empty`: `never` is the empty type, never a way to silence the compiler: a parameter
      `never` only as the rest of the top type of a function or a constructor within a constraint, a conditional or an
@@ -459,20 +462,8 @@ How the library keeps the work of the TypeScript compiler low, and how to measur
 6. **Folders of types only:** `vocabulary/`, `complexProjections/` and `expressions/`. They hold no values and are
    imported with `import type`.
 
-7. **The order of the layers,** from the bottom up:
-
-   | Level | Folders | What they are |
-   |---|---|---|
-   | 0 | `objects/` | The questions every layer asks of a value of JavaScript (`objects/plainObjects.ts`), the messages of the errors too |
-   | 1 | `errors/`, `vocabulary/`, `values/` (`values/temporal/`) | The errors of the library and the value written in their messages; the types every layer speaks (source names, marks, compile errors, object types); values of JavaScript without a query: calendar, date texts, exact decimals, access to Temporal |
-   | 2 | `sqlDataTypes/`, `typeAdapters/` | The `SqlDataType` model and its native names; the API of the type adapters |
-   | 3 | `typeSystem/`, `nodes/`, `tables/` | The model at run time: data types, nodes (and the protocol of section 1), tables and columns |
-   | 4 | `queryRunners/` | The runners, the context of a query, the parameters of each database |
-   | 5 | `sqlBuilders/` | The SQL of each dialect and the contexts of a construction |
-   | 6 | `complexProjections/`, `expressions/`, `queryBuilders/` | The statements |
-   | 7 | `connections/` | The facade of the user |
-   | 8 | `dynamic/`, `extras/` | Public helpers over everything else |
-   | 9 | `exports/` | The public paths |
+7. **The order of the layers,** from the bottom up, with what lives in each folder, is the table of
+   [`src/README.md`](./README.md#the-layers).
 
    `undistributed/` is imported by nobody in `src/`. **An import of a value goes only down or within its level.**
    **Two folders of the same level never import each other, directly or through a third folder of the level**, with

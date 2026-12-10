@@ -239,13 +239,9 @@ The steps, from the SQL builder to the result. The context of the query is [§4 
 contract](./CONTRACT.md#4-the-context-of-the-query), and the query builder's side is in the
 [README of the query builders](../queryBuilders/README.md#executing-a-query-and-reading-its-rows).
 
-1. **While the SQL is built**, `appendParam` of the SQL builder writes what the library knows of each parameter in
-   the context of the query (its types, `forceTypeCast`, `isValueForColumn`) and calls `addParam(params, value,
-   requestedType, context)`. The runner pushes the value and returns the placeholder, with the cast when it writes one. Every
-   runner of the library delegates to its entry of `queryRunnerParamBindings`, the same function `MockQueryRunner`
-   calls when it imitates it, so a mock writes the same SQL and params. A parameter added to SQL the user writes has
-   none in its context (`createQueryContext()` of the connection): the binding gives it one with the type given (`paramContextWithType`). Oracle's out parameters go
-   through `addOutParam` and `oracleOutParam` the same way.
+1. **While the SQL is built**, each parameter is added with `addParam`
+   ([A parameter, from `addParam` to the driver](#a-parameter-from-addparam-to-the-driver)), and Oracle's out parameters
+   with `addOutParam` and `oracleOutParam` the same way.
 2. **The query builder** makes the context of the execution (`executionContextOf`) and calls
    `executeQuery(queryType, query, params, context)` with the params of the query, which every execution shares and
    only reads.
@@ -294,10 +290,10 @@ see the SQL without it. `test/runners/oracle/OracleDBStatementCache.test.ts` kee
 
 1. The connection converts the value (`transformValueToDB`) and the SQL builder asks the query runner for its
    placeholder with `addParam(params, value, type, context)`; the library has already written the context of the
-   parameter (its requested type, `forceTypeCast`) in the context of the query.
+   parameter (its requested type, `forceTypeCast`, `isValueForColumn`) in the context of the query.
 2. The `addParam` of each query runner of the library is a `ParamBinding` of
    [`queryRunnerParams.ts`](./queryRunnerParams.ts), taken from `queryRunnerParamBindings` by the name of the runner.
-   A binding reads the context (or, for a parameter of SQL written by the user, makes one with the type given:
+   A binding reads the context (or, for a parameter of SQL written by the user, which has none, `createQueryContext()` of the connection, makes one with the type given:
    `paramContextWithType`), pushes the value the connection handed, and returns the placeholder the module of its
    database writes (`postgreSqlPlaceholder`, `mySqlMariaDBPlaceholder`, `sqlServerPlaceholder`, `oraclePlaceholder`),
    with its cast where one is needed.
@@ -717,12 +713,6 @@ catalogue, and a dialect in `test/runners/lib/dialects.ts`.
 
 **A new kind of wrapper.** Extend `ChainedQueryRunner`, or `InterceptorQueryRunner` when it only needs to see each
 query and its outcome; remember that a driver that begins its own transactions doesn't call the begin and the commit.
-
-## Casts that stay
-
-The casts left in this folder are where the types and the run time differ on purpose:
-
-- What the typings of a driver don't declare (the `config` of an mssql pool, its acquired connection, the `format` of a pg type parser, the options of a mariadb query, a reserved connection) is read through a cast; the commit and rollback of a nested transaction forward their options as they came.
 
 ## The types of Bun
 

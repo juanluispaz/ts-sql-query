@@ -516,7 +516,7 @@ wrapped, and MySQL rejects the expression written again (`Expression #1 of ORDER
 ## A grouped expression given as it is in a having that reads a column of the select inside a select
 
 When the having reads a column of the select inside a select, the query is written over a derived table
-(`src/sqlBuilders/README.md`, "The having over a derived table"), which gives the columns of the tables the having reads
+(`src/sqlBuilders/GROUPING.md`, "The having over a derived table"), which gives the columns of the tables the having reads
 outside it. A term of the group by that is an expression, given to that having as it is and not through
 `having(columns => …)`, reads its columns there (`status as _issue__status_`, next to `group by upper(status)`), and
 PostgreSQL rejects the query: the column isn't grouped (the other databases not run). `columns.…` of the same expression refers to it and works.

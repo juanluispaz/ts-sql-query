@@ -99,7 +99,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     }
     /**
      * Whether the having has, inside a select, an aggregate of the select: one that reads some table, and only tables the
-     * select inside refers to outside it (see README.md, "The having over a derived table"). It runs on each select with a
+     * select inside refers to outside it (see GROUPING.md, "The having over a derived table"). It runs on each select with a
      * having on the databases that need it: the walk starts with no table (each select takes all of its outer tables), and what
      * it fills is kept by the SQL builder and emptied after each walk (without a try, which made it slower)
      */
@@ -297,7 +297,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     }
     /**
      * A sticky expression that matches a run of the characters the database accepts in a name without quotes, with the
-     * dots between the parts of a name (see README.md, "No text ends early")
+     * dots between the parts of a name (see QUOTING.md, "No text ends early")
      */
     protected unquotedNameRunPattern(): RegExp {
         return unquotedNameRun
@@ -305,7 +305,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     /**
      * The index after the part of a name quoted well that starts at `i`, or -1 when none starts there. Besides the quotes
      * of `forceAsIdentifier`, `alternativeQuotes` takes those the database also reads as the quotes of a name, where no
-     * text inside can be read otherwise (see README.md, "No text ends early")
+     * text inside can be read otherwise (see QUOTING.md, "No text ends early")
      */
     protected endOfQuotedNamePartOfDialect(identifier: string, i: number, _alternativeQuotes: boolean): number {
         return endOfQuotedNamePart(identifier, i, this.identifierOpenQuote(), this.identifierCloseQuote())

@@ -203,7 +203,6 @@ import { PgPoolQueryRunner } from 'ts-sql-query/postgresql/pg'
 | `ts-sql-query/sqlite/better-sqlite3`, `ts-sql-query/sqlite/node-sqlite`, `ts-sql-query/sqlite/bun-sqlite`, `ts-sql-query/sqlite/bun-sql`, `ts-sql-query/sqlite/sqlite-wasm` | The query runners of `better-sqlite3`, `node:sqlite`, `bun:sqlite`, Bun SQL and the official SQLite WASM build |
 | `ts-sql-query/sqlserver` | `SqlServerConnection` |
 | `ts-sql-query/sqlserver/mssql` | The query runners of `mssql` |
-| `ts-sql-query/IDEncrypter` | `IDEncrypter` and `isValidEncryptedID` |
 
 The paths of version 1 (`ts-sql-query/connections/PostgreSqlConnection`, `ts-sql-query/queryRunners/PgPoolQueryRunner`, `ts-sql-query/extras/types`, …) are kept to ease the move to version 2, so it can be done step by step: each name they export is marked deprecated, with the path to import it from now. They don't keep all the code written for version 1 compiling: [Migrating from v1](https://ts-sql-query.readthedocs.io/en/latest/about/changelog/migrating-from-v1/) lists what changed.
 

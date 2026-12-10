@@ -1,8 +1,8 @@
 # The query builders
 
 This folder has the objects the user holds while writing a query: `connection.selectFrom(t)`, `insertInto(t)`,
-`update(t)`, `deleteFrom(t)` and what each of their methods returns, plus the builders of fragments, of dynamic
-conditions and of sequences. A query builder keeps what the user said and nothing more; when the query is executed (or
+`update(t)`, `deleteFrom(t)` and what each of their methods returns, plus the builders of dynamic conditions
+and of sequences. A query builder keeps what the user said and nothing more; when the query is executed (or
 written inside another one) it hands itself to the SQL builder, which writes the SQL, and then it reads the rows the
 query runner returns. Read the [README of `src/`](../README.md) for the place of this layer in the library.
 
@@ -14,24 +14,18 @@ Three things meet here:
   [A statement and its states](#a-statement-and-its-states)). The connection returns it typed as the interface of the
   state it starts in, through `startedIn`, so TypeScript checks the user's code against the interfaces, never against
   these classes.
-- **The SQL builder** ([`src/sqlBuilders/`](../sqlBuilders/README.md)) writes the SQL. A query builder is also the data
-  the SQL builder reads: the classes implement the data interfaces of
-  [`SqlBuilder.ts`](../sqlBuilders/SqlBuilder.ts) (`PlainSelectData`, `CompoundSelectData`, `InsertData`,
-  `UpdateData`, `DeleteData`), and the SQL builder reads their `__` fields directly
-  (`buildSelect(this, context)`, `buildInsert(this, context)`, ...). A field of a query builder is therefore read in
-  two folders: renaming one is a change of the SQL builders too.
+- **The SQL builder** ([`src/sqlBuilders/`](../sqlBuilders/README.md)) writes the SQL. It reads the **data** of the query, the object
+  under its `[impl]` (see [The query and its data](#the-query-and-its-data)): the classes of the data implement the
+  data interfaces of [`SqlBuilder.ts`](../sqlBuilders/SqlBuilder.ts) (`SelectData`, `InsertData`, `UpdateData`,
+  `DeleteData`). A field of the data is therefore read in two folders: renaming one is a change of the SQL builders
+  too.
 - **The query runner** ([`src/queryRunners/`](../queryRunners/CONTRACT.md)) executes the SQL. The query builder chooses
   the type of the query (`'selectManyRows'`, `'insertReturningLastInsertedId'`, ...), gives the runner the params with
   the context of the query, and converts what comes back.
 
-Who creates them: [`AbstractConnection`](../connections/AbstractConnection.ts) (`selectFrom`, `selectDistinctFrom`,
-`selectFromNoTable`, `subSelectUsing`, `insertInto`, `update`, `updateAllowingNoWhere`, `deleteFrom`,
-`deleteAllowingNoWhereFrom`, `fragmentWithType`, `aggregateFragmentWithType`, the `build*FragmentWith*Args*` methods,
-`dynamicConditionFor`),
-the connections with sequences ([`connectionMembers.ts`](../connections/connectionMembers.ts), `sequenceOf`, behind `sequence`),
-[`tableOrViewMembers.ts`](../tables/tableOrViewMembers.ts) (`virtualColumnOfFragment`, behind `virtualColumnFromFragment`) and
-[`nullable.ts`](../typeSystem/nullable.ts) (`fragmentWithType` of a class of a data type of the user). The select also creates selects and compound selects of
-its own (`union`, the recursive select).
+The connection creates them ([`AbstractConnection`](../connections/AbstractConnection.ts), and
+[`connectionMembers.ts`](../connections/connectionMembers.ts) for the sequences); the select also creates selects and
+compound selects of its own (`union`, the recursive select).
 
 ## The files
 
@@ -101,7 +95,8 @@ to return `any`. So:
 - the connection starts a query through `startedIn<STATE>(query)` of [`AbstractQueryBuilder.ts`](./AbstractQueryBuilder.ts),
   the one named bridge to the state its factory declares, inferred from its return type. Comparing the class with the
   state, directly or by variance, would cost the compiler in `src` and in every cell, and doesn't compile for the
-  select, whose first state has `CLAUSES = never`;
+  select, whose first state has `CLAUSES = never` (measured 2026-12-07: `selectFrom` compared, at least 236 types and
+  1 515 instantiations more in `src`; by variance, +60 % types in `src` for the three mutations);
 - [`undistributed/statementConformance.ts`](../undistributed/statementConformance.ts), checked by the compiler with
   `src/` (`bun run validate`) and never run, checks what an `implements` would check, and more: that the class has
   every member each interface offers, in its instantiation with `any` and in the states a query goes through taken from
@@ -233,9 +228,9 @@ select as data (a compound select, `forUseInQueryAs`, `forUseAsInlineQueryValue`
 the insert from a select) goes through it, so the `with`s and the required tables are computed before the SQL builder
 reads it.
 
-A query builder is also a `SqlPart` (`AbstractQueryBuilder` extends it, see
+The data of a query is also a `SqlPart` (`QueryData` extends it, see
 [the protocol of the parts of a query](../nodes/README.md#the-protocol-of-the-parts-of-a-query)):
-`toSql(sqlBuilder, context)` of its data writes it inside another query, with the context of
+its `toSql(sqlBuilder, context)` writes the query inside another query, with the context of
 that query (its params, its position). That path doesn't use `query`. An insert, an update or a delete goes inside
 another query only as an argument of a `rawFragment` (`` connection.rawFragment`...${deleteQuery}...` ``,
 [docs/queries/sql-fragments.md](../../docs/queries/sql-fragments.md)): its `with`s go up to the query that contains it
@@ -376,7 +371,8 @@ An int, a double and a boolean read the text of a number as that number; a date,
   as the documentation of the data types of the user says;
 - a value whose type adapter has a `transformValueFromDB`.
 
-The answer is computed once per aggregated array and kept on it under a symbol (`needsTheTextOfItsNumbers`). A
+The answer is computed once per aggregated array and kept in a field of its shape
+(`needsTheTextOfItsNumbers` of `AggregatedArrayShape`). A
 connection of the user that overrides `transformValueFromDB` receives the text of every number too, so its arrays keep
 the reviver: whether the class of the connection overrides it is computed once per class of connection, by its id
 (`connectionConvertsFromDB`, like the native names of the SQL data types), looking at the prototype that declares the
@@ -397,8 +393,8 @@ executions, the compound operators, the uses inside another query.
 - **The group by and the having.** `groupBy('name')` groups by the column of the select with that name
   (`GROUP_BY_COLUMN_NOT_IN_SELECT` when there is none). `groupByNonAggregatedColumns()` adds every column of the projection that uses a table and
   isn't an aggregate, and the columns outside the aggregate of a column that mixes both. `having(columns => ...)` gives
-  the function references to the columns of the select (`createSelectColumnReferences`: an object whose prototype is
-  the column, written by the SQL builder as the select list writes it), and remembers them in `havingColumnNames`.
+  the function references to the columns of the select (`createSelectColumnReferences`: each one a value source with
+  a node of its own, written as the select list writes the column), and remembers them in `havingColumnNames`.
 - **The compound.** `union`, `intersect`, `except`, `minus` and their `All` forms create a
   `CompoundSelectQueryBuilder` with the `SelectData` of both selects. Its columns are made from the first select's
   (`createColumnsFrom`), its `outerTablesOrViews` (the tables of the outer query it refers to) merges both without repeating one. A compound of a compound nests: the
@@ -543,14 +539,13 @@ None of them is a statement: they have no `derive` and nothing to execute.
   `requiredTablesOrViews` and `recursiveSelect`. A new cached field joins that list.
 - **Keep the `isAllowed` / `contains` / `generateWiths` walks complete.** A field that can carry a value
   source and isn't walked is a `with` not written, an `allowWhen` not seen, an aggregate not detected.
-- **The fields are the SQL builder's data.** Renaming or changing the meaning of a `__` field of a statement changes
+- **The fields are the SQL builder's data.** Renaming or changing the meaning of a field of the data changes
   the data interfaces of [`SqlBuilder.ts`](../sqlBuilders/SqlBuilder.ts) and the SQL builders that read them.
 - **The reading and the types follow the same projection rules.** A change to the reading of nested objects is a
   change to [`projectionRules.ts`](../complexProjections/projectionRules.ts) and to
   [`columnsFrom.ts`](../tables/columnsFrom.ts), and the other way round.
 - **The code of this folder runs on each query** (building, executing, reading every row): the rules of
-  [CLAUDE.md](../../CLAUDE.md) about garbage hold here. The kept info of a projected object is the precedent of a cache
-  under a hidden symbol, valid for one reading.
+  [CLAUDE.md](../../CLAUDE.md) about garbage hold here.
 - **Only the query the user asked for.** The executions send their query and nothing else; the only exception here is
   `executeSelectPage`.
 
@@ -594,11 +589,3 @@ None of them is a statement: they have no `derive` and nothing to execute.
 - **A new statement.** A class that extends `AbstractQueryBuilder` (or `AbstractMutationQueryBuilder`), its copy
   constructor and `derive`, its data interface and `build*` method in the SQL builder, its interfaces in
   `src/expressions/`, its creation in the connection, and a case in `QueryBuilderCopies.test.ts`.
-
-## Casts that stay
-
-The casts left in this folder are where the types and the run time differ on purpose:
-
-- The copy constructors are typed `QueryCopyConstructor<T>` through `as unknown as`, because they are `function`s with a `prototype`.
-- A left join receives the public `ForUseInLeftJoin<...>`, which TypeScript doesn't take for the `AnyTableOrView` the builder keeps.
-- `groupByNonAggregatedColumns` adds `DBColumn`s (what `registerRequiredColumnOf` collects) to the group by, a list of `AnyValueSource`; a recursive `with` reads the columns of its view by name; an insert from a select keeps the data of the select as its `SelectData`.

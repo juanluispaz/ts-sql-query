@@ -177,7 +177,7 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
     }
     protected override appendValueTerm(sql: string, term: SqlPart, context: SqlBuildContext): string {
         // mysql2 and mariadb write the value of a parameter in the SQL, where an integer alone (a boolean too, on MariaDB and
-        // MySQL 5.7) is the position of a column of the select: see README.md, "A value alone in the group by or the order by"
+        // MySQL 5.7) is the position of a column of the select: see GROUPING.md, "A value alone in the group by or the order by"
         const dataType = term.dataTypeOfItsParameter()
         if (dataType !== undefined) {
             return parameterMayBeAPosition(dataType) ? sql + ' + 0' : sql

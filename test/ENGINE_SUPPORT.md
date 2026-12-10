@@ -880,6 +880,27 @@ and its rows (`the-distinct-of-an-aggregate-function-alone-compares-the-values`,
 `…-of-objects-alone-…`, `the-distinct-of-a-correlated-aggregate-function-…`).
 Re-probe the correlated query before changing it.
 
+### A select whose having reads a column of the select inside a select, correlated with an outer query, on MariaDB and MySQL before 8.0.14
+
+A select whose having refers to its columns (`having(columns => …)`) and reads one of them inside a select is written
+over a derived table with its groups, and its having is the where over it (`src/sqlBuilders/GROUPING.md`, "The having over
+a derived table"). When that select is itself correlated with an outer query
+(`subSelectUsing(tProject).from(tIssue).where(tIssue.projectId.equals(tProject.id))`), the derived table refers to the
+outer query, and MariaDB (10.3, 10.4, 10.5, 13.0, run with the tests) and MySQL 5.7 (raw SQL; 8.0 and 26.10 run it)
+don't see the outer query from a derived table:
+
+```sql
+select id as id from project where exists(select _grouped_1_.status as status, _grouped_1_.total as total
+from (select status as status, count(*) as total from issue where project_id = project.id group by status) as _grouped_1_
+where _grouped_1_.total = ifnull((select _grouped_1_.total + ? as result from project where id = ?), ?)) order by id
+-- Unknown column 'project.id' in 'WHERE' (1054)
+```
+
+An error of the engine, never other rows; MySQL 8.0.14 and later, and the other databases, run it. The tests
+`having-a-count-all-inside-a-select-of-the-having-of-a-correlated-select` and
+`having-an-aggregate-fragment-without-columns-inside-a-select-of-the-having-of-a-correlated-select` of
+`select.having-with-a-select` are commented out under `// NOT-SUPPORTED` in the MariaDB cells and `mysql/oldest`.
+
 ### MySQL 5.7: recursive CTEs and the `VALUES` row constructor are refused (`compatibilityVersion < 8_000_000`)
 
 At `compatibilityVersion < 8_000_000` (targeting MySQL 5.x) the builder enters "MySql

@@ -120,7 +120,7 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBSql
     /**
      * A uuid is in a native UUID column (MariaDB 10.7+): an expression whose operands are a UUID and a text that isn't a
      * uuid has the type UUID and gives NULL for that text (measured on 13.0.2), and a UUID doesn't order as its text.
-     * Where the text of a uuid is written as a char: README.md, "The text of a uuid in a comparison".
+     * Where the text of a uuid is written as a char: OPERATIONS.md, "The text of a uuid in a comparison".
      */
     private hasNativeUuid(): boolean {
         return this.getUuidStrategy() === 'uuid' && this.connectionConfiguration.compatibilityVersion >= 10_007_000

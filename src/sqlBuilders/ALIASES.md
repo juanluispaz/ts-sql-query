@@ -12,11 +12,11 @@ wrong the query gives no error: it gives **other rows**. So the library:
 - writes the alias in the order by only where every database resolves it the same way (a bare name), and inside an
   expression where the database resolves it to the alias (Oracle); elsewhere it writes the expression;
 - writes a select whose having reads a column of the select inside a select over a derived table, where the column of
-  the select is a column of the table the select of the having reads ([README.md, "The having over a derived
-  table"](./README.md#the-having-over-a-derived-table)).
+  the select is a column of the table the select of the having reads ([GROUPING.md, "The having over a derived
+  table"](./GROUPING.md#the-having-over-a-derived-table)).
 
-What each part of the SQL builders does with this is in [README.md](./README.md) ("A plain select", "The having over a
-derived table", "The order by and its wrappers"). This page is the evidence behind those choices, and what the engines
+What each part of the SQL builders does with this is in [README.md](./README.md) ("A plain select", "The order by
+and its wrappers") and [GROUPING.md](./GROUPING.md) ("The having over a derived table"). This page is the evidence behind those choices, and what the engines
 do that the library doesn't use: read it before changing any of them.
 
 ## The history
@@ -31,7 +31,7 @@ do that the library doesn't use: read it before changing any of them.
 | `745a0810b` | That error goes ("never throw to pre-empt an error of the database"): the shadowed column is written as its expression (`shadowedByGroupByColumn` in `buildSelectGroupBy` of `AbstractMySqlMariaDBSqlBuilder`). |
 | `5702d9d6c` | Order by of a column of the select inside an expression (insensitive, the emulation of nulls): MySQL, MariaDB and SQLite took a column of the from with that name before the alias, silently. The SQL of the select is written; on MySQL, grouped by position, the order by goes over a select that wraps the query. |
 | the having over a derived table | A column of the select inside a select of the having: written as its SQL it can name a column of that select, and an aggregate of the group can be read as one of that select (`count(*)` counts its rows); as its alias, most databases don't see it there. The select is written over a derived table, on every database. |
-| `39887d571` | MySQL: a column of the select grouped by its position (parameters, or a select, which MySQL now groups by its position too) or a grouped expression that reads a column not grouped as it is, ordered inside an expression (insensitive, the emulation of nulls), is ordered over a select that wraps the query (taken again from `f011d0e40` and `676d5acbf`). |
+| `39887d571` | MySQL: a column of the select grouped by its position (parameters, or a select, which MySQL now groups by its position too) or a grouped expression that reads a column not grouped as it is, ordered inside an expression (insensitive, the emulation of nulls), is ordered over a select that wraps the query. |
 | `1f9ad8d03`, `9917a3b98` | Oracle, MariaDB, MySQL 5.7: a column of the select list with an aggregate of the select inside a select is written over the derived table; the select of an aggregated array uses the derived table inside its wrapper. |
 
 ## The matrix, on real engines
@@ -185,7 +185,7 @@ Which of these are delicate:
    that select always wins; the expression with its table is rejected by PostgreSQL and by MySQL/MariaDB when its columns
    aren't grouped as they are, and an aggregate without columns (`count(*)`) is one of that select. The library writes
    the select over a derived table, which MariaDB and MySQL before 8.0.14 don't accept inside a correlated select
-   ([`test/LIMITATIONS.md`](../../test/LIMITATIONS.md)). An aggregate of the select written there by the user is one of
+   ([`test/ENGINE_SUPPORT.md`](../../test/ENGINE_SUPPORT.md)). An aggregate of the select written there by the user is one of
    that select on Oracle (in its select list) and on MariaDB and MySQL 5.7 (the column of the select of an `in`): the
    library writes the select over the derived table there too, where the aggregate is a column, and so a column of the
    select list with such a select inside.

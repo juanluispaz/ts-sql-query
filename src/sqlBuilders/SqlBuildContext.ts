@@ -24,7 +24,7 @@ export type SelectColumnSql = {
 
 /**
  * A select whose having reads a column of the select inside a select, written over a derived table, while its where
- * (its having) and its order by are written over it: see README.md, "The having over a derived table"
+ * (its having) and its order by are written over it: see GROUPING.md, "The having over a derived table"
  */
 export interface HavingOverADerivedTable {
     /** The alias of the derived table */

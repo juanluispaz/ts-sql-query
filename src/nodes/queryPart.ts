@@ -21,7 +21,7 @@ export interface Search {
 export const aggregatesAlsoInsideSelects: Search = { selects: 'enter' }
 /** An aggregate of this query: a select inside aggregates its own rows */
 export const aggregatesOfThisQuery: Search = { selects: 'skip' }
-/** An aggregate or a select: a term of the group by with a select (see src/sqlBuilders/README.md, "A select in the group by") */
+/** An aggregate or a select: a term of the group by with a select (see src/sqlBuilders/GROUPING.md, "A select in the group by") */
 export const aggregatesOrSelects: Search = { selects: 'found' }
 
 /**

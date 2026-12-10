@@ -16,7 +16,7 @@ type GroupByTermInApply = {
 }
 
 /**
- * The terms of the group by of a select that Oracle and SQL Server write in an outer apply: see README.md, "A select in
+ * The terms of the group by of a select that Oracle and SQL Server write in an outer apply: see GROUPING.md, "A select in
  * the group by". Made only for a select with such a term, and kept by the SQL builder while that select is written;
  * `outer` is the one of a select around it
  */

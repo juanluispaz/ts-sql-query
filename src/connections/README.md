@@ -128,7 +128,7 @@ database. The body is the same on every database: one call to a function of
 | `stringConcatDistinct` | PostgreSQL, MariaDB, MySQL, Oracle, SQLite (without a separator) | `stringConcatDistinctOf` |
 | `anyValue` | PostgreSQL, MySQL, Oracle, SQLite | `anyValueOf` |
 | `booleanAsValue` | Oracle, SQL Server | `booleanAsValueOf` |
-| `default` | every connection but SQLite | its own (`new DefaultImpl()`) |
+| `default` | every connection but SQLite | its own (it gives `defaultObject`) |
 | `isolationLevel` | every connection but SQLite, each with the levels its database offers | `beginTransactionOptsOf` |
 
 SQL Server has no `stringConcatDistinct` because its `string_agg` rejects `distinct`, and SQLite no `default` because
@@ -465,11 +465,3 @@ only its connection uses: [`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-where-e
 table of isolation levels; its options; `sqlDataTypeFrom` and `buildNativeSqlDataTypeOf`; the members it offers; its
 path in [`src/exports/v2/`](../exports/v2/). The SQL builder and the cells: see
 [the SQL builders](../sqlBuilders/README.md#extending-it) and [`test/NEW_DATABASE.md`](../../test/NEW_DATABASE.md).
-
-## Casts that stay
-
-The casts left in this folder are where the types and the run time differ on purpose:
-
-- `AbstractConnection` hands itself as the `DefaultTypeAdapter` and the `ConnectionConfiguration` of its SQL builder and of its impl: those members are protected in the connection, so TypeScript doesn't take it for those interfaces.
-- The public factories of the statements (`insertInto`, `update`, `deleteFrom`, `selectFrom`, `selectFromNoTable`, `subSelectUsing`, ...) return their query builder through `startedIn`, the named bridge of [`queryBuilders/AbstractQueryBuilder.ts`](../queryBuilders/AbstractQueryBuilder.ts): the class doesn't compile as the interface of the state it starts in, which turns the methods the state doesn't allow into compile errors (`from` of `selectFrom`, `extendShape` of `insertInto` and `update`, `using` of `deleteFrom`), and comparing them would cost the compiler (`selectFrom` compared, a variant that doesn't compile, adds at least 236 types and 1 515 instantiations to `src`; by variance, +60 % types in `src` for the three mutations, measured 2026-12-07). A test of types checks the class against its states instead ([queryBuilders, "A statement and its states"](../queryBuilders/README.md#a-statement-and-its-states)).
-- `(tableOrView as any).as(as)` in `createTableOrViewCustomization`: the runtime type `TableOrViewLike` has no `as`, which only the public types of a table, a view or a values have.

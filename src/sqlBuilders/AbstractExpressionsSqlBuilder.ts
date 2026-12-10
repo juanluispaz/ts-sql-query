@@ -1810,7 +1810,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     replaceAllInsensitive(context: SqlBuildContext, valueSource: SqlPart, value: unknown, value2: unknown, typeClass: DataTypeClass): string {
         return this.replaceAllOrEmptyFind(context, valueSource, value, value2, typeClass, true)
     }
-    /** See README.md, "`replaceAll` with an empty text to look for" */
+    /** See OPERATIONS.md, "`replaceAll` with an empty text to look for" */
     protected replaceAllOrEmptyFind(
         context: SqlBuildContext,
         valueSource: SqlPart,
@@ -2016,7 +2016,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         result += sql[sql.length - 1]
         return result
     }
-    /** README.md, "The parentheses of a value of a fragment" */
+    /** OPERATIONS.md, "The parentheses of a value of a fragment" */
     private fragmentValueNeedsParenthesis(value: SqlPart, asValue: boolean): boolean {
         if (asValue) {
             return this.valueNeedsParenthesis(value) && !this.writesAConditionAsACase(value)

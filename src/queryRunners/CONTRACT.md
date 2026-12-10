@@ -1,4 +1,4 @@
-# The contract between the query runners and the connection (v2)
+# The contract between the query runners and the connection
 
 Internal documentation for a contributor who adds or changes a query runner. Not published.
 
@@ -690,10 +690,6 @@ database outside UTC, a `localDateTime`, `localTime` or `instant` is sent with i
 
 The library also keeps there, out of the public type, whether a query has a returning clause (to read rows or the id
 of the inserted row) and the affected row count of an Oracle multi-row insert.
-
-The readers of version 1 (`getQueryExecutionName`, `getQueryExecutionMetadata`, `getQueryExecutionStack`,
-`getFunctionExecutingQuery`, `isSelectPageCountQuery`) read the params, which no longer carry the context: they are
-gone, and the fields of the context replace them.
 
 ## 5. The driver object: what the runner checks, isolates, and leaves to the user
 

@@ -257,7 +257,7 @@ export interface SqlBuilderForWalks {
     isValueForIn(value: unknown): boolean
     /**
      * Where the walks of a having written over a derived table register the aggregates of the select they find; whoever
-     * walks reads them and empties it (README.md, "The having over a derived table")
+     * walks reads them and empties it (GROUPING.md, "The having over a derived table")
      */
     aggregatesOfTheSelectFound(): ValueSourceNode[]
     /** The ones of `aggregatesOfTheSelectFound` found inside a select of the having, emptied by whoever walks too */

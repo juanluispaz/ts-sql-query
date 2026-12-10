@@ -5,9 +5,7 @@ and omitting by dotted paths, naming the type of a row, and taking the columns o
 the library to build or run a query. For the place of this folder in the library see the
 [README of `src/`](../README.md).
 
-`IDEncrypter` and `isValidEncryptedID` left this folder: they can be forged, so version 2 doesn't offer them, and they
-are defined in their path of version 1, [`exports/v1/extras/IDEncrypter.ts`](../exports/v1/extras/IDEncrypter.ts),
-only so the ids already published by an application of version 1 can still be read.
+`IDEncrypter` isn't here: version 2 doesn't offer it, and only its path of version 1 keeps it.
 
 | File | What it has | Public path |
 |---|---|---|
@@ -91,9 +89,3 @@ Tested by `columns.groups.test.ts`, `types.utility-types.test.ts`, `docs.advance
 [`ColumnGroupObjects.test.ts`](../../test/runners/general/ColumnGroupObjects.test.ts) (an object literal, an instance
 of a class and an object without prototype are the same group; an object that only refers back to the table isn't
 one).
-
-## Casts that stay
-
-The casts left in this folder are where the types and the run time differ on purpose:
-
-- The functions that list paths (`extractColumnNamesFrom`, ...) return the `string[]` of `extractPaths` as the union of the paths their types compute.

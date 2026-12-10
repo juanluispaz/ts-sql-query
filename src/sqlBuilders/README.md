@@ -1,9 +1,9 @@
 # The SQL builders
 
 This folder writes the SQL text of every query and fills its params. A query builder (in
-[`src/queryBuilders/`](../queryBuilders/README.md)) keeps what the user asked for, and is itself the data the SQL
-builder reads: it implements the data interfaces of [`SqlBuilder.ts`](./SqlBuilder.ts) (`SelectData`, `InsertData`,
-`UpdateData`, `DeleteData`). When the query is built, the SQL builder of the connection turns that data into one string
+[`src/queryBuilders/`](../queryBuilders/README.md)) keeps what the user asked for in its data, the object under its
+`[impl]`, which implements the data interfaces of [`SqlBuilder.ts`](./SqlBuilder.ts) (`SelectData`, `InsertData`,
+`UpdateData`, `DeleteData`) and is what the SQL builder reads. When the query is built, the SQL builder of the connection turns that data into one string
 and pushes each value, in order, into the params the query runner receives. Each value source writes
 itself by calling back into the SQL builder: the node of the value source decides which method
 ([`src/nodes/README.md`](../nodes/README.md)), and the SQL builder decides the text of that method for its database.
@@ -31,7 +31,7 @@ of a column of the select to in the group by, the having and the order by, with 
 | [`TypeAdapterContextImpl.ts`](./TypeAdapterContextImpl.ts) | `TypeAdapterContextImpl`, the context a type adapter receives, and `NextTypeAdapter`, the `next` of the chain of a conversion (see [The contexts of a query](#the-contexts-of-a-query)). It implements public types of [`typeAdapters/`](../typeAdapters/README.md) and lives here because the SQL builder points it at what it converts, and it reads the nodes |
 | [`operationsThatNeedParenthesis.ts`](./operationsThatNeedParenthesis.ts) | The operations whose SQL is wrapped in parenthesis when it is an operand of another one: the base list, which is the one of PostgreSQL (PostgreSQL has no list of its own) |
 | [`namedInTheQuery.ts`](./namedInTheQuery.ts) | `isNamedInTheQuery`: whether a table of the user has the name the database gives to a row of the statement (`old` in the returning of an update on PostgreSQL 18, `excluded` in an on conflict), which then gets an alias |
-| [`groupByTermsInApply.ts`](./groupByTermsInApply.ts) | `GroupByTermsInApply`, the record of the terms of the group by that Oracle and SQL Server write in an outer apply, `groupByTermsInApplyOf`, which finds them, and the functions that read it, `columnOfTheTermInApply` and `appendOuterApplies` (see [A select in the group by](#a-select-in-the-group-by)) |
+| [`groupByTermsInApply.ts`](./groupByTermsInApply.ts) | `GroupByTermsInApply`, the record of the terms of the group by that Oracle and SQL Server write in an outer apply, `groupByTermsInApplyOf`, which finds them, and the functions that read it, `columnOfTheTermInApply` and `appendOuterApplies` (see [A select in the group by](./GROUPING.md#a-select-in-the-group-by)) |
 | [`reservedWords.ts`](./reservedWords.ts) | `reservedWordsOf` and `isReservedWord`: a set of reserved words indexed by length and first character, searched in any case without creating a string |
 | [`mySqlMariaDB/AbstractMySqlMariaDBSqlBuilder.ts`](./mySqlMariaDB/AbstractMySqlMariaDBSqlBuilder.ts) | What MariaDB and MySQL share |
 | [`mySqlMariaDB/MariaDBSqlBuilder.ts`](./mySqlMariaDB/MariaDBSqlBuilder.ts), [`mySqlMariaDB/MySqlSqlBuilder.ts`](./mySqlMariaDB/MySqlSqlBuilder.ts) | What only one of them does |
@@ -40,7 +40,7 @@ of a column of the select to in the group by, the having and the order by, with 
 | [`oracle/OracleDateAsTimestampTypeAdapter.ts`](./oracle/OracleDateAsTimestampTypeAdapter.ts) | The public type adapter of a `localDateTime` or a `localTime` Oracle keeps in a `DATE`: it marks its parameters (`oracleDateParam`) and answers `keptByValueWhenNull` of [`typeAdapters/adapterQuestions.ts`](../typeAdapters/adapterQuestions.ts); `OracleSqlBuilder` recognises it (`isDateReadAsTimestamp`) |
 | [`oracle/oracleInstantSql.ts`](./oracle/oracleInstantSql.ts) | The date and time in UTC that the SQL of an instant written as `from_tz(<it>, '+00:00')` starts from, read back from that SQL (the connection of Oracle uses it too) |
 | [`temporalSql.ts`](./temporalSql.ts) | Pure helpers and types of the SQL of the temporal operations, shared by the base and the dialects |
-| [`uuidTextSql.ts`](./uuidTextSql.ts) | The operand `UuidTextAsTextOperand` and the questions of a comparison with the text of a uuid (see [The text of a uuid in a comparison](#the-text-of-a-uuid-in-a-comparison)) |
+| [`uuidTextSql.ts`](./uuidTextSql.ts) | The operand `UuidTextAsTextOperand` and the questions of a comparison with the text of a uuid (see [The text of a uuid in a comparison](./OPERATIONS.md#the-text-of-a-uuid-in-a-comparison)) |
 
 What is of one database goes in the folder of that database, named after it (`mySql…`, `mariaDB…` or `mySqlMariaDB…`
 in `mySqlMariaDB/`); what serves several goes at the root ([`src/CONVENTIONS.md` §7](../CONVENTIONS.md#7-where-each-thing-lives)).
@@ -123,7 +123,7 @@ are `abstract` and nothing outside this folder imports them. The rules of the ch
   connection gives (the literal strategies of MariaDB, MySQL, Oracle and SQLite, the formats of SQLite), so the dialect
   reads them without casts.
 - **`AbstractSqlBuilder` `implements SqlBuilder`**, which checks that the chain is complete. The core is not a
-  `SqlBuilder` for TypeScript (to be one it would declare `abstract` the 223 members the later links write), so what
+  `SqlBuilder` for TypeScript (to be one it would declare `abstract` every member the later links write), so what
   hands the SQL builder to a part (`toSql`, `toSqlForCondition`) is written in `AbstractSqlBuilder`, which is one, and
   declared `abstract` in the core. A part that calls a method of the SQL builder finds it in the interface
   `SqlBuilder`, never through a cast to the class.
@@ -237,8 +237,8 @@ read meets them in the same order and each one converts what the next one gives 
   back as it found it, so a step that calls `next` twice goes through the rest of the chain twice.
 - A step without the method skips it without calling anything, and the type adapter of the requested type is skipped
   when it is the one of the value, already in the chain.
-- A context that isn't a `TypeAdapterContextImpl` goes straight to the connection. No code of the library passes one:
-  it is for a `next` called by the user's code with a context of its own.
+- A context that isn't a `TypeAdapterContextImpl` (a `next` called by the user's code with a context of its own) is
+  rejected, with the error of `contextNotOfTheLibrary`.
 
 How each step is used is in [connections, "The conversion of the values"](../connections/README.md#the-conversion-of-the-values),
 the statics of the classes in [typeSystem, "What exists for TypeScript, and what at run time"](../typeSystem/README.md#what-exists-for-typescript-and-what-at-run-time),
@@ -274,7 +274,7 @@ don't duplicate"). The naming says what a hook is:
   which reads `compatibilityVersion` on SQLite; `supportCastAsDouble` on MySQL and MariaDB), so a dialect can turn
   a fixed answer into one that reads the connection without changing the base nor the other dialects.
 - `needs…` — a decision for one query: whether it needs a wrapper or an extra clause (`needsSelectOrderByWrap`,
-  `needsCompoundOrderByWrap` and its four parts, `needsResultConversionWrap`, `needsDistinctConversionWrap`,
+  `needsCompoundOrderByWrap` and its parts, `needsResultConversionWrap`, `needsDistinctConversionWrap`,
   `needsOffsetToOrderSubquery`, `needsAggregateArrayWrapper`).
 - `uses…` — a choice of the dialect between two correct emissions (`usesUpdateOldValueInFrom`,
   `usesInsertSupportWith`, `usesDecimalKeyFunctions`).
@@ -295,7 +295,7 @@ The hooks that shape a query, by topic:
 
 | Topic | Hooks |
 |---|---|
-| Identifiers and aliases | `escape` (delegates to the connection), `identifierOpenQuote` / `identifierCloseQuote`, `forceAsIdentifier`, `isQuotedIdentifier`, `isPlainIdentifier` (the names a strict escape leaves without quotes; Oracle: they start with a letter), `isNameWrittenAsItIs` / `unquotedNameRunPattern` / `endOfQuotedNamePartOfDialect` (see "No text ends early" in [Invariants and traps](#invariants-and-traps)), `isReservedKeyword`, `supportTableAliasWithAs` (Oracle: no `as` before a table alias), `quoteColumnAliasToKeepItsCase` / `appendColumnAliasKeepingItsCase` (PostgreSQL lowers and Oracle uppers an unquoted alias), `resultColumnKey` (PostgreSQL keeps only 63 bytes of a name) |
+| Identifiers and aliases | `escape` (delegates to the connection), `identifierOpenQuote` / `identifierCloseQuote`, `forceAsIdentifier`, `isQuotedIdentifier`, `isPlainIdentifier` (the names a strict escape leaves without quotes; Oracle: they start with a letter), `isNameWrittenAsItIs` / `unquotedNameRunPattern` / `endOfQuotedNamePartOfDialect` (see [QUOTING.md](./QUOTING.md)), `isReservedKeyword`, `supportTableAliasWithAs` (Oracle: no `as` before a table alias), `quoteColumnAliasToKeepItsCase` / `appendColumnAliasKeepingItsCase` (PostgreSQL lowers and Oracle uppers an unquoted alias), `resultColumnKey` (PostgreSQL keeps only 63 bytes of a name) |
 | Columns | `appendColumnName`, `appendColumnNameForCondition`, `appendRawColumnName` (aliases, `forceAliasFor`, `fakeNamesOf`, `safeTableOrView`, old values), `appendRawColumnNameForValuesForInsert` (`excluded.`, `values()`, `value()`, `_new_.`), `appendColumnNameForUpdate` |
 | Values and params | `appendValue`, `appendSql`, `appendCondition…`, `appendParam`, `appendConditionParam`, `addOutParam`, `transformParamToDB`, `typedOperand` (PostgreSQL types a constant only where every other operand is a parameter too and the operation needs it), `appendLiteralValue` / `appendUnsafeLiteralValue` |
 | The result columns | `appendColumnValue`, `appendResultColumnProjection`, `finalizeAggregatedArrayResult`, `appendSelectColumn` |
@@ -411,161 +411,15 @@ constant in the group by or the order by"](../expressions/README.md#a-constant-i
 every term they receive is written. What the types can't know is written as it is, and the database answers for it:
 SQL Server rejects a term of the group by without a column (`random()`) and a parameter alone in the order by (a raw
 fragment that is only `${x}`). A term with a select goes in an outer apply on Oracle and SQL Server ([A select in the
-group by](#a-select-in-the-group-by)). The name of a column of the select that is a constant (`orderBy('kind')`) is written as any other
+group by](./GROUPING.md#a-select-in-the-group-by)). The name of a column of the select that is a constant (`orderBy('kind')`) is written as any other
 name: its alias, or, where the column is converted in the result (a decimal or a money on SQL Server), its expression
 before the conversion, which carries the type of the constant (`cast(@0 as decimal(2, 1))`), never the bare parameter.
 
-#### A value alone in the group by or the order by
+### The group by and the having
 
-A term given as a value (not as a name of the select) goes through `appendValueTerm`, with the part it writes (the
-value of a raw fragment that is only `${x}`). An integer alone there is the position of a column of the select
-(`group by 1`, `order by 1`), and `true` too on MariaDB and on MySQL before 8.0 (measured on MariaDB 10.3 and 13.0
-and MySQL 5.7; not on MySQL 8.0 nor 9): `expr + 0` is an expression of the same value, which no engine takes as a
-position. So:
-
-- **A literal of a boolean** (`true()`, `false()`) is written `true + 0` (`1 + 0` where the dialect writes a boolean as
-  a number: SQLite, Oracle without its native boolean) where `booleanLiteralIsAPosition()` says so: MariaDB, MySQL
-  before 8.0, SQLite, Oracle without its native boolean.
-- **A parameter on MariaDB and MySQL**: mysql2 and mariadb write its value in the SQL, so the term asks its part for the
-  data type of the parameter its SQL is alone (`dataTypeOfItsParameter()` of the protocol: a const of a value, also
-  through a wrapper that writes it as it is), and a number, a bigint, a boolean, or an enumeration that may have a value
-  that isn't a text, is written `? + 0`. The other databases bind the parameter, which is never a position.
-
-Any other term is written as it is. The types reject a constant in those clauses, also a typed fragment of only
-constants, so what reaches it is a raw fragment that is only `${const(1, 'int')}` or `${true()}` (the raw overload of
-`orderBy`, which the types don't check); a typed fragment that is only `${x}` answers what its value answers, so a value
-that came in past the types is written the same way. SQL Server rejects both, a constant expression (408) and a bare
-parameter (1008), and PostgreSQL a constant that isn't an integer (`order by true`, 42601), with an error
-([`test/LIMITATIONS.md`](../../test/LIMITATIONS.md)).
-
-#### A select in the group by
-
-Oracle (ORA-22818) and SQL Server (error 144, "Cannot use an aggregate or a subquery in an expression used for the group
-by list") reject a select in a term of the group by, whether it refers to the outer query (`subSelectUsing`) or not.
-Their SQL builders write such a term once, in an outer apply after the joins of the from, and the query refers to its
-column wherever it writes that same node:
-
-```sql
-select _apply_1_._value_ as "organizationId", count(*) as "issues"
-from issue outer apply (select (select organization_id as "result" from project where id = issue.project_id) as _value_ from dual) _apply_1_
-where priority >= :0 group by _apply_1_._value_ having _apply_1_._value_ > :1 order by "organizationId"
-```
-
-The outer apply gives one row for each row of the from, with the value of the term for that row: the same rows and
-groups as the term written in place. Its parameters go in the outer apply, at its place in the text.
-
-- **Only those two SQL builders decide it**, only for a plain select with a group by and a from: their
-  `buildSelectWithColumnsInfo` looks at each term before the select is written (`groupByTermsInApplyOf`). A column, the
-  usual term, isn't walked; any other term is walked with the search `aggregatesOrSelects`, found where it reaches a
-  select, and a term with an aggregate of the query (`aggregatesOfThisQuery`), which the group by can't have, stays as
-  it is. The
-  other databases accept a select in the group by and write nothing of this.
-- **The state is a frame of that select**, the record `GroupByTermsInApply`, made only when it has such a term and
-  kept by the SQL builder (not by `SqlBuildContext`) while the select is written, with the frame of a select around it
-  (`outer`). Each term gets a name of `newGeneratedName` (`_apply_N_`). The `appendSql` and `appendConditionSql` of the two
-  builders write `_apply_N_._value_` for that node (`columnOfTheTermInApply`), a condition in its value form (compared with 1, or
-  the boolean of Oracle 23ai with `booleanStorage: 'boolean'`); without a frame they read one field more. So the select list, the where, the having
-  and the order by that give the term again, or name its column, refer to the outer apply; so does a select inside the
-  query, but one that reads itself a table the term refers to: there the term is a value of the rows of that select,
-  written as it is (`termsInApplySeenFrom`).
-- **The from is written without the frame of its select**: the `buildFromJoins` of the two builders knows the from of
-  that select by its list of tables (`query.tablesOrViews`, the same array), writes it and then the outer applies with
-  the frame of the select around, so there, and inside the outer apply, the term is written as it is. A hook in the
-  base that wrote the from of a select measured 3 % slower on `build.select-joins` (PostgreSQL), so the base
-  has none.
-- **The same node, not an equal one, is replaced**, also under a wrapper that writes its operand as it is
-  (`asOptional()`, `asRequiredInOptionalObject()`). An equal value built again is written in place, and the database
-  rejects the select as before.
-
-### The having over a derived table
-
-What each database resolves a name to in the group by, the having and the order by is in [ALIASES.md](./ALIASES.md):
-read it before changing how a column of the select is written in those clauses.
-
-A column of the select taken from `having(columns => …)` can be used inside a select of the having
-(`exists(subSelectUsing(issue).from(project).where(project.id.equals(columns.name)))`). Written there as its SQL, it can
-name a column of that select (`id + $1`, the SQL of a select of one table, names the `id` of `project`), and an
-aggregate of the group that reads no column (`count(*)`, an aggregate of constants or an aggregate fragment without
-one) is an aggregate of that select; Oracle reads in the select list of a select inside another one any aggregate of
-the columns of the outer select as one of that select; as its alias, only MySQL, MariaDB and SQLite see it there, and
-MySQL and MariaDB reject the alias of an aggregate. Each of those gives other rows, without an error. So a select whose
-having refers to its columns (`havingColumnNames`) and reads one of them inside a select is written, on every database,
-over a derived table with its groups, and its having is the where over it:
-
-```sql
-select _grouped_1_.status as status, _grouped_1_.total as total from (select status as status, count(*) as total from issue group by status) as _grouped_1_
-where _grouped_1_.total = coalesce((select _grouped_1_.total + $1 as result from project where id = $2), $3) order by status
-```
-
-An aggregate of the select written by the user inside a select of the having, not through `columns`
-(`having(count(issue.id).in(subSelectUsing(issue).from(project).where(…).selectOneColumn(count(issue.id))))`), is an
-aggregate of the outer select for SQL, and PostgreSQL, SQL Server, SQLite and MySQL 8.0 and later read it so. Oracle
-reads it in the select list of a select inside another one as an aggregate of that select, and MariaDB and MySQL before
-8.0 (where it is the column of the select of an `in`, which they turn into a condition of that select) too: other rows,
-without an error (raw SQL on Oracle 21 and 23, MariaDB 10.3 to 13.0, MySQL 5.7). On those
-(`supportAggregateOfTheOuterSelectInASelect()` false) such a select is written over the derived table too, where that
-aggregate is a column:
-
-```sql
-select _grouped_1_."status" as "status", _grouped_1_."issues" as "issues" from (select status as "status", count(id) as "issues" from issue group by status) _grouped_1_
-where _grouped_1_."issues" in (select _grouped_1_."issues" as "result" from project where id < :0) order by "status"
-```
-
-- **The decision** (`needsHavingOverADerivedTable`, before the select list is written) is a walk of the having with
-  `isAllowed(this, 'notAllowedInsideASelect')`: a select walks its inside with `'notAllowed'`, where a reference to a
-  column of the select answers false. Any reference inside a select
-  counts, also one to a column of a select inside it, which only writes the derived table where it wasn't needed; a
-  disallowed value answers false too, and its error is given when the having is written. On the databases above, also
-  `hasAnAggregateOfTheSelectInsideASelect`, a walk with `registerRequiredColumn` and
-  `'aggregatesOfTheSelectInsideASelect'`, which registers in `aggregatesOfTheSelectFound()` only the aggregates inside a
-  select that read some table, and only tables that select refers to outside it: it starts with no table and each
-  select takes all of its `outerTablesOrViews` (`'aggregatesOfTheSelectInsideThisSelect'`), so a having without a
-  select that refers to the outer query makes no set, and what it fills is kept by the SQL builder. On MariaDB and
-  MySQL before 8.0 any such aggregate counts, also one that isn't the column of the select of an `in`, which only
-  writes the derived table where it wasn't needed. A select read as an aggregated array is written so inside the
-  select that wraps it (`_array_N_`), and SQL Server's select of the values of an array (`for json path`) converts its
-  values over the derived table; the list of the aggregate of an array without that wrapper, the distinct values of an
-  aggregated array, and a select with a column without a name are not written so.
-- **The derived table** is the select with its columns, its from, its where and its group by (and `customWindow`), and
-  the values it gives after them, each in `values` with its name over it in `valueNames`: each value source of the
-  order by that isn't a column of the select (`_value_N_`, ordered over it by that name); each aggregate of the select in
-  the having, registered by the walk of `registerRequiredColumn` with `'havingOverADerivedTable'` (outside
-  the selects of the having any aggregate; inside one, an aggregate that reads some table, and only tables of the
-  select, `registerAggregateOfTheSelect` of `nodes/ValueSourceNode.ts`): the column of the select or the value of its
-  own of the same aggregate when there is one (`isTheSameAggregateAs` of the node: the same function of the same
-  value), a `_value_N_` otherwise; and each column of the tables of the select that the having reads outside its aggregates
-  (`_<table>__<column>_`, the same walk, which leaves the references and the aggregates out). The select over it writes
-  its columns (converted there when it is the outermost query, `resultConversionWrapperAlias` for the order by of a
-  converted column), `afterSelectKeyword`, the distinct and `beforeColumns`; the order by, the limit and `afterQuery`
-  go around, as on any select.
-- **Over the derived table** the reference to a column of the select is its column (`selectColumnOverTheDerivedTable`,
-  also from a select inside the where whose own having is written over another derived table: `outer`), an aggregate
-  the derived table gives is its column (`aggregateOverTheDerivedTable`, asked by the node of an aggregate function and
-  of an aggregate fragment when it is written, by the node itself, so an aggregate written again elsewhere, like a
-  `count(*)` of a select of the having, stays its own). Inside a select of the having (`writingInsideASelect`, set by
-  `buildInlineSelect` while the derived table is in the context) only the aggregates the walk found there are
-  (`aggregatesInsideASelect`): the same object, given in the having or in the order by, is there an aggregate of that
-  select unless it reads some table and only tables of the outer one (a `count(*)` is one of that select). And a
-  column of the tables of the select is written through `fakeNamesOf` (`_grouped_1_._issue__status_`), also inside a select of the having that refers to it (a select narrows
-  `fakeNamesOf` to its `outerTablesOrViews`, so its own tables keep their names).
-- **A column of the select with such an aggregate** (in the select list, not in the having): on the same databases
-  (`supportAggregateOfTheOuterSelectInASelect()` false) each column of a plain select that isn't a column of a table
-  is walked (`columnsWithAnAggregateOfTheSelectInsideASelect`): first `contains` with
-  `aggregatesAlsoInsideSelects`, which stops at the first aggregate, also one inside a select, then, only there, the
-  walk of the having. A select
-  without a group by nor a having that has a column of its tables isn't walked: an aggregate of it inside a select would
-  make the query invalid, not give other rows (measured: the walk of every column made `build.oracle-select-joins` 3 %
-  slower). The ones with an aggregate of the select inside a select are
-  written over the derived table, not in it (`columnsOverIt`): the other columns are columns of the derived table, and
-  what it gives for those (their aggregates, the columns of the tables they read outside them) is decided before the
-  select is written (`appendColumnsOfTheSelectOverItsDerivedTable`), because they come first in the text with their
-  parameters; the derived table then writes it (`valuesToWrite`, `requiredColumns`). A having, if there is one, is the
-  where over it. A value of the order by that isn't a column of the select is walked the same way (an entry that is a
-  name or a column of a table isn't) and, with such an aggregate, is in `columnsOverIt` too: it is written over the
-  derived table, in its order by.
-- **What it doesn't give**: a select correlated with an outer query is written over a derived table that refers to the
-  outer query, which MariaDB and MySQL before 8.0.14 don't accept (unknown column), in
-  [`test/LIMITATIONS.md`](../../test/LIMITATIONS.md).
+A value alone in the group by or the order by, a select in the group by (Oracle and SQL Server write it in an outer
+apply), and the having written over a derived table, where a database can't take it as it is, are in
+[GROUPING.md](./GROUPING.md).
 
 ### The order by and its wrappers
 
@@ -704,7 +558,7 @@ MariaDB writes `except` too: it reads `minus` only with `sql_mode=ORACLE`, a mod
 header of [`mariaDBReservedWords.ts`](./mySqlMariaDB/mariaDBReservedWords.ts), measured on the engines).
 SQL Server and MariaDB with a native uuid (10.7+, `uuidStrategy` `'uuid'`) answer `uuidTextKeepsTheUuidType()`: the
 text of a uuid in a column whose other arm has another text is converted to a text (`uuidTextsAsText`), because the
-database gives the column the type of the uuid (see [The text of a uuid in a comparison](#the-text-of-a-uuid-in-a-comparison)). SQLite
+database gives the column the type of the uuid (see [The text of a uuid in a comparison](./OPERATIONS.md#the-text-of-a-uuid-in-a-comparison)). SQLite
 rewrites a duplicate-removing compound of exact decimals so that `1.5` and `1.50` are one row
 (`SqliteSqlBuilder.buildCompoundCore`).
 
@@ -861,67 +715,8 @@ hooks `toTemporalValue` and `toDateValue`, the SQL as it is in every dialect) gi
 declared with the other data type. So it adds no cast that changes the value: a SQL Server `datetime` keeps its steps
 of 1/300 s (`.007`), and a cast to `datetimeoffset(7)` there would give another value than the column.
 
-### An empty text as an operand
-
-An empty text known when the query is built (`''`, or a constant whose value is `''`:
-`isEmptyTextKnownWhenTheQueryIsBuilt`) as an operand of a text operation is written as what it means, whatever
-`allowEmptyString` says: without it the connection sends an empty text as null, and the operation would give null
-where JavaScript gives a text. It costs one comparison per operand of these operations only.
-
-- **`concat`, `concatIgnoringNull`**: the literal `''` takes the place of the operand (`t || ''`, `concat(t, '')`,
-  `t + ''`), not dropped, so the conversion of the other operand stays (the text of a uuid on SQL Server). Oracle
-  drops it instead: `''` is null there, and `concat_strict(t, '')` or the null check of the `case` would make it null.
-  `concat` of `OracleSqlBuilder` writes the other operand alone; in a chain, `concatChainDropsValue` drops a value
-  `''` and `concatChainSql` skips a receiver `''`. Its `concatIgnoringNull` writes `''` with the native `||`.
-- **The affix predicates** (`contains`, `startsWith`, `endsWith`, their `not` and `Insensitive` forms):
-  `likeAnyText` writes `<receiver> like '%'` (`not like '%'`), true for every text and null for a null one, with no
-  escape, `lower`, `ilike` nor `collate`. The base predicates check it first; the insensitive ones then call
-  `…InsensitiveText`, the hook a dialect overrides (MariaDB and MySQL, SQL Server). So the null emulation of Oracle's
-  affix patterns never sees an empty text.
-- **`replaceAll`, `replaceAllInsensitive`**: an empty replacement is the literal `''` (`appendReplaceOperand`,
-  `escapeRegexpReplacement`, whose dialect part is `escapeRegexpReplacementText`). An empty text to look for: below.
-
-A comparison with null is not a text operation: there an empty text known when the query is built is what the
-connection sends, null without `allowEmptyString` (`isNullWhenSent`), and on Oracle always, where an empty text is
-null; the conversion of its position decides it (`emptyTextSent`): a type adapter that sends an empty text as another
-value makes it that value. It decides `isNull` and `isNotNull` of a constant, settled while the query is built, and the null check of the
-`is` and `isNot` of SQL Server, so they give the rows of `is not distinct from` on the other databases. The conversion
-runs while the SQL is built: a type adapter that throws for an empty text throws when the SQL of
-`const('').isNull()` is built, and the query isn't sent.
-
-### `replaceAll` with an empty text to look for
-
-`replaceAll` and `replaceAllInsensitive` give what `String.prototype.replaceAll` gives: with an empty text to look for
-(`'aBcb'.replaceAll('', 'X')` is `'XaXBXcXbX'`), the replacement at every position, also at the start and at the end.
-The `replace` of every database gives the text as it is, so the base (`replaceAllOrEmptyFind`) writes another way.
-The dialect writes the replace itself in `replaceText` and `replaceTextInsensitive`.
-
-- An empty text known when the query is built writes only `replaceAllEmptyFind`, whatever `allowEmptyString` says;
-  where the database has no way (`supportReplaceAllEmptyFind` false) it is rejected (`UNSUPPORTED_QUERY`): its
-  `replace` gives the text as it is.
-- A text to look for computed by the query (a column, an expression; not a constant, whose value is known), on a
-  connection with `allowEmptyString`, writes `case when <emptyTextCondition> then <replaceAllEmptyFind> else
-  <replace> end`. A text that isn't empty, a constant too, writes the replace alone.
-- `replaceAllEmptyFind` per database: PostgreSQL `regexp_replace(t, '', r, 'g')`; MariaDB and MySQL
-  `concat(r, regexp_replace(t, '(?s)(.)', concat('<group 1>', r)))`, because MySQL rejects an empty pattern and MariaDB
-  skips empty matches (and `(?:)` on MySQL gives `''` for an empty text, where JavaScript gives `r`); Oracle
-  `regexp_replace(t, '()', r)`; SQL Server 2025 `regexp_replace(t, '(?:)', r)` (an empty pattern gives the text);
-  SQLite `tsq_ci_replace(t, '', r)` with the functions of the library, a recursive query without them (below). The replacement goes through
-  `escapeRegexpReplacement`, so it stays literal.
-- `emptyTextCondition` doesn't compare with `''`: on MariaDB, MySQL (a `PAD SPACE` collation) and SQL Server `' ' = ''`
-  is true. It is `char_length(x) = 0` on MariaDB and MySQL, `datalength(x) = 0` on SQL Server, `x = ''` on PostgreSQL
-  and `length(x) = 0` on SQLite. Oracle has none: an empty text is null there, so a value of the query can't be told
-  from null and writes the replace.
-- Where the insensitive replace already gives the result for a text of the query
-  (`replaceTextInsensitivePutsEmptyFind`: PostgreSQL's `regexp_replace(..., 'gi')`, SQLite's `tsq_ci_replace`), it is
-  written as it is.
-- `supportReplaceAllEmptyFind` is false where there is no way: MySQL before 8.0 and SQL Server before 2025, without
-  `regexp_replace`. A text to look for of the query that is empty writes the `replace` there (its value isn't known).
-- MySQL gives a parameter without a value the character set binary, and the `replace` that escapes a text of the query
-  for `regexp_replace` then gives a binary text, which `regexp_replace` rejects (`Character set … cannot be used in
-  conjunction with 'binary'`). `appendRegexpTextToEscape` writes such a parameter in `concat('', ?)`, which takes the
-  character set of the text and keeps the collation of the other operands; a `cast(? as char)` takes the collation of
-  the connection, and a column with another one fails (`Illegal mix of collations`).
+The operations with a rule of their own (an empty text, `replaceAll`, the text of a uuid in a comparison, `concat` with
+null on Oracle, the parentheses of an operand and of a value of a fragment) are in [OPERATIONS.md](./OPERATIONS.md).
 
 ### The names the library writes
 
@@ -935,169 +730,6 @@ no name that starts with an underscore without quotes). So the user knows which 
 `tsq_` is only for the functions of the library in the database. The exceptions are `result`, the column of a
 `selectOneColumn`, which is API, and the names the databases give (`excluded`, `old`, `inserted`, `deleted`). The test
 `GeneratedNames` rejects one written by hand.
-
-### SQLite: a replace without the functions of the library
-
-SQLite's `replace` distinguishes the case and leaves a text as it is for an empty text to look for. Without
-`tsq_ci_replace`, `replaceAllInsensitive` and the empty text to look for are a recursive query in parenthesis, which
-replaces one match (or puts the replacement before one character) in each step:
-
-```sql
-(with recursive _replaced_1_(_text_, _find_, _replacement_, _result_) as (select <text>, <find>, <replacement>, '' union all
-  select substr(_text_, instr(lower(_text_), lower(_find_)) + length(_find_)), _find_, _replacement_,
-    _result_ || substr(_text_, 1, instr(lower(_text_), lower(_find_)) - 1) || _replacement_
-  from _replaced_1_ where instr(lower(_text_), lower(_find_)) > 0)
- select _result_ || _text_ from _replaced_1_ where instr(lower(_text_), lower(_find_)) = 0)
-```
-
-- **The operands are all in the first select, which has no from**, each one once: a column written without its table
-  can't be taken by a column of the recursive query, and it is valid wherever a value is (an aggregate of the outer
-  select, a group by, a set, a returning, the select of another recursive query), one inside another too.
-- A text to look for of the query that can be empty stops at once (`f <> ''`), so it gives the text as it is; with
-  `allowEmptyString` the `case when` above never writes it for an empty one. A replacement of the query that can be
-  null adds `|| substr(r, 1, 0)` to the result, null without any match too, as `replace`.
-- It folds what `lower` folds (ASCII), as the other insensitive operations do there.
-
-### The text of a uuid in a comparison
-
-The text of a uuid (`asString()`, `UuidTextType`) writes no conversion: its SQL is the uuid. Where the database keeps
-that type (`uuidTextKeepsTheUuidType()`: SQL Server's `uniqueidentifier`, MariaDB 10.7+ with `uuidStrategy` `'uuid'`)
-a comparison with a text converts that text to a uuid: SQL Server fails for a text that isn't a uuid (`Conversion
-failed when converting from a character string to uniqueidentifier`), MariaDB makes it NULL and gives the wrong rows
-without an error (`notEquals('abc')` finds none). And SQL Server orders a `uniqueidentifier` by its last bytes first,
-not as its text.
-
-So `uuidTextComparedAsText` decides, at the start of `equals`, `notEquals`, `inList`, `notInList`, `lessThan`,
-`greaterThan`, `lessOrEqual`, `greaterOrEqual`, `between`, `notBetween`, the `is` and `isNot` of MariaDB (SQL
-Server's call `equals`), and the branches of `equalsInsensitive` and `notEqualsInsensitive` that compare without
-`lower` (with a collation, only the receiver: on MariaDB the `collate` after the other operand makes a text of it, a
-native UUID too; SQL Server's override converts both, as it is, the case doesn't matter there), whether the text of the uuid is written as a text (`appendUuidTextAsText`: `lower(convert(nvarchar(36), u))`,
-`cast(u as char(36))`), through the operand `UuidTextAsTextOperand` (a `SqlPart`):
-
-- An order (`<`, `between`, ...) always: the order of the texts is the one of every database.
-- An equality only when the other operand may not be a uuid (`isUuidOperand`): a text written in the query in the
-  form of a uuid (`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`, in any case; another form the database accepts as a uuid,
-  with braces or without hyphens, isn't the text of the uuid), a null, a uuid or the text of another uuid, a list
-  of them, or a select of one column that is one of them in every arm, compares the uuids: the same rows (the equality of two uuids ignores the case, as the collation of the
-  database does by default), and the column is read by its index.
-- The text of a uuid on the other side of a text that isn't one (`title.equals(u.asString())`) is converted too.
-
-`like` and the affix predicates are left as they are: they accept the uuid and compare its text.
-
-On MariaDB with a native uuid, `valueWhenNull`, `nullIfValue`, `min` and `max` write each text of a uuid as a char
-(`cast(u as char(36))`): their result is a text, and a UUID neither orders as its text (MariaDB orders a uuid v1 by its
-time) nor compares with another text. The text of a constant uuid is its parameter, already a text: it is written as
-it is, there and as a value of a fragment (`appendFragmentParam`, `appendRawFragmentParam`), the other place where the
-text of a uuid is written as a char.
-
-The `order by` of the text of a uuid writes it as a text (`appendUuidTextAsText`) where the database would order the
-uuid (`isUuidTextOrderByEntry`: an `asString()` named by its column, written as an expression, or a column of a
-compound that is one in every arm; not a column already converted by `uuidTextsAsText`). `appendOrderByColumnAlias`
-and `appendOrderByColumnExpression` convert it once, guarded by `orderByEntryWrittenAs` (`'uuidTextAsText'`); the null
-check of the `nulls first/last` emulation and the insensitive `lower(...)` / `collate` set that guard too, because they
-don't need the text or already give it. On SQL Server a compound select is ordered over a wrapper
-(`needsCompoundUuidTextOrderByWrap`), and so is a distinct select (see the order by and its wrappers). In a distinct
-select that orders only by what it selects, an `asString()` expression that isn't ordered over a wrapper is left as it
-is, because only then is it the expression of the select.
-
-### Oracle: `concat` and null
-
-Oracle's `||` reads a null as an empty text: `'x' || null` is `'x'`, where every other database gives null. That shows
-twice: a `concat` that gives a text where its type says it can be null, and an affix predicate (`startsWith`,
-`contains`, ...) over a null term that becomes `like '%'` and finds every row instead of none. `concat` and the affix
-patterns are one seam on purpose: a `startsWith` that gives null while `concat` doesn't would only move the
-difference. Each call picks one of three ways (per call, because the connection gives the builder its configuration
-after its constructor):
-
-- with `libraryFunctions`, the function of the library that gives null for a null operand
-  (`oracleConcatFunction`, written by `concatSql`; the affix patterns nest it): it writes each operand once, and
-  needs no parenthesis around it (`needsParenthesis`);
-- with `ignoreNullInConcat`, the native `||`, Oracle's own meaning;
-- otherwise, null is given as on the other databases: `case when <a> is null or <b> is null … then null else a || b
-  || … end`, one flat `case` over the whole chain. `appendConcatNullCheck` writes the check over the operands that
-  can be null when the query runs, with their params, before the ones of the value; `concatChainSql` writes the
-  value with no null handling. Both walk the operands of the chain directly, descending into a `concat` operand: an
-  operand that is any other operation (a concat inside `valueWhenNull`) is one leaf, with its own `case`. Without an
-  operand that can be null the check is empty, no param has been pushed, and the bare `||` is written; a chain that
-  already holds a null (`concatChainIsNull`) is null. The affix patterns wrap their pattern the same way
-  (`poisonAffixPattern`), with the term written twice.
-
-The `case` writes each operand that can be null twice, with its own params each time (the library never reuses a
-placeholder): free for a column; the function of the library is there for an expensive operand. A `.concatIfValue()`
-is a link of the chain even without a value, when only its operand goes (`concatChainDropsValue`): as a leaf, a
-receiver that is a concat would come back with its own `case`, which this level then writes twice, once per branch.
-`concatIgnoringNull` is the native `||` whatever the configuration: it never gives null for a null operand.
-
-### Oracle: `replaceAll` and null
-
-Oracle's `replace` gives the text for a null text to look for and deletes each match for a null replacement (a null
-text is an empty one there). `replaceAllOrEmptyFind` of `OracleSqlBuilder` gives null as the other databases do,
-unless `ignoreNullInConcat`: a null known when the query is built writes `null`; otherwise the text to look for and
-the replacement that can be null when the query runs (`canBeNullWhenTheQueryRuns`: not a constant, not `''`) are
-checked first, `case when <f> is null [or <r> is null] then null else <replace> end`, their params before the ones of
-the replace. The receiver needs no check (`replace` of a null text is null). It isn't a function of the library, even
-with `libraryFunctions`: a PL/SQL function would lose the collation forced on its operands.
-
-### The parentheses of an operand
-
-An operation writes each operand with `appendSqlParenthesis` (or `appendValueParenthesis`), which wraps it when its node
-writes an operation of `parenthesisedOperations` (`needsParenthesis`). The list has every operation whose SQL isn't
-delimited: the arithmetic, the comparisons and the predicates (`is null`, `in`, `like` and the affixes, `between`,
-`not`, `not exists`: on SQLite, MySQL and MariaDB they bind at the level of `=` or looser, so `flag = priority is null`
-would be `(flag = priority) is null`), `and`, `or`, `concat`, `collate`, a fragment, and each form of a dialect that
-ends in an operator (`sign(x) * power(...)` of `cbrt`, `dayofweek(x) - 1`). A node that writes the SQL of another
-(`asOptional`, `allowWhen`, `trueWhenNoValue`, `valueWhenNoValue`, a virtual column, a fragment that is only `${x}`)
-gives the operation of that one (`operationName`), so it is wrapped as that one would be. Three more cases:
-
-- A boolean column stored with other values (`CustomBooleanTypeAdapter`), and on Oracle without its boolean and on SQL
-  Server any boolean column, is written as a condition as its comparison, `done = 'Y'`, `invoiced = 1`, without
-  parentheses (`columnWritesAComparisonAsCondition`), so a `where`, an `on`, a `case when` and an `and` or `or` write
-  it as it is: where its condition is an operand (`negate`, `appendConditionSqlParenthesis`, a value of a fragment) it is wrapped
-  (`conditionNeedsParenthesis`, from `writesAComparisonAsCondition` of the part), and so is a fragment of only that
-  column used as a value (`writesAComparison`).
-- A condition written as a value with a `case` (Oracle without its boolean, SQL Server) delimits itself and isn't
-  wrapped again (`writesAConditionAsACase`).
-  A fragment writes each boolean as a condition, and only `booleanAsValue` of the connection, which the user calls,
-  asks for the value: the library doesn't read the text around it to choose (decided by the maintainer).
-- The operand of `not` is wrapped whenever it is an operation of the list, also a comparison or a predicate that binds
-  tighter than `not` on every database: `not (a = b)`, as version 1 wrote it. It is a decision, not a need of the
-  precedence: it reads well, and it keeps the meaning on MySQL and MariaDB with `sql_mode=HIGH_NOT_PRECEDENCE`, where
-  `not a = b` is `(not a) = b`.
-
-The library never reads the SQL already written to decide (its own or a fragment's): where the node knows, it says;
-where nothing knows, the safe form is written. On PostgreSQL an instant, the one of a zoned date and time and, on a
-database outside UTC, the one of a date and time without zone or of an instant is followed by `::timestamptz` (its type)
-or by `at time zone`, which bind tighter than any operator (`instantToZoned`, the operand of a zoned operation, the text
-of a zoned value, `postgreSqlZonedValueSql` for the argument of the parts of a date). The operand is wrapped as for any
-operator, by its node (`operandNeedsParenthesis`): a column, a parameter, a call or a `case` isn't; an operation of the
-list is, and so is a fragment, whatever its text; a name read from another select (a derived table, the select a
-wrapper reads) is wrapped as the value it reads, an extra pair that changes nothing. `instantToZoned` writes a parameter
-without the type its position would force and casts it itself (`$1::timestamptz` with every query runner). The
-projection of the connection with a database outside UTC (`PostgreSqlConnection.transformProjection`) receives the SQL,
-and what the node says of it in the context of the type adapters (`setProjectedSqlForm`, given by the SQL builder
-of PostgreSQL only with a database outside UTC, `pgProjectedSqlForm`): a parameter of a date and time is already a
-timestamptz and stays as it is (`$1::timestamptz`), any other value is cast and wrapped as an operand by its node
-(`ts::timestamptz`, `(ts + …)::timestamptz`); a projection without it (a context that isn't the library's) writes the
-safe form, `(<sql>)::timestamptz`. The wall clock that the offset `'prefer'` uses three times is computed once in a subquery unless it is a
-column (`isComputedZonedOperand`), on PostgreSQL; on Oracle it is always a cast (`zonedWallClockOfPlain`), computed once.
-
-### The parentheses of a value of a fragment
-
-The text of a fragment (`fragment.sql`, `rawFragment`) is the user's, and the library doesn't read it: a value written
-there as an operation (`priority + 10`, a comparison, a predicate, an `or`, another fragment; for a fragment, also a
-column written as its comparison) is wrapped in parentheses (`fragmentValueNeedsParenthesis` of
-`AbstractExpressionsSqlBuilder`), so `${level} * 2` is `(priority + $1) * 2` and not `priority + $1 * 2`, another value
-without an error. It is wrapped wherever it is in the text, also where it stands alone, as an argument of a function or
-an element of a list: `coalesce(${level}, 0)` is `coalesce((priority + $1), 0)`, and `(${level}) * 2`, where the user
-already wrote the parentheses, is `((priority + $1)) * 2`. The library doesn't read the text around the value: knowing
-whether a `(` or a `,` there delimits an operand would mean parsing the user's SQL (a comment, a quoted text), and an
-extra pair of parentheses never changes the meaning. A whole fragment that is an operand of another operation is
-wrapped by that operation (`fragment` is in `parenthesisedOperations`). A fragment inside another one, or a virtual
-column made with one, is wrapped too, even when its text is a single call (`(length(title)) + (length(title))`,
-`(calculateAge(birthday)) is not null`); a fragment that is only one value (`${x}`, the shape of its template, not its
-text) writes that value, and is wrapped as it is. `fragment` and `rawFragment` share `appendFragmentSql`: a fragment
-writes its values as conditions, a raw fragment as values (a condition written as a value with a `case` delimits
-itself, `writesAConditionAsACase`).
 
 ## Invariants and traps
 
@@ -1131,35 +763,10 @@ itself, `writesAConditionAsACase`).
   nothing: `keepsEscapedNames`, set when the connection is created, says it, and its names are escaped each time.
   A name used once (a `with`, a forced alias) is escaped each time.
 - **A builder doesn't change the data it reads**, except `buildInsertFromSelect` (see "Insert"): keep its `finally`.
-- **No text ends early.** Every value goes as a parameter; the text written in the SQL can't close what holds it:
-  - **Identifiers.** `forceAsIdentifier` doubles the closing quote of the database inside the name (`"` on
-    PostgreSQL, Oracle and SQLite, `` ` `` on MariaDB and MySQL, `]` on SQL Server: `identifierOpenQuote` /
-    `identifierCloseQuote`). A name counts as already quoted (`isQuotedIdentifier`, written as it is) only when it
-    is a sequence of parts separated by dots, each quoted well (the closing quote doubled inside) or without quotes,
-    with at least one quoted (`"s"."T"`, `[s].[t]`, `dbo.[Order]`): only starting and ending with the quote isn't
-    enough, and nothing is stuck to a quoted part (`` `a`# `` is quoted). The characters of a part without quotes are
-    those its database accepts there, `unquotedNameRunPattern`: letters, marks, digits, `_`, `$` and the dots between the
-    parts on MariaDB and MySQL; the same on PostgreSQL and SQLite, but a part doesn't start with `$` (a parameter, or
-    on PostgreSQL a text quoted with dollars); also `#` and `@` on Oracle (`V$SESSION`, `T#1`, `t@link`) and SQL Server
-    (`#temp`, `##global`, `@table`). `#` starts a comment on MariaDB and MySQL, `#` and `@` are operators on
-    PostgreSQL, and `#x`, `@x`, `$x` are parameters on SQLite. A name that isn't strict (a table, a view, a `with`, a
-    sequence, a function or a procedure) is written as it is when it is a sequence of those runs and parts quoted with
-    any quotes the database reads as the quotes of a name, stuck together or not (`endOfQuotedNamePartOfDialect` with
-    `alternativeQuotes`: Oracle's `"S"."T"@remote`; SQL Server's `"` with `QUOTED_IDENTIFIER` on; SQLite's `` ` `` and
-    `[...]`, which ends at its first `]`; MariaDB and MySQL's `"` with `ANSI_QUOTES`, only without a backslash, which
-    escapes inside a text without that mode; PostgreSQL's `U&"..."`, with its `UESCAPE` when it isn't a backslash).
-    Anything else is quoted, without an error: the database says whether that name exists. So a name that the
-    database read well keeps its SQL, and one that would have broken it is now one name.
-  - **Literals.** `appendLiteralValue` (the values of a `CustomBooleanTypeAdapter`) and the keys of the objects of
-    `aggregateAsArray` go through `appendUnsafeLiteralValue`, which doubles `'` and, where it escapes
-    (`literalBackslash`, MariaDB and MySQL), `\`. SQL Server below 2025 writes the JSON as text: the key goes in as
-    `JSON.stringify` writes it, inside that literal.
-  - **Collations.** `appendCollationName` writes the name of a collation (`insensitiveCollation`, `replaceCollation`,
-    `replaceInsensitiveCollation`, `.collate(...)`) as it is when it is made of the characters its database accepts
-    there (`unquotedCollationName`): letters, digits, `_` and `$`, not first on SQLite, and also `#` on Oracle and
-    SQL Server (every name the databases ship: `utf8mb4_bin`, `Latin1_General_CI_AS`, `BINARY_CI`, `NOCASE`), and as a
-    quoted identifier otherwise, without an error (the database says whether it exists). PostgreSQL always quotes it: it folds an
-    unquoted name to lower case.
+- **No text ends early.** Every value goes as a parameter, and the text written in the SQL can't close what holds it:
+  an identifier doubles its closing quote, a literal its `'` (and `\` where it escapes), and the name of a collation is
+  quoted unless it is made of the characters its database accepts. What counts as already quoted, and what is written
+  as it is, is in [QUOTING.md](./QUOTING.md): read it before writing a name or a text in the SQL.
 
 ## How it is tested
 
@@ -1213,12 +820,3 @@ on conflict, in `sqlBuilders/<db>/` with its reserved words (built with `reserve
 wrapped in parenthesis (spread from the base one); its connection in [`src/connections/`](../connections/) passing it
 to `AbstractConnection`, its module of parameter types in `src/queryRunners/<db>/`, and its cells: see
 [`test/NEW_DATABASE.md`](../../test/NEW_DATABASE.md).
-
-## Casts that stay
-
-The casts left in this folder are where the types and the run time differ on purpose:
-
-- `getWithData` of `queryData.ts` gives a `with` view as its `WithData`.
-- `operationOptionOf` and `operationValueOf` of `temporalSql.ts` read the option of an operation reached by its name
-  (the node keeps it as `unknown`) as the type that `SqlOperationOptions` / `SqlOperationValues` (`SqlBuilder.ts`) give
-  for that name, the one its factory in `typeSystem/` writes it with (a typed parameter or a `satisfies`).

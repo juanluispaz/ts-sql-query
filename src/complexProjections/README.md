@@ -29,14 +29,6 @@ see [The run-time twins](#the-run-time-twins). For the rest of the library see t
 | [`columnGroups.ts`](./columnGroups.ts) | The columns a table, view or values groups in plain objects: which keys are groups, the paths and names of their columns, and what an insert, an update or a set receives for a group |
 | [`picking.ts`](./picking.ts) | The dynamic picks: the paths that can be picked (`PickablePaths`), the object of booleans of `dynamicPick` (`PickingAsBooleanObjectMap`), and the projection after a pick (`PickWithOthersAsOptionals`, `PickMandatoryOnly`) |
 
-Who uses them: [`expressions/select.ts`](../expressions/select.ts), `insert.ts`, `update.ts` and `delete.ts` (the
-`select` and the `returning`), [`AbstractConnection.ts`](../connections/AbstractConnection.ts),
-`MariaDBConnection.ts`, `PostgreSqlConnection.ts` and `SqliteConnection.ts` (`aggregateAsArray`
-and `aggregateAsArrayDistinct`), [`dynamic/pick.ts`](../dynamic/pick.ts), [`extras/rowTypes.ts`](../extras/rowTypes.ts),
-[`tables/tableOrViewTypes.ts`](../tables/tableOrViewTypes.ts) (the alias, the left join and the groups of a table),
-`vocabulary/sourceName.ts` and
-[`expressions/dynamicConditionUsingFilters.ts`](../expressions/dynamicConditionUsingFilters.ts).
-
 ## The model
 
 **The optionality of a value.** Every value source carries one of five optionalities (`OptionalType` in
@@ -375,7 +367,7 @@ fails either the compilation or the comparison of rows.
 - [`test/runners/general/ProjectionRulesCompound.test.ts`](../../test/runners/general/ProjectionRulesCompound.test.ts):
   an object read from a compound select is the one its first query gives, as its type says.
 - [`test/runners/general/ProjectionReadAnalysis.test.ts`](../../test/runners/general/ProjectionReadAnalysis.test.ts):
-  the analysis kept on a nested object follows a projection changed between executions.
+  the reading of a nested object, computed in each execution, follows a projection changed between two of them.
 - [`test/runners/general/ProjectionPropertyNames.test.ts`](../../test/runners/general/ProjectionPropertyNames.test.ts):
   a property named like one every object inherits is a column.
 

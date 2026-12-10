@@ -491,7 +491,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
     }
     /**
      * A select whose having reads a column of the select inside a select, or, on a database that reads it as an aggregate
-     * of that select, an aggregate of the select inside a select, is written over a derived table: see README.md, "The
+     * of that select, an aggregate of the select inside a select, is written over a derived table: see GROUPING.md, "The
      * having over a derived table"
      */
     private needsHavingOverADerivedTable(query: PlainSelectData, having: ValueSourceNode, columns: FlatQueryColumns): boolean {
@@ -511,7 +511,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
     }
     /**
      * Whether the database reads an aggregate of the tables of a select, written inside a select of its having, as an
-     * aggregate of the outer select (see README.md, "The having over a derived table")
+     * aggregate of the outer select (see GROUPING.md, "The having over a derived table")
      */
     protected supportAggregateOfTheOuterSelectInASelect(): boolean {
         return true
@@ -542,7 +542,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
     }
     /**
      * The columns of the select, and the values of its order by, with an aggregate of the select inside a select, on a
-     * database that reads it as an aggregate of that select: they are written over a derived table (see README.md, "The
+     * database that reads it as an aggregate of that select: they are written over a derived table (see GROUPING.md, "The
      * having over a derived table")
      */
     private columnsWithAnAggregateOfTheSelectInsideASelect(query: PlainSelectData, columns: FlatQueryColumns): Set<AnyValueSource> | undefined {
@@ -2038,7 +2038,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
     }
     /**
      * A term of the group by or of the order by given as a value, not as a name of the select: `term` is what it writes
-     * (the value of a raw fragment that is only `${x}`). See README.md, "A value alone in the group by or the order by"
+     * (the value of a raw fragment that is only `${x}`). See GROUPING.md, "A value alone in the group by or the order by"
      */
     protected appendValueTerm(sql: string, term: SqlPart, _context: SqlBuildContext): string {
         const operation = term.operationName()
@@ -2049,7 +2049,7 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
     }
     /**
      * The literal of a boolean alone in the group by or the order by is the position of a column of the select (a number
-     * 1 / 0, or `true` / `false` on MariaDB and MySQL before 8.0): see README.md, "A value alone in the group by or the
+     * 1 / 0, or `true` / `false` on MariaDB and MySQL before 8.0): see GROUPING.md, "A value alone in the group by or the
      * order by"
      */
     protected booleanLiteralIsAPosition(): boolean {

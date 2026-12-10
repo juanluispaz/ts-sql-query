@@ -218,7 +218,7 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
     protected override regexpReplacementFirstGroup(): string {
         return '$1'
     }
-    /** See README.md, "`replaceAll` with an empty text to look for": a parameter without a value has the character set binary */
+    /** See OPERATIONS.md, "`replaceAll` with an empty text to look for": a parameter without a value has the character set binary */
     protected override appendRegexpTextToEscape(value: unknown, context: SqlBuildContext, typeClass: DataTypeClass, forceTypeCast: boolean): string {
         const sql = this.appendValue(value, context, typeClass, forceTypeCast)
         if (value instanceof ValueSourceNode && value.isConstValue() && !this.isValue(value.getConstValue())) {

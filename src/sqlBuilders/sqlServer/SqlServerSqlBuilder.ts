@@ -56,7 +56,7 @@ const collationName = /^[\p{L}\p{N}_$#]+$/u
 
 export class SqlServerSqlBuilder extends AbstractSqlBuilder {
     declare [database]: 'sqlServer'
-    /** The terms of the group by of the select being written that go in an outer apply (README.md, "A select in the group by") */
+    /** The terms of the group by of the select being written that go in an outer apply (GROUPING.md, "A select in the group by") */
     private groupByTermsInApply: GroupByTermsInApply | undefined
 
     constructor() {

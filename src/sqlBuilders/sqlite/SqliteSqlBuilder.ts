@@ -1858,7 +1858,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
         return '1 / tan(' + this.appendSql(valueSource, context, false) + ')'
     }
     override reverse(context: SqlBuildContext, valueSource: SqlPart): string {
-        // One character in each step; the text is in a select without a from (README.md, "SQLite: a replace without the functions of the library")
+        // One character in each step; the text is in a select without a from (OPERATIONS.md, "SQLite: a replace without the functions of the library")
         const name = this.newGeneratedName('replaced', context)
         const text = this.generatedName('text')
         const result = this.generatedName('result')
@@ -1866,7 +1866,7 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
         sql += ", '' union all select substr(" + text + ', 2), substr(' + text + ', 1, 1) || ' + result + ' from ' + name
         return sql + ' where ' + text + " <> '') select " + result + ' from ' + name + ' where ' + text + " = '')"
     }
-    // See README.md, "SQLite: a replace without the functions of the library"
+    // See OPERATIONS.md, "SQLite: a replace without the functions of the library"
     protected override replaceTextInsensitive(
         context: SqlBuildContext,
         valueSource: SqlPart,

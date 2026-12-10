@@ -44,7 +44,3 @@ name under a key of its own (the PostgreSQL type of a parameter in
 
 `test/runners/general/SqlDataType.test.ts` and `DataTypeSqlDataType.test.ts`, and `test/runners/<db>/SqlDataTypeCatalog.test.ts`
 (the native names against the catalogue of each engine).
-
-## Casts that stay
-
-- `sqlDataTypeNames.ts` keeps its cache under a symbol on the SQL data type.

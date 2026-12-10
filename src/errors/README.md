@@ -47,8 +47,3 @@ runners ([queryRunners, "The errors"](../queryRunners/README.md#the-errors)).
 
 The reasons each failure gives are asserted in the `errors.*` files of each cell of the matrix and in the tests of the
 error mappers (`test/runners/`, see [queryRunners, "How it is tested"](../queryRunners/README.md#how-it-is-tested)).
-
-## Casts that stay
-
-- The errors forward their `message` to the constructor of their base, whose overloads don't accept the
-  `string | unknown` of the implementation.

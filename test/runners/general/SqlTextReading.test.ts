@@ -1,4 +1,4 @@
-// The library never decides by reading SQL already written, its own or a fragment's (CLAUDE.md, src/sqlBuilders/README.md
+// The library never decides by reading SQL already written, its own or a fragment's (CLAUDE.md, src/sqlBuilders/OPERATIONS.md
 // "The parentheses of an operand"): what it writes is decided by the node, its metadata, its position, a hook or a field
 // of a context, and where none of them knows, it writes the safe form without looking. This test finds, in each module
 // of src/, the forms of such a reading over a variable of SQL (`sql`, `query`, `placeholder`, `wall`, `zone`, or a name

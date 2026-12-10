@@ -173,7 +173,7 @@ function classify(name: string, ex: Q.Existence, syms: Q.SymbolHit[], mems: Q.Me
         if (pubIfaces.length) {
             const names = pubIfaces
                 .slice(0, 4)
-                .map((i) => `\`${i.owner}\``)
+                .map((i) => `\`${i.owner}\`${i.area === 'simplified' ? ' (simplified)' : ''}`)
                 .join(', ')
             const more = pubIfaces.length > 4 ? `, +${pubIfaces.length - 4} more` : ''
             parts.push(`a **public-surface member**, exposed by ${names}${more} (declared on ${breakdown})`)
@@ -881,17 +881,18 @@ function renderChain(push: (s?: string) => void, db: QueryDb, name: string, leve
     if (direct.length) {
         push('')
         push(`Direct callers (invoke \`${name}\`):`)
-        const seen = new Set<string>()
+        const callers = new Map<string, { hop: Q.ChainHop; lines: Set<number> }>()
         for (const h of direct) {
-            const key = `${h.caller}@${h.path}:${h.call_line}`
-            if (seen.has(key)) continue
-            seen.add(key)
-            if (seen.size > 15) {
-                push('- …')
-                break
-            }
-            push(`- \`${h.caller}\` (${h.area}) — invoked at ${h.path}:${h.call_line}${block('caller body', h.caller_start_line, h.caller_end_line)}`)
+            const key = `${h.caller}@${h.path}:${h.caller_start_line}`
+            const caller = callers.get(key) ?? { hop: h, lines: new Set<number>() }
+            caller.lines.add(h.call_line)
+            callers.set(key, caller)
         }
+        for (const { hop, lines } of [...callers.values()].slice(0, 15)) {
+            const at = [...lines].sort((a, b) => a - b).join(', ')
+            push(`- \`${hop.caller}\` (${hop.area}) — invoked at ${hop.path}:${at}${block('caller body', hop.caller_start_line, hop.caller_end_line)}`)
+        }
+        if (callers.size > 15) push(`- …and ${callers.size - 15} more`)
     }
     if (chain.truncated) push(`\n_(call graph truncated — too many edges; narrow the seed.)_`)
     push()

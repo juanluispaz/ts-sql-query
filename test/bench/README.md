@@ -3,7 +3,7 @@
 `bench` measures what the library does on every query, without a database: building the SQL, converting the values
 and reading the rows of the result. The queries run on a `MockQueryRunner` that imitates `PgPoolQueryRunner`, on a
 `PostgreSqlConnection` with the tables of [`schema.ts`](./schema.ts); `build.mysql-update` and `build.mysql-update-reading-columns` on a `MySqlConnection`, `build.sqlite-select-joins` on a
-`SqliteConnection`, `build.oracle-select-joins` on an `OracleConnection`, and
+`SqliteConnection`, `build.oracle-select-joins` on an `OracleConnection`, the cases that name a database on its connection, and
 the `run.*` cases on the real query runner of a pool (`PgPoolQueryRunner`, `MySql2PoolQueryRunner`,
 `MssqlPoolPromiseQueryRunner`) over a stand-in of the pool of its driver (below). For each case it gives the time
 per operation, the bytes allocated per operation (the garbage the GC will have to collect) and the passes of the GC.
@@ -104,6 +104,11 @@ bytes of a few % is real.
 | `build.mysql-update-reading-columns` | update of 4 columns on MySQL, 3 of them computed from the column they write: the set is analysed for assignments that read each other, and none does |
 | `build.sqlite-select-joins` | select on SQLite with an inner join, comparisons of boolean columns, a concat and a `valueWhenNull` |
 | `build.oracle-select-joins` | the same select on Oracle |
+| `build.group-by-having` | select with an inner join, a group by, a having and an order by |
+| `build.mysql-group-by-having`, `build.sqlserver-group-by-having`, `build.oracle-group-by-having` | a group by with a having and an order by on MySQL, SQL Server and Oracle |
+| `build.having-select` | a `having(columns => …)` that reads a column of the select inside a select: the derived table |
+| `build.mysql-group-by-select`, `build.oracle-group-by-select` | a correlated select in the group by: by its position on MySQL, in an outer apply on Oracle |
+| `build.connection-per-query` | a new connection for each operation, as with a connection per request |
 | `build.dynamic-condition` | where from `dynamicConditionFor` with `or`, `in` and 5 operators |
 | `convert.params-date` | 20 `Date` parameters (`localDate`, `localDateTime`) |
 | `convert.params-decimal` | 20 decimal parameters (`stringDecimal`, `dnumDecimal`) |

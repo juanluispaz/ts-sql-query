@@ -174,8 +174,8 @@ Invisible HTML comments (render to nothing in Markdown):
   `connectionWithLibraryFunctions` (`libraryFunctions = 'installed'`), so the page shows the SQL with the functions of
   the library. `docs:sql-tabs` writes the tabs of such a page with that SQL.
 - `<!-- doc-code-snippet-template: NAME -->` — on the line **immediately before**
-  a fence, re-routes a snippet **WITHOUT SQL** (a compile-only ```ts, or a
-  ```typescript). Accepts a **comma-separated list** (`mariadb, mysql, oracle`) to
+  a fence, re-routes a snippet **WITHOUT SQL** (a compile-only ```ts, or
+  a ```typescript). Accepts a **comma-separated list** (`mariadb, mysql, oracle`) to
   emit the same snippet into several templates — e.g. a db-specific example that
   only compiles in those connections. (A ```ts **with** dialect SQL is routed by
   its SQL fences, NOT by this directive.)
@@ -331,8 +331,8 @@ Recurring failure patterns:
 1. **Real SQL diff** — the documented SQL is stale → update the fence.
 2. **`Received: ""`** — the ```ts is a *setup fragment* (e.g.
    `const fieldsToPick = { … }`) that doesn't execute a query, but a SQL fence
-   follows it; the extractor pairs the fence with the *immediately-preceding*
-   ```ts, which emits nothing. Left as a **visible failing test on purpose** so
+   follows it; the extractor pairs the fence with the
+   *immediately-preceding* ```ts, which emits nothing. Left as a **visible failing test on purpose** so
    the doc error surfaces; restructure the doc so the fence follows the snippet
    that actually executes (only `//`-only ```ts blocks are auto-dropped).
 

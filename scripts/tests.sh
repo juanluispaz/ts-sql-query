@@ -423,9 +423,9 @@ Narrowing flags (runtime-agnostic — translated for you)
         for you — same spelling under both runtimes, and no SECOND `--`
         to forward it through (under npm it just needs the usual single
         `--` separator every script flag does). Combine with a coord
-        and/or --test-name-pattern to refresh just the tests you mean —
-        unscoped over the full matrix it rewrites every snapshot (the
-        script warns in that case but still proceeds).
+        and/or --test-name-pattern to refresh just the tests you mean:
+        without either it is refused, because it would rewrite every
+        snapshot of the matrix (the coord '*' does it on purpose).
         When the run ends, the script formats (bun run fmt) the code files
         of test/ the run changed, and lists them: a file already changed
         before the run and not written by it is left as it is.
@@ -1102,15 +1102,13 @@ fi
 # resolved at parse time.
 if [ -n "$BAIL" ]; then NARROWING_FLAGS+=("--bail=$BAIL"); fi
 
-# Soft guard: refreshing snapshots across the WHOLE matrix (no coord,
-# no name filter) rewrites every snapshot in ~2.5k files at once — almost
-# never what's intended. Warn but proceed, so deliberate mass-regeneration
-# still works. A coord OR --test-name-pattern scopes the refresh and
-# silences this.
+# Refreshing the snapshots of the whole matrix (no coord, no name filter) rewrites every snapshot of it, which is
+# almost never what is meant: it is refused. The coord '*' says that it is.
 if [ "$UPDATE_SNAPSHOTS" = "on" ] && [ "$FOCUSED" = "off" ] && [ -z "$TEST_NAME_PATTERN" ]; then
-    echo "Warning: --update-snapshots over the full matrix will rewrite every snapshot." >&2
-    echo "  Scope it with a coord (e.g. 'tests postgres/newest/pg …') or" >&2
-    echo "  --test-name-pattern <regex> to refresh only the tests you mean." >&2
+    echo "Error: --update-snapshots without a coord would rewrite every snapshot of the matrix." >&2
+    echo "  Scope it with a coord (e.g. 'tests postgres/newest/pg …') or --test-name-pattern <regex>;" >&2
+    echo "  to rewrite them all on purpose, give the coord '*'." >&2
+    exit 2
 fi
 
 # --no-color: NO_COLOR=1 is honoured by both bun and vitest (and most of

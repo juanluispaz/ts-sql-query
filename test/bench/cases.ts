@@ -368,6 +368,166 @@ export const cases: readonly BenchCase[] = [
         },
     },
     {
+        name: 'build.group-by-having',
+        description: 'select with an inner join, a group by of two columns, a having and an order by',
+        async: false,
+        setup() {
+            const conn = createConnection()
+            return () => {
+                const query = conn
+                    .selectFrom(tCustomer)
+                    .innerJoin(tCompany)
+                    .on(tCompany.id.equals(tCustomer.companyId))
+                    .where(tCompany.country.equals('ES'))
+                    .groupBy(tCustomer.companyId, tCompany.name)
+                    .having(conn.countAll().greaterThan(1))
+                    .select({
+                        companyId: tCustomer.companyId,
+                        companyName: tCompany.name,
+                        customers: conn.countAll(),
+                        lastName: conn.max(tCustomer.lastName),
+                    })
+                    .orderBy('companyName')
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'build.mysql-group-by-having',
+        description: 'select on MySQL with a group by, a having and an order by',
+        async: false,
+        setup() {
+            const conn = createMySqlConnection()
+            return () => {
+                const query = conn
+                    .selectFrom(tMySqlCustomer)
+                    .where(tMySqlCustomer.lastName.startsWith('S'))
+                    .groupBy(tMySqlCustomer.lastName)
+                    .having(conn.countAll().greaterThan(1))
+                    .select({ lastName: tMySqlCustomer.lastName, customers: conn.countAll(), lastId: conn.max(tMySqlCustomer.id) })
+                    .orderBy('lastName')
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'build.sqlserver-group-by-having',
+        description: 'select on SQL Server with a group by, a having and an order by',
+        async: false,
+        setup() {
+            const conn = createMssqlPoolConnection([])
+            return () => {
+                const query = conn
+                    .selectFrom(tSqlServerCustomer)
+                    .where(tSqlServerCustomer.lastName.startsWith('S'))
+                    .groupBy(tSqlServerCustomer.lastName)
+                    .having(conn.countAll().greaterThan(1))
+                    .select({ lastName: tSqlServerCustomer.lastName, customers: conn.countAll(), lastId: conn.max(tSqlServerCustomer.id) })
+                    .orderBy('lastName')
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'build.oracle-group-by-having',
+        description: 'select on Oracle with a group by, a having and an order by',
+        async: false,
+        setup() {
+            const conn = createOracleConnection()
+            return () => {
+                const query = conn
+                    .selectFrom(tOracleCustomer)
+                    .where(tOracleCustomer.lastName.startsWith('S'))
+                    .groupBy(tOracleCustomer.lastName)
+                    .having(conn.countAll().greaterThan(1))
+                    .select({ lastName: tOracleCustomer.lastName, customers: conn.countAll(), lastId: conn.max(tOracleCustomer.id) })
+                    .orderBy('lastName')
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'build.having-select',
+        description: 'select whose having(columns => …) reads a column of the select inside a select: written over a derived table',
+        async: false,
+        setup() {
+            const conn = createConnection()
+            return () => {
+                const query = conn
+                    .selectFrom(tCustomer)
+                    .groupBy(tCustomer.companyId)
+                    .select({ companyId: tCustomer.companyId, customers: conn.countAll() })
+                    .having((columns) => {
+                        const company = conn.subSelectUsing(tCustomer).from(tCompany).where(tCompany.id.equals(columns.companyId)).selectOneColumn(tCompany.id)
+                        return conn.exists(company).and(columns.customers.greaterThan(1))
+                    })
+                    .orderBy('companyId')
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'build.mysql-group-by-select',
+        description: 'select on MySQL grouped by a correlated select, by its position',
+        async: false,
+        setup() {
+            const conn = createMySqlConnection()
+            const other = tMySqlCustomer.as('other')
+            return () => {
+                const value = conn
+                    .subSelectUsing(tMySqlCustomer)
+                    .from(other)
+                    .where(other.id.equals(tMySqlCustomer.companyId))
+                    .selectOneColumn(other.lastName)
+                    .forUseAsInlineQueryValue()
+                const query = conn.selectFrom(tMySqlCustomer).select({ value, customers: conn.countAll() }).groupBy('value').orderBy('value')
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'build.oracle-group-by-select',
+        description: 'select on Oracle grouped by a correlated select, in an outer apply',
+        async: false,
+        setup() {
+            const conn = createOracleConnection()
+            return () => {
+                const value = conn
+                    .subSelectUsing(tOracleCustomer)
+                    .from(tOracleCompany)
+                    .where(tOracleCompany.id.equals(tOracleCustomer.companyId))
+                    .selectOneColumn(tOracleCompany.name)
+                    .forUseAsInlineQueryValue()
+                const query = conn.selectFrom(tOracleCustomer).select({ value, customers: conn.countAll() }).groupBy('value').orderBy('value')
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
+        name: 'build.connection-per-query',
+        description: 'a new connection for each operation, and a select of 2 columns with a condition and an order by',
+        async: false,
+        setup() {
+            return () => {
+                const conn = createConnection()
+                const query = conn
+                    .selectFrom(tCustomer)
+                    .where(tCustomer.companyId.equals(10))
+                    .select({ id: tCustomer.id, firstName: tCustomer.firstName })
+                    .orderBy('firstName')
+                query.params()
+                return query.query()
+            }
+        },
+    },
+    {
         name: 'build.dynamic-condition',
         description: 'select whose where is a dynamicConditionFor filter with or, in, and 5 operators',
         async: false,

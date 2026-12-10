@@ -547,10 +547,9 @@ npm run tests -- postgres/newest/pg/select.basic.test.ts --docker \
 `--update-snapshots` only refreshes the snapshots of the tests the runner
 actually executed, so combining it with `--test-name-pattern <regex>` (or a
 narrow coord) is a safe way to fix one test's inline snapshot without
-churning every other snapshot in the file or cell. Run unscoped over the
-full matrix it rewrites **every** snapshot — the script prints a warning in
-that case but still proceeds, so deliberate mass-regeneration stays
-possible.
+churning every other snapshot in the file or cell. Without a coord or a name
+pattern it is refused, because it would rewrite **every** snapshot of the
+matrix; the coord `'*'` does that on purpose.
 
 Pass-through after `--` remains the right tool for runner-specific flags the
 script doesn't wrap — but for snapshot refresh and test-name filtering,

@@ -423,6 +423,15 @@ if (!existsSync(INDEX)) {
                 return /## (Surface|Sibling API)/.test(r) && !/## Classification/.test(r)
             })(),
         )
+        check(
+            'render: "exposed by" tells the interface of the simplified map from the real one (limit)',
+            /`SelectExpression` \(simplified\).*`SelectExpression`(?! \(simplified)/.test(report(['--search', 'limit', '--classification', 'summary'])),
+        )
+        check(
+            'render: "Direct callers" lists each caller once, with its lines (addOrderBy)',
+            (report(['--search', 'addOrderBy', '--for', 'bare', '--chain', 'strict']).match(/^- `addOrderByClauseFromString` .*:\d+, \d+/gm) ?? []).length ===
+                1,
+        )
         check('render: a missing symbol reads "not found"', /not found/i.test(report(['--search', 'ZzNotARealSymbol_xyz', '--classification', 'summary'])))
 
         // the findings of the review of the searcher (one check each)

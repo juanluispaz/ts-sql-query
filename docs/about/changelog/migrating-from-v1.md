@@ -234,10 +234,15 @@ See [grouping by every non-aggregated column](../../queries/aggregate-and-group-
 .groupBy(tIssue.projectId)
 ```
 
+**`setIfSet` and `setIfHasValue` in an insert.** They only change a column that already has a value, so they no longer count as giving one to a required column: use `set`. The same holds for `setForAllIfSet` and `setForAllIfHasValue` and their `IfValue` forms.
+
+**The result of an upsert that can end up with nothing to update.** After a conditional update of a conflict (`doUpdateSetIfValue`, `doUpdateDynamicSet`, `ignoreIfSet`, …), `returningLastInsertedId()` is `number | null`, and `executeInsertOne()` isn't offered (see [When nothing is left to update](../../queries/insert-on-conflict.md#when-nothing-is-left-to-update)).
+
 **Result types:**
 
 - `connection.average(...)` and `connection.averageDistinct(...)` always return `number`. Drop an annotation that says `bigint` or a type of yours.
 - Nested projections go up to [5 levels](../../queries/complex-projections.md), counting the object passed to `select`.
+- `in` and `notIn` of an optional column with a subquery are optional: selected, the property may be missing.
 - `params()` of a query gives `unknown[]` instead of `any[]`: check a parameter before using it as a given type, or cast it.
 
 ### Type adapters and the transforms of the connection
@@ -306,6 +311,7 @@ Everything in this section compiles, and nothing warns you about it. Each item s
 10. **`MockQueryRunner` throws outside a transaction.** [Tests with MockQueryRunner](#tests-with-mockqueryrunner).
 11. **A method called on a query without using what it returns changes nothing.** A query is immutable: each method returns a new one. [A query is immutable](#a-query-is-immutable).
 12. **The error of a `disallow…` method has other properties:** `disallowedIndex` is `disallowedRowIndex`, and `disallowedPropery` is `disallowedProperty`. [Errors](#errors).
+13. **Oracle: a table or a column created quoted in lower case isn't found**, when its name is a word v1 quoted. [Quoted names](#oracle-the-names-created-quoted-in-lower-case).
 
 ### Set the version of your database
 
@@ -397,6 +403,8 @@ const [updated, deleted] = await connection.transaction(async () => {
 | What a `disallow…` method refused | `error.disallowedPropery`; in an insert of several rows, `error.disallowedIndex` | `error.disallowedProperty`; [`error.disallowedRowIndex`](../../queries/insert.md#the-row-that-failed) |
 | `error.cause` | The error of the driver; in a transaction, a `ChainedError` around it | The error of the driver, once |
 | An error your code throws inside `connection.transaction(...)` | Wrapped: a `ChainedError` with yours in `cause` | Yours, as you threw it |
+
+**A failure arrives through the promise.** The `execute*` methods, `transaction`, `commit` and `rollback` reject instead of throwing when they are called, also for a query that can't be built. With `await` inside a `try` nothing changes; a promise you ignore becomes an unhandled rejection ([docs](../../api/error-management/overview.md#how-each-error-arrives)).
 
 The two to search for are comparisons with `error.message` and reads of `error.cause` around a transaction. If you only looked at the error of the driver, this is now one line for every database:
 
@@ -499,6 +507,10 @@ class DBConnection extends OracleConnection<'DBConnection'> {
     protected override uuidStrategy = 'custom-functions' as const
 }
 ```
+
+### Oracle: the names created quoted in lower case
+
+v1 quoted some words that Oracle accepts as a name, like `plan` or `body`; v2 doesn't. A table or a column created quoted, in lower case, with one of them is then looked up in upper case, and Oracle doesn't find it. Declare it with its quotes, `this.column('"plan"', 'string')` (see [Quoting identifiers](../../configuration/connection.md#quoting-identifiers)).
 
 ### SQLite: the zone of the dates and times
 

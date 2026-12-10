@@ -15,6 +15,10 @@ The sections go from what changes the rows to what only changes the text:
 
 v1 emitted these wrong, or did what wasn't asked. Check any code that relied on the old result.
 
+**Compound selects:**
+
+- `a.union(b).intersect(c)` is `(a union b) intersect c`, and `a.except(b.union(c))` is `a except (b union c)`, on every database. v1 wrote the selects one after the other, without grouping, so PostgreSQL, MySQL, MariaDB and SQL Server did the `intersect` first, and a compound used as an operand was read as part of the chain. **The rows can be others** ([docs](../../queries/compound-select.md#combining-more-than-two-selects)).
+
 **Conditions:**
 
 - **A comparison of an `int` with a value that isn't an integer no longer throws.** `.equals(1.5)`, `.in([1.5])`, `.greaterThan(NaN)` and the same in a dynamic condition threw `Invalid int value to send to the db` in v1. Now the value is sent, and `.equals(1.5)` finds no row, as the same SQL does, where your code used to get an error. Writing such a value (`set`, and `const`) still throws.
@@ -33,6 +37,7 @@ v1 emitted these wrong, or did what wasn't asked. Check any code that relied on 
 
 **Writes:**
 
+- MySQL, MariaDB: an update whose values read the columns it writes, like `set({ name: tProject.slug, slug: tProject.name })`, reads the row before the update, as on the other databases. In v1 each assignment read what an earlier one had written, so that update left both columns equal ([MySQL](../../databases/mysql/index.md#the-set-of-an-update-reads-the-row-before-the-update), [MariaDB](../../databases/mariadb/index.md#the-set-of-an-update-reads-the-row-before-the-update)).
 - `ignoreIfHasNoValueWhen(true, 'column')` did the opposite in v1: it wrote the column without a value (as `NULL`), and left out the one with a value.
 - `.onConflictOn(column).doUpdateSet({})`, with nothing to set, was a plain insert that failed on the conflict. It is now `on conflict do nothing`; `insert ignore` on MySQL and MariaDB.
 - `executeInsert(min, max)` counts the real rows. v1 counted any plain insert as one row, so `executeInsert(5)` failed after inserting 7, and `executeInsert(0, 2)` passed.
@@ -66,6 +71,8 @@ These give other results on purpose. A property of the connection brings back th
 | Oracle | `.replaceAll(...)` and `.replaceAllInsensitive(...)` are `NULL` when the text to look for or the replacement is `NULL`; v1 gave the text (a `NULL` text to look for) or deleted each match (a `NULL` replacement) | [`ignoreNullInConcat = true`](../../databases/oracle/index.md#replaceall-and-null) |
 | Every database | In an object whose values come from the same left join, `isNull()`, `isNotNull()` and `valueWhenNull(…)` of a column required in its table (and what is computed from them), and `count`, `countAll`, `countDistinct` and `aggregateAsArray…` keep the object when the join finds no row, with the columns of the join optional in it; v1 left the object out, so their value for that case never arrived. `{ assignee: { id: assignee.id, name: assignee.fullName.valueWhenNull('Unassigned') } }` gives `{ assignee: { name: 'Unassigned' } }` for an issue without assignee, so code that tested `!r.assignee` to find those rows no longer finds them. An element of `aggregateAsArray` with such a value is no longer left out | Mark a column of the join with [`asRequiredInOptionalObject()`](../../queries/complex-projections.md#a-value-about-the-missing-row-keeps-the-object), or test the value itself |
 | SQL Server, Oracle | `.replaceAll(...)` is case-sensitive even in a case-insensitive database | [`replaceCollation = ''`](../../configuration/collations.md#replacecollation-sql-server-and-oracle) |
+| SQL Server | A uuid and its text are given in lower case; v1 gave the upper case of a `uniqueidentifier` | [`useUpperCaseUuid = true`](../../databases/sqlserver/index.md#uuid-management) |
+| MariaDB, MySQL, Oracle, SQLite | With the uuid strategy `'string'`, the text of a uuid is sent and read in lower case; v1 left it as it was | [The strategy `'string as sent'`](../../configuration/data-types.md#uuid-values) |
 | SQL Server | `.length()` counts trailing blanks | [`excludeTrailingBlanksInLength = true`](../../databases/sqlserver/index.md#length-and-trailing-blanks) |
 | Oracle | A `localTime` is stored on 1972-01-01, the date Oracle keeps a time of the day on; v1 stored it on 1970-01-01, so a time v1 wrote doesn't match a comparison with one of v2, and orders before it | [`dateOfStoredTimes = '1970-01-01'`](../../databases/oracle/index.md#a-time-of-the-day) |
 | PostgreSQL, MySQL, MariaDB | `.round()` over a floating-point value breaks ties away from zero | `usePlatformDependentRound = true` ([PostgreSQL](../../databases/postgresql/index.md#rounding-behavior), [MySQL](../../databases/mysql/index.md#rounding-behavior), [MariaDB](../../databases/mariadb/index.md#rounding-behavior)) |

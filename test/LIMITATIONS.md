@@ -263,24 +263,33 @@ against a real `mcr.microsoft.com/mssql/server:2025-latest` container:
 `select … order by col, @p` fails, while wrapping the term in any
 expression — `order by col, @p + 0` — succeeds.
 
-The library never writes a bare parameter there from a value source:
-`orderBy` of a constant adds nothing to the query (a constant doesn't
-change the order), and any other value source is an expression. Nor
-from the name of a column of the select that is a constant: it is
-written as its alias, or, for a decimal or a money (converted in the
-result), as `cast(@0 as decimal(p, s))`, which a real SQL Server 2025
-accepts. What
+The library never writes a bare parameter there from a value source of
+its own: a constant in the order by doesn't compile (it doesn't change the
+order), and any other value source is an expression. Nor from the name of
+a column of the select that is a constant: it is written as its alias,
+or, for a decimal or a money (converted in the result), as
+`cast(@0 as decimal(p, s))`, which a real SQL Server 2025 accepts. What
 remains is SQL the user writes: a `rawFragment` whose text is only an
 embedded value source (`` rawFragment`${const(1, 'int')}` ``) renders a
 bare `@param` (a typed fragment of only constants is a constant, and
-doesn't compile there). Affects the
-`*-order-by-raw-fragment-embedding-value-source` tests of `select.compound`
-and `order-by-a-raw-fragment-of-only-an-integer-then-a-column` of
-`select.order-by.variants`. It stays as the user wrote it: a raw fragment
-is SQL the library doesn't read, and SQL Server answers with an error,
-never with other rows. MariaDB and MySQL write that term `? + 0` because
-there the result would be wrong without an error: the drivers write the
-value in the SQL, where an integer alone is the position of a column.
+doesn't compile there), and one that is only a literal of a boolean
+(`` rawFragment`${true()}` ``) renders `convert(bit, 1)`, which SQL Server
+rejects as a constant expression: `Msg 408 … A constant expression was
+encountered in the ORDER BY list` (raw SQL on SQL Server 2019 and 2025).
+PostgreSQL rejects that `true` too, `non-integer constant in ORDER BY`
+(42601, the engine of the newest cells and PGlite). Affects the
+`*-order-by-raw-fragment-embedding-value-source` tests of
+`select.compound`, and `order-by-a-raw-fragment-of-only-an-integer-then-a-column`
+and `order-by-a-raw-fragment-of-only-true-then-a-column` of
+`select.order-by.variants` (the second also on PostgreSQL). It stays as
+the user wrote it: a raw fragment is SQL the library doesn't read, and
+SQL Server and PostgreSQL answer with an error, never with other rows.
+MariaDB and MySQL write a parameter of a number there `? + 0`, and
+MariaDB, MySQL before 8.0, SQLite and Oracle without
+its native boolean a literal of a boolean `true + 0` or `1 + 0`, because
+there the result would be wrong without an error: an integer alone (the
+value of a parameter, which mysql2 and mariadb write in the SQL) is the
+position of a column, and `true` too on MariaDB and MySQL 5.7.
 
 
 ## Query introspection (`isAllowed`, `hasAggregation`) has no public API yet — tests reach internals via a single helper

@@ -20,6 +20,7 @@ import { TsSqlProcessingError } from '../../errors/TsSqlError.js'
 import type { AnyValueSource } from '../../typeSystem/valueSource.js'
 import { classOf } from '../../nodes/adaptedTypeClass.js'
 import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
+import { isBigintClass, isBooleanClass, isDoubleClass, isEnumClass, isIntClass, valuesOfEnumClass } from '../../typeSystem/familyQuestions.js'
 import { isZeroDuration } from '../../values/temporal/durationValues.js'
 import {
     hasOnlyConstantFields,
@@ -54,15 +55,6 @@ function parameterMayBeAPosition(typeClass: DataTypeClass): boolean {
         }
     }
     return false
-}
-
-/** The column the value is written as: the column itself, or the one under a wrapper that writes its value as it is (`asOptional()`) */
-function columnWrittenBy(value: AnyValueSource): ColumnNode | undefined {
-    let node: SqlPart = nodeOf(value)
-    while (node instanceof NoopNode || node instanceof AllowWhenNode) {
-        node = node.receiver
-    }
-    return node instanceof ColumnNode ? node : undefined
 }
 
 interface UpdateAssignment {
@@ -109,12 +101,14 @@ export class AbstractMySqlMariaDBSqlBuilder<CONFIG extends ConnectionConfigurati
     protected supportCastAsDouble(): boolean {
         return false
     }
-    protected override supportConstantInGroupBy(): boolean {
-        // mysql2 and mariadb write the value of a parameter in the SQL, and an integer there is the position of a column
-        return false
-    }
-    protected override groupByOfConstantsOnly(): string {
-        return ' group by null'
+    protected override appendValueTerm(sql: string, term: SqlPart, context: SqlBuildContext): string {
+        // mysql2 and mariadb write the value of a parameter in the SQL, where an integer alone (a boolean too, on MariaDB and
+        // MySQL 5.7) is the position of a column of the select: see README.md, "A value alone in the group by or the order by"
+        const dataType = term.dataTypeOfItsParameter()
+        if (dataType !== undefined) {
+            return parameterMayBeAPosition(dataType) ? sql + ' + 0' : sql
+        }
+        return super.appendValueTerm(sql, term, context)
     }
     protected override buildSelectGroupBy(
         query: PlainSelectData,

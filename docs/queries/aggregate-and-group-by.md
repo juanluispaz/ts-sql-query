@@ -731,10 +731,12 @@ There are three ways of writing the group by. The first two refer to the columns
 | Way | Where it goes | What it groups by |
 |---|---|---|
 | [`.groupByNonAggregatedColumns()`](#grouping-by-every-non-aggregated-column) | After the `select` | Every column of the select that isn't an aggregate and refers to a table or view |
-| [`.groupBy('companyId')`](#grouping-by-the-columns-of-the-select) | After the `select` | The columns of the select with those property names. A property in a nested object is written with its path, like `'company.id'`. A property that is an aggregate isn't accepted |
+| [`.groupBy('companyId')`](#grouping-by-the-columns-of-the-select) | After the `select` | The columns of the select with those property names. A property in a nested object is written with its path, like `'company.id'`. A property that is an aggregate or a constant isn't accepted |
 | [`.groupBy(tCustomer.companyId)`](#group-by-with-the-expressions) | Before or after the `select` | The columns or expressions you give, which don't need to be in the select |
 
-The ways can be combined. `groupBy` can be written several times, and each one adds its columns to the group by; `groupByNonAggregatedColumns()` adds only the columns that aren't grouped yet. With a `groupBy(tCustomer.lastName)` next to it, the query is also grouped by a column it doesn't return.
+The ways can be combined. `groupBy` can be written several times, and each one adds its columns to the group by; after the `select` one call can mix names and values, like `groupBy('companyId', tCustomer.lastName)`. `groupByNonAggregatedColumns()` adds only the columns that aren't grouped yet. With a `groupBy(tCustomer.lastName)` next to it, the query is also grouped by a column it doesn't return.
+
+A constant is the same in every row, so it doesn't change the groups: `groupBy(connection.const(1, 'int'))`, an operation of constants or `connection.currentDate()` doesn't compile, with the error `groupBy of a constant adds nothing: its value is the same in every row`, and neither does `orderBy` of one. A [fragment](sql-fragments.md#inline-fragments) whose `${...}` are all constants, or that has none, is a constant too. A value of no table the library can't know is the same in every row, like `connection.random()` or a select used as a value, is written as it is.
 
 The third way is the one to use for grouping by something you don't return. Here the customers are grouped by company, without returning the company:
 

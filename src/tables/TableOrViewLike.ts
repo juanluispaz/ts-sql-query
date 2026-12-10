@@ -1,4 +1,4 @@
-import type { NAnyNoTableOrViewRequired, NDB, NGetDBFrom, NNoTableOrViewRequired, NSource } from '../vocabulary/sourceName.js'
+import type { NAnyNoTableOrViewRequired, NDB, NGetDBFrom, NNoTableOrViewRequiredOrConstant, NSource } from '../vocabulary/sourceName.js'
 import type { HasSource } from '../vocabulary/sources.js'
 import type { CompileError } from '../vocabulary/compileErrors.js'
 import type { connection, tableOrView, source, sourceKind, outerSources } from '../vocabulary/marks.js'
@@ -67,7 +67,7 @@ export type OuterSourcesOf<SOURCE extends NSource> = Exclude<SOURCE, NAnyNoTable
 /** The sources OUTER of the outer query as a member of REQUIRED; never when there are none */
 export type OuterSourcesRequired<OUTER extends NSource> = [OUTER] extends [never] ? never : 0 extends 1 & OUTER ? never : HasSource<OUTER>
 
-export interface NoTableOrViewRequired<DB extends NDB> extends ViewLike<NNoTableOrViewRequired<DB>> {}
+export interface NoTableOrViewRequired<DB extends NDB> extends ViewLike<NNoTableOrViewRequiredOrConstant<DB>> {}
 
 export type NoTableOrViewRequiredOfSameDB<SOURCE extends HasSource<any>> = NoTableOrViewRequired<NGetDBFrom<SOURCE[typeof source]>>
 

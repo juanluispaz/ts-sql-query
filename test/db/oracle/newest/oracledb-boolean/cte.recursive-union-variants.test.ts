@@ -859,9 +859,9 @@ describe(ctx.label, () => {
 
     test('recursive-result-order-by-value-source-secondary', async () => {
         // `orderBy(<no-table valueSource>)` on a recursive result orders the outer
-        // `select ... from <cte>`. A benign no-table expression (`const(1).add(0)`) is used as a
-        // secondary key after `orderBy('id')`, so the result stays ordered by id
-        // while the constant ORDER BY term is exercised. The anchor selects issues
+        // `select ... from <cte>`. A random value (one that is the same in every row adds nothing)
+        // is used as a secondary key after `orderBy('id')`, so the result stays ordered by id
+        // while the no-table ORDER BY term is exercised. The anchor selects issues
         // 1, 2, 3 and the recursion adds no rows, so the order is deterministic.
         const expected = [
             { id: 1, title: 'Update hero copy' },
@@ -878,48 +878,11 @@ describe(ctx.label, () => {
                 connection.selectFrom(tIssue).join(parent).on(tIssue.parentId.equals(parent.id)).select({ id: tIssue.id, title: tIssue.title }),
             )
             .orderBy('id')
-            .orderBy(connection.const(1, 'int').add(0))
+            .orderBy(connection.random())
             .executeSelectMany()
 
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive_select_1(id, title) as (select id as id, title as title from issue where id in (:0, :1, :2) union all select issue.id as id, issue.title as title from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as "id", title as "title" from recursive_select_1 order by "id", :3 + :4"`,
-        )
-        expect(ctx.lastParams).toMatchInlineSnapshot(`
-          [
-            1,
-            2,
-            3,
-            1,
-            0,
-          ]
-        `)
-        assertType<Exact<typeof result, Array<{ id: number; title: string }>>>()
-        expect(result).toEqual(expected)
-    })
-
-    test('recursive-result-order-by-a-constant-adds-nothing', async () => {
-        // A constant doesn't change the order: `orderBy` of one adds nothing to the query on a recursive result. An
-        // integer is not the position of a column of the select (the title, second here, would order 3, 2, 1)
-        const expected = [
-            { id: 1, title: 'Update hero copy' },
-            { id: 2, title: 'Redesign navbar' },
-            { id: 3, title: 'Migrate to ESM' },
-        ]
-        ctx.mockNext(expected)
-        const connection = ctx.conn
-        const result = await connection
-            .selectFrom(tIssue)
-            .where(tIssue.id.in([1, 2, 3]))
-            .select({ id: tIssue.id, title: tIssue.title })
-            .recursiveUnionAll((parent) =>
-                connection.selectFrom(tIssue).join(parent).on(tIssue.parentId.equals(parent.id)).select({ id: tIssue.id, title: tIssue.title }),
-            )
-            .orderBy(connection.const(2, 'int'))
-            .orderBy('id')
-            .executeSelectMany()
-
-        expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"with recursive_select_1(id, title) as (select id as id, title as title from issue where id in (:0, :1, :2) union all select issue.id as id, issue.title as title from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as "id", title as "title" from recursive_select_1 order by "id""`,
+            `"with recursive_select_1(id, title) as (select id as id, title as title from issue where id in (:0, :1, :2) union all select issue.id as id, issue.title as title from issue join recursive_select_1 on issue.parent_id = recursive_select_1.id) select id as "id", title as "title" from recursive_select_1 order by "id", dbms_random.value"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [

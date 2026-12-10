@@ -869,23 +869,20 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
         if (groupBy.length <= 0) {
             return ''
         }
-        const constantsAllowed = this.supportConstantInGroupBy()
-        let result = ''
+        let result = ' group by '
         for (let i = 0, length = groupBy.length; i < length; i++) {
             const entry = groupBy[i]!
-            if (!constantsAllowed && nodeOf(entry).isConstValue()) {
-                // A constant doesn't change the groups
-                continue
+            if (i > 0) {
+                result += ', '
             }
-            const selectColumn = selectColumnsSql?.get(entry)
+            const selectColumn = this.groupBySelectColumn(query, entry, selectColumnsSql)
             if (selectColumn) {
                 result += this.appendGroupBySelectColumn(entry, selectColumn, context, isOutermostQuery)
             } else {
-                result += this.appendSelectColumn(entry, context, undefined, isOutermostQuery)
+                result += this.appendValueTerm(this.appendSelectColumn(entry, context, undefined, isOutermostQuery), nodeOf(entry), context)
             }
         }
-        // Grouped only by constants: one group of every row, and none without rows, as the group by of a constant
-        return result || this.groupByOfConstantsOnly()
+        return result
     }
     /** The two queries of a compound query joined by its operator, without its order by and its limit */
     protected buildCompoundCore(
@@ -1659,11 +1656,18 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             }
             return context.namesResultColumns ? this.appendResultColumnAliasOf(expression, context) : this.appendColumnAlias(expression, context)
         } else if (isValueSource(expression)) {
-            const result = this.appendSql(nodeOf(expression), context, false)
-            return result
+            if (context.orderByOnWrapper) {
+                const derivedTable = context.havingOverADerivedTable
+                const name = derivedTable && derivedTable.query === query ? valueOverTheDerivedTable(derivedTable, nodeOf(expression)) : undefined
+                if (name !== undefined) {
+                    return name
+                }
+            }
+            const node = nodeOf(expression)
+            return this.appendValueTerm(this.appendSql(node, context, false), node, context)
         } else {
-            const result = this.appendRawFragment(expression, context)
-            return result
+            const part = this.rawFragmentPartOf(expression)
+            return this.appendValueTerm(this.appendSql(part, context, false), part.onlyValue() ?? part, context)
         }
     }
     private appendOrderByColumnAliasInsensitive(entry: OrderByEntry, query: SelectData, context: SqlBuildContext): string {
@@ -1858,13 +1862,24 @@ export abstract class AbstractSelectSqlBuilder<CONFIG extends ConnectionConfigur
             return false
         }
     }
-    /** Whether a constant can be a term of the group by; without it, it is left out (see README.md, "A plain select") */
-    protected supportConstantInGroupBy(): boolean {
-        return true
+    /**
+     * A term of the group by or of the order by given as a value, not as a name of the select: `term` is what it writes
+     * (the value of a raw fragment that is only `${x}`). See README.md, "A value alone in the group by or the order by"
+     */
+    protected appendValueTerm(sql: string, term: SqlPart, _context: SqlBuildContext): string {
+        const operation = term.operationName()
+        if ((operation === 'trueLiteral' || operation === 'falseLiteral') && this.booleanLiteralIsAPosition()) {
+            return sql + ' + 0'
+        }
+        return sql
     }
-    /** The group by of a select grouped only by constants, when a constant isn't a term of the group by */
-    protected groupByOfConstantsOnly(): string {
-        return ' group by ()'
+    /**
+     * The literal of a boolean alone in the group by or the order by is the position of a column of the select (a number
+     * 1 / 0, or `true` / `false` on MariaDB and MySQL before 8.0): see README.md, "A value alone in the group by or the
+     * order by"
+     */
+    protected booleanLiteralIsAPosition(): boolean {
+        return false
     }
     /** The database takes an alias of the select inside an expression of the order by (see README.md, "The order by and its wrappers") */
     protected supportOrderByColumnAliasInExpression(): boolean {

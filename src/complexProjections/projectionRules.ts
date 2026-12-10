@@ -1,5 +1,5 @@
 import type { RequiredKeys } from '../vocabulary/objectTypes.js'
-import type { NAggregateFrom, NAnyLeftJoin, NNoTableOrViewRequiredFrom } from '../vocabulary/sourceName.js'
+import type { NAggregateFrom, NAnyLeftJoin, NIsWithColumnOfNoTable, NNoTableOrViewRequiredFrom } from '../vocabulary/sourceName.js'
 import type { OptionalType, ValueSourceOf, TypedValueSource, ValueSourceOfOptionality } from '../typeSystem/valueSource.js'
 
 // See README.md, "The projection rules" and "The run-time twins"
@@ -22,6 +22,8 @@ export type AllFromSameLeftJoinWithOriginallyRequired<TYPE> = true extends Conta
                 ? IsOriginallyRequired<OPTIONAL_TYPE>
                 : false
             ) : SOURCE extends NNoTableOrViewRequiredFrom<SOURCE> | NAggregateFrom<SOURCE>
+                ? never
+                : NIsWithColumnOfNoTable<SOURCE> extends true
                 ? never
                 : false
         : never
@@ -81,7 +83,9 @@ type ContainsRequired5<TYPE> = FalseWhenNever<
 // Every key, also one a pick makes optional: the object read with that key keeps itself (see README.md, "The projection rules")
 type ContainsRequiredOutsideRow<TYPE> = { [K in keyof TYPE]-?: TYPE[K] extends ValueSourceOfOptionality<infer OPTIONAL_TYPE> | undefined ? IsRequiredOutsideRow<OPTIONAL_TYPE> : false }[keyof TYPE]
 
-type InnerTables<TYPE> = ({ [K in RequiredKeys<TYPE>]-?: TYPE[K] extends ValueSourceOf<infer SOURCE> | undefined ? Exclude<SOURCE, NAggregateFrom<SOURCE>> : never})[RequiredKeys<TYPE>]
+type InnerTables<TYPE> = ({ [K in RequiredKeys<TYPE>]-?: TYPE[K] extends ValueSourceOf<infer SOURCE> | undefined ? TableSource<SOURCE> : never})[RequiredKeys<TYPE>]
+
+type TableSource<SOURCE extends string> = SOURCE extends NAggregateFrom<SOURCE> ? never : NIsWithColumnOfNoTable<SOURCE> extends true ? never : SOURCE
 
 type IsRequiredInOptionalObject<OPTIONAL_TYPE extends OptionalType> =
     'any' extends OPTIONAL_TYPE ? never :

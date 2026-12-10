@@ -142,6 +142,9 @@ abstract class ConstBaseNode extends ValueSourceNode {
     override operationName(): keyof SqlOperation {
         return 'constant'
     }
+    override dataTypeOfItsParameter(): DataTypeClass | undefined {
+        return this.valuePart === undefined ? classOf(this.valueSource) : undefined
+    }
     override isConstValue(): boolean {
         return true
     }

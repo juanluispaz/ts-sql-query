@@ -30,7 +30,9 @@ describe('OrderByOfWrapper', () => {
             .selectFrom(tCustomer)
             .select({ id: tCustomer.id })
             .union(conn.selectFrom(tCustomer).select({ id: tCustomer.id }))
-            .orderBy(firstName)
+            // A select that refers to no row of the query is the same in every row and adds nothing to the order:
+            // with a random value it orders
+            .orderBy(conn.fragmentWithType('string', 'required').sql`${firstName} || ${conn.random()}`)
             .executeSelectMany()
         expect(lastQuery).toContain('(select first_name as result from customer order by lower(first_name) limit $1)')
     })

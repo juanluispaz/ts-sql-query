@@ -429,10 +429,11 @@ describe(ctx.label, () => {
 
     test('compound-order-by-value-source-secondary', async () => {
         // `orderBy(valueSource)` on a compound — the no-table-required ValueSource
-        // overload. A compound can only order by result columns / no-table expressions, so
-        // the value source is exercised as a benign no-table secondary key after
-        // a primary `orderBy('label')`; the result stays deterministic (label asc)
-        // while the second ORDER BY item pins the overload's emission.
+        // overload. A compound can only order by result columns / no-table expressions, and
+        // one that is the same in every row adds nothing, so the value source is a random
+        // value, a secondary key after a primary `orderBy('label')`; the result stays
+        // deterministic (label asc, every label different) while the second ORDER BY item
+        // pins the overload's emission.
         const expected = [
             { label: 'Document /v2/users' },
             { label: 'Internal tools' },
@@ -449,43 +450,11 @@ describe(ctx.label, () => {
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label')
-            .orderBy(ctx.conn.const(1, 'int').add(0))
+            .orderBy(ctx.conn.random())
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, $1 + $2"`,
+            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, random()"`,
         )
-        expect(ctx.lastParams).toMatchInlineSnapshot(`
-          [
-            1,
-            0,
-          ]
-        `)
-        assertType<Exact<typeof result, Array<{ label: string }>>>()
-        expect(result).toEqual(expected)
-    })
-
-    test('compound-order-by-a-constant-adds-nothing', async () => {
-        // A constant doesn't change the order: `orderBy` of one adds nothing to the query, neither a term nor the
-        // wrap of the compound. An integer is not the position of a column of the select (there is no second one)
-        const expected = [
-            { label: 'Document /v2/users' },
-            { label: 'Internal tools' },
-            { label: 'Legacy app' },
-            { label: 'Marketing site' },
-            { label: 'Migrate to ESM' },
-            { label: 'Public API' },
-            { label: 'Redesign navbar' },
-            { label: 'Update hero copy' },
-        ]
-        ctx.mockNext(expected)
-        const result = await ctx.conn
-            .selectFrom(tProject)
-            .select({ label: tProject.name })
-            .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
-            .orderBy(ctx.conn.const(2, 'int'))
-            .orderBy('label')
-            .executeSelectMany()
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select name as label from project union select title as label from issue order by label"`)
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ label: string }>>>()
         expect(result).toEqual(expected)
@@ -958,9 +927,10 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
     test('compound-order-by-value-source-with-explicit-mode', async () => {
-        // A compound `orderBy(valueSource, <mode>)`: the value source forces the `select * from
-        // (...)` wrap and the mode rides on the secondary item. Primary `orderBy('label')` keeps the
-        // result deterministic (ascending labels).
+        // A compound `orderBy(valueSource, <mode>)`: the value source (a random value: one that is
+        // the same in every row adds nothing) forces the `select * from (...)` wrap and the mode
+        // rides on the secondary item. Primary `orderBy('label')` keeps the result deterministic
+        // (ascending labels, every one different).
         const expected = [
             { label: 'Document /v2/users' },
             { label: 'Internal tools' },
@@ -977,17 +947,12 @@ describe(ctx.label, () => {
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label')
-            .orderBy(ctx.conn.const(1, 'int').add(0), 'desc')
+            .orderBy(ctx.conn.random(), 'desc')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, $1 + $2 desc"`,
+            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, random() desc"`,
         )
-        expect(ctx.lastParams).toMatchInlineSnapshot(`
-          [
-            1,
-            0,
-          ]
-        `)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ label: string }>>>()
         expect(result).toEqual(expected)
     })
@@ -1047,10 +1012,10 @@ describe(ctx.label, () => {
     })
 
     test('compound-value-source-order-by-wrap-with-limit', async () => {
-        // A compound value-source order-by (the no-table `const(1).add(0)` secondary key)
-        // forces the `select * from (...) as o_1_` wrap; chaining `limit(2)` pages the
-        // wrapped result. Primary `orderBy('label')` keeps it deterministic — the first
-        // two ascending labels come back.
+        // A compound value-source order-by (a no-table random secondary key: one that is the
+        // same in every row adds nothing) forces the `select * from (...) as o_1_` wrap;
+        // chaining `limit(2)` pages the wrapped result. Primary `orderBy('label')` keeps it
+        // deterministic — the first two ascending labels come back.
         const expected = [{ label: 'Document /v2/users' }, { label: 'Internal tools' }]
         ctx.mockNext(expected)
         const result = await ctx.conn
@@ -1058,16 +1023,14 @@ describe(ctx.label, () => {
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label')
-            .orderBy(ctx.conn.const(1, 'int').add(0))
+            .orderBy(ctx.conn.random())
             .limit(2)
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, $1 + $2 limit $3"`,
+            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, random() limit $1"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
-            1,
-            0,
             2,
           ]
         `)
@@ -1585,11 +1548,9 @@ describe(ctx.label, () => {
     })
 
     test('compound-order-by-value-source-collate-secondary', async () => {
-        // `.collate(name)` on a no-table value source as a compound ORDER BY term:
-        // a benign constant secondary key after `orderBy('label')`, so the result
-        // stays deterministic (label asc) while the collated expression pins the
-        // compound-order-by emission — the path that must emit the `collate` on the
-        // value source rather than drop or misplace it.
+        // `.collate(name)` on a no-table value source that changes in each row, as a compound ORDER BY term after
+        // `orderBy('label')`: the term stays, with the `collate` written on the value source; the labels ascending,
+        // as each label is unique.
         const expected = [
             { label: 'Document /v2/users' },
             { label: 'Internal tools' },
@@ -1601,21 +1562,18 @@ describe(ctx.label, () => {
             { label: 'Update hero copy' },
         ]
         ctx.mockNext(expected)
+        const randomText = ctx.conn.fragmentWithType('string', 'required').sql`cast(${ctx.conn.random()} as text)`
         const result = await ctx.conn
             .selectFrom(tProject)
             .select({ label: tProject.name })
             .union(ctx.conn.selectFrom(tIssue).select({ label: tIssue.title }))
             .orderBy('label')
-            .orderBy(ctx.conn.const('a', 'string').collate('C'))
+            .orderBy(randomText.collate('C'))
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, $1 collate "C""`,
+            `"select * from (select name as label from project union select title as label from issue) as o_1_ order by label, (cast(random() as text)) collate "C""`,
         )
-        expect(ctx.lastParams).toMatchInlineSnapshot(`
-          [
-            "a",
-          ]
-        `)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof result, Array<{ label: string }>>>()
         expect(result).toEqual(expected)
     })

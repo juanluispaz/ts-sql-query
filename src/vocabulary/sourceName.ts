@@ -37,6 +37,7 @@ import type { DataToProject } from '../complexProjections/dataToProject.js'
  *
  * Special source of data:
  * - NNoTableOrViewRequired:  $DB_TYPE:DB_$NAME/noTableOrViewRequired/
+ * - NConstant:               $DB_TYPE:DB_$NAME/noTableOrViewRequired/constant/
  * - NOldValues:              $DB_TYPE:DB_$NAME/oldValues:$NAME/
  * - NValuesForInsert:        $DB_TYPE:DB_$NAME/valuesForInsert:$NAME/
  * - NRecursive:              $DB_TYPE:DB_$NAME/recursive/
@@ -61,9 +62,39 @@ type NWith<DB extends string /* IDB */, NAME extends string> = `${DB}with:${NAME
 export type NWithFrom<SOURCE extends NSource, NAME extends string> = NWith<NGetDBFrom<SOURCE>, NAME>
 export type NAlias<SOURCE extends string /* NSource without alias*/, ALIAS extends string> = `${SOURCE}alias:${ALIAS}/`
 export type NMaybyAliased<SOURCE extends string /* NSource without alias*/> = `${SOURCE}${any}`
+/**
+ * The source of a value that reads no table or view and isn't known to be the same in every row: `random()`, a value of
+ * a sequence, a select used as a value, and what takes one of them in an operation
+ */
 export type NNoTableOrViewRequired<DB extends NDB> = `${DB}noTableOrViewRequired/`
-export type NAnyNoTableOrViewRequired = `${any}/noTableOrViewRequired/`
-export type NNoTableOrViewRequiredFrom<SOURCE extends NSource> = NNoTableOrViewRequired<NGetDBFrom<SOURCE>>
+/** The source of a value that reads no table or view, a constant or not */
+export type NAnyNoTableOrViewRequired = `${string}/noTableOrViewRequired/${string}`
+/**
+ * The source of a value that is the same in every row of the query: `const`, `currentDate()`, a fragment whose `${}` are
+ * all constants, an operation of constants. It is `noTableOrViewRequired/` with a modifier, so what recognises a value
+ * of no table by its pattern recognises it too. A value is a constant when every member of its source is one (see
+ * README.md, "A constant")
+ */
+export type NConstant<DB extends NDB> = `${DB}noTableOrViewRequired/constant/`
+/**
+ * Whether the source is of a constant: each of its members is one (never and any aren't). Written with Extract and
+ * Exclude so that a source still generic, of a table given as a type parameter, gives false
+ */
+export type NIsConstant<SOURCE extends NSource> = [Extract<SOURCE, `${string}/noTableOrViewRequired/constant/`>] extends [never]
+    ? false
+    : [Exclude<SOURCE, `${string}/noTableOrViewRequired/constant/`>] extends [never]
+      ? true
+      : false
+/** The source without its constants: what a select gives as its source to the query that uses it as a value */
+export type NWithoutConstant<SOURCE extends NSource> = SOURCE extends `${string}/noTableOrViewRequired/constant/` ? never : SOURCE
+/**
+ * What a position that takes a value of no table of the database accepts: of no table, or a constant. Written as a
+ * conditional so a hover and an error show the two texts, not the name of this type (a union of two aliases keeps its
+ * name when the database is still a type parameter of the connection)
+ */
+export type NNoTableOrViewRequiredOrConstant<DB extends NDB> = DB extends NDB ? NNoTableOrViewRequired<DB> | NConstant<DB> : never
+/** What a position that takes a value of no table accepts, of the database of the source */
+export type NNoTableOrViewRequiredFrom<SOURCE extends NSource> = NNoTableOrViewRequiredOrConstant<NGetDBFrom<SOURCE>>
 export type NSourceAllowingNoTableOrViewRequired<SOURCE extends NSource> = SOURCE | NNoTableOrViewRequiredFrom<SOURCE>
 export type NOldValues<DB extends string /* IDB */, NAME extends string> = `${DB}oldValues:${NAME}/`
 export type NOldValuesFrom<SOURCE extends NSource> = NOldValues<NGetDBFrom<SOURCE>, NGetNameFrom<SOURCE>>
@@ -90,7 +121,11 @@ export type NNotNestedAggregate<SOURCE extends NSource, DB extends NDB> = string
         ? HasSource<NNotAggregate<DB>> | DataToProject<NNotAggregate<DB>>
         : unknown
 /** Any source of the database that isn't an aggregate */
-type NNotAggregate<DB extends NDB> = `${DB}${NType | `${NJoinType}-${NType}`}:${any}` | NNoTableOrViewRequired<DB> | NRecursive<DB> | NCompoundable<DB>
+type NNotAggregate<DB extends NDB> =
+    | `${DB}${NType | `${NJoinType}-${NType}`}:${any}`
+    | NNoTableOrViewRequiredOrConstant<DB>
+    | NRecursive<DB>
+    | NCompoundable<DB>
 export type NSourceAllowingAggregate<SOURCE extends NSource> = SOURCE | NAggregateFrom<SOURCE>
 export type NSource = string // Combines all source type in table, view, values, etc.
 export type NType = 'table' | 'view' | 'values' | 'with' /* Special types with name: */ | 'oldValues' | 'valuesForInsert'
@@ -115,10 +150,24 @@ export type NWithColumnSource<WITH extends NSource, SOURCE extends NSource> = st
       ? WITH
       : NWithColumnSources<WITH, SOURCE>
 type NWithColumnSources<WITH extends NSource, SOURCE extends NSource> = SOURCE extends `${NDBType}:${string}/${infer REST}`
-    ? REST extends 'noTableOrViewRequired/' | 'aggregate/'
+    ? REST extends `noTableOrViewRequired/${string}` | `aggregate/`
         ? never
         : `${WITH}${REST}`
     : never
+/**
+ * Whether the source is the one of a column of a with whose value reads no table (a constant, `countAll`, a select that
+ * refers to no row): the with alone, an alias of it, or a with over such a column of another with; nothing of a table,
+ * view, values, recursive select or left join after it. Rule 2 of the projections doesn't count it as a table, as it
+ * doesn't count the value it comes from
+ */
+export type NIsWithColumnOfNoTable<SOURCE extends NSource> = SOURCE extends NAnyWith
+    ? SOURCE extends
+          | `${string}/${'table' | 'view' | 'values' | 'oldValues' | 'valuesForInsert'}:${string}`
+          | `${string}/${NJoinType}-${string}`
+          | `${string}/${'recursive' | 'compoundable'}/${string}`
+        ? false
+        : true
+    : false
 /** The source of an alias of a with, or of a column of it: the alias goes right after the with, before where the column comes from */
 export type NWithAlias<
     SOURCE extends NSource,

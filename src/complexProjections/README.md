@@ -318,9 +318,10 @@ one member for each table the value comes from. The source of the view is the wi
 Two parts of a source are left out, so a column of the view isn't taken for what it was in its select:
 `noTableOrViewRequired/` (a constant of the view is a column of it: with it alone a column would count as a constant
 outside the view, and `select w.c, count(*) from w` would compile) and `aggregate/` (an aggregate of the view is a
-column of it, read without a group by). A column without a table has the with alone as its source, so it breaks rule
-2 where the constant written in the same select doesn't: an object with a constant of the view and the columns of one
-left join stays when the join finds no row. An alias of the with goes right after the with
+column of it, read without a group by). A column without a table has the with alone as its source (or a chain of
+withs and aliases only), which rule 2 doesn't count as a table (`NIsWithColumnOfNoTable`), as it doesn't count the
+constant written in the same select: an object with a constant of the view and the columns of one left join is missing
+when the join finds no row. An alias of the with goes right after the with
 (`${DB}with:w/alias:a/leftJoin-table:TAppUser/`), so the alias and the with are two different left joins; a with over
 a with adds its own (`${DB}with:w2/with:w/…`), one more segment for each with the user chains, never a recursive type.
 The run time gives the same answer with the origins of the columns

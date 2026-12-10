@@ -2590,18 +2590,23 @@ interface SelectExpression {
     /** Adds a condition to the where; called several times, the conditions are joined with and */
     where(condition: BooleanValueSource): this
 
-    /** Specifies the group by of the select query */
+    /**
+     * Specifies the group by of the select query. A constant (a const, an operation of
+     * constants, the current date, a fragment whose ${} are all constants or that has none)
+     * isn't accepted: it is the same in every row
+     */
     groupBy(...columns: AnyValueSource[]): this
     /**
      * Specifies the group by of the select query.
      *
      * If you already defined the select clause, you can use the name of
      * the properties returned by the select instead of its definition: the
-     * group by refers to that column of the select.
+     * group by refers to that column of the select; names and values can be
+     * mixed. The name of a column that is a constant isn't accepted.
      *
      * Note: this overload is only available if you define the select clause first.
      */
-    groupBy(...columns: string[]): this
+    groupBy(...columns: Array<string | AnyValueSource>): this
     /**
      * Groups by every column of the select that is not an aggregate and refers
      * to a table or view (constants are left out), each one referred to as a
@@ -2643,6 +2648,7 @@ interface SelectExpression {
     /**
      * Specifies an order by. It receives the name of a column returned by the query
      * (if you select one column, its name is 'result'), a value source or a raw fragment.
+     * A constant isn't accepted as a value source: it is the same in every row.
      */
     orderBy(column: string, mode?: OrderByMode): this
     orderBy(column: AnyValueSource, mode?: OrderByMode): this

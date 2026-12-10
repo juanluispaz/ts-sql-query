@@ -85,6 +85,7 @@ Each kind of node has two things, side by side in its file:
 |---|---|
 | `toSql`, `toSqlForCondition` | the SQL of the value source, as a value and where a condition goes |
 | `operationName` | the operation it writes, which decides its parentheses: an `OperationName`, an operation of the SQL builder or one of the methods it writes a part with that isn't one (the aggregated array of a value, the name and the alias of a table in a raw fragment) |
+| `dataTypeOfItsParameter` | the data type of the parameter its SQL is, alone: a const of a value, or a node that writes the SQL of one as it is (`asOptional`, `allowWhen`, a fragment that is only `${x}`, a virtual column); the SQL builder asks it of a term of the group by and the order by, where a driver that writes the value in the SQL would make a number a position ([sqlBuilders, "A value alone in the group by or the order by"](../sqlBuilders/README.md#a-value-alone-in-the-group-by-or-the-order-by)) |
 | `writesAComparisonAsCondition`, `writesAComparison` | its SQL as a condition, or as a value, is a comparison the SQL builder adds without parentheses (a boolean column stored with other values, a fragment of only that column): it is wrapped as an operand. A node that writes the SQL of another one (`asOptional`, `allowWhen`, a virtual column) answers these and `operationName` as that one |
 | `addWiths` | the `with`s the query needs because of it |
 | `registerTableOrView`, `registerRequiredColumn` | the tables and the columns it uses: an optional join is written only when something uses it |
@@ -211,6 +212,10 @@ one (the rules are in [`src/CONVENTIONS.md`](../CONVENTIONS.md#1-library-objects
   registers the tables its value comes from instead of the `with`, which rule 2 of the projections asks; see
   [tables, "The columns of a with"](../tables/README.md#the-columns-of-a-with)). `groupByNonAggregatedColumns` of the
   select uses the second and the third: a column that mixes an aggregate with columns outside it groups those columns.
+  The walks of a having written over a derived table receive two more pairs, made the first time one is needed: `columnsOfTheSelect` (a reference to a column of the select, outside and inside a
+  select of the having), `aggregatesOfTheSelect` (where an aggregate of the select registers itself) and
+  `everyOuterTableOrView` (a select takes all of its outer tables as the tables to look at); see
+  [sqlBuilders, "The having over a derived table"](../sqlBuilders/README.md#the-having-over-a-derived-table).
 
 The module imports nothing at run time: classes of several folders extend its classes while they load, and an import
 cycle would leave one without its base (`ModuleLoadOrder.test.ts` checks the extends). A value source, a table, a view,

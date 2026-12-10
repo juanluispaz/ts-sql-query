@@ -30,6 +30,31 @@ database doesn't allow it (`NNotNestedAggregate`), and to tell the database for 
 `NDB` and `NSource` are `string`: the database is not enforced where it would slow TypeScript down. How the type
 system uses the source is in the [README of the type system](../typeSystem/README.md).
 
+## A constant
+
+A value that reads no table or view has the source `NNoTableOrViewRequired` (`` `${DB}noTableOrViewRequired/` ``), and,
+when it is also the same in every row of the query, that source with the modifier `constant/`: `NConstant`
+(`` `${DB}noTableOrViewRequired/constant/` ``). A constant is `const`, `optionalConst`, `true()`, `false()`, `pi()`,
+the current date and time, `duration` and `instantFrom…` given values, and a fragment whose `${}` are all constants or
+that has none. Without the modifier are `random()`, the values of a sequence and a select used as a value
+(`NWithoutConstant` takes the modifier out of its source).
+
+An operation gives the union of the sources of its operands, and so does a fragment: its source is the union of the
+sources of what it receives in `${}`; its text doesn't count (a fragment is what the user declares). A value of
+JavaScript adds nothing. A value is a constant when every member of its source is `noTableOrViewRequired/constant/`
+(`NIsConstant`): `const(1).add(const(2))` is one, `const(1).add(tCompany.id)` and `const(1).add(random())` aren't
+(the union keeps `noTableOrViewRequired/` beside the constant). An aggregate carries `aggregate/`.
+
+What recognises a value of no table by its pattern (`NAnyNoTableOrViewRequired`, `` `${string}/noTableOrViewRequired/${string}` ``)
+recognises a constant too, because the modifier follows the same segment. What accepts a value of no table by
+assignability lists both literals with one helper, `NNoTableOrViewRequiredOrConstant<DB>` (`NNoTableOrViewRequiredFrom`
+of a source): the source the query starts from (`NoTableOrViewRequired`), the dynamic conditions of the connection
+(`dynamicBooleanExpressionUsing`, `noValueBoolean`), the body of a fragment built with `buildFragmentWithArgs`, the
+parameters of a procedure. A pattern there would show in the hovers and cost a comparison with a template on every
+check. A constant adds nothing to a group by or an order by: those positions reject it
+([expressions, "A constant in the group by or the order by"](../expressions/README.md#a-constant-in-the-group-by-or-the-order-by)),
+and the names of the columns of the select a group by takes leave the constants out.
+
 ## The marks of the types
 
 [`marks.ts`](./marks.ts) declares the keys with `export declare const x: unique symbol`: they are only types. An

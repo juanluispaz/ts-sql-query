@@ -10,7 +10,7 @@ import { isColumn } from '../nodes/nodeQuestions.js'
 import { isValueSource } from '../nodes/valueSourceRoot.js'
 import type { connection, dontCallConstructor, tableOrView, source, sourceKind } from '../vocabulary/marks.js'
 import type { MandatoryInsertSets } from '../expressions/insert.js'
-import type { NDBWithType, NGetNameFrom, NNoTableOrViewRequiredFrom, NSourceAllowingNoTableOrViewRequired, NValues } from '../vocabulary/sourceName.js'
+import type { NDBWithType, NGetNameFrom, NConstant, NGetDBFrom, NSourceAllowingNoTableOrViewRequired, NValues } from '../vocabulary/sourceName.js'
 import { isUsableValue, type ColumnsObject } from './queryColumns.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
@@ -146,7 +146,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
     protected virtualColumnFromFragment<TYPE extends DataTypeName>(
         type: TYPE,
         fn: (
-            fragment: DataTypeFragmentOfName<TYPE, NNoTableOrViewRequiredFrom<SOURCE>, 'required'>,
+            fragment: DataTypeFragmentOfName<TYPE, NConstant<NGetDBFrom<SOURCE>>, 'required'>,
         ) => DataTypeInputOfName<TYPE, NSourceAllowingNoTableOrViewRequired<SOURCE>, 'required'>,
         adapter?: TypeAdapter,
     ): DataTypeValueSourceOfName<TYPE, SOURCE, 'required'>
@@ -158,7 +158,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
     protected virtualColumnFromFragment<TYPE extends AnyNullableType>(
         type: TypeClass<TYPE>,
         fn: (
-            fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'required'>,
+            fragment: FragmentExpression<NConstant<NGetDBFrom<SOURCE>>, TYPE, 'required'>,
         ) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'required'>,
         adapter?: TypeAdapter,
     ): ValueSource<SOURCE, TYPE, 'required'>
@@ -175,7 +175,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
     protected optionalVirtualColumnFromFragment<TYPE extends DataTypeName>(
         type: TYPE,
         fn: (
-            fragment: DataTypeFragmentOfName<TYPE, NNoTableOrViewRequiredFrom<SOURCE>, 'optional'>,
+            fragment: DataTypeFragmentOfName<TYPE, NConstant<NGetDBFrom<SOURCE>>, 'optional'>,
         ) => DataTypeInputOfName<TYPE, NSourceAllowingNoTableOrViewRequired<SOURCE>, 'optional'>,
         adapter?: TypeAdapter,
     ): DataTypeValueSourceOfName<TYPE, SOURCE, 'optional'>
@@ -187,7 +187,7 @@ class ValuesOf<SOURCE extends NValues<any, any>> extends ValuesRuntime implement
     protected optionalVirtualColumnFromFragment<TYPE extends AnyNullableType>(
         type: TypeClass<TYPE>,
         fn: (
-            fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'optional'>,
+            fragment: FragmentExpression<NConstant<NGetDBFrom<SOURCE>>, TYPE, 'optional'>,
         ) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'optional'>,
         adapter?: TypeAdapter,
     ): ValueSource<SOURCE, TYPE, 'optional'>

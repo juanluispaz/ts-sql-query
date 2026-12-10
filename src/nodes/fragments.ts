@@ -52,6 +52,9 @@ export class FragmentNode extends ValueSourceNode {
         const value = this.onlyValue()
         return value === undefined ? 'fragment' : value.operationName()
     }
+    override dataTypeOfItsParameter(): DataTypeClass | undefined {
+        return this.onlyValue()?.dataTypeOfItsParameter()
+    }
     override writesAComparisonAsCondition(sqlBuilder: Pick<SqlBuilderForNodes, 'columnWritesAComparisonAsCondition'>): boolean {
         const value = this.onlyValue()
         return value !== undefined && value.writesAComparisonAsCondition(sqlBuilder)
@@ -186,6 +189,9 @@ class ValueSourceFromBuilderNode extends ValueSourceNode {
     }
     override operationName(): OperationName | undefined {
         return sqlPartOf(this.output())?.operationName()
+    }
+    override dataTypeOfItsParameter(): DataTypeClass | undefined {
+        return sqlPartOf(this.output())?.dataTypeOfItsParameter()
     }
     override writesAComparison(sqlBuilder: Pick<SqlBuilderForNodes, 'columnWritesAComparisonAsCondition'>): boolean {
         return sqlPartOf(this.output())?.writesAComparison(sqlBuilder) === true

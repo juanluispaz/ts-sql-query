@@ -1,6 +1,6 @@
 import type { AnyForUseInLeftJoin, AnyTableOrView, ForUseInLeftJoin, TableOrViewLike } from '../tables/TableOrViewLike.js'
 import type { UsableKeyOf } from '../vocabulary/objectTypes.js'
-import type { NSource } from '../vocabulary/sourceName.js'
+import type { NIsConstant, NSource } from '../vocabulary/sourceName.js'
 import type { source } from '../vocabulary/marks.js'
 import type { AnyValueSource, ValueSourceOf } from '../typeSystem/valueSource.js'
 
@@ -102,19 +102,20 @@ type GetDataToProjectSource5<TYPE> = ({
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/** The names of the columns of a select that a group by can refer to: the required ones that are not an aggregate */
+/** The names of the columns of a select that a group by can refer to: the required ones that are not an aggregate nor a constant */
 export type NonAggregatedColumnNames<T> = 
-    T extends AnyValueSource ? (IsAggregate<T> extends true ? never : 'result')
+    T extends AnyValueSource ? (IsNotAGroupByTerm<T> extends true ? never : 'result')
     : unknown extends T // this is the case when the arguments are of type any
     ? never : NonAggregatedColumnNames1<T, ''>
 
-type IsAggregate<T> = NonNullable<T> extends ValueSourceOf<infer SOURCE> ? ([Extract<SOURCE, `${string}aggregate/`>] extends [never] ? false : true) : false
+// An aggregate, or a constant: its value is the same in every row, and a group by of it adds nothing
+type IsNotAGroupByTerm<T> = NonNullable<T> extends ValueSourceOf<infer SOURCE> ? ([Extract<SOURCE, `${string}aggregate/`>] extends [never] ? NIsConstant<SOURCE> : true) : false
 
 type NonAggregatedColumnNames1<T, PREFIX extends string> = { [K in UsableKeyOf<T>]-?: 
     K extends string 
     ?
         T[K] extends AnyValueSource | undefined
-        ? ({} extends Pick<T, K> ? never : IsAggregate<T[K]> extends true ? never : `${PREFIX}${K}`) 
+        ? ({} extends Pick<T, K> ? never : IsNotAGroupByTerm<T[K]> extends true ? never : `${PREFIX}${K}`) 
         : NonAggregatedColumnNames2<T[K], `${PREFIX}${K}.`>
     : never
 }[UsableKeyOf<T>]
@@ -123,7 +124,7 @@ type NonAggregatedColumnNames2<T, PREFIX extends string> = { [K in UsableKeyOf<T
     K extends string 
     ?
         T[K] extends AnyValueSource | undefined
-        ? ({} extends Pick<T, K> ? never : IsAggregate<T[K]> extends true ? never : `${PREFIX}${K}`) 
+        ? ({} extends Pick<T, K> ? never : IsNotAGroupByTerm<T[K]> extends true ? never : `${PREFIX}${K}`) 
         : NonAggregatedColumnNames3<T[K], `${PREFIX}${K}.`>
     : never
 }[UsableKeyOf<T>]
@@ -132,7 +133,7 @@ type NonAggregatedColumnNames3<T, PREFIX extends string> = { [K in UsableKeyOf<T
     K extends string 
     ?
         T[K] extends AnyValueSource | undefined
-        ? ({} extends Pick<T, K> ? never : IsAggregate<T[K]> extends true ? never : `${PREFIX}${K}`) 
+        ? ({} extends Pick<T, K> ? never : IsNotAGroupByTerm<T[K]> extends true ? never : `${PREFIX}${K}`) 
         : NonAggregatedColumnNames4<T[K], `${PREFIX}${K}.`>
     : never
 }[UsableKeyOf<T>]
@@ -141,7 +142,7 @@ type NonAggregatedColumnNames4<T, PREFIX extends string> = { [K in UsableKeyOf<T
     K extends string 
     ?
         T[K] extends AnyValueSource | undefined
-        ? ({} extends Pick<T, K> ? never : IsAggregate<T[K]> extends true ? never : `${PREFIX}${K}`) 
+        ? ({} extends Pick<T, K> ? never : IsNotAGroupByTerm<T[K]> extends true ? never : `${PREFIX}${K}`) 
         : NonAggregatedColumnNames5<T[K], `${PREFIX}${K}.`>
     : never
 }[UsableKeyOf<T>]
@@ -150,7 +151,7 @@ type NonAggregatedColumnNames5<T, PREFIX extends string> = { [K in UsableKeyOf<T
     K extends string 
     ?
         T[K] extends AnyValueSource | undefined
-        ? ({} extends Pick<T, K> ? never : IsAggregate<T[K]> extends true ? never : `${PREFIX}${K}`) 
+        ? ({} extends Pick<T, K> ? never : IsNotAGroupByTerm<T[K]> extends true ? never : `${PREFIX}${K}`) 
         : never
     : never
 }[UsableKeyOf<T>]

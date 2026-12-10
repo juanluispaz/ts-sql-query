@@ -15,7 +15,10 @@ import {
     NoopQueryRunner,
     Table,
     type IntType,
+    type BooleanType,
+    type DoubleType,
     type IfValueSource,
+    type LocalDateType,
     type SourceOf,
     type StringType,
     type ValueSource,
@@ -139,6 +142,16 @@ class DBConnection extends PostgreSqlConnection<'DBConnection'> {
     argsUnits1 = this.buildFragmentWithArgs(this.arg(UnitsType, 'optional')).as((a1) => this.fragmentWithType(UnitsType, 'required').sql`${a1}`)
     ifValueUnits1 = this.buildFragmentWithArgsIfValue(this.arg(UnitsType, 'optional')).as((a1) => this.fragmentWithType('boolean', 'required').sql`${a1}`)
     maybeUnits1 = this.buildFragmentWithMaybeOptionalArgs(this.arg(UnitsType, 'optional')).as((a1) => this.fragmentWithType(UnitsType, 'optional').sql`${a1}`)
+    bodyWithAConstant = this.buildFragmentWithArgs(this.arg('int', 'required')).as((a1) => a1.add(this.const(1, 'int')))
+    bodyWithTrue = this.buildFragmentWithArgs(this.arg('boolean', 'required')).as((a1) => a1.or(this.true()))
+    bodyOfTheCurrentDate = this.buildFragmentWithArgs().as(() => this.currentDate())
+    ifValueBodyWithTheCurrentDate = this.buildFragmentWithArgsIfValue(this.arg('localDate', 'required')).as((a1) => a1.lessThan(this.currentDate()))
+    aggregateBodyWithAConstant = this.buildAggregateFragmentWithArgs(this.arg('int', 'required')).as((a1) =>
+        this.aggregateFragmentWithType('int', 'required').sql`max(${a1})`.add(this.const(1, 'int')),
+    )
+    bodyWithRandom = this.buildFragmentWithArgs(this.arg('double', 'required')).as((a1) => a1.add(this.random()))
+    ifValueBodyWithRandom = this.buildFragmentWithArgsIfValue(this.arg('double', 'required')).as((a1) => a1.lessThan(this.random()))
+    ifValueBodyWithRandomAlone = this.buildFragmentWithArgsIfValue().as(() => this.random().lessThan(0.5))
 }
 
 class T1 extends Table<DBConnection, 'T1'> {
@@ -1672,5 +1685,47 @@ describe('The calls of a fragment built with arguments', () => {
             .executeSelectMany()
         assertType<Exact<typeof rows, Array<{ req: number; name: string; shifted: number; maybe?: number }>>>()
         expect(rows).toEqual([])
+    })
+})
+
+// The source of random(), a value of no table that isn't the same in every row
+type SR = SourceOf<ReturnType<typeof conn.random>>
+
+describe('The body of a fragment built with arguments', () => {
+    test('a-body-takes-the-constants-of-the-connection', () => {
+        // The body of a fragment is written with the arguments and the values of the connection, constants included
+        const r1 = conn.bodyWithAConstant(5)
+        assertType<Exact<typeof r1, ValueSource<S0, IntType, 'required'>>>()
+        const r2 = conn.bodyWithAConstant(t1.req)
+        assertType<Exact<typeof r2, ValueSource<S1, IntType, 'required'>>>()
+        const r3 = conn.bodyWithTrue(t1.req.greaterThan(0))
+        assertType<Exact<typeof r3, ValueSource<S1, BooleanType, 'required'>>>()
+        const r4 = conn.bodyOfTheCurrentDate()
+        assertType<Exact<typeof r4, ValueSource<S0, LocalDateType, 'required'>>>()
+        const r5 = conn.ifValueBodyWithTheCurrentDate(new Date())
+        assertType<Exact<typeof r5, IfValueSource<S0, 'required'>>>()
+        const r6 = conn.aggregateBodyWithAConstant(t1.req)
+        assertType<Exact<typeof r6, ValueSource<S1 | SA, IntType, 'required'>>>()
+        const query = conn
+            .selectFrom(t1)
+            .where(conn.ifValueBodyWithTheCurrentDate(new Date(0)))
+            .select({ shifted: conn.bodyWithAConstant(t1.req) })
+        expect(query.query()).toBe('select req + $1 as shifted from t1 where $2 < current_date')
+    })
+
+    test('a-call-adds-what-the-body-adds-besides-its-arguments', () => {
+        // A call takes the sources of its arguments and what the body adds besides them: random() keeps it from being a
+        // constant, also with arguments that are values, in a fragment built with arguments and in an if-value one
+        const r1 = conn.bodyWithRandom(5)
+        assertType<Exact<typeof r1, ValueSource<S0 | SR, DoubleType, 'required'>>>()
+        const r2 = conn.bodyWithRandom(t1.req.multiply(1.5))
+        assertType<Exact<typeof r2, ValueSource<S1 | SR, DoubleType, 'required'>>>()
+        const r3 = conn.ifValueBodyWithRandom(5)
+        assertType<Exact<typeof r3, IfValueSource<S0 | SR, 'required'>>>()
+        const r4 = conn.ifValueBodyWithRandomAlone()
+        assertType<Exact<typeof r4, IfValueSource<S0 | SR, 'required'>>>()
+        // Not a constant, so a group by takes it
+        const grouped = conn.selectFrom(t1).select({ total: conn.countAll() }).groupBy(conn.bodyWithRandom(5))
+        expect(grouped.query()).toBe('select count(*) as total from t1 group by $1 + random()')
     })
 })

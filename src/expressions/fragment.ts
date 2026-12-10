@@ -1,5 +1,5 @@
 import type { optionalType } from '../vocabulary/marks.js'
-import type { NSource } from '../vocabulary/sourceName.js'
+import type { NSource, NNoTableOrViewRequiredFrom } from '../vocabulary/sourceName.js'
 import type { CombinedOptionality, CombinedOptionalityOfUnion, OptionalType, TypedValueSource, ValueSourceOf } from '../typeSystem/valueSource.js'
 
 import type {
@@ -16,7 +16,7 @@ import type {
     SourceOfFragmentCall,
     TypeOfArgument,
 } from '../typeSystem/arguments.js'
-import type { LogicalValueSourceLike, RemapValueSourceTypeWithOptionalType } from '../typeSystem/base.js'
+import type { LogicalValueSourceLike, RemapValueSourceTypeWithOptionalType, SourceOf } from '../typeSystem/base.js'
 import type { IfValueSource } from '../typeSystem/logical.js'
 
 export interface FragmentBuilder0<NO_SOURCE extends NSource, EXTRA_SOURCE extends NSource = never> {
@@ -24,7 +24,7 @@ export interface FragmentBuilder0<NO_SOURCE extends NSource, EXTRA_SOURCE extend
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends ValueSourceOf<NO_SOURCE | EXTRA_SOURCE>>(impl: () => RESULT): () => RESULT
+    as<RESULT extends ValueSourceOf<NNoTableOrViewRequiredFrom<NO_SOURCE> | EXTRA_SOURCE>>(impl: () => RESULT): () => RESULT
 }
 
 export interface FragmentBuilder1<NO_SOURCE extends NSource, A1, EXTRA_SOURCE extends NSource = never> {
@@ -32,7 +32,7 @@ export interface FragmentBuilder1<NO_SOURCE extends NSource, A1, EXTRA_SOURCE ex
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends ValueSourceOf<NO_SOURCE | EXTRA_SOURCE>>(
+    as<RESULT extends ValueSourceOf<NNoTableOrViewRequiredFrom<NO_SOURCE> | EXTRA_SOURCE>>(
         impl: (a1: MapArgumentToValueSource<NO_SOURCE, A1>) => RESULT,
     ): FragmentFunction1<NO_SOURCE, A1, RESULT, EXTRA_SOURCE>
 }
@@ -42,7 +42,7 @@ export interface FragmentBuilder2<NO_SOURCE extends NSource, A1, A2, EXTRA_SOURC
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends ValueSourceOf<NO_SOURCE | EXTRA_SOURCE>>(
+    as<RESULT extends ValueSourceOf<NNoTableOrViewRequiredFrom<NO_SOURCE> | EXTRA_SOURCE>>(
         impl: (a1: MapArgumentToValueSource<NO_SOURCE, A1>, a2: MapArgumentToValueSource<NO_SOURCE, A2>) => RESULT,
     ): FragmentFunction2<NO_SOURCE, A1, A2, RESULT, EXTRA_SOURCE>
 }
@@ -52,7 +52,7 @@ export interface FragmentBuilder3<NO_SOURCE extends NSource, A1, A2, A3, EXTRA_S
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends ValueSourceOf<NO_SOURCE | EXTRA_SOURCE>>(
+    as<RESULT extends ValueSourceOf<NNoTableOrViewRequiredFrom<NO_SOURCE> | EXTRA_SOURCE>>(
         impl: (a1: MapArgumentToValueSource<NO_SOURCE, A1>, a2: MapArgumentToValueSource<NO_SOURCE, A2>, a3: MapArgumentToValueSource<NO_SOURCE, A3>) => RESULT,
     ): FragmentFunction3<NO_SOURCE, A1, A2, A3, RESULT, EXTRA_SOURCE>
 }
@@ -62,7 +62,7 @@ export interface FragmentBuilder4<NO_SOURCE extends NSource, A1, A2, A3, A4, EXT
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends ValueSourceOf<NO_SOURCE | EXTRA_SOURCE>>(
+    as<RESULT extends ValueSourceOf<NNoTableOrViewRequiredFrom<NO_SOURCE> | EXTRA_SOURCE>>(
         impl: (
             a1: MapArgumentToValueSource<NO_SOURCE, A1>,
             a2: MapArgumentToValueSource<NO_SOURCE, A2>,
@@ -77,7 +77,7 @@ export interface FragmentBuilder5<NO_SOURCE extends NSource, A1, A2, A3, A4, A5,
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends ValueSourceOf<NO_SOURCE | EXTRA_SOURCE>>(
+    as<RESULT extends ValueSourceOf<NNoTableOrViewRequiredFrom<NO_SOURCE> | EXTRA_SOURCE>>(
         impl: (
             a1: MapArgumentToValueSource<NO_SOURCE, A1>,
             a2: MapArgumentToValueSource<NO_SOURCE, A2>,
@@ -95,7 +95,11 @@ export interface FragmentFunction1<NO_SOURCE extends NSource, A1, RESULT, EXTRA_
      */
     <S1 extends NSource = never, O1 extends RequiredArgumentOptionalType = 'required'>(
         a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1>,
-    ): ResultOfFragmentCall<SourceOfFragmentCall<NO_SOURCE, NoInfer<S1>> | EXTRA_SOURCE, RESULT, OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1>>>
+    ): ResultOfFragmentCall<
+        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1>> | Exclude<SourceOf<RESULT>, NO_SOURCE> | EXTRA_SOURCE,
+        RESULT,
+        OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1>>
+    >
 }
 
 export interface FragmentFunction2<NO_SOURCE extends NSource, A1, A2, RESULT, EXTRA_SOURCE extends NSource = never> {
@@ -112,7 +116,7 @@ export interface FragmentFunction2<NO_SOURCE extends NSource, A1, A2, RESULT, EX
         a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1>,
         a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2>,
     ): ResultOfFragmentCall<
-        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2>> | EXTRA_SOURCE,
+        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2>> | Exclude<SourceOf<RESULT>, NO_SOURCE> | EXTRA_SOURCE,
         RESULT,
         OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | O2>>
     >
@@ -135,7 +139,7 @@ export interface FragmentFunction3<NO_SOURCE extends NSource, A1, A2, A3, RESULT
         a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2>,
         a3: TypeOfArgument<A3> | ArgForFn<S3, A3, O3>,
     ): ResultOfFragmentCall<
-        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2 | S3>> | EXTRA_SOURCE,
+        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2 | S3>> | Exclude<SourceOf<RESULT>, NO_SOURCE> | EXTRA_SOURCE,
         RESULT,
         OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | O2 | O3>>
     >
@@ -161,7 +165,7 @@ export interface FragmentFunction4<NO_SOURCE extends NSource, A1, A2, A3, A4, RE
         a3: TypeOfArgument<A3> | ArgForFn<S3, A3, O3>,
         a4: TypeOfArgument<A4> | ArgForFn<S4, A4, O4>,
     ): ResultOfFragmentCall<
-        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2 | S3 | S4>> | EXTRA_SOURCE,
+        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2 | S3 | S4>> | Exclude<SourceOf<RESULT>, NO_SOURCE> | EXTRA_SOURCE,
         RESULT,
         OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | O2 | O3 | O4>>
     >
@@ -190,7 +194,7 @@ export interface FragmentFunction5<NO_SOURCE extends NSource, A1, A2, A3, A4, A5
         a4: TypeOfArgument<A4> | ArgForFn<S4, A4, O4>,
         a5: TypeOfArgument<A5> | ArgForFn<S5, A5, O5>,
     ): ResultOfFragmentCall<
-        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2 | S3 | S4 | S5>> | EXTRA_SOURCE,
+        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2 | S3 | S4 | S5>> | Exclude<SourceOf<RESULT>, NO_SOURCE> | EXTRA_SOURCE,
         RESULT,
         OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | O2 | O3 | O4 | O5>>
     >
@@ -201,9 +205,9 @@ export interface FragmentBuilder0IfValue<NO_SOURCE extends NSource, EXTRA_SOURCE
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the condition, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends LogicalValueSourceLike<NO_SOURCE | EXTRA_SOURCE, any>>(
+    as<RESULT extends LogicalValueSourceLike<NNoTableOrViewRequiredFrom<NO_SOURCE> | EXTRA_SOURCE, any>>(
         impl: () => RESULT,
-    ): () => IfValueSource<NO_SOURCE | EXTRA_SOURCE, RESULT[typeof optionalType]>
+    ): () => IfValueSource<NO_SOURCE | Exclude<SourceOf<RESULT>, NO_SOURCE> | EXTRA_SOURCE, RESULT[typeof optionalType]>
 }
 
 export interface FragmentBuilder1IfValue<NO_SOURCE extends NSource, A1, EXTRA_SOURCE extends NSource = never> {
@@ -211,9 +215,9 @@ export interface FragmentBuilder1IfValue<NO_SOURCE extends NSource, A1, EXTRA_SO
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the condition, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends LogicalValueSourceLike<NO_SOURCE | EXTRA_SOURCE, any>>(
+    as<RESULT extends LogicalValueSourceLike<NNoTableOrViewRequiredFrom<NO_SOURCE> | EXTRA_SOURCE, any>>(
         impl: (a1: ArgForBuilderIfValue<NO_SOURCE, A1>) => RESULT,
-    ): FragmentFunctionIfValue1<NO_SOURCE, A1, RESULT[typeof optionalType], EXTRA_SOURCE>
+    ): FragmentFunctionIfValue1<NO_SOURCE, A1, RESULT[typeof optionalType], Exclude<SourceOf<RESULT>, NO_SOURCE>, EXTRA_SOURCE>
 }
 
 export interface FragmentBuilder2IfValue<NO_SOURCE extends NSource, A1, A2, EXTRA_SOURCE extends NSource = never> {
@@ -221,9 +225,9 @@ export interface FragmentBuilder2IfValue<NO_SOURCE extends NSource, A1, A2, EXTR
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the condition, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends LogicalValueSourceLike<NO_SOURCE | EXTRA_SOURCE, any>>(
+    as<RESULT extends LogicalValueSourceLike<NNoTableOrViewRequiredFrom<NO_SOURCE> | EXTRA_SOURCE, any>>(
         impl: (a1: ArgForBuilderIfValue<NO_SOURCE, A1>, a2: ArgForBuilderIfValue<NO_SOURCE, A2>) => RESULT,
-    ): FragmentFunctionIfValue2<NO_SOURCE, A1, A2, RESULT[typeof optionalType], EXTRA_SOURCE>
+    ): FragmentFunctionIfValue2<NO_SOURCE, A1, A2, RESULT[typeof optionalType], Exclude<SourceOf<RESULT>, NO_SOURCE>, EXTRA_SOURCE>
 }
 
 export interface FragmentBuilder3IfValue<NO_SOURCE extends NSource, A1, A2, A3, EXTRA_SOURCE extends NSource = never> {
@@ -231,9 +235,9 @@ export interface FragmentBuilder3IfValue<NO_SOURCE extends NSource, A1, A2, A3, 
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the condition, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends LogicalValueSourceLike<NO_SOURCE | EXTRA_SOURCE, any>>(
+    as<RESULT extends LogicalValueSourceLike<NNoTableOrViewRequiredFrom<NO_SOURCE> | EXTRA_SOURCE, any>>(
         impl: (a1: ArgForBuilderIfValue<NO_SOURCE, A1>, a2: ArgForBuilderIfValue<NO_SOURCE, A2>, a3: ArgForBuilderIfValue<NO_SOURCE, A3>) => RESULT,
-    ): FragmentFunctionIfValue3<NO_SOURCE, A1, A2, A3, RESULT[typeof optionalType], EXTRA_SOURCE>
+    ): FragmentFunctionIfValue3<NO_SOURCE, A1, A2, A3, RESULT[typeof optionalType], Exclude<SourceOf<RESULT>, NO_SOURCE>, EXTRA_SOURCE>
 }
 
 export interface FragmentBuilder4IfValue<NO_SOURCE extends NSource, A1, A2, A3, A4, EXTRA_SOURCE extends NSource = never> {
@@ -241,14 +245,14 @@ export interface FragmentBuilder4IfValue<NO_SOURCE extends NSource, A1, A2, A3, 
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the condition, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends LogicalValueSourceLike<NO_SOURCE | EXTRA_SOURCE, any>>(
+    as<RESULT extends LogicalValueSourceLike<NNoTableOrViewRequiredFrom<NO_SOURCE> | EXTRA_SOURCE, any>>(
         impl: (
             a1: ArgForBuilderIfValue<NO_SOURCE, A1>,
             a2: ArgForBuilderIfValue<NO_SOURCE, A2>,
             a3: ArgForBuilderIfValue<NO_SOURCE, A3>,
             a4: ArgForBuilderIfValue<NO_SOURCE, A4>,
         ) => RESULT,
-    ): FragmentFunctionIfValue4<NO_SOURCE, A1, A2, A3, A4, RESULT[typeof optionalType], EXTRA_SOURCE>
+    ): FragmentFunctionIfValue4<NO_SOURCE, A1, A2, A3, A4, RESULT[typeof optionalType], Exclude<SourceOf<RESULT>, NO_SOURCE>, EXTRA_SOURCE>
 }
 
 export interface FragmentBuilder5IfValue<NO_SOURCE extends NSource, A1, A2, A3, A4, A5, EXTRA_SOURCE extends NSource = never> {
@@ -256,7 +260,7 @@ export interface FragmentBuilder5IfValue<NO_SOURCE extends NSource, A1, A2, A3, 
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the condition, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends LogicalValueSourceLike<NO_SOURCE | EXTRA_SOURCE, any>>(
+    as<RESULT extends LogicalValueSourceLike<NNoTableOrViewRequiredFrom<NO_SOURCE> | EXTRA_SOURCE, any>>(
         impl: (
             a1: ArgForBuilderIfValue<NO_SOURCE, A1>,
             a2: ArgForBuilderIfValue<NO_SOURCE, A2>,
@@ -264,10 +268,16 @@ export interface FragmentBuilder5IfValue<NO_SOURCE extends NSource, A1, A2, A3, 
             a4: ArgForBuilderIfValue<NO_SOURCE, A4>,
             a5: ArgForBuilderIfValue<NO_SOURCE, A5>,
         ) => RESULT,
-    ): FragmentFunctionIfValue5<NO_SOURCE, A1, A2, A3, A4, A5, RESULT[typeof optionalType], EXTRA_SOURCE>
+    ): FragmentFunctionIfValue5<NO_SOURCE, A1, A2, A3, A4, A5, RESULT[typeof optionalType], Exclude<SourceOf<RESULT>, NO_SOURCE>, EXTRA_SOURCE>
 }
 
-export interface FragmentFunctionIfValue1<NO_SOURCE extends NSource, A1, OPTIONAL_TYPE extends OptionalType, EXTRA_SOURCE extends NSource = never> {
+export interface FragmentFunctionIfValue1<
+    NO_SOURCE extends NSource,
+    A1,
+    OPTIONAL_TYPE extends OptionalType,
+    BODY_SOURCE extends NSource,
+    EXTRA_SOURCE extends NSource = never,
+> {
     /**
      * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
      * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
@@ -276,12 +286,19 @@ export interface FragmentFunctionIfValue1<NO_SOURCE extends NSource, A1, OPTIONA
     <S1 extends NSource = never, O1 extends RequiredArgumentOptionalType = 'required'>(
         a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1>,
     ): IfValueSource<
-        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1>> | EXTRA_SOURCE,
+        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1>> | BODY_SOURCE | EXTRA_SOURCE,
         CombinedOptionality<OPTIONAL_TYPE, CombinedOptionalityOfUnion<OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1>>>>
     >
 }
 
-export interface FragmentFunctionIfValue2<NO_SOURCE extends NSource, A1, A2, OPTIONAL_TYPE extends OptionalType, EXTRA_SOURCE extends NSource = never> {
+export interface FragmentFunctionIfValue2<
+    NO_SOURCE extends NSource,
+    A1,
+    A2,
+    OPTIONAL_TYPE extends OptionalType,
+    BODY_SOURCE extends NSource,
+    EXTRA_SOURCE extends NSource = never,
+> {
     /**
      * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
      * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
@@ -296,12 +313,20 @@ export interface FragmentFunctionIfValue2<NO_SOURCE extends NSource, A1, A2, OPT
         a1: TypeOfArgument<A1> | ArgForFn<S1, A1, O1>,
         a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2>,
     ): IfValueSource<
-        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2>> | EXTRA_SOURCE,
+        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2>> | BODY_SOURCE | EXTRA_SOURCE,
         CombinedOptionality<OPTIONAL_TYPE, CombinedOptionalityOfUnion<OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | O2>>>>
     >
 }
 
-export interface FragmentFunctionIfValue3<NO_SOURCE extends NSource, A1, A2, A3, OPTIONAL_TYPE extends OptionalType, EXTRA_SOURCE extends NSource = never> {
+export interface FragmentFunctionIfValue3<
+    NO_SOURCE extends NSource,
+    A1,
+    A2,
+    A3,
+    OPTIONAL_TYPE extends OptionalType,
+    BODY_SOURCE extends NSource,
+    EXTRA_SOURCE extends NSource = never,
+> {
     /**
      * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
      * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
@@ -319,12 +344,21 @@ export interface FragmentFunctionIfValue3<NO_SOURCE extends NSource, A1, A2, A3,
         a2: TypeOfArgument<A2> | ArgForFn<S2, A2, O2>,
         a3: TypeOfArgument<A3> | ArgForFn<S3, A3, O3>,
     ): IfValueSource<
-        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2 | S3>> | EXTRA_SOURCE,
+        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2 | S3>> | BODY_SOURCE | EXTRA_SOURCE,
         CombinedOptionality<OPTIONAL_TYPE, CombinedOptionalityOfUnion<OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | O2 | O3>>>>
     >
 }
 
-export interface FragmentFunctionIfValue4<NO_SOURCE extends NSource, A1, A2, A3, A4, OPTIONAL_TYPE extends OptionalType, EXTRA_SOURCE extends NSource = never> {
+export interface FragmentFunctionIfValue4<
+    NO_SOURCE extends NSource,
+    A1,
+    A2,
+    A3,
+    A4,
+    OPTIONAL_TYPE extends OptionalType,
+    BODY_SOURCE extends NSource,
+    EXTRA_SOURCE extends NSource = never,
+> {
     /**
      * The condition with these arguments, each one a value of its data type, or a value of the query (a column or an
      * expression). It is left out when an argument created with `valueArg` has no value: null, undefined or an empty
@@ -345,7 +379,7 @@ export interface FragmentFunctionIfValue4<NO_SOURCE extends NSource, A1, A2, A3,
         a3: TypeOfArgument<A3> | ArgForFn<S3, A3, O3>,
         a4: TypeOfArgument<A4> | ArgForFn<S4, A4, O4>,
     ): IfValueSource<
-        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2 | S3 | S4>> | EXTRA_SOURCE,
+        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2 | S3 | S4>> | BODY_SOURCE | EXTRA_SOURCE,
         CombinedOptionality<OPTIONAL_TYPE, CombinedOptionalityOfUnion<OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | O2 | O3 | O4>>>>
     >
 }
@@ -358,6 +392,7 @@ export interface FragmentFunctionIfValue5<
     A4,
     A5,
     OPTIONAL_TYPE extends OptionalType,
+    BODY_SOURCE extends NSource,
     EXTRA_SOURCE extends NSource = never,
 > {
     /**
@@ -383,7 +418,7 @@ export interface FragmentFunctionIfValue5<
         a4: TypeOfArgument<A4> | ArgForFn<S4, A4, O4>,
         a5: TypeOfArgument<A5> | ArgForFn<S5, A5, O5>,
     ): IfValueSource<
-        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2 | S3 | S4 | S5>> | EXTRA_SOURCE,
+        SourceOfFragmentCall<NO_SOURCE, NoInfer<S1 | S2 | S3 | S4 | S5>> | BODY_SOURCE | EXTRA_SOURCE,
         CombinedOptionality<OPTIONAL_TYPE, CombinedOptionalityOfUnion<OptionalityOfRequiredArguments<EXTRA_SOURCE, NoInfer<O1 | O2 | O3 | O4 | O5>>>>
     >
 }
@@ -393,7 +428,7 @@ export interface FragmentBuilderMaybeOptional0<NO_SOURCE extends NSource, EXTRA_
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends ValueSourceOf<NO_SOURCE | EXTRA_SOURCE>>(impl: () => RESULT): () => RESULT
+    as<RESULT extends ValueSourceOf<NNoTableOrViewRequiredFrom<NO_SOURCE> | EXTRA_SOURCE>>(impl: () => RESULT): () => RESULT
 }
 
 export interface FragmentBuilderMaybeOptional1<NO_SOURCE extends NSource, A1, EXTRA_SOURCE extends NSource = never> {
@@ -401,7 +436,7 @@ export interface FragmentBuilderMaybeOptional1<NO_SOURCE extends NSource, A1, EX
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends TypedValueSource<NO_SOURCE | EXTRA_SOURCE, any, 'optional'>>(
+    as<RESULT extends TypedValueSource<NNoTableOrViewRequiredFrom<NO_SOURCE> | EXTRA_SOURCE, any, 'optional'>>(
         impl: (a1: MapArgumentToValueSource<NO_SOURCE, A1>) => RESULT,
     ): FragmentFunctionMaybeOptional1<NO_SOURCE, A1, RESULT, EXTRA_SOURCE>
 }
@@ -411,7 +446,7 @@ export interface FragmentBuilderMaybeOptional2<NO_SOURCE extends NSource, A1, A2
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends TypedValueSource<NO_SOURCE | EXTRA_SOURCE, any, 'optional'>>(
+    as<RESULT extends TypedValueSource<NNoTableOrViewRequiredFrom<NO_SOURCE> | EXTRA_SOURCE, any, 'optional'>>(
         impl: (a1: MapArgumentToValueSource<NO_SOURCE, A1>, a2: MapArgumentToValueSource<NO_SOURCE, A2>) => RESULT,
     ): FragmentFunctionMaybeOptional2<NO_SOURCE, A1, A2, RESULT, EXTRA_SOURCE>
 }
@@ -421,7 +456,7 @@ export interface FragmentBuilderMaybeOptional3<NO_SOURCE extends NSource, A1, A2
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends TypedValueSource<NO_SOURCE | EXTRA_SOURCE, any, 'optional'>>(
+    as<RESULT extends TypedValueSource<NNoTableOrViewRequiredFrom<NO_SOURCE> | EXTRA_SOURCE, any, 'optional'>>(
         impl: (a1: MapArgumentToValueSource<NO_SOURCE, A1>, a2: MapArgumentToValueSource<NO_SOURCE, A2>, a3: MapArgumentToValueSource<NO_SOURCE, A3>) => RESULT,
     ): FragmentFunctionMaybeOptional3<NO_SOURCE, A1, A2, A3, RESULT, EXTRA_SOURCE>
 }
@@ -431,7 +466,7 @@ export interface FragmentBuilderMaybeOptional4<NO_SOURCE extends NSource, A1, A2
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends TypedValueSource<NO_SOURCE | EXTRA_SOURCE, any, 'optional'>>(
+    as<RESULT extends TypedValueSource<NNoTableOrViewRequiredFrom<NO_SOURCE> | EXTRA_SOURCE, any, 'optional'>>(
         impl: (
             a1: MapArgumentToValueSource<NO_SOURCE, A1>,
             a2: MapArgumentToValueSource<NO_SOURCE, A2>,
@@ -446,7 +481,7 @@ export interface FragmentBuilderMaybeOptional5<NO_SOURCE extends NSource, A1, A2
      * The SQL of the fragment: `impl` receives the arguments as values of the query and returns the fragment, written
      * with `this.fragmentWithType(...).sql` and a template. It gives the function to call in the queries
      */
-    as<RESULT extends TypedValueSource<NO_SOURCE | EXTRA_SOURCE, any, 'optional'>>(
+    as<RESULT extends TypedValueSource<NNoTableOrViewRequiredFrom<NO_SOURCE> | EXTRA_SOURCE, any, 'optional'>>(
         impl: (
             a1: MapArgumentToValueSource<NO_SOURCE, A1>,
             a2: MapArgumentToValueSource<NO_SOURCE, A2>,
@@ -467,7 +502,7 @@ export interface FragmentFunctionMaybeOptional1<NO_SOURCE extends NSource, A1, R
     <V1 extends TypeOfArgument<A1> | ArgBaseTypeForFn<A1>>(
         a1: V1,
     ): RemapValueSourceTypeWithOptionalType<
-        SourceOfFragmentCall<NO_SOURCE, SourceOfArgumentGiven<V1>> | EXTRA_SOURCE,
+        SourceOfFragmentCall<NO_SOURCE, SourceOfArgumentGiven<V1>> | Exclude<SourceOf<RESULT>, NO_SOURCE> | EXTRA_SOURCE,
         RESULT,
         OptionalityOfMaybeOptionalCall<EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalityOfArgumentGiven<V1>>>
     >
@@ -484,7 +519,7 @@ export interface FragmentFunctionMaybeOptional2<NO_SOURCE extends NSource, A1, A
         a1: V1,
         a2: V2,
     ): RemapValueSourceTypeWithOptionalType<
-        SourceOfFragmentCall<NO_SOURCE, SourceOfArgumentGiven<V1> | SourceOfArgumentGiven<V2>> | EXTRA_SOURCE,
+        SourceOfFragmentCall<NO_SOURCE, SourceOfArgumentGiven<V1> | SourceOfArgumentGiven<V2>> | Exclude<SourceOf<RESULT>, NO_SOURCE> | EXTRA_SOURCE,
         RESULT,
         OptionalityOfMaybeOptionalCall<EXTRA_SOURCE, RESULT, CombinedOptionalityOfUnion<OptionalityOfArgumentGiven<V1> | OptionalityOfArgumentGiven<V2>>>
     >
@@ -506,7 +541,9 @@ export interface FragmentFunctionMaybeOptional3<NO_SOURCE extends NSource, A1, A
         a2: V2,
         a3: V3,
     ): RemapValueSourceTypeWithOptionalType<
-        SourceOfFragmentCall<NO_SOURCE, SourceOfArgumentGiven<V1> | SourceOfArgumentGiven<V2> | SourceOfArgumentGiven<V3>> | EXTRA_SOURCE,
+        | SourceOfFragmentCall<NO_SOURCE, SourceOfArgumentGiven<V1> | SourceOfArgumentGiven<V2> | SourceOfArgumentGiven<V3>>
+        | Exclude<SourceOf<RESULT>, NO_SOURCE>
+        | EXTRA_SOURCE,
         RESULT,
         OptionalityOfMaybeOptionalCall<
             EXTRA_SOURCE,
@@ -535,6 +572,7 @@ export interface FragmentFunctionMaybeOptional4<NO_SOURCE extends NSource, A1, A
         a4: V4,
     ): RemapValueSourceTypeWithOptionalType<
         | SourceOfFragmentCall<NO_SOURCE, SourceOfArgumentGiven<V1> | SourceOfArgumentGiven<V2> | SourceOfArgumentGiven<V3> | SourceOfArgumentGiven<V4>>
+        | Exclude<SourceOf<RESULT>, NO_SOURCE>
         | EXTRA_SOURCE,
         RESULT,
         OptionalityOfMaybeOptionalCall<
@@ -571,6 +609,7 @@ export interface FragmentFunctionMaybeOptional5<NO_SOURCE extends NSource, A1, A
               NO_SOURCE,
               SourceOfArgumentGiven<V1> | SourceOfArgumentGiven<V2> | SourceOfArgumentGiven<V3> | SourceOfArgumentGiven<V4> | SourceOfArgumentGiven<V5>
           >
+        | Exclude<SourceOf<RESULT>, NO_SOURCE>
         | EXTRA_SOURCE,
         RESULT,
         OptionalityOfMaybeOptionalCall<

@@ -5,7 +5,7 @@ import type { TypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import type { AliasedTableOrView, AsAliasedForUseInLeftJoin, AsForUseInLeftJoin } from './tableOrViewTypes.js'
 import { asOptionalViewColumn } from '../nodes/column.js'
 import type { connection, tableOrView, source, sourceKind } from '../vocabulary/marks.js'
-import type { NNoTableOrViewRequiredFrom, NSourceAllowingNoTableOrViewRequired, NView } from '../vocabulary/sourceName.js'
+import type { NConstant, NGetDBFrom, NSourceAllowingNoTableOrViewRequired, NView } from '../vocabulary/sourceName.js'
 import type { DataTypeName, DataTypeValueSourceOfName, DataTypeInputOfName, DataTypeFragmentOfName } from '../typeSystem/dataTypeNames.js'
 import type { AnyTypeClass, ValueSourceLike, TypeClass, ValueSource } from '../typeSystem/base.js'
 import type { AnyNullableType } from '../typeSystem/nullable.js'
@@ -84,7 +84,7 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
     protected virtualColumnFromFragment<TYPE extends DataTypeName>(
         type: TYPE,
         fn: (
-            fragment: DataTypeFragmentOfName<TYPE, NNoTableOrViewRequiredFrom<SOURCE>, 'required'>,
+            fragment: DataTypeFragmentOfName<TYPE, NConstant<NGetDBFrom<SOURCE>>, 'required'>,
         ) => DataTypeInputOfName<TYPE, NSourceAllowingNoTableOrViewRequired<SOURCE>, 'required'>,
         adapter?: TypeAdapter,
     ): DataTypeValueSourceOfName<TYPE, SOURCE, 'required'>
@@ -96,7 +96,7 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
     protected virtualColumnFromFragment<TYPE extends AnyNullableType>(
         type: TypeClass<TYPE>,
         fn: (
-            fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'required'>,
+            fragment: FragmentExpression<NConstant<NGetDBFrom<SOURCE>>, TYPE, 'required'>,
         ) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'required'>,
         adapter?: TypeAdapter,
     ): ValueSource<SOURCE, TYPE, 'required'>
@@ -113,7 +113,7 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
     protected optionalVirtualColumnFromFragment<TYPE extends DataTypeName>(
         type: TYPE,
         fn: (
-            fragment: DataTypeFragmentOfName<TYPE, NNoTableOrViewRequiredFrom<SOURCE>, 'optional'>,
+            fragment: DataTypeFragmentOfName<TYPE, NConstant<NGetDBFrom<SOURCE>>, 'optional'>,
         ) => DataTypeInputOfName<TYPE, NSourceAllowingNoTableOrViewRequired<SOURCE>, 'optional'>,
         adapter?: TypeAdapter,
     ): DataTypeValueSourceOfName<TYPE, SOURCE, 'optional'>
@@ -125,7 +125,7 @@ class ViewOf<SOURCE extends NView<any, any>> extends TableOrViewRuntime implemen
     protected optionalVirtualColumnFromFragment<TYPE extends AnyNullableType>(
         type: TypeClass<TYPE>,
         fn: (
-            fragment: FragmentExpression<NNoTableOrViewRequiredFrom<SOURCE>, TYPE, 'optional'>,
+            fragment: FragmentExpression<NConstant<NGetDBFrom<SOURCE>>, TYPE, 'optional'>,
         ) => ValueSourceLike<NSourceAllowingNoTableOrViewRequired<SOURCE>, TYPE, 'optional'>,
         adapter?: TypeAdapter,
     ): ValueSource<SOURCE, TYPE, 'optional'>

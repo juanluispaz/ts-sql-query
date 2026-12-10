@@ -926,7 +926,7 @@ Each object follows the rules on its own, and these are the relations between an
 
 ### Columns of a view
 
-The columns of a select used as a view ([the with clause](cte-subqueries.md#a-select-used-as-a-view-the-with-clause)) keep what they are in that select: a column of a left join, or a value marked with `asRequiredInOptionalObject`, counts for these rules as it counts in the select of the view. An object of the view read whole, rebuilt from its columns or mixed with other columns gets the same type and the same rows as written with the original columns. The exception is a value of the view that doesn't come from a table, like a constant: it's a column of the view, so it breaks rule 2 where a constant written next to the columns of the left join doesn't. See [Left joins and objects in the view](cte-subqueries.md#left-joins-and-objects-in-the-view).
+The columns of a select used as a view ([the with clause](cte-subqueries.md#a-select-used-as-a-view-the-with-clause)) keep what they are in that select: a column of a left join, or a value marked with `asRequiredInOptionalObject`, counts for these rules as it counts in the select of the view. An object of the view read whole, rebuilt from its columns or mixed with other columns gets the same type and the same rows as written with the original columns, also with a value of the view that doesn't come from a table, like a constant. See [Left joins and objects in the view](cte-subqueries.md#left-joins-and-objects-in-the-view).
 
 ## Optional nested objects with required fields
 

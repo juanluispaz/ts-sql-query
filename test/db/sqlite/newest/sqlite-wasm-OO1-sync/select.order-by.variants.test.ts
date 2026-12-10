@@ -420,9 +420,9 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
-    test('order-by-a-constant-then-a-column', async () => {
-        // A constant doesn't change the order: the issues by id descending. An integer is not the position of a
-        // column of the select (the id, second here)
+    test('order-by-a-raw-fragment-of-only-an-integer-then-a-column', async () => {
+        // A raw fragment that is only an integer given in its `${...}` doesn't change the order: the issues by id
+        // descending. The integer is not the position of a column of the select (the id, second here)
         const expected = [
             { title: 'Document /v2/users', id: 4 },
             { title: 'Migrate to ESM', id: 3 },
@@ -430,20 +430,111 @@ describe(ctx.label, () => {
             { title: 'Update hero copy', id: 1 },
         ]
         ctx.mockNext(expected)
+        const connection = ctx.conn
         const rows = sync(
-            ctx.conn
+            connection
                 .selectFrom(tIssue)
                 .select({
                     title: tIssue.title,
                     id: tIssue.id,
                 })
-                .orderBy(ctx.conn.const(2, 'int'))
+                .orderBy(connection.rawFragment`${connection.const(2, 'int')}`)
                 .orderBy(tIssue.id, 'desc')
                 .executeSelectMany(),
         )
-        expect(ctx.lastSql).toMatchInlineSnapshot(`"select title as title, id as id from issue order by issue.id desc"`)
-        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select title as title, id as id from issue order by ?1, issue.id desc"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            2,
+          ]
+        `)
         assertType<Exact<typeof rows, Array<{ title: string; id: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('order-by-a-raw-fragment-of-only-true-then-a-column', async () => {
+        // A raw fragment that is only true given in its `${...}` doesn't change the order: the issues by id descending.
+        // True is not the position of a column of the select (the id, first here, which would order them ascending)
+        const expected = [
+            { id: 4, title: 'Document /v2/users' },
+            { id: 3, title: 'Migrate to ESM' },
+            { id: 2, title: 'Redesign navbar' },
+            { id: 1, title: 'Update hero copy' },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const rows = sync(
+            connection
+                .selectFrom(tIssue)
+                .select({
+                    id: tIssue.id,
+                    title: tIssue.title,
+                })
+                .orderBy(connection.rawFragment`${connection.true()}`)
+                .orderBy(tIssue.id, 'desc')
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id, title as title from issue order by 1 + 0, issue.id desc"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof rows, Array<{ id: number; title: string }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('order-by-a-fragment-with-a-column-in-its-values', async () => {
+        // A column given to a fragment in a `${...}` is read from each row: the fragment orders, the issues by id
+        // descending
+        const expected = [{ id: 4 }, { id: 3 }, { id: 2 }, { id: 1 }]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const rows = sync(
+            connection
+                .selectFrom(tIssue)
+                .select({ id: tIssue.id })
+                .orderBy(connection.fragmentWithType('int', 'required').sql`0 - ${tIssue.id}`)
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by 0 - issue.id"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof rows, Array<{ id: number }>>>()
+        expect(rows).toEqual(expected)
+    })
+
+    test('order-by-a-random-value-is-kept', async () => {
+        // A random value reads no row but changes in each one: it orders the rows (shuffles them), so it is written
+        const expected = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
+        ctx.mockNext([{ id: 3 }, { id: 1 }, { id: 4 }, { id: 2 }])
+        const connection = ctx.conn
+        const rows = sync(connection.selectFrom(tIssue).select({ id: tIssue.id }).orderBy(connection.random()).executeSelectMany())
+        expect(ctx.lastSql).toMatchInlineSnapshot(`"select id as id from issue order by (random() / 18446744073709551616.0 + 0.5)"`)
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof rows, Array<{ id: number }>>>()
+        expect(rows.slice().sort((a, b) => a.id - b.id)).toEqual(expected)
+    })
+
+    test('order-by-a-count-is-kept', async () => {
+        // A count reads no column but is computed from the rows of each group: it orders the groups, the projects
+        // by their number of issues, most first
+        const expected = [
+            { projectId: 1, issues: 2 },
+            { projectId: 2, issues: 1 },
+            { projectId: 3, issues: 1 },
+        ]
+        ctx.mockNext(expected)
+        const connection = ctx.conn
+        const rows = sync(
+            connection
+                .selectFrom(tIssue)
+                .select({ projectId: tIssue.projectId, issues: connection.countAll() })
+                .groupBy('projectId')
+                .orderBy(connection.countAll(), 'desc')
+                .orderBy('projectId')
+                .executeSelectMany(),
+        )
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select project_id as projectId, count(*) as issues from issue group by project_id order by count(*) desc, projectId"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof rows, Array<{ projectId: number; issues: number }>>>()
         expect(rows).toEqual(expected)
     })
 })

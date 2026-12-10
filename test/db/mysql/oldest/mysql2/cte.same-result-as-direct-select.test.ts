@@ -456,11 +456,10 @@ describe(ctx.label, () => {
     })
 
     test('C7-first-level-constant-with-a-left-join-column', async () => {
-        // The constant of the first level of `wf` with the name of the assignee. The select written without the
-        // `with` leaves the object out when the assignee's left join found nothing (a constant doesn't break the rule
-        // of the columns of one left join); the constant of the `with` is a column of the `with`, required, so here
-        // the object is always there and the name is optional in it: issue 3 has x: { c: 1 }
-        const { connection, wf } = source()
+        // The constant of the first level of `wf` with the name of the assignee: a constant reads no row, in the
+        // `with` as in the select written without it, so it doesn't break the rule of the columns of one left join,
+        // and the object is missing when the assignee's left join found nothing (issue 3)
+        const { connection, user, q, wf } = source()
         const raw = [
             { iid: 1, 'x.n': 'Ada Lovelace', 'x.c': 1 },
             { iid: 2, 'x.n': 'Grace Hopper', 'x.c': 1 },
@@ -470,9 +469,14 @@ describe(ctx.label, () => {
         const expected = [
             { iid: 1, x: { n: 'Ada Lovelace', c: 1 } },
             { iid: 2, x: { n: 'Grace Hopper', c: 1 } },
-            { iid: 3, x: { c: 1 } },
+            { iid: 3 },
             { iid: 4, x: { n: 'Alan Turing', c: 1 } },
         ]
+        ctx.mockNext(raw)
+        const direct = await q
+            .select({ iid: tIssue.id, x: { n: user.fullName, c: connection.const(1, 'int') } })
+            .orderBy('iid')
+            .executeSelectMany()
         ctx.mockNext(raw)
         const result = await connection
             .selectFrom(wf)
@@ -488,8 +492,48 @@ describe(ctx.label, () => {
             1,
           ]
         `)
-        assertType<Exact<typeof result, Array<{ iid: number; x: { n?: string; c: number } }>>>()
+        assertType<Exact<typeof result, typeof direct>>()
+        assertType<Exact<typeof result, Array<{ iid: number; x?: { n: string; c: number } }>>>()
+        expect(direct).toEqual(expected)
         expect(result).toEqual(expected)
+    })
+
+    test('C7-a-count-of-the-with-with-a-left-join-column', async () => {
+        // The issues of each assignee name, counted in a `with` and read back next to the name in one object: a count
+        // reads no column but is a value about the missing row too (zero or more rows of the group), in the `with` as
+        // in the select written without it, so the object is always there, and the name is missing in the group of
+        // the issues without assignee (issue 3)
+        const { connection, user } = source()
+        const raw = [
+            { 'x.n': 'Ada Lovelace', 'x.c': 1 },
+            { 'x.n': 'Alan Turing', 'x.c': 1 },
+            { 'x.n': 'Grace Hopper', 'x.c': 1 },
+            { 'x.n': null, 'x.c': 1 },
+        ]
+        const expected = [{ x: { n: 'Ada Lovelace', c: 1 } }, { x: { n: 'Alan Turing', c: 1 } }, { x: { n: 'Grace Hopper', c: 1 } }, { x: { c: 1 } }]
+        const byName = (a: { x: { n?: string } }, b: { x: { n?: string } }) =>
+            a.x.n === b.x.n ? 0 : a.x.n === undefined ? 1 : b.x.n === undefined ? -1 : a.x.n < b.x.n ? -1 : 1
+        const grouped = connection.selectFrom(tIssue).leftJoin(user).on(user.id.equals(tIssue.assigneeId))
+        ctx.mockNext(raw)
+        const direct = await grouped
+            .select({ x: { n: user.fullName, c: connection.countAll() } })
+            .groupBy(user.fullName)
+            .executeSelectMany()
+        const wc = grouped.select({ name: user.fullName, c: connection.countAll() }).groupBy('name').forUseInQueryAs('wc')
+        ctx.mockNext(raw)
+        const result = await connection
+            .selectFrom(wc)
+            .select({ x: { n: wc.name, c: wc.c } })
+            .executeSelectMany()
+
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select wc.name as \`x.n\`, wc.c as \`x.c\` from (select app_user.full_name as name, count(*) as c from issue left join app_user on app_user.id = issue.assignee_id group by app_user.full_name) as wc"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
+        assertType<Exact<typeof result, typeof direct>>()
+        assertType<Exact<typeof result, Array<{ x: { n?: string; c: number } }>>>()
+        expect(direct.slice().sort(byName)).toEqual(expected)
+        expect(result.slice().sort(byName)).toEqual(expected)
     })
 
     test('C8-a-left-join-column-with-a-required-one', async () => {

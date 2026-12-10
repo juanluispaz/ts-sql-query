@@ -432,6 +432,10 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
     protected override supportTableAliasWithAs(): boolean {
         return false
     }
+    protected override supportAggregateOfTheOuterSelectInASelect(): boolean {
+        // Oracle reads it in the select list of a select inside another one as an aggregate of that select
+        return false
+    }
     protected override trueValue(): string {
         return '1'
     }
@@ -461,6 +465,9 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
     }
     override falseLiteral(context: SqlBuildContext): string {
         return this.nativeBoolean() ? 'false' : super.falseLiteral(context)
+    }
+    protected override booleanLiteralIsAPosition(): boolean {
+        return !this.nativeBoolean()
     }
     override appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         const condition = this.conditionWrittenAsACase(value)

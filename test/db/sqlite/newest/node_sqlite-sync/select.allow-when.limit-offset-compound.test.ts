@@ -259,7 +259,7 @@ describe(ctx.label, () => {
             .selectFrom(tProject)
             .select({ id: tProject.id })
             .union(connection.selectFrom(tIssue).select({ id: tIssue.id }))
-            .orderBy(connection.const(1, 'int').allowWhen(false, 'compound order-by gate blocks'))
+            .orderBy(connection.random().allowWhen(false, 'compound order-by gate blocks'))
         expect(isQueryAllowed(query)).toBe(false)
     })
 
@@ -269,7 +269,7 @@ describe(ctx.label, () => {
             .selectFrom(tProject)
             .select({ id: tProject.id })
             .union(connection.selectFrom(tIssue).select({ id: tIssue.id }))
-            .orderBy(connection.const(1, 'int').allowWhen(true, 'compound order-by gate'))
+            .orderBy(connection.random().allowWhen(true, 'compound order-by gate'))
         expect(isQueryAllowed(query)).toBe(true)
     })
 

@@ -1304,6 +1304,9 @@ export class SqliteSqlBuilder extends AbstractSqlBuilder<SqliteSqlBuilderConfigu
     protected override falseValue(): string {
         return '0'
     }
+    protected override booleanLiteralIsAPosition(): boolean {
+        return true
+    }
     protected override trueValueForCondition(): string {
         return '1'
     }

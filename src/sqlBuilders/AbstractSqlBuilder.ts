@@ -20,7 +20,7 @@ import { tableOrViewImplOf } from '../tables/TableOrViewImpl.js'
 import { AbstractSelectSqlBuilder } from './AbstractSelectSqlBuilder.js'
 import { registerRequiredColumnOf, registerTableOrViewOf, type SqlPart } from '../nodes/queryPart.js'
 import type { RawFragment } from '../nodes/RawFragment.js'
-import { RawFragmentImpl } from '../nodes/RawFragmentImpl.js'
+import { RawFragmentImpl, type RawFragmentPart } from '../nodes/RawFragmentImpl.js'
 import { valueForMessage } from '../errors/valueForMessage.js'
 import { impl } from '../nodes/impl.js'
 import { nodeOf, type NodeValueSource } from '../nodes/ValueSourceNode.js'
@@ -31,13 +31,16 @@ export class AbstractSqlBuilder<CONFIG extends ConnectionConfiguration = Connect
     implements SqlBuilder
 {
     protected appendRawFragment(rawFragment: RawFragment<NSource>, context: SqlBuildContext): string {
+        return this.rawFragmentPartOf(rawFragment).toSql(this, context, false)
+    }
+    protected rawFragmentPartOf(rawFragment: RawFragment<NSource>): RawFragmentPart {
         if (!(rawFragment instanceof RawFragmentImpl)) {
             throw new TsSqlProcessingError(
                 { reason: 'INVALID_VALUE_TO_SEND_TO_DATABASE', value: rawFragment, typeName: 'rawFragment' },
                 'Invalid raw fragment, which only rawFragment of the connection makes: ' + valueForMessage(rawFragment),
             )
         }
-        return rawFragment[impl].toSql(this, context, false)
+        return rawFragment[impl]
     }
     appendSql(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
         return value.toSql(this, context, forceTypeCast)

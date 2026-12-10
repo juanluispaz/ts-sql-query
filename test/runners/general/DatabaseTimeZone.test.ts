@@ -132,13 +132,13 @@ describe('The databaseTimeZone of the connection', () => {
                 arr: conn.aggregateAsArrayOfOneColumn(tMoment.ts),
                 sentArr: conn.aggregateAsArrayOfOneColumn(conn.const(value, 'localDateTime')),
             })
-            .groupBy('ts', 't', 'sent', 'either')
+            .groupBy('ts', 't', 'either')
             .query()
         expect(query).toBe(
             "select ts::timestamptz as ts, (date '1972-01-01' + t)::timestamptz as t, $1::timestamptz as sent, " +
                 "coalesce(tstz, ts)::timestamptz as either, (ts + interval '1 hour')::timestamptz as later, " +
                 '(json_agg(ts::timestamptz::text))::text as arr, (json_agg($2::timestamptz::text))::text as "sentArr" ' +
-                'from moment group by ts, t, $1::timestamptz, coalesce(tstz, ts)',
+                'from moment group by ts, t, coalesce(tstz, ts)',
         )
     })
 

@@ -83,7 +83,8 @@ describe(ctx.label, () => {
     test('compound-order-by-aggregating-inline-subquery-reports-aggregation', () => {
         // An aggregate in a COMPOUND (union) ORDER BY renders as `order by (<scalar
         // subquery>)`, which some engines reject; the walker still visits it while
-        // both members are non-aggregating. Build only.
+        // both members are non-aggregating. A subquery that refers to no row is the
+        // same in every row and adds nothing, so it goes with a random value. Build only.
         const issueCount = ctx.conn.selectFrom(tIssue).selectOneColumn(ctx.conn.count(tIssue.id)).forUseAsInlineQueryValue()
         const plainSub = ctx.conn.selectFrom(tIssue).selectOneColumn(tIssue.id).forUseAsInlineQueryValue()
 
@@ -91,12 +92,12 @@ describe(ctx.label, () => {
             .selectFrom(tProject)
             .select({ projectId: tProject.id })
             .union(ctx.conn.selectFrom(tIssue).select({ projectId: tIssue.projectId }))
-            .orderBy(issueCount)
+            .orderBy(ctx.conn.random().add(issueCount))
         const control = ctx.conn
             .selectFrom(tProject)
             .select({ projectId: tProject.id })
             .union(ctx.conn.selectFrom(tIssue).select({ projectId: tIssue.projectId }))
-            .orderBy(plainSub)
+            .orderBy(ctx.conn.random().add(plainSub))
 
         expect(queryHasAggregation(aggregating)).toBe(true)
         expect(queryHasAggregation(control)).toBe(false)

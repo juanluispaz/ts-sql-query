@@ -29,6 +29,10 @@ export class MariaDBSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MariaDBSql
     protected override supportCastAsDouble(): boolean {
         return this.connectionConfiguration.compatibilityVersion >= 10_004_000
     }
+    // `true` alone in a group by or an order by is the first column (measured on 10.3.39 and 13.0.2)
+    protected override booleanLiteralIsAPosition(): boolean {
+        return true
+    }
     override isReservedKeyword(word: string): boolean {
         return isMariaDBReservedWord(word)
     }

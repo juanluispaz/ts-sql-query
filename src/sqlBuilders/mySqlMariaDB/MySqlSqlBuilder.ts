@@ -43,6 +43,10 @@ export class MySqlSqlBuilder extends AbstractMySqlMariaDBSqlBuilder<MySqlSqlBuil
     protected override supportCastAsDouble(): boolean {
         return this.connectionConfiguration.compatibilityVersion >= 8_000_017
     }
+    // `true` alone in a group by or an order by is the first column before 8.0 (measured on 5.7.44; not on 8.0.46 nor 9)
+    protected override booleanLiteralIsAPosition(): boolean {
+        return this.connectionConfiguration.compatibilityVersion < 8_000_000
+    }
     protected getUuidStrategy(): 'string' | 'binary' {
         // 'string as sent' stores a uuid as 'string' does; only the connection reads it otherwise
         const strategy = this.connectionConfiguration.uuidStrategy

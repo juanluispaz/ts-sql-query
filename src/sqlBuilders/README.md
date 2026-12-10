@@ -393,16 +393,37 @@ as its value, `max(issue.title)`). A column of the select taken
 from `having(columns => …)` is written as a condition only where it is one: a fragment writes each of its values with
 the condition form (`appendSelectColumnReferenceForCondition`), and on SQL Server and Oracle only a boolean is compared
 with 1 (or with true on Oracle's native booleans) there; any other value is written as itself (`(priority + @0) * 2`,
-`count(*) > 1`). A constant (a `const` of the
-select too) is left out of the group by where it can't be a term (`supportConstantInGroupBy`): it doesn't change the
-groups. SQL Server rejects a term of the group by without a column; on MariaDB and MySQL, mysql2 and mariadb write the
-value of a parameter in the SQL, and an integer there would be the position of a column. Grouped only by constants, it
-writes `groupByOfConstantsOnly`: `group by ()` on SQL Server, `group by null` on MariaDB and MySQL, which like a
-constant give one group of every row and none without rows. `orderBy` of a constant adds nothing to the query, for the
-same reasons (SQL Server rejects a bare parameter there). The name of a column of the select that is a constant is
-written as any other name: its alias, or, where the column is converted in the result (a decimal or a money on SQL
-Server), its expression before the conversion, which carries the type of the constant (`cast(@0 as decimal(2, 1))`),
-never the bare parameter.
+`count(*) > 1`). A constant doesn't reach the group by nor the order by: the types reject it ([expressions, "A
+constant in the group by or the order by"](../expressions/README.md#a-constant-in-the-group-by-or-the-order-by)), and
+every term they receive is written. What the types can't know is written as it is, and the database answers for it:
+SQL Server rejects a term of the group by without a column (`random()`) and a parameter alone in the order by (a raw
+fragment that is only `${x}`); Oracle and SQL Server reject a select in the group by (ORA-22818), even one that doesn't refer to
+the outer query. The name of a column of the select that is a constant (`orderBy('kind')`) is written as any other
+name: its alias, or, where the column is converted in the result (a decimal or a money on SQL Server), its expression
+before the conversion, which carries the type of the constant (`cast(@0 as decimal(2, 1))`), never the bare parameter.
+
+#### A value alone in the group by or the order by
+
+A term given as a value (not as a name of the select) goes through `appendValueTerm`, with the part it writes (the
+value of a raw fragment that is only `${x}`). An integer alone there is the position of a column of the select
+(`group by 1`, `order by 1`), and `true` too on MariaDB and on MySQL before 8.0 (measured on MariaDB 10.3 and 13.0
+and MySQL 5.7; not on MySQL 8.0 nor 9): `expr + 0` is an expression of the same value, which no engine takes as a
+position. So:
+
+- **A literal of a boolean** (`true()`, `false()`) is written `true + 0` (`1 + 0` where the dialect writes a boolean as
+  a number: SQLite, Oracle without its native boolean) where `booleanLiteralIsAPosition()` says so: MariaDB, MySQL
+  before 8.0, SQLite, Oracle without its native boolean.
+- **A parameter on MariaDB and MySQL**: mysql2 and mariadb write its value in the SQL, so the term asks its part for the
+  data type of the parameter its SQL is alone (`dataTypeOfItsParameter()` of the protocol: a const of a value, also
+  through a wrapper that writes it as it is), and a number, a bigint, a boolean, or an enumeration that may have a value
+  that isn't a text, is written `? + 0`. The other databases bind the parameter, which is never a position.
+
+Any other term is written as it is. The types reject a constant in those clauses, also a typed fragment of only
+constants, so what reaches it is a raw fragment that is only `${const(1, 'int')}` or `${true()}` (the raw overload of
+`orderBy`, which the types don't check); a typed fragment that is only `${x}` answers what its value answers, so a value
+that came in past the types is written the same way. SQL Server rejects both, a constant expression (408) and a bare
+parameter (1008), and PostgreSQL a constant that isn't an integer (`order by true`, 42601), with an error
+([`test/LIMITATIONS.md`](../../test/LIMITATIONS.md)).
 
 ### The order by and its wrappers
 

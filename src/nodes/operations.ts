@@ -555,6 +555,9 @@ export class NoopNode extends ReceiverNode {
     override operationName(): OperationName | undefined {
         return this.receiver.operationName()
     }
+    override dataTypeOfItsParameter(): DataTypeClass | undefined {
+        return this.receiver.dataTypeOfItsParameter()
+    }
 }
 
 export function newNoopValueSource(valueSource: AnyType | NodeValueSource, typeClass: DataTypeClass, optionalType: OptionalType): NodeValueSource {

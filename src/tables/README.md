@@ -132,8 +132,10 @@ carry the rule of their object. `createColumnsFrom` makes them in one of three w
   created: until then the column keeps the value of the select they come from (`originValue`), and asks its `with` for
   them (`TableOrViewImpl.originsOf`). A copy of the column (`asRequiredInOptionalObject`) keeps the same value and the
   same `with`, so it gets the same origins. An origin is a `TableOrViewRoot` of its own that is a left join when the
-  table or view it stands for is one. A column of no table (a constant, `countAll`) has no origins: it is a column of
-  the `with`. An alias makes its columns again, with origins of its own.
+  table or view it stands for is one. A column of no table (a constant, `countAll`, a select that refers to no row)
+  has no origins, and registers nothing in the discovery of the origins, as the value it comes from: rule 2 doesn't
+  count it as a table, as in the select written without the `with`. An alias makes its columns again, with origins of
+  its own.
 - `'flatWith'` (the view a recursive select gives to its recursive part, the copy of a `with` for a left join, and the
   `result_for_count` of a page): `required` stays, everything else is `optional`, no origins. Its rows come from the
   recursive part, or the left join is the only source of its columns, as of a table's.

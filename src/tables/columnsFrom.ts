@@ -120,6 +120,9 @@ function createColumnsOfObject(
     }
 }
 
+/** The origins of a value that reads no table: shared by every column of a with that has none */
+const noOrigins: readonly AnyTableOrView[] = []
+
 /**
  * The origins of the columns of a with: one for each table or view the values of its select come from, shared by the
  * columns that come from the same one, made the first time the discovery of the origins asks for those of a column.
@@ -136,8 +139,8 @@ class OriginsOfAWith implements OriginsOfColumns {
         this.registered = undefined
     }
 
-    /** The origins of a value; undefined for a value of no table (a constant), which is a column of the with */
-    of(discovery: Discovery, value: NodeValueSource): AnyTableOrView[] | undefined {
+    /** The origins of a value; none for a value of no table (a constant, `countAll`), which counts as no table */
+    of(discovery: Discovery, value: NodeValueSource): readonly AnyTableOrView[] {
         const registered = (this.registered ??= new Set<AnyTableOrView>())
         registered.clear()
         value[impl].registerTableOrView(discovery, registered)
@@ -163,7 +166,7 @@ class OriginsOfAWith implements OriginsOfColumns {
                 result.push(origin)
             }
         }
-        return result
+        return result ?? noOrigins
     }
 }
 

@@ -100,6 +100,26 @@ A compound select is not checked again (`'compound'` in `MissingGroupBy`): its f
 compound was made. The same walk tells whether the recursive part of a recursive select has an aggregate
 (`RecursivePartShape`, `RecursivePartCheck`).
 
+## A constant in the group by or the order by
+
+A constant ([vocabulary, "A constant"](../vocabulary/README.md#a-constant)) is the same in every row: it doesn't
+change the groups nor the order, and databases differ on what they do with one there (SQL Server rejects it, MySQL and
+MariaDB read an integer as the position of a column). `groupBy` and `orderBy` don't compile with one, with an error
+that says why (`CompileError<'groupBy of a constant adds nothing: its value is the same in every row'>`):
+
+- `groupBy` is one signature, generic in its terms (`TERMS`), which takes names of the columns of the select
+  (`NonAggregatedColumnNames`, without the aggregates nor the constants) and values, mixed; `ConstantTermsCheck`
+  intersects the rest parameter with the error when one of the values is a constant.
+- `orderBy` of a select, of a compound select and of a recursive select has its value overload last, generic in the
+  source of the value (`ConstantTermCheck`), so the error the compiler shows when no overload matches is that one.
+- `NIsConstant` is written with `Extract` and `Exclude`, so the source of a column of a table given as a type
+  parameter (still generic) answers false and its name stays in the names a group by takes.
+
+A name of a column of the select (`orderBy('kind')`, `orderByFromString`) is written as its alias, valid on every
+database, so it isn't rejected. A fragment is a constant when every `${}` it receives is one, or it has none: what the
+user declares, so it is rejected too. A raw fragment (the raw overload of `orderBy`) isn't checked: it is written as
+it is.
+
 ## Per database: `OfDB`
 
 The interfaces are the same for every connection; what a database doesn't have is decided by the database the source

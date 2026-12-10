@@ -387,7 +387,7 @@ const customerWithId: Promise<{
 
 ## Constant values
 
-A value that doesn't come from a table is written as a constant with `connection.const(value, type)`; the type is the [column type](../configuration/data-types.md) of the value. When the value can be `null` or `undefined`, use `connection.optionalConst(value, type)`: the constant is optional, like an optional column.
+A value that doesn't come from a table is written as a constant with `connection.const(value, type)`; the type is the [column type](../configuration/data-types.md) of the value. When the value can be `null` or `undefined`, use `connection.optionalConst(value, type)`: the constant is optional, like an optional column. A constant, an operation of constants, `connection.currentDate()` and a fragment of only constants are the same in every row: they don't change the groups nor the order, so `groupBy` and `orderBy` don't compile with one (see [Aggregate functions, group by and having](aggregate-and-group-by.md#how-to-choose-the-group-by)).
 
 ```ts
 const noteForTheCustomer: string | null = null;

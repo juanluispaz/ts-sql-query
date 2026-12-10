@@ -11,6 +11,10 @@ import type { RawFragment } from '../nodes/RawFragment.js'
 import type { RecursiveWithView, WithView } from '../tables/tableOrViewTypes.js'
 import type { resultType, compoundableColumns, valueType, source, queryState, columnsType, missingGroupBy, recursivePartShape } from '../vocabulary/marks.js'
 import type {
+    NNoTableOrViewRequired,
+    NGetDBFrom,
+    NWithoutConstant,
+    NIsConstant,
     NAnyNoTableOrViewRequired,
     NNoTableOrViewRequiredFrom,
     NRecursiveFrom,
@@ -176,7 +180,7 @@ type NotOnSubselect<REQUIRED extends HasSource<any>, WHAT extends string> =
 
 // The check of the group by: see README.md, "A statement as interfaces"
 type SelectColumnKind<SOURCE, CONSTANTS> = [Extract<SOURCE, `${string}/aggregate/`>] extends [never]
-    ? [Exclude<SOURCE, `${string}/noTableOrViewRequired/` | CONSTANTS>] extends [never]
+    ? [Exclude<SOURCE, `${string}/noTableOrViewRequired/${string}` | CONSTANTS>] extends [never]
         ? never
         : 'notAggregated'
     : 'aggregate'
@@ -290,7 +294,7 @@ export interface CompoundableSelectLike<SOURCE extends NSource, COLUMNS, RESULT>
  * CompoundSelectExpression, and what follows recursiveUnion applies to the recursive query.
  */
 export interface SelectExpression<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> {
-    [source]: REQUIRED[typeof source]
+    [source]: NWithoutConstant<REQUIRED[typeof source]>
     [queryState]: SelectQueryMark<CLAUSES, REQUIRED>
     // Whether the select needs a group by it doesn't have: read where the select is used inside another query
     [missingGroupBy]: MissingGroupBy<COLUMNS, CLAUSES, REQUIRED[typeof source]>
@@ -413,7 +417,7 @@ export interface SelectExpression<FROM extends HasSource<any>, REQUIRED extends 
             REQUIRED,
             Exclude<CLAUSES, 'join open'> | 'select' | 'required result',
             number,
-            ValueSource<NNoTableOrViewRequiredFrom<REQUIRED[typeof source]>, IntType, 'required'>
+            ValueSource<NNoTableOrViewRequired<NGetDBFrom<REQUIRED[typeof source]>>, IntType, 'required'>
         >
     >
 
@@ -699,7 +703,7 @@ export interface SubSelectExpression<REQUIRED extends HasSource<any>, CLAUSES ex
  * select of subSelectUsing refer to.
  */
 export interface CompoundSelectExpression<REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> {
-    [source]: REQUIRED[typeof source]
+    [source]: NWithoutConstant<REQUIRED[typeof source]>
     [queryState]: 'recursive' extends CLAUSES ? RecursiveSelectQueryMark<REQUIRED> : 'ExecutableSelectQuery'
     [missingGroupBy]: false
     [recursivePartShape]: { aggregates: false; clauses: CLAUSES }
@@ -1016,22 +1020,27 @@ type OnFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES 
 
 // --- Group by, having and order by
 
+// A constant in the group by or the order by: see README.md, "A constant in the group by or the order by"
+type ConstantTermCheck<TERM extends NSource, WHAT extends string> =
+    NIsConstant<TERM> extends true ? CompileError<`${WHAT} of a constant adds nothing: its value is the same in every row`> : unknown
+type ConstantTermsCheck<TERMS extends readonly unknown[], WHAT extends string> = true extends {
+    [K in keyof TERMS]: TERMS[K] extends ValueSourceOf<infer TERM> ? NIsConstant<TERM> : false
+}[number]
+    ? CompileError<`${WHAT} of a constant adds nothing: its value is the same in every row`>
+    : unknown
+
 type GroupByFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> = 'select' extends CLAUSES
-    ? {
-          /**
-           * Adds columns to the `group by`: the rows with the same values in them form one row of the result, where the
-           * other columns must be aggregated. It receives names of the columns of the select or values. Called several
-           * times, the columns are added
-           */
-          (...columns: NonAggregatedColumnNames<COLUMNS>[]): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'group by', RESULT, COLUMNS>
-          /**
-           * Adds columns to the `group by`: the rows with the same values in them form one row of the result, where the
-           * other columns must be aggregated. It receives names of the columns of the select or values. Called several
-           * times, the columns are added
-           */
-          (...columns: ValueSourceOf<ScopeOf<FROM, REQUIRED>>[]): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'group by', RESULT, COLUMNS>
-      }
-    : (...columns: ValueSourceOf<ScopeOf<FROM, REQUIRED>>[]) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'group by', RESULT, COLUMNS>
+    ? /**
+       * Adds columns to the `group by`: the rows with the same values in them form one row of the result, where the
+       * other columns must be aggregated. It receives names of the columns of the select or values. Called several
+       * times, the columns are added
+       */
+      <TERMS extends Array<NonAggregatedColumnNames<COLUMNS> | ValueSourceOf<ScopeOf<FROM, REQUIRED>>>>(
+          ...columns: TERMS & ConstantTermsCheck<TERMS, 'groupBy'>
+      ) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'group by', RESULT, COLUMNS>
+    : <TERMS extends ValueSourceOf<ScopeOf<FROM, REQUIRED>>[]>(
+          ...columns: TERMS & ConstantTermsCheck<TERMS, 'groupBy'>
+      ) => SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'group by', RESULT, COLUMNS>
 
 type HavingFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLAUSES extends SelectClause, RESULT, COLUMNS> = 'select' extends CLAUSES
     ? {
@@ -1077,7 +1086,7 @@ type OrderByFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLA
            * are added in that order
            */
           (
-              column: ValueSourceOf<NNoTableOrViewRequiredFrom<REQUIRED[typeof source]>>,
+              column: RawFragment<NNoTableOrViewRequiredFrom<REQUIRED[typeof source]>>,
               mode?: OrderByMode,
           ): SelectExpression<FROM, REQUIRED, CLAUSES | 'order by', RESULT, COLUMNS>
           /**
@@ -1085,8 +1094,8 @@ type OrderByFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLA
            * order mode (ascending by default; `nulls first` or `last`, `insensitive`). Called several times, the items
            * are added in that order
            */
-          (
-              column: RawFragment<NNoTableOrViewRequiredFrom<REQUIRED[typeof source]>>,
+          <TERM extends NNoTableOrViewRequiredFrom<REQUIRED[typeof source]>>(
+              column: ValueSourceOf<TERM> & ConstantTermCheck<TERM, 'orderBy'>,
               mode?: OrderByMode,
           ): SelectExpression<FROM, REQUIRED, CLAUSES | 'order by', RESULT, COLUMNS>
       }
@@ -1107,7 +1116,7 @@ type OrderByFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLA
              * are added in that order
              */
             (
-                column: ValueSourceOf<NSourceAllowingAggregate<ScopeOf<FROM, REQUIRED>>>,
+                column: RawFragment<ScopeOf<FROM, REQUIRED>>,
                 mode?: OrderByMode,
             ): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'order by', RESULT, COLUMNS>
             /**
@@ -1115,8 +1124,8 @@ type OrderByFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLA
              * order mode (ascending by default; `nulls first` or `last`, `insensitive`). Called several times, the items
              * are added in that order
              */
-            (
-                column: RawFragment<ScopeOf<FROM, REQUIRED>>,
+            <TERM extends NSourceAllowingAggregate<ScopeOf<FROM, REQUIRED>>>(
+                column: ValueSourceOf<TERM> & ConstantTermCheck<TERM, 'orderBy'>,
                 mode?: OrderByMode,
             ): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'order by', RESULT, COLUMNS>
         }
@@ -1127,7 +1136,7 @@ type OrderByFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLA
              * are added in that order
              */
             (
-                column: ValueSourceOf<NSourceAllowingAggregate<ScopeOf<FROM, REQUIRED>>>,
+                column: RawFragment<ScopeOf<FROM, REQUIRED>>,
                 mode?: OrderByMode,
             ): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'order by', RESULT, COLUMNS>
             /**
@@ -1135,8 +1144,8 @@ type OrderByFn<FROM extends HasSource<any>, REQUIRED extends HasSource<any>, CLA
              * order mode (ascending by default; `nulls first` or `last`, `insensitive`). Called several times, the items
              * are added in that order
              */
-            (
-                column: RawFragment<ScopeOf<FROM, REQUIRED>>,
+            <TERM extends NSourceAllowingAggregate<ScopeOf<FROM, REQUIRED>>>(
+                column: ValueSourceOf<TERM> & ConstantTermCheck<TERM, 'orderBy'>,
                 mode?: OrderByMode,
             ): SelectExpression<FROM, REQUIRED, Exclude<CLAUSES, 'join open'> | 'order by', RESULT, COLUMNS>
         }
@@ -1153,13 +1162,16 @@ type CompoundOrderByFn<REQUIRED extends HasSource<any>, CLAUSES extends SelectCl
      * selects, or a raw fragment, with the order mode (ascending by default; `nulls first` or `last`, `insensitive`).
      * Called several times, the items are added in that order. It applies to the whole compound select
      */
-    (column: ValueSourceOf<REQUIRED[typeof source]>, mode?: OrderByMode): CompoundSelectExpression<REQUIRED, CLAUSES | 'order by', RESULT, COLUMNS>
+    (column: RawFragment<REQUIRED[typeof source]>, mode?: OrderByMode): CompoundSelectExpression<REQUIRED, CLAUSES | 'order by', RESULT, COLUMNS>
     /**
      * Adds an item to the `order by`: the name of a property of the select, a value that does not use the tables of the
      * selects, or a raw fragment, with the order mode (ascending by default; `nulls first` or `last`, `insensitive`).
      * Called several times, the items are added in that order. It applies to the whole compound select
      */
-    (column: RawFragment<REQUIRED[typeof source]>, mode?: OrderByMode): CompoundSelectExpression<REQUIRED, CLAUSES | 'order by', RESULT, COLUMNS>
+    <TERM extends REQUIRED[typeof source]>(
+        column: ValueSourceOf<TERM> & ConstantTermCheck<TERM, 'orderBy'>,
+        mode?: OrderByMode,
+    ): CompoundSelectExpression<REQUIRED, CLAUSES | 'order by', RESULT, COLUMNS>
 }
 
 // --- Hierarchical queries (Oracle)
@@ -1370,13 +1382,13 @@ type ForUseInQueryAsView<WITH extends NSource, COLUMNS, OUTER extends NSource> =
 type ForUseAsInlineQueryValue<REQUIRED extends HasSource<NSource>, CLAUSES, COLUMNS> = COLUMNS extends AnyValueSource
     ? 'recursive' extends CLAUSES
         ? RecursiveSelectQueryMark<REQUIRED> extends 'ExecutableSelectQuery'
-            ? ForUseAsInlineQueryValueFn<REQUIRED[typeof source], CLAUSES, COLUMNS>
+            ? ForUseAsInlineQueryValueFn<NWithoutConstant<REQUIRED[typeof source]>, CLAUSES, COLUMNS>
             : NotOnThisDatabase<
                   REQUIRED,
                   'forUseAsInlineQueryValue of a recursive select that refers to tables of the outer query',
                   'MySQL, PostgreSQL and SQLite'
               >
-        : ForUseAsInlineQueryValueFn<REQUIRED[typeof source], CLAUSES, COLUMNS>
+        : ForUseAsInlineQueryValueFn<NWithoutConstant<REQUIRED[typeof source]>, CLAUSES, COLUMNS>
     : CompileError<'forUseAsInlineQueryValue needs a select of one column: use selectOneColumn(...)'>
 
 type ForUseAsInlineQueryValueFn<REQUIRED extends NSource, CLAUSES, COLUMNS extends AnyValueSource> = 'required result' extends CLAUSES
@@ -1397,9 +1409,9 @@ type ForUseAsInlineAggregatedArrayValueOnTheDatabase<REQUIRED extends HasSource<
     OfDB<'sqlServer' | 'oracle' | 'mariaDB'>,
 ]
     ? IsSubselect<REQUIRED> extends false
-        ? ForUseAsInlineAggregatedArrayValueFn<REQUIRED[typeof source], CLAUSES, COLUMNS>
+        ? ForUseAsInlineAggregatedArrayValueFn<NWithoutConstant<REQUIRED[typeof source]>, CLAUSES, COLUMNS>
         : REQUIRED extends OfDB<'sqlServer' | 'oracle'>
-          ? ForUseAsInlineAggregatedArrayValueFn<REQUIRED[typeof source], CLAUSES, COLUMNS>
+          ? ForUseAsInlineAggregatedArrayValueFn<NWithoutConstant<REQUIRED[typeof source]>, CLAUSES, COLUMNS>
           : // Only in MariaDB: the from of a query inside another can't refer to the tables of the outer query
             'compound' extends CLAUSES
             ? NotOnThisDatabase<
@@ -1419,8 +1431,8 @@ type ForUseAsInlineAggregatedArrayValueOnTheDatabase<REQUIRED extends HasSource<
                       'forUseAsInlineAggregatedArrayValue of a select distinct that refers to tables of the outer query',
                       'MySQL, Oracle, PostgreSQL, SQLite and SQL Server'
                   >
-                : ForUseAsInlineAggregatedArrayValueFn<REQUIRED[typeof source], CLAUSES, COLUMNS>
-    : ForUseAsInlineAggregatedArrayValueFn<REQUIRED[typeof source], CLAUSES, COLUMNS>
+                : ForUseAsInlineAggregatedArrayValueFn<NWithoutConstant<REQUIRED[typeof source]>, CLAUSES, COLUMNS>
+    : ForUseAsInlineAggregatedArrayValueFn<NWithoutConstant<REQUIRED[typeof source]>, CLAUSES, COLUMNS>
 
 type ForUseAsInlineAggregatedArrayValueFn<REQUIRED extends NSource, CLAUSES, COLUMNS> =
     COLUMNS extends TypedValueSource<any, any, any>

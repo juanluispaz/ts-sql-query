@@ -2,6 +2,7 @@ import type { SqlBuildContext } from '../sqlBuilders/SqlBuildContext.js'
 import type { SqlBuilder, SqlBuilderForNodes, SqlOperation } from '../sqlBuilders/SqlBuilder.js'
 import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DBColumn } from '../tables/Column.js'
+import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { impl, type HasImpl } from './impl.js'
 
 /** What a walk of the discovery receives: see README.md, "The protocol of the parts of a query" */
@@ -10,12 +11,42 @@ export class Discovery {
     readonly outsideAggregates: boolean
     /** A column of a with registers the tables its value comes from instead of the with: see README.md, "Discovery" */
     readonly originsOfWithColumns: boolean
+    /**
+     * The walks of a having that refers to the columns of its select (`having(columns => …)`): a reference to a column
+     * of the select registers no required column; outside a select it is the discovery a select walks its inside with,
+     * and there (`'insideASelect'`) a reference answers isAllowed false. See src/sqlBuilders/README.md, "The having over
+     * a derived table"
+     */
+    readonly columnsOfTheSelect: Discovery | 'insideASelect' | undefined
+    /**
+     * The walk of a having written over a derived table that finds the aggregates of the select in it, which the derived
+     * table gives as columns of its own: each aggregate registers itself here (`registerAggregateOfTheSelect` of
+     * ValueSourceNode.ts). See src/sqlBuilders/README.md, "The having over a derived table"
+     */
+    readonly aggregatesOfTheSelect: ValueSourceNode[] | undefined
+    /**
+     * The walk that looks for an aggregate of the select inside a select of its having: a select takes as the tables of
+     * the select every table it refers to outside it (its `outerTablesOrViews`), not only those among the ones it is
+     * given, so the walk starts with none and makes no set but inside a select that refers to the outer query
+     */
+    readonly everyOuterTableOrView: boolean
     private readonly sqlBuilder: Pick<SqlBuilder, 'isValue'>
 
-    constructor(sqlBuilder: Pick<SqlBuilder, 'isValue'>, thisQueryOnly: boolean, outsideAggregates: boolean, originsOfWithColumns: boolean) {
+    constructor(
+        sqlBuilder: Pick<SqlBuilder, 'isValue'>,
+        thisQueryOnly: boolean,
+        outsideAggregates: boolean,
+        originsOfWithColumns: boolean,
+        columnsOfTheSelect: Discovery | 'insideASelect' | undefined,
+        aggregatesOfTheSelect: ValueSourceNode[] | undefined,
+        everyOuterTableOrView: boolean,
+    ) {
         this.thisQueryOnly = thisQueryOnly
         this.outsideAggregates = outsideAggregates
         this.originsOfWithColumns = originsOfWithColumns
+        this.columnsOfTheSelect = columnsOfTheSelect
+        this.aggregatesOfTheSelect = aggregatesOfTheSelect
+        this.everyOuterTableOrView = everyOuterTableOrView
         this.sqlBuilder = sqlBuilder
     }
 
@@ -58,6 +89,10 @@ export abstract class SqlPart extends QueryPart {
     }
     /** The operation it writes, which decides its parentheses; none by default */
     operationName(): OperationName | undefined {
+        return undefined
+    }
+    /** The data type of the parameter its SQL is, alone (a const of a value written as it is); none by default */
+    dataTypeOfItsParameter(): DataTypeClass | undefined {
         return undefined
     }
     /** Whether its SQL as a condition is a comparison the SQL builder adds (a boolean column stored with other values) */

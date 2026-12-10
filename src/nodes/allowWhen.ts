@@ -34,6 +34,9 @@ export class AllowWhenNode extends ReceiverNode {
     override operationName(): OperationName | undefined {
         return this.receiver.operationName()
     }
+    override dataTypeOfItsParameter(): DataTypeClass | undefined {
+        return this.receiver.dataTypeOfItsParameter()
+    }
     override writesAComparisonAsCondition(sqlBuilder: Pick<SqlBuilderForNodes, 'columnWritesAComparisonAsCondition'>): boolean {
         return this.receiver.writesAComparisonAsCondition(sqlBuilder)
     }

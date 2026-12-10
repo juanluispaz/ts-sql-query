@@ -88,7 +88,7 @@ export class TableOrViewImpl extends QueryPart {
 
 /** What makes the origins of the columns of a with */
 export interface OriginsOfColumns {
-    of(discovery: Discovery, value: NodeValueSource): readonly AnyTableOrView[] | undefined
+    of(discovery: Discovery, value: NodeValueSource): readonly AnyTableOrView[]
 }
 
 /** The state of a table, a view, values or a `with` the user holds */

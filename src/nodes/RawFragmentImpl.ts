@@ -70,6 +70,11 @@ export class RawFragmentPart extends SqlPart {
     toSql(sqlBuilder: SqlBuilder, context: SqlBuildContext, _forceTypeCast: boolean): string {
         return sqlBuilder.rawFragment(context, this.template, this.params)
     }
+    /** The value the raw fragment writes alone when it is only `${x}` (the shape of its template), or undefined */
+    onlyValue(): SqlPart | undefined {
+        const template = this.template
+        return template.length === 2 && template[0] === '' && template[1] === '' ? this.params[0] : undefined
+    }
 
     override addWiths(discovery: Discovery, withs: Array<AnyTableOrView>): void {
         addWithsOfAll(this.params, discovery, withs)

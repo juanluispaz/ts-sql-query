@@ -539,6 +539,21 @@ select x from w` runs. No test is commented out: on Oracle, as on MariaDB
 and MySQL, the library writes the `with` of an insert inside its select
 (`insert.from-select.variants.test.ts` → `insert-from-select-source-with-cte`).
 
+### SQL Server and Oracle reject a select in the group by
+
+A constant doesn't compile in a group by, but the types can't know whether a select used as a value is the same in
+every row, and the library writes it as it is. Measured on SQL Server 2025 and Oracle 23.26 (26ai Free) with the
+library's own SQL:
+
+```sql
+select project_id as projectId, count(*) as issues from issue group by (select name as result from project where id = @0), project_id
+```
+
+SQL Server rejects it with error 144 (`Cannot use an aggregate or a subquery in an expression used for the group by
+list of a GROUP BY clause`); Oracle with `ORA-22818: subquery expressions not allowed here`. PostgreSQL, SQLite, MySQL
+and MariaDB run it. The test `group-by-a-select-that-reads-no-row-of-the-query` of `select.group-by-constants` (SQL
+Server and Oracle cells) is `NOT-SUPPORTED` there.
+
 ### MySQL and MariaDB take only a number or a parameter in `limit` and `offset`
 
 Their `limit` and `offset` take a literal or a `?`, never an expression nor a subquery. Measured on MySQL 26.10 and

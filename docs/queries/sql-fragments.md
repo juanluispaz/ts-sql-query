@@ -198,6 +198,8 @@ const customersUsingCustomFragment: Promise<{
 
 A typed fragment is a value like any other: you can select it, compare it and call its methods, like `` connection.fragmentWithType('string', 'required').sql`lower(${tCustomer.firstName})`.concat('!') ``. It doesn't need any `${...}`.
 
+The library knows what a fragment reads only from what you pass in its `${...}`. A fragment with no value there, like `` sql`lower('A')` ``, with only constants there, like `` sql`${connection.const(2, 'int')}` ``, or one that names a column only in its text, like `` sql`lower(first_name)` ``, is for the library a constant, the same in every row, like `connection.const`. A constant doesn't change the groups nor the order, so `groupBy` and `orderBy` of one don't compile (see [How to choose the group by](aggregate-and-group-by.md#how-to-choose-the-group-by)); everywhere else it is written as it is. A fragment with a column or `connection.random()` in its `${...}` isn't a constant. An [aggregate fragment](#aggregate-fragments) is an aggregate. Pass the columns in `${...}`, which also keeps the [optional joins](../dynamic/optional-parts/optional-joins.md) they use. To order by what the library can't see in the text, a name written there or a function that gives another value in each row like `newid()`, use a [`rawFragment`](#ordering-by-a-fragment), which is written as it is (on MariaDB and MySQL one that is only an integer, like `` rawFragment`${connection.const(2, 'int')}` ``, is written `? + 0`, so the database doesn't take it as the position of a column of the select); to shuffle the rows, `orderBy(connection.random())`.
+
 ### The type you declare
 
 `fragmentWithType(type, 'required' | 'optional', adapter?)` takes the same [data types as a column](../configuration/data-types.md). For a type of yours, like an enum, it takes its class, as a column does:
@@ -984,7 +986,7 @@ What it means for the rest of the query:
 - A table used in the fragment counts as used, so an [optional join](../dynamic/optional-parts/optional-joins.md) of that table stays in the query, and in the count of a page, where it can change the number of rows.
 - [`executeSelectPage`](select-page.md#getting-the-page-and-the-total) leaves the `order by` out of its count, and with it the fragment and its parameters.
 - With `groupBy`, the `orderBy` can have an aggregate: an [aggregate fragment](#aggregate-fragments), or `` connection.rawFragment`count(*)` ``.
-- In a [compound select](compound-select.md#ordering-the-combined-result), the fragment can't use tables, because the order applies to the combined result, so it refers to the name of a column of the result: `` .orderBy(connection.rawFragment`name desc`) ``.
+- In a [compound select](compound-select.md#ordering-the-combined-result), the fragment can't use tables, because the order applies to the combined result, so it refers to the name of a column of the result: `` .orderBy(connection.rawFragment`name desc`) ``. Write it as a `rawFragment`: a typed fragment that names the column only in its text is a constant for the library, and `orderBy` of a constant doesn't compile (see [the values of a typed fragment](#inline-fragments)).
 
 #### A condition in a fragment
 

@@ -178,6 +178,8 @@ Each entry says what it is, why it waits, and what is already known.
   finals ship, raise both, run `validate:tests` with each compiler, compare the
   diagnostics of the `types.negative` cells byte for byte and the `.d.ts` of
   `dist/`, and save a new baseline of `measure:compiler`.
+- **SQL Server 2017:** still in extended support (until 2027-10-13) and in the range of the `oldest` folder, which runs
+  2019; whether the matrix runs it is to be decided.
 - **A new oxfmt:** `scripts/fmt.sh` runs it twice because 0.82.0 doesn't reach
   its own format in one pass. If one pass over `src`, `test` and `scripts` before
   a format leaves nothing for `--check`, drop the second pass.

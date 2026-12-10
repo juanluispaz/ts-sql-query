@@ -598,11 +598,11 @@ when a `DISTINCT` / `ORDER BY` sits inside the (unknown) function and the parser
 rejects it first.
 
 Verified: green on the `10_005_000` cell (real `mariadb:10.5`), rejected on
-`10_004_000` / `oldest` (real `mariadb:10.4` / `10.3`). The library emits the
-same `json_arrayagg` SQL on every `compatibilityVersion` — there is no
-older-MariaDB equivalent it could switch to (`GROUP_CONCAT` builds a delimited
-string, not a JSON array), so this is deliberately **not** a
-`compatibilityVersion` breakpoint.
+`10_004_000` / `oldest` (real `mariadb:10.4` / `10.3`). The library emits the same
+`json_arrayagg` SQL on every `compatibilityVersion`, so this is deliberately **not** a
+`compatibilityVersion` breakpoint. An equivalent exists and isn't used: `concat('[', group_concat(json_object(…)), ']')`
+gives the same array on MariaDB 10.3, but `group_concat` cuts its text at `group_concat_max_len` (1 MB by default) with
+only a warning, so a long array would be lost without an error, and those versions are out of the vendor's support.
 
 **What this means for tests** — the `aggregate-as-array*`,
 `aggregate-nested-object`, `docs:aggregate-as-object-array`, `docs:metadata/personal-data-out-of-a-logged-column` and every

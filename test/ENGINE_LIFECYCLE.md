@@ -150,6 +150,15 @@ so they are slower and more fragile there. A docker failure seen only on
 macOS is environmental until proven otherwise: rerun the test alone, and
 take the Linux CI as the reference.
 
+### Failures that are the memory or the disk of Docker
+
+- **Oracle 21** (`oracle/oldest`) fails with connections cut when memory is short: run it again with
+  `--mode sequential`.
+- **SQL Server** empties its plan cache under memory pressure, and
+  `test/runners/sqlserver/SqlDataTypeParams.test.ts` reads the type of a parameter from it: run that file alone.
+- **An engine that doesn't start** may have no disk left: the images of every version take tens of GB. Remove the images
+  that aren't in [`ENGINE_IMAGES`](./lib/dockerImages.ts).
+
 ## Narrowing the docker scope
 
 Container reuse cuts the *startup* tax. `--docker newest` cuts the *matrix*

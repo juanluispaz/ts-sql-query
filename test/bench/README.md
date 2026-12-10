@@ -90,6 +90,14 @@ two or three full runs one after the other:
 So a difference in time below 10% needs several runs, alternating the two versions, to be believed; a difference in
 bytes of a few % is real.
 
+A case can give another time alone (`--filter`) than in a full run, because the cases share the optimizations of the
+JIT: `read.nested-projection-100` gave ~50 µs alone and ~74 µs in the full run on Bun. Compare a full run with a full
+run, and a filtered one with the same filter.
+
+The insert of several rows has no hot spot left to remove: its time is spread over the context of each parameter, the
+type adapters and the questions of family. A rewrite was estimated at 18 to 28 % less time, without its protections and
+touching every dialect, and it was dropped.
+
 ## The cases
 
 | Name | What it does |

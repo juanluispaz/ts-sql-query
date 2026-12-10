@@ -124,6 +124,23 @@ when the index isn't built.
 
 ---
 
+## Results that differ and stay so
+
+A wrong result is fixed or rejected, never closed by documenting it
+([`CLAUDE.md`](../CLAUDE.md#other-library-rules)). These are the exceptions already decided: each was evaluated, the
+user documentation says it, and it isn't a finding to bring again unless something new makes a good form possible. None
+is a precedent.
+
+| What | Why it stays | Decided by | Where the user reads it |
+|---|---|---|---|
+| `onConflictDoNothing()` on MySQL and MariaDB is `insert ignore`, which also turns other errors of a row into warnings | It is the best these databases give. `on duplicate key update id = id` keeps the errors, but counts 1 for a row that was already there (with the found rows) and gives it back in a `returning` | the maintainer | [insert on conflict](../docs/queries/insert-on-conflict.md#do-nothing) |
+| `replaceAll(x, y)` whose text to look for is computed by the query and is empty, on MySQL 5.7 and SQL Server before 2025 | There is no reasonable SQL, and the value isn't known when the query is built (a text known to be empty is rejected). Oracle has the same gap: it has no empty text | the maintainer | the versions of [MySQL](../docs/databases/mysql/versions.md) and [SQL Server](../docs/databases/sqlserver/versions.md) |
+| The place of the nulls in an `order by` without `nulls first` or `nulls last` | Forcing one would cost every ordered query | the rules | [select](../docs/queries/select.md) |
+| `isolationLevel('snapshot')` on MySQL, and on MariaDB before 11.6.2 or with `innodb_snapshot_isolation` off, doesn't refuse a write over a row changed since | The engine; removing the level would break code that only reads | the rules | [transaction](../docs/queries/transaction.md#mysql-and-mariadb-snapshot-writes) |
+| `year()` of a date before the year 1 on PostgreSQL and Oracle has no year 0 | Correcting it would cost every `year()` | the rules | [limitations](../docs/about/limitations.md#can-a-date-before-the-year-1-be-kept) |
+| SQLite: a `localdate` strategy with the process outside UTC and without `sqliteRunsInApplicationTimeZone` | It is an option designed on purpose; rejecting that configuration would break applications that work | the rules | [SQLite](../docs/databases/sqlite/index.md) |
+| The text of a uuid constant written in upper case comes back as it was sent on PostgreSQL and MariaDB | Uuids are generated in lower case except on SQL Server; a type adapter lowers it | the rules | [PostgreSQL](../docs/databases/postgresql/index.md#uuid-handling), [MariaDB](../docs/databases/mariadb/index.md) |
+
 ## A GROUP BY that leaves a column out is not detected
 
 **Engines split into two camps:**

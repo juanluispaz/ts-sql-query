@@ -42,9 +42,9 @@ export const ENGINE_IMAGES: Readonly<Record<string, Readonly<Record<string, stri
         // MySQL <8.0 has no arm64 image; 5.7 is amd64-only (it is the only option
         // for the <8.0 code path). Like SQL Server / Oracle it runs emulated on
         // Apple Silicon — but its manifest lists amd64 WITHOUT arm64, so (unlike
-        // those single-arch images that auto-emulate) Docker needs
-        // `DOCKER_DEFAULT_PLATFORM=linux/amd64` to emulate it instead of erroring.
-        // Fine on amd64 CI. Verified: emulates + connects (5.7.44) with that set.
+        // those single-arch images that auto-emulate) Docker errors instead of
+        // emulating it: test/db/mysql/runners.ts pins the platform.
+        // Fine on amd64 CI.
         oldest: 'mysql:5.7',
     },
     // Breakpoints 13_000_001 (== newest; OLD_VALUE), 10_005_000,

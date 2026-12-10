@@ -77,19 +77,12 @@ const tCustomer = new class TCustomer extends Table<DBConnection, 'TCustomer'> {
 
 Set `compatibilityVersion` to your MariaDB version (or leave the default) so the rest of the SQL is emitted accordingly. There is no fallback below 10.3 — the server simply does not recognise the `SEQUENCE` syntax, so don't expose sequences when targeting older versions.
 
-## `stringConcat` truncates long results
+## `stringConcat` of long texts
 
-`stringConcat` is emitted as `GROUP_CONCAT()`, which **silently truncates** its result at the session's `group_concat_max_len` — **1024 bytes by default**. It raises a warning, never an error, so the value arrives as a clean but incomplete string:
-
-```
-LENGTH(GROUP_CONCAT(6 x 200 chars)) = 1024      -- expected 1205
-SHOW WARNINGS -> Warning 1260 "Row 6 was cut by GROUP_CONCAT()"
-```
-
-There is no alternative function on this engine (`STRING_AGG` does not exist), so the limit is inherent to the aggregate and the library cannot work around it. It is session configuration your application owns — raise it on the connection if you aggregate long strings:
+`stringConcat` is written with `group_concat`, which cuts its result at the variable `group_concat_max_len` (1 MB by default) with a warning and no error. If you concatenate more than that, raise it in your connections:
 
 ```js
-pool.on('connection', c => c.query('SET SESSION group_concat_max_len = 1000000'))
+pool.on('connection', c => c.query('SET SESSION group_concat_max_len = 10000000'))
 ```
 
 ## `snapshot` isolation and older versions

@@ -1671,7 +1671,7 @@ A [recursive select](recursive-select.md) is a CTE that reads its own results, b
 | SQLite | Yes | Yes | Yes |
 | SQL Server | Yes | Not offered | Yes |
 | Oracle | Yes | Not offered | Yes |
-| MariaDB | Yes; in front of an update or a delete, from MariaDB 12.3 | Not offered | Not offered |
+| MariaDB | Yes; in an update or a delete before MariaDB 12.3, with its `compatibilityVersion`, it is written as a derived table | Not offered | Not offered |
 | MySQL | From MySQL 8.0; with an older `compatibilityVersion`, the library writes the select in the `from` instead | From MySQL 8.0.14 | Yes |
 
 "Not offered" means that the method doesn't exist for that case in the types of that database, so the code doesn't compile. Inline arrays have their own requirements, explained in [Aggregate as an array of objects](aggregate-as-object-array.md).

@@ -222,6 +222,7 @@ The types of a filter are strict, and its execution is tolerant. The types keep 
 | `{ id: { equals: null } }`, or any operator without `IfValue` | No condition |
 | `{ name: { contains: '' } }`, unless the connection has [`allowEmptyString`](../../configuration/connection.md#allowing-empty-string) | No condition |
 | `{ id: { in: [] } }`, `{ id: { notIn: [] } }` | No condition |
+| `{ name: { in: [''] } }`, unless the connection has `allowEmptyString` | No condition; `{ name: { in: ['', 'x'] } }` is `name in ('x')` |
 | `{ id: null }` | No condition on `id` |
 | `{ id: { isNull: true } }`, `{ id: { is: null } }` | The value is null |
 

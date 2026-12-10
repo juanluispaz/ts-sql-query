@@ -100,7 +100,7 @@ class DBConnection extends SqlServerConnection<'DBConnection'> {
 
 Set it to another collation name to force a different one, or to the empty string (`''`) to opt out and emit the bare native `replace(...)`. For a deliberately **case-insensitive** replace, use [`.replaceAllInsensitive(...)`](../../configuration/collations.md#replaceallinsensitive-the-insensitive-twin) instead. Full detail on the [Collations page](../../configuration/collations.md#replacecollation-sql-server-and-oracle).
 
-An empty text to look for (`replaceAll('', 'X')`) puts the replacement at every position from SQL Server 2025, which has `regexp_replace`; before 2025 the text stays as it is ([An empty text written in the query](../../configuration/connection.md#an-empty-text-written-in-the-query)).
+An empty text to look for (`replaceAll('', 'X')`) puts the replacement at every position from SQL Server 2025, which has `regexp_replace`; before 2025 the query is rejected ([An empty text written in the query](../../configuration/connection.md#an-empty-text-written-in-the-query)).
 
 ## UUID management
 
@@ -289,9 +289,9 @@ class DBConnection extends SqlServerConnection<'DBConnection'> {
 
 ## `.length()` and trailing blanks
 
-`.length()` mirrors JavaScript's `String.length`, which counts trailing blanks; T-SQL's native `LEN()` excludes them (`LEN('Draft  ')` is 5, not 7). To match JavaScript, ts-sql-query appends a sentinel and subtracts it back — `len(<x> + '.') - 1` — which is character-correct for every string **except one exact extreme**: a value whose length already equals its column's declared maximum. T-SQL string `+` on two non-`max` character types caps the concatenation at the type's maximum and silently drops the appended sentinel, so `.length()` under-reports that one value by one.
+`.length()` mirrors JavaScript's `String.length`, which counts trailing blanks; T-SQL's native `LEN()` excludes them (`LEN('Draft  ')` is 5, not 7). To match JavaScript, ts-sql-query appends a character and subtracts it back: `len(<x> + cast('.' as varchar(max))) - 1`. The character is a `varchar(max)` because SQL Server cuts the `+` of two other texts at 8000 characters (4000 of an `nvarchar`); where the text is known to be shorter (a constant, a uuid, or a column that [declares its length](../../configuration/data-types.md#the-type-of-the-column-in-the-database)) it is `len(<x> + '.') - 1`.
 
-If your SQL Server columns hold max-length values and your data does not depend on trailing blanks, set `excludeTrailingBlanksInLength = true` to emit the bare native `len(<x>)` instead:
+If your data does not depend on trailing blanks, set `excludeTrailingBlanksInLength = true` to emit the bare native `len(<x>)` instead:
 
 ```ts
 import { SqlServerConnection } from "ts-sql-query/sqlserver";
@@ -301,7 +301,7 @@ class DBConnection extends SqlServerConnection<'DBConnection'> {
 }
 ```
 
-The max-length edge then disappears (`len(REPLICATE('a', 8000))` is 8000) and the query is lighter, at the cost of **excluding trailing blanks again** (`len('Draft  ')` is 5) — T-SQL's native semantics, diverging from JavaScript. It is a genuine trade, not a strict improvement.
+The query is lighter, at the cost of **excluding trailing blanks again** (`len('Draft  ')` is 5) — T-SQL's native semantics, diverging from JavaScript. It is a genuine trade, not a strict improvement.
 
 ## `minValue` / `maxValue` and NULL
 

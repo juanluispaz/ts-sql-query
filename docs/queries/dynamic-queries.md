@@ -220,6 +220,7 @@ const searchedCustomers: Promise<{
 | `null`, `undefined` | No value |
 | An empty string, `''` | No value, unless the connection has [`allowEmptyString`](../configuration/connection.md#allowing-empty-string) set to `true` |
 | An empty array, `[]`, in `inIfValue` and `notInIfValue` | No value |
+| An array of only values without a value, `['']`, in `inIfValue` and `notInIfValue` | No value; in any list an empty string [is left out](../configuration/connection.md#an-empty-string-in-a-list), unless the connection has `allowEmptyString` |
 | `0`, `false` | A value: `tCustomer.id.equalsIfValue(0)` compares the id with 0 |
 | A string with spaces, `' '` | A value |
 

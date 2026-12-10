@@ -49,18 +49,18 @@ Start with the file of the area of your task. These files are written for you: o
 | To | Read | Tokens |
 |---|---|---|
 | Connect a driver | [`llms-connect.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-connect.txt), or only the page of your driver, listed in `llms.txt` | 35k |
-| Declare the connection, the tables and the types of their columns | [`llms-configuration-<database>.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-configuration-postgresql.txt), with `<database>` being `mariadb`, `mysql`, `oracle`, `postgresql`, `sqlite` or `sqlserver` | 65k |
+| Declare the connection, the tables and the types of their columns | [`llms-configuration-<database>.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-configuration-postgresql.txt), with `<database>` being `mariadb`, `mysql`, `oracle`, `postgresql`, `sqlite` or `sqlserver` | 66k |
 | Look up a method of a table or a view | [`llms-api-mapping.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-api-mapping.txt) | 3k |
 
 **Write queries**
 
 | To | Read | Tokens |
 |---|---|---|
-| Read data, with the optional parts of a dynamic query: start here | [`llms-queries-<database>.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-queries-postgresql.txt) | 39k |
+| Read data, with the optional parts of a dynamic query: start here | [`llms-queries-<database>.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-queries-postgresql.txt) | 40k |
 | Go into the detail of a dynamic query: order and page from a request, optional joins, booleans and null, or a condition built with `if`s | [`llms-dynamic-<database>.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-dynamic-postgresql.txt) | 10k |
-| Use a select inside another, combine several, or walk a hierarchy | [`llms-queries-advanced-<database>.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-queries-advanced-postgresql.txt) | 15k |
-| Aggregate and group | [`llms-aggregates-<database>.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-aggregates-postgresql.txt) | 12k |
-| Write data | [`llms-mutations-<database>.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-mutations-postgresql.txt) | 25k |
+| Use a select inside another, combine several, or walk a hierarchy | [`llms-queries-advanced-<database>.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-queries-advanced-postgresql.txt) | 16k |
+| Aggregate and group | [`llms-aggregates-<database>.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-aggregates-postgresql.txt) | 13k |
+| Write data | [`llms-mutations-<database>.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-mutations-postgresql.txt) | 26k |
 | Use a transaction | [`llms-transactions.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-transactions.txt) | 13k |
 | Look up a method of the connection, a select, a value or a dynamic condition | [`llms-api-queries.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-api-queries.txt) | 27k |
 | Look up a method of an insert, an update or a delete | [`llms-api-mutations.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-api-mutations.txt) | 11k |
@@ -83,7 +83,7 @@ Start with the file of the area of your task. These files are written for you: o
 
 | To | Read | Tokens |
 |---|---|---|
-| Write a data type of your own, branded or opaque, with its methods, its type in the database and its conversions | [`llms-data-types-<database>.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-data-types-postgresql.txt) | 25k |
+| Write a data type of your own, branded or opaque, with its methods, its type in the database and its conversions | [`llms-data-types-<database>.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-data-types-postgresql.txt) | 26k |
 | Look up what a class of a data type, a type adapter or a SQL data type has | [`llms-api-data-types.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-api-data-types.txt) | 14k |
 | Wrap, log or write a query runner, run queries without promises, or read what a query runner receives | [`llms-execution.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-execution.txt) | 16k |
 
@@ -102,7 +102,7 @@ Start with the file of the area of your task. These files are written for you: o
 | Find what writes a SQL keyword | [`llms-keywords.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-keywords.txt) | 12k |
 | Know what the library is, and what it can't do | [`llms-general.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-general.txt) | 13k |
 | Move a project from v1 to v2 | [`llms-migrating-from-v1.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-migrating-from-v1.txt) | 25k |
-| See what changed in a version | [`llms-changelog-v2.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-changelog-v2.txt), or `llms-changelog-v1.txt` | 68k |
+| See what changed in a version | [`llms-changelog-v2.txt`](https://ts-sql-query.readthedocs.io/en/latest/llms-changelog-v2.txt), or `llms-changelog-v1.txt` | 70k |
 
 The files with `<database>` also come with all the databases, like `llms-queries-all.txt`, to compare them or to move code between them. Otherwise use the one of your database, which is smaller.
 

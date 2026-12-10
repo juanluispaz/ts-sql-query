@@ -297,10 +297,10 @@ For the per-database detail see the [SQL Server](../databases/sqlserver/index.md
 | **SQL Server** | `REPLACE(src collate <C>, from collate <C>, to) collate DATABASE_DEFAULT` | **yes** (else the CI database default) | yes, with a `_CI_AI` name |
 | **Oracle** | `REPLACE(src collate <C>, from collate <C>, to) collate USING_NLS_COMP` | **yes** (else the configurable `replaceInsensitiveCollation`, default `BINARY_CI`) | yes, with a `_AI` name |
 | **MySQL / MariaDB** | `REGEXP_REPLACE(src collate <C>, <esc from> collate <C>, to)` | **yes** (else the default collation) | yes |
-| **PostgreSQL** | `regexp_replace(src, <esc from>, to, 'gi')` | **no** — `'gi'` is a fixed *case-only* flag | **no** |
-| **SQLite** | `<udf>(src, from, to)`, else a plain `replace` | no (JS-defined / byte-wise) | UDF-defined |
+| **PostgreSQL** | `regexp_replace(src, <esc from>, to, 'gi')`; with a collation and `useLikeInsteadOfIlike`, `(select replace(src collate <C>, from, to) collate "default")` | only with `useLikeInsteadOfIlike`, from PostgreSQL 18 | only with `useLikeInsteadOfIlike`, with a collation that ignores accents |
+| **SQLite** | `tsq_ci_replace(src, from, to)`, or a recursive query without the functions of the library | no (the case of ASCII, or JavaScript's) | no |
 
-So the insensitive collation carries over on **SQL Server, Oracle and MySQL / MariaDB** (full case + accent + language). It **does not** on **PostgreSQL** (`'gi'` is case-only) or **SQLite**. The search term is regex-escaped on the regex-driven engines, so `replaceAllInsensitive('a.c', …)` matches a literal `a.c`, not `a<any>c`.
+So the insensitive collation carries over on **SQL Server, Oracle and MySQL / MariaDB** (full case + accent + language). On **PostgreSQL** a regular expression rejects a nondeterministic collation, so the query is written without it and ignores the case only; with [`useLikeInsteadOfIlike`](#per-database), from PostgreSQL 18, it is written with `replace`, which follows the collation: if the collation distinguishes the case, so does the replace. It doesn't carry over on **SQLite**. The search term is regex-escaped on the regex-driven engines, so `replaceAllInsensitive('a.c', …)` matches a literal `a.c`, not `a<any>c`.
 
 On **Oracle** the forced collation is fully configurable: `insensitiveCollation` wins when it names one, otherwise **`replaceInsensitiveCollation`** (a property on `OracleConnection`, defaulting to `BINARY_CI`). Set either to `''` to opt out to the bare native `replace` (trusting the session collation). On **SQL Server** an unset `insensitiveCollation` leans on the database default (case-insensitive on a standard install), so no extra config is needed there.
 
@@ -308,9 +308,9 @@ On **Oracle** the forced collation is fully configurable: `insensitiveCollation`
 
     On MySQL, `regexp_replace` needs MySQL 8.0.4 or newer: MySQL 5.7 rejects the query. On MariaDB it needs 10.0.5 or newer, according to the release notes of MariaDB 10.0.5.
 
-#### SQLite: the function of the library, or the case-sensitive fallback
+#### SQLite: with the function of the library, or without it
 
-SQLite has no case-insensitive `REPLACE` and no built-in `regexp_replace`. With the functions of the library registered (`libraryFunctions = 'installed'` on `SqliteConnection`), the builder emits `tsq_ci_replace(src, from, to)`; without it, `replaceAllInsensitive` falls back to a plain, **case-sensitive** `replace(src, from, to)` — documented, never an error.
+SQLite has no `REPLACE` that ignores the case and no built-in `regexp_replace`. The library writes a recursive query in a subquery, which replaces one match in each step and ignores the case of the ASCII letters, as the other insensitive operations do there. With the functions of the library registered (`libraryFunctions = 'installed'` on `SqliteConnection`), it emits `tsq_ci_replace(src, from, to)`, shorter, faster and with the case of every letter:
 
 ```typescriptreact
 import { SqliteConnection } from "ts-sql-query/sqlite";
@@ -322,9 +322,9 @@ class DBConnection extends SqliteConnection<'DBConnection'> {
 
 Register `tsq_ci_replace` on the driver: `registerSqliteFunctions` of the query runner registers it, a case-insensitive replace of every occurrence, together with the other SQL functions the library may write. See the page of [better-sqlite3](../databases/sqlite/query-runners/better-sqlite3.md#the-sql-functions-of-the-library), [bun:sqlite](../databases/sqlite/query-runners/bun_sqlite.md#the-sql-functions-of-the-library), [node:sqlite](../databases/sqlite/query-runners/node_sqlite.md#the-sql-functions-of-the-library) or [sqlite-wasm OO1](../databases/sqlite/query-runners/sqlite-wasm-OO1.md#the-sql-functions-of-the-library), and [SQLite functions and extensions](../databases/sqlite/functions.md) for every function the library may write on SQLite.
 
-The **`bun:sql`** connector has **no user-defined-function API** (it does not expose the `bun:sqlite` database it opens either), so `libraryFunctions = 'installed'` cannot be used there — leave it as it is and `replaceAllInsensitive` behaves as `replace` (case-sensitive).
+The **`bun:sql`** connector has **no user-defined-function API** (it does not expose the `bun:sqlite` database it opens either), so `libraryFunctions = 'installed'` cannot be used there — leave it as it is.
 
-`tsq_ci_replace` is also what puts the replacement at every position for an empty text to look for (`replaceAll('', 'X')` and `replaceAllInsensitive('', 'X')`, as `String.prototype.replaceAll` does). Without the functions of the library SQLite has no way to do it: the query is `replace(t, '', 'X')`, which gives the text as it is. See [An empty text written in the query](connection.md#an-empty-text-written-in-the-query).
+An empty text to look for (`replaceAll('', 'X')` and `replaceAllInsensitive('', 'X')`) puts the replacement at every position, as `String.prototype.replaceAll` does, both ways. See [An empty text written in the query](connection.md#an-empty-text-written-in-the-query).
 
 ## Per database
 
@@ -424,7 +424,7 @@ The default collation, the collation names to use with `insensitiveCollation` / 
 
     **Session collation:** `PRAGMA case_sensitive_like = ON` makes `LIKE` case-sensitive (connection-global) — the only way to reach `LIKE`'s case behaviour, since `.collate()` doesn't. `GLOB` is case-sensitive with different wildcards.
 
-    See the [SQLite page](../databases/sqlite/index.md#case-insensitive-operations-fold-ascii-only) for the ASCII-only limitation, and [`replaceAllInsensitive` on SQLite](#sqlite-the-function-of-the-library-or-the-case-sensitive-fallback) for the UDF.
+    See the [SQLite page](../databases/sqlite/index.md#case-insensitive-operations-fold-ascii-only) for the ASCII-only limitation, and [`replaceAllInsensitive` on SQLite](#sqlite-with-the-function-of-the-library-or-without-it) for the UDF.
 
 === "SQL Server"
     **Default:** case-**insensitive**, accent-sensitive (`SQL_Latin1_General_CP1_CI_AS`). So `equals` / `contains` fold case out of the box.

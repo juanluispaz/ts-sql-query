@@ -586,7 +586,7 @@ That's why a condition and its opposite don't always return all the rows: `tComp
 
 `id not in (1, null)` means `id <> 1 and id <> null`. The second part is always `null`, so by the table above the whole condition can't be true, and the query returns no rows, whatever `id` is.
 
-A list of values from your code can't have a null, because its type doesn't allow it. A subquery on an optional column can return one. To get the companies that aren't the parent of any company, leave the nulls out of the subquery. Without its `where`, this query would return nothing as soon as one company has no parent:
+A list of values from your code can't have a null: its type doesn't allow it, and an empty string, which without `allowEmptyString` is sent as null, [is left out of the list](../../configuration/connection.md#an-empty-string-in-a-list). A subquery on an optional column can return one. To get the companies that aren't the parent of any company, leave the nulls out of the subquery. Without its `where`, this query would return nothing as soon as one company has no parent:
 
 ```ts
 const companiesThatAreParents = connection.selectFrom(tCompany)

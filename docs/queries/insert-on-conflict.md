@@ -41,7 +41,13 @@ A generated primary key is new in each insert, so it normally only conflicts whe
 
 !!! warning
 
-    On MySQL and MariaDB, `onConflictDoNothing()` is written `insert ignore`, and that doesn't only ignore a conflict on a unique key: it also turns other errors into warnings. On MySQL, for example, a `null` in a column that doesn't accept it is inserted as the empty value of the type, so the row is inserted with a value you didn't ask for.
+    On MySQL and MariaDB, `onConflictDoNothing()` is written `insert ignore`, and that doesn't only ignore a conflict on a unique key: every other error of a row becomes a warning too, and the row is changed or left out without telling you:
+
+    - A text longer than its column is cut (`'toolong'` in a `varchar(5)` is saved as `'toolo'`), and a number out of range is saved as the nearest one that fits (300 in a `tinyint` is saved as 127).
+    - A `null` in a column that doesn't accept it is saved as the empty value of the type, `''` or `0`.
+    - A row that breaks a foreign key or a `check` is left out, as the one that is already there.
+
+    Check the values before you insert them, because the database won't.
 
 What isn't available is a compilation error. PostgreSQL requires saying which conflict an update handles, which is why it has no `onConflictDoUpdateSet`: use `onConflictOn(...)` followed by `doUpdateSet(...)`.
 

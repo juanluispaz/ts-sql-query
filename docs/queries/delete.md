@@ -472,7 +472,7 @@ const deleteACMECustomersWithJoin: Promise<number>
 
 ### Returning with other tables
 
-`returning` depends more on the database when the delete uses other tables. PostgreSQL, SQL Server and Oracle can return columns of the other tables. MariaDB rejects `returning` on a delete that uses other tables.
+`returning` depends more on the database when the delete uses other tables. PostgreSQL, SQL Server and Oracle can return columns of the other tables. On MariaDB, `returning` doesn't compile on a delete that uses other tables.
 
 ## Bulk delete
 
@@ -596,8 +596,8 @@ const deleteCustomer: Promise<number>
 | PostgreSQL | Yes | Yes | Not offered | Yes |
 | SQLite | From SQLite 3.35 | Not offered | Not offered | Not offered |
 | SQL Server | Yes, written as `output` | Yes, written as `from` | Not offered | Yes |
-| Oracle | Yes, written as `returning into` | From Oracle 23ai | Not offered | Rejected by the database |
-| MariaDB | From MariaDB 10.0.5 | Yes | Yes | From MariaDB 12.3 |
+| Oracle | Yes, written as `returning into` | Yes; before Oracle 23ai written as a delete by `rowid`, whose `returning` sees only its table | Not offered | Rejected by the database |
+| MariaDB | From MariaDB 10.0.5 | Yes, without `returning` | Yes | Yes |
 | MySQL | Not offered | Yes | Yes | From MySQL 8.0.19 |
 
-An option that is not offered doesn't compile on that connection. On an older version than the one in the table, the database rejects the query.
+An option that is not offered doesn't compile on that connection. On an older version than the one in the table, the database rejects the query. The SQL is written for the [`compatibilityVersion`](../configuration/connection.md) of the connection, the newest one by default: on Oracle before 23 and MariaDB before 12.3, say yours.

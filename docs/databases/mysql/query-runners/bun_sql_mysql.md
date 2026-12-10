@@ -69,7 +69,7 @@ When the MySQL server authenticates with `caching_sha2_password` (the default si
 
 ## MariaDB: `Values`
 
-Bun SQL always sends the query parameters as a server-side prepared statement, and MariaDB silently discards the parameter values placed inside a `VALUES (...)` table constructor of a prepared statement ([MDEV-33477](https://jira.mariadb.org/browse/MDEV-33477)). On MariaDB, a [`Values`](../../../configuration/mapping.md#mapping-constant-values-as-view) source — in a `select`, an `insert ... from select`, an `UPDATE ... FROM` or a `DELETE ... USING` — therefore reaches the database without its values: the query reads empty values, inserts or updates nothing, or is refused. This does not affect MySQL, where the library emits `VALUES ROW(...)`.
+Bun SQL always sends the query parameters as a server-side prepared statement, and MariaDB silently discards the parameter values placed inside a `VALUES (...)` table constructor of a prepared statement ([MDEV-33477](https://jira.mariadb.org/browse/MDEV-33477)). So on MariaDB, with this query runner, a [`Values`](../../../configuration/mapping.md#mapping-constant-values-as-view) is written with a select for each row, `with v(a, b) as (select ?, ? union all select ?, ?)`, which keeps them, and a value that is null is written `null`.
 
 ## Inside a transaction you began with Bun SQL
 

@@ -118,6 +118,21 @@ class DBConnection extends PostgreSqlConnection<'DBConnection'> {
 
 Decide this at the beginning of the project: changing it later changes the SQL of every query that uses the `IfValue` methods with an empty string.
 
+### An empty string in a list
+
+In the list of `in`, `notIn`, `inN`, `notInN` and their `IfValue` forms, an element without a value isn't an element, so it is left out of the list. With `t` a text and without `allowEmptyString`:
+
+| Condition | SQL | Parameters |
+|---|---|---|
+| `t.in(['', 'x'])` | `t in ($1)` | `'x'` |
+| `t.notIn(['', 'x'])` | `t not in ($1)` | `'x'` |
+| `t.in([''])` | as an empty list, `t.in([])`: no row | none |
+| `t.notIn([''])` | as an empty list, `t.notIn([])`: every row | none |
+| `t.inIfValue([''])`, `t.notInIfValue([''])` | none: there is no condition | none |
+| `t.equals('')`, `t.notEquals('')` | `t = $1`, `t <> $1`: no row, as any comparison with a null | `null` |
+
+With `allowEmptyString` the empty string is one more element of the list, except on Oracle, which takes it as a null whatever the property says.
+
 ### An empty text written in the query
 
 An empty text you write in the query, `''` or `connection.const('', 'string')`, as an operand of a text operation means what it means in JavaScript, whatever `allowEmptyString` says. The library writes it in the SQL instead of sending it, so it never becomes `null`. With `t` a text:
@@ -139,10 +154,10 @@ An empty text to look for is written per database:
 | MySQL 8.0 or later | `concat(?, regexp_replace(t, '(?s)(.)', concat('$1', ?)))` |
 | Oracle | `regexp_replace(t, '()', :0)` |
 | PostgreSQL | `regexp_replace(t, '', $1, 'g')` |
-| SQLite with the functions of the library (`libraryFunctions = 'installed'`) | `tsq_ci_replace(t, '', ?1)` |
+| SQLite | `tsq_ci_replace(t, '', ?1)` with the functions of the library (`libraryFunctions = 'installed'`); without them, a recursive query in a subquery |
 | SQL Server 2025 or later | `regexp_replace(t, '(?:)', @0)` |
 
-MySQL before 8.0, SQL Server before 2025 and SQLite without the functions of the library have no way to do it: there the query is `replace(t, '', 'X')`, which gives `t` as it is.
+MySQL before 8.0 and SQL Server before 2025 have no way to do it: there the query is rejected, with the reason `UNSUPPORTED_QUERY`, before anything is sent.
 
 A text to look for that the query computes, like a column, is known only when the query runs. With `allowEmptyString`, an empty one puts the replacement at every position too, on the databases of the table above except Oracle, where an empty text is `null`; the query is `case when <the text is empty> then <the form above> else replace(...) end`.
 

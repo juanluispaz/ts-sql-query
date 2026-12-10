@@ -462,7 +462,7 @@ The executed query is:
     ```
 === "MySQL"
     ```mysql
-    select 
+    select /*+ SET_VAR(group_concat_max_len=4294967295) */ 
         company_id as companyId, 
         group_concat(first_name separator ', ') as firstNames 
     from customer 
@@ -528,7 +528,8 @@ The executed query is:
     ```
 === "MySQL"
     ```mysql
-    select group_concat(distinct last_name) as result 
+    select /*+ SET_VAR(group_concat_max_len=4294967295) */ 
+        group_concat(distinct last_name) as result 
     from customer
     ```
 === "Oracle"
@@ -555,7 +556,7 @@ The parameters are: `[]`
 
 The separator of `stringConcatDistinct` isn't available on SQLite, and the function isn't available on SQL Server; there it doesn't compile. On Oracle it needs [Oracle 19c or later](../databases/oracle/index.md).
 
-A very long text has a limit on some databases: MySQL and MariaDB cut it, by default at 1024 bytes and with only a warning ([MySQL](../databases/mysql/index.md#stringconcat-truncates-long-results), [MariaDB](../databases/mariadb/index.md#stringconcat-truncates-long-results)), and Oracle and SQL Server return an error.
+A very long text has a limit on some databases: [MariaDB](../databases/mariadb/index.md#stringconcat-of-long-texts) cuts it at 1 MB by default, and [MySQL 5.7](../databases/mysql/index.md#stringconcat-of-long-texts) at 1024 bytes, with only a warning; Oracle and SQL Server return an error.
 
 ### How each function is written in each database
 

@@ -667,7 +667,8 @@ against a real 13.0.2 container:
   (`ER_PARSE_ERROR 1064`).
 
 So the library rejects (`UNSUPPORTED_QUERY`) a value of the returning computed
-with the old value of a column the set assigns; the old value of a column the
+with the old value of a column the set assigns, and such an old value that its type
+adapter converts (`transformProjection`) or of a custom boolean; the old value of a column the
 set doesn't assign is also the new one, so it is written. The `newest` tests
 that use an old value inside an expression stay `NOT-SUPPORTED` with a marker
 citing MDEV-40126.
@@ -1135,10 +1136,10 @@ SQL always prepares the statement**. So through `BunSqlMySqlQueryRunner`
 source is written on MariaDB with a select for each row, which keeps them:
 `with v(a, b) as (select ?, ? union all select ?, ?)`.
 
-Verified through Bun SQL on 13.0.2. On MariaDB 10.5 and earlier a column whose value
-in the first row is null still reads the texts of the other rows as bytes padded
-with zeros, because a null parameter is `binary` there (the next section); with
-`values` the 10.3 does the same, and the 10.4 and 10.5 lose every value.
+Verified through Bun SQL on 13.0.2. On MariaDB 10.5 and earlier a null parameter is
+`binary` (the next section), and one in any row makes the texts of its column arrive
+as bytes padded with zeros, so a null is written there as the literal `null`
+(`select ?, null union all select ?, ?`; verified on 10.3, 10.4, 10.5 and 13.0).
 
 ## MariaDB 10.5 and earlier and MySQL 5.7 type a prepared statement's parameters as `binary` (Bun SQL)
 

@@ -24,7 +24,7 @@ What isn't offered doesn't compile on this connection. On a version older than t
 | [`returning` in a delete](../../queries/delete.md#availability-in-each-database) | Yes, written as `returning into` |
 | [`oldValues()` in an update](../../queries/update.md#availability-in-each-database) | Not offered |
 | [Insert on conflict](../../queries/insert-on-conflict.md#what-each-database-offers) | Not offered |
-| Other tables in an [update](../../queries/update.md#availability-in-each-database) or a [delete](../../queries/delete.md#availability-in-each-database) | `from` and `using` from Oracle 23ai. A join right after `update` or `deleteFrom` isn't offered |
+| Other tables in an [update](../../queries/update.md#availability-in-each-database) or a [delete](../../queries/delete.md#availability-in-each-database) | `from` and `using`; before Oracle 23ai, with its `compatibilityVersion`, they are written as a `merge` and a delete by `rowid`, without columns of the other tables in the `returning`. A join right after `update` or `deleteFrom` isn't offered |
 | [Compound queries](../../queries/compound-select.md#availability-in-each-database) | All of them, written with `minus` for `except` |
 | [Recursive queries](../../queries/recursive-select.md#availability-in-each-database) | `recursiveUnionAll`, and `startWith` and `connectBy`. `recursiveUnion` isn't offered |
 | [Arrays of objects from an aggregate](../../queries/aggregate-as-object-array.md#availability-in-each-database) | Yes. The `Distinct` versions aren't offered |

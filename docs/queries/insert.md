@@ -863,7 +863,7 @@ const insertedCount: number
 
 ## Manipulating the values of several rows
 
-An insert of several rows has the same methods as [one row](#manipulating-values-to-insert), with the same meaning, but they apply to all the rows, each row on its own: `setForAllIfSet` changes the rows that have the column set and leaves the others as they are. The methods that give new values are called `setForAll...`, because `set` isn't available after `values([...])`; the ones that remove or reject columns keep their names. When a `disallow...` method fails, the error also tells which row it was (`disallowedRowIndex`).
+An insert of several rows has the same methods as [one row](#manipulating-values-to-insert), with the same meaning, but they apply to all the rows, each row on its own: `setForAllIfSet` changes the rows that have the column set and leaves the others as they are. The methods that give new values are called `setForAll...`, because `set` isn't available after `values([...])`; the ones that remove or reject columns keep their names. When a `disallow...` method fails, the error also tells which row it was ([below](#the-row-that-failed)).
 
 When you write your insert query, you set the initial value calling:
 
@@ -1071,6 +1071,32 @@ The result type is:
 ```tsx
 const insertedCount: number
 ```
+
+### The row that failed
+
+When a `disallow...` method refuses a row, it throws at once, so nothing is sent, and the error says the column and the row: `disallowedProperty` is the name of the column, and `disallowedRowIndex` the position of the row in the list you gave to `values`, **counted from 0**. Both are properties of the error, whether you give a message or your own `Error`. With a message, the error is a [`TsSqlError`](../api/error-management/overview.md) with the reason `DISALLOWED_BY_QUERY_RULE` and the same values in its `errorReason`; its text ends with them, so a log shows them too.
+
+```ts
+const customers = [
+    { firstName: 'John', lastName: 'Smith', companyId: 1 },
+    { firstName: 'Jane', lastName: 'Doe', companyId: 1, birthday: new Date('2100-01-01') }
+];
+
+try {
+    await connection.insertInto(tCustomer)
+        .values(customers)
+        .disallowIfSet('The birthday is filled in by the customer', 'birthday')
+        .executeInsert();
+} catch (error) {
+    if (error instanceof TsSqlError && error.errorReason.reason === 'DISALLOWED_BY_QUERY_RULE') {
+        const { message, disallowedProperty, disallowedRowIndex } = error.errorReason;
+        console.error(message, disallowedProperty, disallowedRowIndex); // The birthday is filled in by the customer birthday 1
+    }
+    throw error; // DISALLOWED_BY_QUERY_RULE: The birthday is filled in by the customer (property birthday of the row at index 1)
+}
+```
+
+`disallowedRowIndex` is absent in an insert of one row and in an update. A value that can't be converted to the type of its column says its row the same way: the reason is `INVALID_VALUE_TO_SEND_TO_DATABASE`, with the column in `columnPath` and the row, from 0, in `rowIndex`.
 
 ## Insert with a shape
 

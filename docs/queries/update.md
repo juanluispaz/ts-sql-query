@@ -475,7 +475,7 @@ The result type is:
 const updatedCustomer: number
 ```
 
-The other methods take columns out of the update (the `ignore` methods and `keepOnly`), or throw an error (the `disallow` methods). They look at the values set so far, so call them after the sets they must check. A `disallow` method throws when it's called, so the query is never sent. The error has the reason `DISALLOWED_BY_QUERY_RULE` and the column in `disallowedProperty`; if you give your own `Error` instead of a message, that one is thrown, also with `disallowedProperty`.
+The other methods take columns out of the update (the `ignore` methods and `keepOnly`), or throw an error (the `disallow` methods). They look at the values set so far, so call them after the sets they must check. A `disallow` method throws when it's called, so the query is never sent. The error has the reason `DISALLOWED_BY_QUERY_RULE` and the column in `disallowedProperty`, and its message is yours followed by the column, so a log says it; if you give your own `Error` instead of a message, that one is thrown, also with `disallowedProperty`.
 
 These are all the methods:
 
@@ -825,7 +825,7 @@ const addACMECompanyNameToLastNameWithJoin: Promise<number>
 
 ### Returning with other tables
 
-`returning` depends more on the database when the update uses other tables. PostgreSQL and Oracle can return columns of the other tables. On SQL Server and SQLite, `returning` only sees the updated table. MariaDB rejects `returning` on an update that uses other tables.
+`returning` depends more on the database when the update uses other tables. PostgreSQL and Oracle can return columns of the other tables. On SQL Server and SQLite, `returning` only sees the updated table. On MariaDB, `returning` doesn't compile on an update that uses other tables.
 
 ## Update multiple tables in a single query
 
@@ -963,10 +963,10 @@ const updateCustomer: Promise<number>
 | PostgreSQL | Yes | Yes | Yes | Not offered | Yes |
 | SQLite | From SQLite 3.35 | Not offered | Yes | Not offered | Yes |
 | SQL Server | Yes, written as `output` | Yes | Yes | Not offered | Yes |
-| Oracle | Yes, written as `returning into` | Not offered | From Oracle 23ai | Not offered | Rejected by the database |
-| MariaDB | From MariaDB 13.0.1 | From MariaDB 13.0.1 | Yes, written as `update a, b` | Yes | From MariaDB 12.3 |
+| Oracle | Yes, written as `returning into` | Not offered | Yes; before Oracle 23ai written as a `merge`, without `returning` | Not offered | Rejected by the database from Oracle 23ai |
+| MariaDB | From MariaDB 13.0.1 | From MariaDB 13.0.1 | Yes, written as `update a, b`, without `returning` | Yes | Yes |
 | MySQL | Not offered | Not offered | Yes, written as `update a, b` | Yes | From MySQL 8.0.19 |
 
-An option that is not offered doesn't compile on that connection. On an older version than the one in the table, the database rejects the query.
+An option that is not offered doesn't compile on that connection. On an older version than the one in the table, the database rejects the query. The SQL is written for the [`compatibilityVersion`](../configuration/connection.md) of the connection, the newest one by default: on Oracle before 23 and MariaDB before 12.3, say yours.
 
 On PostgreSQL, `oldValues()` is native from PostgreSQL 18. With a lower [`compatibilityVersion`](../databases/postgresql/index.md#compatibility-version) it's emulated in a single query, and the table must have a primary key.

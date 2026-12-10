@@ -64,16 +64,12 @@ class DBConnection extends MySqlConnection<'DBConnection'> {
 
 Further reading: [MySQL bug #117797](https://bugs.mysql.com/bug.php?id=117797), [Jepsen's analysis of MySQL 8.0.34](https://jepsen.io/analyses/mysql-8.0.34) (lost update, among other anomalies, under `REPEATABLE READ`) and [Jepsen's note on MariaDB's fix](https://jepsen.io/blog/2024-11-07-mariadb-snapshot-isolation).
 
-## `stringConcat` truncates long results
+## `stringConcat` of long texts
 
-`stringConcat` is emitted as `GROUP_CONCAT()`, which **silently truncates** its result at the session's `group_concat_max_len` — **1024 bytes by default**. It raises a warning, never an error, so the value arrives as a clean but incomplete string:
+`stringConcat` is written with `group_concat`, which cuts its result at the variable `group_concat_max_len` (1024 bytes by default) with a warning and no error. From MySQL 8.0, ts-sql-query raises that limit in each query that uses `stringConcat`, with a hint: `select /*+ SET_VAR(group_concat_max_len=4294967295) */ group_concat(...)`. Two cases are left to you:
 
-```
-LENGTH(GROUP_CONCAT(6 x 200 chars)) = 1024      -- expected 1205
-SHOW WARNINGS -> Warning 1260 "Row 6 was cut by GROUP_CONCAT()"
-```
-
-There is no alternative function on this engine (`STRING_AGG` does not exist), so the limit is inherent to the aggregate and the library cannot work around it. It is session configuration your application owns — raise it on the connection if you aggregate long strings:
+- MySQL 5.7 has no such hint: set the variable in your connections.
+- MySQL reads only the first hint of a select, so a select with a customization right after its keyword (`afterSelectKeyword` of `customizeQuery`), where your own hint would go, gets none.
 
 ```js
 pool.on('connection', c => c.query('SET SESSION group_concat_max_len = 1000000'))

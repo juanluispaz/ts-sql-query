@@ -5,6 +5,7 @@ import type { AnyTableOrView } from '../tables/TableOrViewLike.js'
 import type { DataTypeClass } from '../typeSystem/dataTypeClass.js'
 import { CustomBooleanTypeAdapter } from '../typeAdapters/TypeAdapter.js'
 import { TsSqlProcessingError } from '../errors/TsSqlError.js'
+import { booleanWrittenAsValue } from '../nodes/booleanAsValue.js'
 import { isIntegerSql, sqlFamilyOf, isBooleanValueSource } from '../typeSystem/sqlFamilyQuestions.js'
 import type { AnyValueSource } from '../typeSystem/valueSource.js'
 import { UuidTextAsTextOperand, hasUuidText, isUuidOperand, isUuidText, uuidTextAsTextValue } from './uuidTextSql.js'
@@ -1983,6 +1984,9 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
 
         return result + ')'
     }
+    booleanAsValue(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string {
+        return this.appendSql(value, context, forceTypeCast)
+    }
     fragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly SqlPart[]): string {
         return this.appendFragmentSql(context, sql, sqlParams, false)
     }
@@ -1992,7 +1996,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     rawFragment(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly SqlPart[]): string {
         return this.appendFragmentSql(context, sql, sqlParams, true)
     }
-    /** The text of a fragment with its values: as conditions in a fragment, as values in a raw fragment */
+    /** The text of a fragment with its values: as conditions in a fragment (but a `booleanAsValue`), as values in a raw fragment */
     private appendFragmentSql(context: SqlBuildContext, sql: TemplateStringsArray, sqlParams: readonly SqlPart[], raw: boolean): string {
         if (sqlParams.length <= 0) {
             return sql[0]!
@@ -2001,18 +2005,20 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
         const onlyValue = sqlParams.length === 1 && sql.length === 2 && sql[0] === '' && sql[1] === ''
         let result = ''
         for (let i = 0, length = sqlParams.length; i < length; i++) {
-            const value = sqlParams[i]!
+            const unwrapped = booleanWrittenAsValue(sqlParams[i]!)
+            const value = unwrapped ?? sqlParams[i]!
+            const asValue = raw || unwrapped !== undefined
             result += sql[i]
-            const parenthesis = !onlyValue && this.fragmentValueNeedsParenthesis(value, raw)
-            const valueSql = raw ? this.appendRawFragmentParam(value, context) : this.appendFragmentParam(value, context)
+            const parenthesis = !onlyValue && this.fragmentValueNeedsParenthesis(value, asValue)
+            const valueSql = asValue ? this.appendRawFragmentParam(value, context) : this.appendFragmentParam(value, context)
             result += parenthesis ? '(' + valueSql + ')' : valueSql
         }
         result += sql[sql.length - 1]
         return result
     }
     /** README.md, "The parentheses of a value of a fragment" */
-    private fragmentValueNeedsParenthesis(value: SqlPart, raw: boolean): boolean {
-        if (raw) {
+    private fragmentValueNeedsParenthesis(value: SqlPart, asValue: boolean): boolean {
+        if (asValue) {
             return this.valueNeedsParenthesis(value) && !this.writesAConditionAsACase(value)
         }
         return this.conditionNeedsParenthesis(value)
@@ -2021,7 +2027,7 @@ export abstract class AbstractExpressionsSqlBuilder<CONFIG extends ConnectionCon
     protected appendFragmentParam(value: SqlPart, context: SqlBuildContext): string {
         return this.appendConditionSql(value, context, false)
     }
-    /** A value or a query of a raw fragment (`rawFragment`), written where the user's SQL puts it */
+    /** A value or a query of a raw fragment (`rawFragment`), or a `booleanAsValue` of any fragment, written where the user's SQL puts it */
     protected appendRawFragmentParam(value: SqlPart, context: SqlBuildContext): string {
         return this.appendSql(value, context, false)
     }

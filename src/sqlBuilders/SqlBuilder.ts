@@ -228,6 +228,8 @@ export interface SqlBuilderForNodes {
      */
     aggregateOverTheDerivedTable(node: ValueSourceNode, context: SqlBuildContext): string | undefined
     appendFunctionCall(context: SqlBuildContext, functionName: string, functionParams: readonly SqlPart[]): string
+    /** A boolean as its value: a condition as a `case` where it isn't a value */
+    booleanAsValue(value: SqlPart, context: SqlBuildContext, forceTypeCast: boolean): string
     typedConstant(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string
     typedConstantForCondition(context: SqlBuildContext, value: unknown, typeClass: DataTypeClass): string
     typedOperand(operand: SqlPart, operation: keyof SqlOperation | undefined, otherOperand?: unknown, otherOperand2?: unknown): SqlPart

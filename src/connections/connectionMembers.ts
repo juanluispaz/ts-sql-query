@@ -1,5 +1,6 @@
 import { asNodeValueSource, type NodeValueSource } from '../nodes/ValueSourceNode.js'
 import { newAggregateFunctions1ValueSource, newAggregateFunctions1or2ValueSource } from '../nodes/aggregateFunctions.js'
+import { newBooleanAsValueSource } from '../nodes/booleanAsValue.js'
 import { aggregatedArrayColumnsOf, newAggregateValueAsArrayValueSource } from '../nodes/aggregatedArrays.js'
 import { typeClassOf } from '../nodes/dataTypeClassOf.js'
 import { keptClassOf } from '../nodes/adaptedTypeClass.js'
@@ -43,6 +44,11 @@ export function aggregateAsArrayOfOneColumnDistinctOf(value: AnyValueSource): No
 export function anyValueOf(value: AnyValueSource | LogicalOperand | AnyType): NodeValueSource {
     const nodeValue = asNodeValueSource(value)
     return newAggregateFunctions1ValueSource('anyValue', value, keptClassOf(nodeValue, typeClassOf(nodeValue)), 'optional')
+}
+
+/** The body of `booleanAsValue`: the boolean written in a fragment as its value, not as a condition */
+export function booleanAsValueOf(value: AnyValueSource | LogicalOperand | AnyType): NodeValueSource {
+    return newBooleanAsValueSource(asNodeValueSource(value))
 }
 
 /**

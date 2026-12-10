@@ -43,7 +43,7 @@ The text of the template goes to the database as it is. Only what you put in `${
 |---|---|
 | A column, like `${tCustomer.firstName}` | The name of the column, with its table when it's needed |
 | A value, like `${connection.const(id, 'int')}` | A parameter: a placeholder in the SQL, with the value sent apart |
-| An expression, like `${tCustomer.id.add(1)}` | Its SQL, with its parameters, in parentheses when it is an operation (`id + 1`, `a = b`, `a is null`, `a in (...)`, `a like b`, `a between b and c`, `not a`, `a or b`, another fragment or a virtual column made with one), so `${level} * 2` multiplies the whole value. The library doesn't read your SQL, so it does the same where the value stands alone, like an argument of a function: `coalesce(${level}, 0)` is `coalesce((priority + $1), 0)`, which means the same. A template that is only one value, `${level}`, is that value. A boolean column stored with other values (`CustomBooleanTypeAdapter`), and on SQL Server and on Oracle without its [boolean type](../databases/oracle/index.md#how-a-boolean-is-stored) any boolean column, is its comparison, in parentheses too: `(done = 'Y')`, `(invoiced = 1)`. A `rawFragment` writes a condition as a value: see [a condition in a fragment](#a-condition-in-a-fragment) |
+| An expression, like `${tCustomer.id.add(1)}` | Its SQL, with its parameters, in parentheses when it is an operation (`id + 1`, `a = b`, `a is null`, `a in (...)`, `a like b`, `a between b and c`, `not a`, `a or b`, another fragment or a virtual column made with one), so `${level} * 2` multiplies the whole value. The library doesn't read your SQL, so it does the same where the value stands alone, like an argument of a function: `coalesce(${level}, 0)` is `coalesce((priority + $1), 0)`, which means the same. A template that is only one value, `${level}`, is that value. A boolean column stored with other values (`CustomBooleanTypeAdapter`), and on SQL Server and on Oracle without its [boolean type](../databases/oracle/index.md#how-a-boolean-is-stored) any boolean column, is its comparison, in parentheses too: `(done = 'Y')`, `(invoiced = 1)`. A `rawFragment` writes a condition as a value: see [a condition in a fragment](#a-condition-in-a-fragment), and [a boolean as a value in a fragment](#a-boolean-as-a-value-in-a-fragment) |
 | A query, only in a `rawFragment` | Its SQL, with its parameters |
 
 The parameters are what keeps the values safe: the database receives the query and the values separately, so a value is never read as SQL. This query looks for a customer with that strange name, and it finds none, whatever the value says:
@@ -1075,6 +1075,89 @@ const customersInOrder: Promise<{
     firstName: string;
 }[]>
 ```
+
+#### A boolean as a value in a fragment
+
+On SQL Server, and on Oracle without its [boolean type](../databases/oracle/index.md#how-a-boolean-is-stored), a condition isn't a value. A typed fragment writes a boolean as a condition (`billable = 1`), which goes in a `where` or in the `when` of a `case`, but not where the SQL takes a value: an argument of a function, like `coalesce(${a}, ${b})`, an operand of `=`, or the `then` of a `case`. The database rejects it there (*Incorrect syntax near '='*, `ORA-00907`).
+
+`booleanAsValue` of the connection writes the boolean as its value there, a `1` or a `0`. It takes a boolean column or a condition, and it's only on these two databases: on the others the boolean is already a value. This query shows the companies that are big if, and only if, their name starts with an `A`:
+
+```ts
+const companies = connection.selectFrom(tCustomCompany)
+    .where(connection.fragmentWithType('boolean', 'required').sql`${connection.booleanAsValue(tCustomCompany.isBig)} = ${connection.booleanAsValue(tCustomCompany.name.startsWith('A'))}`)
+    .select({
+        id: tCustomCompany.id
+    })
+    .executeSelectMany();
+```
+
+The executed query is:
+
+=== "MariaDB"
+    ```mariadb
+    --
+    --
+    --
+    -- Only available in Oracle and SQL Server: here a boolean goes as it is.
+    --
+    --
+    --
+    ```
+=== "MySQL"
+    ```mysql
+    --
+    --
+    --
+    -- Only available in Oracle and SQL Server: here a boolean goes as it is.
+    --
+    --
+    --
+    ```
+=== "Oracle"
+    ```oracle
+    select id as "id"
+    from custom_company
+    where case when is_big = 'Y' then 1 else 0 end
+        = case when name like (:0 || '%') escape '\' then 1 else 0 end
+    ```
+===+ "PostgreSQL"
+    ```postgresql
+    --
+    --
+    --
+    -- Only available in Oracle and SQL Server: here a boolean goes as it is.
+    --
+    --
+    --
+    ```
+=== "SQLite"
+    ```sqlite
+    --
+    --
+    --
+    -- Only available in Oracle and SQL Server: here a boolean goes as it is.
+    --
+    --
+    --
+    ```
+=== "SQL Server"
+    ```sqlserver
+    select id as id
+    from custom_company
+    where cast(case when is_big = 'Y' then 1 else 0 end as bit)
+        = cast(case when name like (@0 + '%') then 1 else 0 end as bit)
+    ```
+
+The parameters are: `[ "A" ]`
+
+The result type is:
+```tsx
+const companies: Promise<{
+    id: number;
+}[]>
+```
+
+The text of a boolean fragment is itself a condition on these databases, so a value in it is compared: `` connection.fragmentWithType('boolean', 'required').sql`coalesce(${connection.booleanAsValue(a)}, ${connection.booleanAsValue(b)}) = 1` ``.
 
 ## Table or view customization
 

@@ -19,7 +19,7 @@ import { AbstractConnection } from '../AbstractConnection.js'
 import { ConnectionImpl, connectionImplOf } from '../ConnectionImpl.js'
 import type { TransactionIsolationLevel } from '../Connection.js'
 import type { source } from '../../vocabulary/marks.js'
-import { anyValueOf, beginTransactionOptsOf, stringConcatDistinctOf, sequenceOf } from '../connectionMembers.js'
+import { anyValueOf, beginTransactionOptsOf, booleanAsValueOf, stringConcatDistinctOf, sequenceOf } from '../connectionMembers.js'
 import type { SameDB } from '../../vocabulary/sources.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'
 import type { ProjectionOutput, TypeAdapterProjectionContext, TypeAdapterValueToDBContext, TypeAdapter } from '../../typeAdapters/TypeAdapter.js'
@@ -37,8 +37,17 @@ import { durationSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { isDurationValue } from '../../values/temporal/durationValues.js'
 import { markOracleZonedParam } from '../../queryRunners/oracle/oracleParamTypes.js'
 import type { AnyValueSource, TypedValueSource } from '../../typeSystem/valueSource.js'
-import type { ValueSourceLike, RemapValueSourceTypeWithOptionalType, ValueSource, AnyTypeClass, TypeClass } from '../../typeSystem/base.js'
+import type {
+    ValueSourceLike,
+    RemapValueSourceTypeWithOptionalType,
+    ValueSource,
+    AnyTypeClass,
+    TypeClass,
+    OptionalityOf,
+    SourceOf,
+} from '../../typeSystem/base.js'
 import type { StringType } from '../../typeSystem/strings.js'
+import type { BooleanOperand, BooleanType } from '../../typeSystem/logical.js'
 import type { Sequence } from '../../expressions/sequence.js'
 import type { DataTypeName, DataTypeValueSourceOfName } from '../../typeSystem/dataTypeNames.js'
 import type { AnyNullableType } from '../../typeSystem/nullable.js'
@@ -208,6 +217,16 @@ export abstract class OracleConnection<NAME extends string> extends AbstractConn
     constructor(queryRunner: QueryRunner, sqlBuilder = new OracleSqlBuilder()) {
         super(queryRunner, sqlBuilder, OracleConnectionImpl)
         queryRunner.useDatabase('oracle')
+    }
+
+    /**
+     * A boolean (a boolean column, a comparison, …) written in a fragment as its value, for a place where the SQL takes
+     * a value: an argument of a function, an operand of `=`, the `then` of a `case`. With `booleanStorage` `'number'` it
+     * is a 1 or a 0: a fragment writes there a boolean as a condition (`billable = 1`), which Oracle takes before 23ai
+     * only where a condition goes
+     */
+    booleanAsValue<VALUE extends BooleanOperand>(value: VALUE): ValueSource<SourceOf<VALUE>, BooleanType, OptionalityOf<VALUE>> {
+        return asPublicValueSource(booleanAsValueOf(value))
     }
 
     /**

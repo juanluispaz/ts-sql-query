@@ -15,7 +15,7 @@ Create a connection object for each request, and don't share it between concurre
 
 !!! tip
 
-    SQL Server has no boolean data type: `ts-sql-query` assumes that a boolean is stored in a bit where `0` is false, and `1` is true, and converts the values for you. If you need a different way to store a boolean, see [Custom booleans values](../../advanced/data-types/custom-booleans-values.md) for more information.
+    SQL Server has no boolean data type: `ts-sql-query` assumes that a boolean is stored in a bit where `0` is false, and `1` is true, and converts the values for you. In a fragment, see [a boolean as a value](../../queries/sql-fragments.md#a-boolean-as-a-value-in-a-fragment). If you need a different way to store a boolean, see [Custom booleans values](../../advanced/data-types/custom-booleans-values.md) for more information.
 
 ## What it offers and what it doesn't
 

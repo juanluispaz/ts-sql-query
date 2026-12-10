@@ -1356,6 +1356,13 @@ describeSyntheticErrors('MySqlMariaDBErrorMapper (mySql, by number)', () => engi
         columnName: 'orders.detail',
         databaseErrorNumber: 3140,
     }),
+    // The value comes before its column, and may have the text of one
+    mySqlNumber(1366, 'HY000', "Incorrect integer value: 'column 'a' is wrong' for column 'qty' at row 1", {
+        reason: 'SQL_INVALID_VALUE',
+        errorType: 'invalid value',
+        columnName: 'qty',
+        databaseErrorNumber: 1366,
+    }),
     mySqlNumber(4051, 'HY000', 'audit_log_format_unix_timestamp is applicable only when audit_log_format = JSON.', {
         reason: 'SQL_CONFIGURATION_ERROR',
         configurationErrorType: 'runtime parameter',

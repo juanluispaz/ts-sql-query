@@ -62,7 +62,7 @@ Oracle has a `BOOLEAN` type only from Oracle 23ai. The `booleanStorage` property
 
 | `booleanStorage` | Column | Values | SQL written |
 |---|---|---|---|
-| `'number'` (the default) | `NUMBER(1)` | `1` true, `0` false | A condition used as a value becomes `case when … then 1 else 0 end`, and a boolean used as a condition is compared with `1`. Every version of Oracle |
+| `'number'` (the default) | `NUMBER(1)` | `1` true, `0` false | A condition used as a value becomes `case when … then 1 else 0 end`, and a boolean used as a condition is compared with `1`; in a fragment, see [a boolean as a value](../../queries/sql-fragments.md#a-boolean-as-a-value-in-a-fragment). Every version of Oracle |
 | `'boolean'` | `BOOLEAN` | `true`, `false` | As in the SQL standard: a condition is a value, and a boolean column is a condition. Oracle 23.4 or later |
 
 ```ts

@@ -75,22 +75,7 @@ entry says under *Current workaround in the suite* why the matrix can't see it.
 A `none` there is not "nothing to do": it means no test would notice a
 regression either.
 
-## A boolean of a typed fragment is written as a condition also where the SQL expects a value
-
-**Where**: the values of a typed fragment (`appendFragmentParam` of the SQL builders writes each one as a condition) on
-SQL Server and on Oracle without its boolean (`booleanStorage` `'number'`). Published (beta.3 and earlier, and v1).
-**Reproduction**: `fragmentWithType('boolean', 'required').sql\`coalesce(${worklog.billable}, ${worklog.invoiced})\``
-writes `coalesce((billable = 1), (invoiced = 1))`: SQL Server rejects it (`Incorrect syntax near '='`), and Oracle before
-23ai too (ORA-00907); Oracle 23ai runs it. The value form (`coalesce(billable, invoiced)` of two bits) would run; in a
-condition position (`case when ${cond} then`) the condition form is the right one, and the library doesn't read the
-text to tell them apart. The other way round, a `rawFragment` writes each value as a value, so a condition there is
-`case when cast(case when ... end as bit) then` (rejected; the docs of sql-fragments send the reader to a typed
-fragment). The same happens with an operand of an `=` of the fragment: `${billable} = ${approved}` is
-`(billable = 1) = (approved = 'A')` (`Incorrect syntax near '='`, ORA-00905 before 23ai), where
-`billable = case when approved = 'A' then 1 else 0 end` would run.
-**Current workaround in the suite**: `fragment-boolean-value-where-the-sql-expects-a-value` and
-`fragment-value-that-is-a-predicate-or-a-custom-boolean-keeps-its-precedence` in the 77 cells of `fragments`, with real
-rows where they run, commented out under `// TODO[BUG]` in the 3 SQL Server cells and `oracle/oldest/oracledb`.
+*(none)*
 
 ## Coverage gaps carried over (not bugs — no entry to fix)
 

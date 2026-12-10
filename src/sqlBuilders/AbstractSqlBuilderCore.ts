@@ -305,7 +305,7 @@ export abstract class AbstractSqlBuilderCore<CONFIG extends ConnectionConfigurat
     }
     /**
      * The name of an identifier without the quotes of the database, to compose another identifier with it (the alias
-     * `<table>__<column>` of the old values of an update): `"plan"` is `plan`, `[s].[t]` is `s.t`
+     * `_<table>__<column>_` of the old values of an update): `"plan"` is `plan`, `[s].[t]` is `s.t`
      */
     private identifierWithoutQuotes(identifier: string): string {
         const open = this.identifierOpenQuote()

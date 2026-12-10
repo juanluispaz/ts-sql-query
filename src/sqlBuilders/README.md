@@ -533,8 +533,8 @@ where h_1_."issues" in (select h_1_."issues" as "result" from project where id <
   the selects of the having any aggregate; inside one, an aggregate that reads some table, and only tables of the
   select, `registerAggregateOfTheSelect` of `nodes/ValueSourceNode.ts`): the column of the select or the value of its
   own of the same aggregate when there is one (`isTheSameAggregateAs` of the node: the same function of the same
-  value), a `v_N_` otherwise; and each column of the tables of the select that the having reads outside its aggregates
-  (`<table>__<column>`, the same walk, which leaves the references and the aggregates out). The select over it writes
+  value), a `_value_N_` otherwise; and each column of the tables of the select that the having reads outside its aggregates
+  (`_<table>__<column>_`, the same walk, which leaves the references and the aggregates out). The select over it writes
   its columns (converted there when it is the outermost query, `resultConversionWrapperAlias` for the order by of a
   converted column), `afterSelectKeyword`, the distinct and `beforeColumns`; the order by, the limit and `afterQuery`
   go around, as on any select.
@@ -1043,6 +1043,8 @@ gives the operation of that one (`operationName`), so it is wrapped as that one 
   column used as a value (`writesAComparison`).
 - A condition written as a value with a `case` (Oracle without its boolean, SQL Server) delimits itself and isn't
   wrapped again (`writesAConditionAsACase`).
+  A fragment writes each boolean as a condition, and only `booleanAsValue` of the connection, which the user calls,
+  asks for the value: the library doesn't read the text around it to choose (decided by the maintainer).
 - The operand of `not` is wrapped whenever it is an operation of the list, also a comparison or a predicate that binds
   tighter than `not` on every database: `not (a = b)`, as version 1 wrote it. It is a decision, not a need of the
   precedence: it reads well, and it keeps the meaning on MySQL and MariaDB with `sql_mode=HIGH_NOT_PRECEDENCE`, where

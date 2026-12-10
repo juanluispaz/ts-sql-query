@@ -23,6 +23,19 @@ declare const connection: DBConnection
 // The body of `_typeNegatives` is checked by tsc but never executed at
 // runtime.
 function _typeNegatives() {
+    // ---- Connection: a boolean as a value of a fragment
+
+    // Positive control: a boolean, whose optionality it keeps.
+    void connection.booleanAsValue(tIssue.id.equals(1))
+
+    // Rule: a condition of an IfValue method may have no value, so there is nothing to write.
+    // @ts-expect-error a condition that may have no value isn't a boolean
+    void connection.booleanAsValue(tIssue.id.equalsIfValue(1))
+
+    // Rule: booleanAsValue takes a boolean.
+    // @ts-expect-error an int isn't a boolean
+    void connection.booleanAsValue(tIssue.id)
+
     // ---- Connection: aggregate functions and value builders
 
     // Positive control: the array aggregates without DISTINCT.

@@ -378,6 +378,7 @@ them, its node for a hook, its type to decide a promotion) reads it with `const 
 | [`operations.ts`](./operations.ts) | the functions and the operators of a value source with zero, one or two operands (`valueWhenNull`, `is` and `isNot` too), `in`, `collate`, `isNull`, the no-op of `asOptional`, `operation0` / `operation1` (an operation of the receiver with the class of its result) |
 | [`ifValue.ts`](./ifValue.ts) | the operations that disappear without a value (`*IfValue`), the neutral, and `valueWhenNoValue` / `trueWhenNoValue` / `falseWhenNoValue` |
 | [`allowWhen.ts`](./allowWhen.ts) | a value source guarded by `allowWhen` / `disallowWhen` |
+| [`booleanAsValue.ts`](./booleanAsValue.ts) | a boolean written in a fragment as its value (`booleanAsValue` of the connection of Oracle and SQL Server) |
 | [`fragments.ts`](./fragments.ts) | a fragment of SQL, a call to a function of the database, a virtual column made with a fragment |
 | [`aggregateFunctions.ts`](./aggregateFunctions.ts) | the aggregate functions (`count`, `sum`, `max`, `stringConcat`, ...) |
 | [`aggregatedArrays.ts`](./aggregatedArrays.ts) | the aggregates as array (a select used as an aggregated array, `aggregateAsArray`, ...), guarded or not, and the null that replaces them |

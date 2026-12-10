@@ -4,15 +4,17 @@ import type { QueryRunner } from '../../queryRunners/QueryRunner.js'
 import { SqlServerSqlBuilder } from '../../sqlBuilders/sqlServer/SqlServerSqlBuilder.js'
 import { AbstractConnection } from '../AbstractConnection.js'
 import { ConnectionImpl } from '../ConnectionImpl.js'
-import { beginTransactionOptsOf, sequenceOf } from '../connectionMembers.js'
+import { beginTransactionOptsOf, booleanAsValueOf, sequenceOf } from '../connectionMembers.js'
 import type { TransactionIsolationLevel } from '../Connection.js'
+import { asPublicValueSource } from '../../nodes/ValueSourceNode.js'
 import { type Default, defaultObject } from '../../nodes/Default.js'
 import type { SqlDataType } from '../../sqlDataTypes/SqlDataType.js'
 import type { TypeAdapterProjectionContext, TypeAdapter } from '../../typeAdapters/TypeAdapter.js'
 import { describedSqlDataTypeOf, typeSqlDataTypeOf } from '../../typeSystem/sqlFamilyQuestions.js'
 import { TypeAdapterContextImpl } from '../../sqlBuilders/TypeAdapterContextImpl.js'
 import { contextNotOfTheLibrary } from '../../queryRunners/QueryContextImpl.js'
-import type { AnyTypeClass, TypeClass, ValueSource } from '../../typeSystem/base.js'
+import type { AnyTypeClass, TypeClass, ValueSource, OptionalityOf, SourceOf } from '../../typeSystem/base.js'
+import type { BooleanOperand, BooleanType } from '../../typeSystem/logical.js'
 import type { Sequence } from '../../expressions/sequence.js'
 import type { DataTypeName, DataTypeValueSourceOfName } from '../../typeSystem/dataTypeNames.js'
 import type { AnyNullableType } from '../../typeSystem/nullable.js'
@@ -189,6 +191,15 @@ export abstract class SqlServerConnection<NAME extends string> extends AbstractC
     constructor(queryRunner: QueryRunner, sqlBuilder = new SqlServerSqlBuilder()) {
         super(queryRunner, sqlBuilder, SqlServerConnectionImpl)
         queryRunner.useDatabase('sqlServer')
+    }
+
+    /**
+     * A boolean (a boolean column, a comparison, …) written in a fragment as its value, a `bit`, for a place where the
+     * SQL takes a value: an argument of a function, an operand of `=`, the `then` of a `case`. A fragment writes a
+     * boolean as a condition (`billable = 1`), which SQL Server takes only where a condition goes
+     */
+    booleanAsValue<VALUE extends BooleanOperand>(value: VALUE): ValueSource<SourceOf<VALUE>, BooleanType, OptionalityOf<VALUE>> {
+        return asPublicValueSource(booleanAsValueOf(value))
     }
 
     /**

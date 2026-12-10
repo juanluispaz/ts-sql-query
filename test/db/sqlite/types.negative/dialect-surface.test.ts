@@ -24,6 +24,15 @@ declare const connection: DBConnection
 // The body of `_typeNegatives` is checked by tsc but never executed at
 // runtime.
 function _typeNegatives() {
+    // ---- Connection: a boolean as a value of a fragment
+
+    // Positive control: a boolean is a value of a fragment.
+    void connection.fragmentWithType('int', 'required').sql`coalesce(${tIssue.id.equals(1)}, 0)`
+
+    // Rule: booleanAsValue is only of SQL Server and Oracle: here a boolean is written the same where a value goes.
+    // @ts-expect-error booleanAsValue does not exist on SqliteConnection
+    void connection.booleanAsValue(tIssue.id.equals(1))
+
     // ---- Connection: aggregate functions and value builders
 
     // Positive control: the string aggregate without DISTINCT.

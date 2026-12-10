@@ -159,8 +159,6 @@ describe(ctx.label, () => {
         expect(result).toEqual(expected)
     })
 
-    // TODO[BUG]: see test/BUGS.md — a boolean of a typed fragment is written as a condition also where the SQL expects a value: (billable = 1) = (approved = 'A') (Incorrect syntax near '=')
-    /*
     test('fragment-value-that-is-a-predicate-or-a-custom-boolean-keeps-its-precedence', async () => {
         // Worklogs 1 and 2: billable and approved (A / R) true and false, 90 minutes and none. Each value is a whole
         // operand of the `=` of the fragment: billable equals approved in both, and `minutes is null` differs from
@@ -177,13 +175,15 @@ describe(ctx.label, () => {
             .where(worklog.id.in([1, 2]))
             .select({
                 id: worklog.id,
-                sameAsApproved: connection.fragmentWithType('boolean', 'required').sql`${worklog.billable} = ${worklog.approved}`,
-                sameAsNoMinutes: connection.fragmentWithType('boolean', 'required').sql`${worklog.billable} = ${worklog.minutes.isNull()}`,
+                sameAsApproved: connection.fragmentWithType('boolean', 'required')
+                    .sql`${connection.booleanAsValue(worklog.billable)} = ${connection.booleanAsValue(worklog.approved)}`,
+                sameAsNoMinutes: connection.fragmentWithType('boolean', 'required')
+                    .sql`${connection.booleanAsValue(worklog.billable)} = ${connection.booleanAsValue(worklog.minutes.isNull())}`,
             })
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, cast(case when (billable = 1) = (approved = 'A') then 1 else 0 end as bit) as sameAsApproved, cast(case when (billable = 1) = (minutes is null) then 1 else 0 end as bit) as sameAsNoMinutes from issue_worklog where id in (@0, @1) order by id"`,
+            `"select id as id, cast(case when billable = cast(case when approved = 'A' then 1 when approved <> 'A' then 0 end as bit) then 1 else 0 end as bit) as sameAsApproved, cast(case when billable = cast(case when minutes is null then 1 else 0 end as bit) then 1 else 0 end as bit) as sameAsNoMinutes from issue_worklog where id in (@0, @1) order by id"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`
           [
@@ -194,10 +194,7 @@ describe(ctx.label, () => {
         assertType<Exact<typeof rows, Array<{ id: number; sameAsApproved: boolean; sameAsNoMinutes: boolean }>>>()
         expect(rows).toEqual(expected)
     })
-    */
 
-    // TODO[BUG]: see test/BUGS.md — a boolean of a typed fragment is written as a condition also where the SQL expects a value: coalesce((billable = 1), (invoiced = 1)) (Incorrect syntax near '=')
-    /*
     test('fragment-boolean-value-where-the-sql-expects-a-value', async () => {
         // Worklogs 1 to 3: billable true, false and null, invoiced 1, 0 and 1. The coalesce of the two booleans is
         // billable, or invoiced where billable is null
@@ -213,18 +210,64 @@ describe(ctx.label, () => {
             .selectFrom(worklog)
             .select({
                 id: worklog.id,
-                billableOrInvoiced: connection.fragmentWithType('boolean', 'required').sql`coalesce(${worklog.billable}, ${worklog.invoiced})`,
+                billableOrInvoiced: connection.fragmentWithType('boolean', 'required')
+                    .sql`coalesce(${connection.booleanAsValue(worklog.billable)}, ${connection.booleanAsValue(worklog.invoiced)}) = 1`,
             })
             .orderBy('id')
             .executeSelectMany()
         expect(ctx.lastSql).toMatchInlineSnapshot(
-            `"select id as id, cast(case when coalesce(billable = 1, invoiced = 1) then 1 else 0 end as bit) as billableOrInvoiced from issue_worklog order by id"`,
+            `"select id as id, cast(case when coalesce(billable, cast(case when invoiced = 1 then 1 else 0 end as bit)) = 1 then 1 else 0 end as bit) as billableOrInvoiced from issue_worklog order by id"`,
         )
         expect(ctx.lastParams).toMatchInlineSnapshot(`[]`)
         assertType<Exact<typeof rows, Array<{ id: number; billableOrInvoiced: boolean }>>>()
         expect(rows).toEqual(expected)
     })
-    */
+
+    test('a-boolean-as-a-value-of-a-fragment', async () => {
+        // Worklogs 1 to 3: billable true, false and null. As an argument, with a condition, a constant and a literal; the
+        // value of a raw fragment; and out of a fragment, where it is the boolean it is
+        const expected = [
+            { id: 1, billable: true, value: 11, first: 1, wrapped: 1 },
+            { id: 2, billable: false, value: 1, first: 1, wrapped: 1 },
+            { id: 3, billable: undefined, value: 11, first: 0, wrapped: 0 },
+        ]
+        ctx.mockNext([
+            { id: 1, billable: 1, value: 11, first: 1, wrapped: 1 },
+            { id: 2, billable: 0, value: 1, first: 1, wrapped: 1 },
+            { id: 3, billable: null, value: 11, first: 0, wrapped: 0 },
+        ])
+        const connection = ctx.conn
+        const worklog = tIssueWorklog
+        const rows = await connection
+            .selectFrom(worklog)
+            .where(connection.booleanAsValue(worklog.id.lessThan(4)))
+            .select({
+                id: worklog.id,
+                billable: connection.booleanAsValue(worklog.billable.asOptional()),
+                value: connection.fragmentWithType('int', 'required')
+                    .sql`coalesce(${connection.booleanAsValue(worklog.billable)}, ${connection.booleanAsValue(connection.const(true, 'boolean'))}) * 10 + ${connection.booleanAsValue(connection.true())}`,
+                first: connection.fragmentWithType('int', 'required').sql`1 * ${connection.booleanAsValue(worklog.id.lessOrEqual(2))}`,
+                // Under asOptional it is the same value, not a condition
+                wrapped: connection.fragmentWithType('int', 'required').sql`1 * ${connection.booleanAsValue(worklog.id.lessOrEqual(2)).asOptional()}`,
+            })
+            .orderBy(connection.rawFragment`coalesce(${connection.booleanAsValue(worklog.id.equals(1))}, 0) desc`)
+            .orderBy('id')
+            .executeSelectMany()
+        expect(ctx.lastSql).toMatchInlineSnapshot(
+            `"select id as id, billable as billable, coalesce(billable, @0) * 10 + convert(bit, 1) as value, 1 * cast(case when id <= @1 then 1 else 0 end as bit) as first, 1 * cast(case when id <= @2 then 1 else 0 end as bit) as wrapped from issue_worklog where (cast(case when id < @3 then 1 else 0 end as bit) = 1) order by coalesce(cast(case when issue_worklog.id = @4 then 1 else 0 end as bit), 0) desc, id"`,
+        )
+        expect(ctx.lastParams).toMatchInlineSnapshot(`
+          [
+            true,
+            2,
+            2,
+            4,
+            1,
+          ]
+        `)
+        assertType<Exact<typeof rows, Array<{ id: number; billable?: boolean; value: number; first: number; wrapped: number }>>>()
+        expect(rows).toEqual(expected)
+    })
 
     test('fragment-value-after-a-line-comment-or-an-inline-select-keeps-its-precedence', async () => {
         // The id times the id plus one, with a line comment that ends in `(` before the value: 2 and 6, not the id

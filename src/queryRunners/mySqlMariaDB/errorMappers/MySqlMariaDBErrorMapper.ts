@@ -1428,10 +1428,13 @@ function extractUnqualifiedName(message: string): string | undefined {
 
 /**
  * The column of a value error, when the message says it: "... for column 'amount' at row 1" (MySQL), "... for column
- * `db`.`table`.`amount` at row 1" (MariaDB). Another quoted name is of something else (a function, a variable, a value).
+ * `db`.`table`.`amount` at row 1" (MariaDB). Another quoted name is of something else (a function, a variable, a value). The value comes
+ * before its column in the message, so a value with the text "column 'x'" is not taken for it.
  */
 function extractValueColumnName(message: string): string | undefined {
-    return /\bcolumn (?:[`'"][^`'"]+[`'"]\.)*[`'"]([^`'"]+)[`'"]/i.exec(message)?.[1]
+    const match =
+        /\bfor column (?:[`'"][^`'"]+[`'"]\.)*[`'"]([^`'"]+)[`'"]/i.exec(message) ?? /\bcolumn (?:[`'"][^`'"]+[`'"]\.)*[`'"]([^`'"]+)[`'"]/i.exec(message)
+    return match?.[1]
 }
 
 /**

@@ -49,7 +49,7 @@ import { oracleUtcOfInstantOfUtc } from './oracleInstantSql.js'
 import { plainTemporalDifferenceOf } from '../../typeSystem/temporalOptions/plainTemporalDifference.js'
 import { isPlainTemporalClass } from '../../queryRunners/plainTemporalValues.js'
 import { registeredDataType } from '../../typeSystem/dataTypeRegistry.js'
-import { isAggregatedArrayClass, isStringClass, isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
+import { isAggregatedArrayClass, isPlainDateTimeClass, isStringClass, isZonedDateTimeClass } from '../../typeSystem/familyQuestions.js'
 import { isZonedDateTimeValue } from '../../values/temporal/instantValues.js'
 import { zonedDateTimeText } from '../../values/temporal/plainDateTimeText.js'
 import { arithmeticOperandClassOf } from '../../typeSystem/dataTypeClasses.js'
@@ -1754,6 +1754,46 @@ export class OracleSqlBuilder extends AbstractSqlBuilder<OracleSqlBuilderConfigu
             return this.appendValue(value, context, registeredDataType('string'), false)
         }
         return this.invalidTimeZone(zone)
+    }
+    /** The projection of a plainDateTime casts its value to a timestamp, unless the SQL of its operation already is one */
+    protected override appendResultColumnProjectionOfValueSource(value: AnyValueSource, sql: string, context: SqlBuildContext): string {
+        if (
+            sql === '' ||
+            !isPlainDateTimeClass(classOf(value)) ||
+            typeAdapterOfValueSource(value)?.transformProjection !== undefined ||
+            !this.writesATimestamp(nodeOf(value))
+        ) {
+            return super.appendResultColumnProjectionOfValueSource(value, sql, context)
+        }
+        const adapterContext = this.typeAdapterContextOf(undefined)
+        adapterContext.setProjectedSqlForm('timestamp')
+        const result = super.appendResultColumnProjectionOfValueSource(value, sql, context)
+        adapterContext.setProjectedSqlForm(undefined)
+        return result
+    }
+    /** Whether the SQL of the node is a TIMESTAMP: the current date and time, or a cast to one */
+    private writesATimestamp(valueNode: ValueSourceNode): boolean {
+        let node = valueNode
+        while (node instanceof NoopNode) {
+            node = node.receiver
+        }
+        switch (node.operationName()) {
+            case 'currentPlainDateTime':
+            case 'toPlainDateTime':
+            case 'zonedToPlainDateTime':
+                return true
+            case 'instantToPlainDateTime': {
+                // Of a value declared without zone, only a DATE is cast (see oracleDeclaredWallClock)
+                const receiver = node instanceof ReceiverNode ? node.receiver : undefined
+                if (receiver === undefined || !this.isDeclaredWithoutZone(receiver)) {
+                    return receiver !== undefined
+                }
+                const sqlDataType = sqlDataTypeOfPart(receiver)
+                return sqlDataType?.family === 'datetime' && sqlDataType.precision === 0
+            }
+            default:
+                return false
+        }
     }
     override instantToPlainDateTime(context: SqlBuildContext, valueSource: SqlPart): string {
         if (this.isDeclaredWithoutZone(valueSource)) {

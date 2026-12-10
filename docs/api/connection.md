@@ -155,6 +155,12 @@ interface Connection {
     // Methods that create SQL fragments
     fragmentWithType(type: DataTypeName | DataTypeClass, required: 'required' | 'optional', adapter?: TypeAdapter): FragmentExpression
 
+    /**
+     * A boolean written in a fragment as its value (1 or 0) and not as a condition, where the SQL takes a value.
+     * Only available on Oracle and SQL Server
+     */
+    booleanAsValue(value: BooleanValueSource): BooleanValueSource
+
     // Same as fragmentWithType, but the produced value is treated as an aggregate
     aggregateFragmentWithType(type: DataTypeName | DataTypeClass, required: 'required' | 'optional', adapter?: TypeAdapter): FragmentExpression
 

@@ -110,8 +110,8 @@ jobs:
 
   # Node/vitest counterpart of the bun job above — runs in parallel (no `needs`,
   # so GitHub schedules them concurrently). Same suite, but the test matrix runs
-  # under vitest (`isolate: false`, fast again) and the legacy examples under
-  # tsx/node, so both runtimes' execution paths are validated before publishing.
+  # under vitest (`isolate: false`, fast again), so both runtimes' execution
+  # paths are validated before publishing.
   # Mirrors the `build` job in ci.yml (single Node version instead of the 22/24/26
   # matrix).
   node:
@@ -236,7 +236,7 @@ jobs:
       - name: Build
         run: npm run build
 
-      # Tests (new matrix + legacy examples) and the test-tree typecheck run on
+      # The test matrix and the test-tree typecheck run on
       # the `bun` and `node` jobs above (in parallel); `needs: [bun, node, docs]` gates
       # this job on both being green, so this Node step only builds the
       # publishable artifact and publishes it.

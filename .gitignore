@@ -15,7 +15,11 @@ test/tsconfig.*.generated.json
 .venv
 bun.lock
 
+# The settings of VS Code of each machine
+.vscode/settings.json
+
 # Claude Code runtime state
+.claude/worktrees/
 .claude/*.lock
 .claude/settings.local.json
 scripts/__pycache__/

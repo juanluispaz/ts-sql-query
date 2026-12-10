@@ -66,6 +66,7 @@ uses.
 | Write the test in the canonical cell when that cell can't compile it | [`WRITING_TESTS.md` § When the canonical cell can't compile the body](./WRITING_TESTS.md#when-the-canonical-cell-cant-compile-the-body) |
 | Handle an import that only appears in a commented block | [`WRITING_TESTS.md` § Imports used only from commented-out blocks](./WRITING_TESTS.md#imports-used-only-from-commented-out-blocks) |
 | Write a `docs:` snippet test | [`WRITING_TESTS.md` § Docs snippets](./WRITING_TESTS.md#docs-snippets) |
+| Write or review a page of `docs/` | [`WRITING_DOCS.md`](./WRITING_DOCS.md) |
 | Hand off a `src/` bug you discovered | [`WRITING_TESTS.md` § When a test surfaces a bug in `src/`](./WRITING_TESTS.md#when-a-test-surfaces-a-bug-in-src) |
 | **Pick the right marker for a test you must disable** (bug · limitation · engine can't run it · dialect boundary) | [`LIMITATIONS.md` § The decision rule](./LIMITATIONS.md#the-decision-rule) |
 | Write a negative type test | [`WRITING_TESTS.md` § Negative type tests](./WRITING_TESTS.md#negative-type-tests) |
